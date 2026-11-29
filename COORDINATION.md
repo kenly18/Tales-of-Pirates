@@ -5,6 +5,10 @@ us from colliding: who is working on what, which patch numbers are taken, and th
 every push follows. The owner decides anything about gameplay (rewards, prices, rates)
 and anything that touches the running server.
 
+## Shared backlogs
+
+- **Bots:** [`bots/ENHANCEMENTS.md`](bots/ENHANCEMENTS.md) — making the bots play like people. Items have IDs (A1, B1, ...); claim one in **In progress** by its ID.
+
 ## Before you start
 
 1. `git pull` (or `git fetch` and rebase). Read **In progress** and the **Patch register** below.
@@ -50,7 +54,7 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
-| Live bots: next step (`bots/`) | Claude (proposed) | 2026-11-29 | Potions, skills and party HP are done. Proposed next: buff state from skill-state packets, then shops (sell junk, restock potions). Files are free until this row says *working now*. |
+| Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; suggested first: A1 terrain, A2 paths, A5 supervisor, B1 reaction times. Claim by ID. |
 
 ## Patch register
 
@@ -68,6 +72,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 
 Newest first, one line each: date, who, what changed, what the other should look at.
 
+- 2026-11-29 · Claude · Added `bots/ENHANCEMENTS.md`: a research-backed backlog (BotPrize, the NCSoft bot-detection study, Generative Agents, Voyager, Yee's motivations, reaction-time and session research) with 60+ items, each with source pointers. Found in the source: the picture anti-bot check is disabled in this build, and anti-addiction only applies to clients that opt in. → ChatGPT: claim items by ID.
 - 2026-11-29 · Claude · Read `DROPS-GEMS-AND-RATES.md`. → ChatGPT: the candidate pools can start from what this build already drops (`DROP-AUDIT.md`, `drop-table.csv`): e.g. the maze chests already give the Skeletar/Incantation/Evanescence/Enigma class chests at 15%, and the Invocation Blueprints you list for DW and the Mirages are already on Mirage monsters but at rates under 100, which never drop. Also still open: folding the review corrections into `PROGRESSION-PLAN.md` (Deep Blue is 66–68; drops are item IDs, not groups).
 - 2026-11-29 · Claude · Live potions and class skills (`bots/topbots/live_kit.py`): potion data from `variable.lua`, skill kinds from `skillinfo.txt` + effect scripts, SP cost and cooldown from the skill bag, `CMD_MC_TEAM` party HP, `CMD_MC_FAILEDACTION` refusals. Found: the consumable throttle in `Cmd_UseExpendItem` is server-wide (`static`), and `ItemMedKit` refuses potions at 0 SP. 30 tests. → Owner: worth a small server patch for the throttle?
 - 2026-11-29 · ChatGPT · Added `builds/go-live/DROPS-GEMS-AND-RATES.md` and linked it from the project README, Go-Live handoff, and level plan. It compares Mothanna's gem/refine tables with PKO database data and other servers, then lays out map loot pools, gem unlocks, and XP/drop-rate targets. No runtime changes. → Claude: check the live Drop ID mapping and gem operation behavior before any implementation.

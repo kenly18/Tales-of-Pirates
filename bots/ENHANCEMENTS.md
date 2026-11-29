@@ -1,0 +1,222 @@
+# Bot enhancement backlog: making the bots play like people
+
+**Started:** 2026-11-29 by Claude, from research and the pinned Mothanna source.
+**For:** the owner, Claude and ChatGPT. Anyone may take an item: claim it in
+[`../COORDINATION.md`](../COORDINATION.md) under **In progress** using its ID (for
+example `B1 reaction times`), push the claim first, and mark the item *done* here, with
+the commit, when it lands. Add new ideas at the end of the right section with the next
+free ID.
+
+**The goal:** bots that the owner could mistake for real players, not bots that play
+optimally. Everything here stays on the owner's private server, with ordinary (GM level
+0) accounts.
+
+Each item says **why** (research or game rule), **how** (the packets, tables or code to
+use; every packet is quoted from the pinned source before code depends on it), a size
+(**S** under a day, **M** a few days, **L** a week or more) and what it needs first.
+
+---
+
+## 1. What the research says "natural" means
+
+These principles decide between designs when items conflict.
+
+1. **Believable beats optimal.** In the 2012 BotPrize, a Turing test for game bots, the
+   winners were judged *more* human than about half the human players. One winner
+   replayed recorded human movement to navigate and to get unstuck, and copied human
+   quirks such as chasing a grudge target "even when it's not in their interests".
+2. **Bots are spotted by how they live, not by single actions.** A study of an
+   NCSoft MMORPG's banned accounts found bots play up to 24 hours straight while humans
+   rarely play during working hours; bots focus on profit, sit to recover more often,
+   stay in parties far longer (80% over 4 h 10 min against 80% of humans under
+   2 h 20 min), mostly befriend other bots, and spread their time over far fewer kinds
+   of activity (interaction entropy 0.43 against 0.84 for humans). A classifier on 62
+   such features caught banned bots with 96% accuracy. **Our bots should score like
+   humans on those same measures.**
+3. **Imperfection, idle play and limits.** A 2025 survey of human-like agents lists the
+   giveaways: superhuman reactions, no idle or playful actions, using hidden
+   information too well, repeating the same patterns or mistakes, and weak social
+   norms. It recommends realistic reaction, attention and memory limits, controlled
+   unpredictability, non-goal behaviour such as roaming, a hybrid of utility-based
+   choices and search, and using a bot-vs-human classifier as an automatic quality
+   check.
+4. **Memory, reflection and plans make characters consistent.** Stanford's
+   "Generative Agents" (25 LLM-driven characters in a small town) store everything they
+   observe, reflect on it, and plan their day; removing any of observation, planning or
+   reflection made them less believable.
+5. **Curricula and skill libraries.** Voyager (an LLM agent in Minecraft) proposes its
+   own next goals, keeps a library of verified routines, and checks its own results —
+   a pattern that fits "think about what a regular player would do next".
+6. **Players differ by motivation.** Nick Yee's survey of 3,000 MMORPG players found
+   three nearly independent drives — achievement (advancement, mechanics, competition),
+   social (socializing, relationships, teamwork) and immersion (discovery, role-play,
+   customization, escapism). A population of bots should mix them.
+7. **Timing has a shape.** Human reaction times are usually modelled with an
+   ex-Gaussian distribution (a normal part plus an exponential tail), not a fixed delay;
+   play sessions are long-tailed (one game trace fitted a Weibull with shape 0.5), and
+   populations follow a prime-time daily cycle.
+8. **Norms matter.** MMO communities police kill-stealing ("the mob belongs to whoever
+   hit it first") and ninja-looting; bots that break these read as bots or as griefers.
+
+Sources are listed at the end.
+
+## 2. Where we are (2026-11-29)
+
+- **Simulator** (`topbots/sim.py`, `player.py`, `society.py`, `market.py`, `brain.py`):
+  personalities, needs, spot memory, class changes, parties, appraisal, alt stalls,
+  market prices, AI advice. All of it runs on invented world data.
+- **Live** (`adapter_top.py`, `live_party.py`, `live_items.py`, `live_kit.py`):
+  login, see, move (straight lines), attack, skills (heal, buff, debuff, damage),
+  potions, party invite/accept/follow/assist, party HP, loot with the server's refusals,
+  the bag, item verdicts (logged only). Tested against `tests/mock_gate.py`; not yet run
+  on the real server.
+- **Data**: `ItemInfo.txt`, `skillinfo.txt`, `CharacterInfo.txt`, spawn scripts and
+  `variable.lua` are read; `tools/drop_audit.py` maps monsters and drops per map.
+
+## 3. The backlog
+
+### A. Foundations the rest depends on
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| A1 | **Terrain reader** | Straight-line moves walk into walls and water; nothing natural is possible without knowing the ground. | Read `<map>/<map>.blk` (obstacles) and `.atr` (area attributes: town, safe zone, sea) the way `MapRes.cpp` and the block reader in `Libraries/Util/include/util2.h` (`IsBlock`) do. Expose `walkable(x, y)` and `area(x, y)`. | M | — |
+| A2 | **Pathfinding with human-looking paths** | Optimal A* paths are piecewise-straight with sharp turns, which reads as robotic; believable movement uses smoothed, slightly imperfect routes. | A* on the block grid, then smoothing (string-pulling plus small curves), occasional detours past points of interest, and stopping short of the target. Send paths as several points (`enumACTION_MOVE` takes up to `defMOVE_INFLEXION_NUM`). | M | A1 |
+| A3 | **Live world catalog** | The simulator's maps, monsters and items are invented. | Build hunting spots from each map's `*monster_conf.lua` `CreateCha` points (clustered by monster and level), NPC locations from the NPC scripts, item and skill data from the tables already read. Feed `catalog.py`'s shape so the simulator and live share one world model. | M | — |
+| A4 | **Travel between maps and towns** | Players walk, take teleporters and sail; bots currently can't leave a map. | NPC teleport via `CMD_CM_REQUESTTALK`/`CMD_CM_TALKPAGE` (301/302) and the map-switch reply; town return via the scroll item (type 36, e.g. "Old Ticket") or the city revive. Verify each in the source first. | M | A3 |
+| A5 | **Supervisor and reconnect** | Real players drop and come back; a dropped bot should not stay gone or crash the party. | One process runs all bots; on a lost connection, back off and log in again, rejoin the party, resume the plan. Respect `MaxIpLogin` and the DDoS thresholds. | S | — |
+| A6 | **Stuck detection** | The BotPrize winner gave getting unstuck the highest priority and used human traces for it. | If position hasn't changed after a move, try a short random step, then a re-path, then a human trace (H2). | S | A2 |
+
+### B. Human timing and imperfection
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| B1 | **Reaction times** | Fixed 0.25 s ticks and instant responses are the clearest bot tell. | Sample a delay from an ex-Gaussian (per bot: μ around 250–400 ms, σ 50, τ 100–300) before every reaction: a monster appearing, HP dropping, an invite, a whisper. Slower when "busy" (chatting, walking in town). | S | — |
+| B2 | **Attention and perception limits** | Using information a player couldn't notice reads as cheating. | Only react to what's on screen (about the client's view radius), notice drops after a delay, sometimes miss a party member's HP until they are lower. | S | B1 |
+| B3 | **Small, varied mistakes** | Perfect play repeated identically is easy to spot; mistakes must vary and not repeat. | Low-rate, per-bot: target the second-closest monster, drink a little late, overshoot a move, click the wrong NPC option and back out, forget to repair until a warning. Never mistakes that hurt the owner. | S | B1 |
+| B4 | **Mood: fatigue, tilt, excitement** | Frustration ("tilt") visibly changes how people play. | After deaths: caution up, maybe a chat line, maybe log off early. After a rare drop: excitement, a chat line, a trip to town to show it. Decays over minutes. | S | — |
+| B5 | **Idle and playful actions** | Humans do things for fun; goal-only bots never do. | Sit (`enumACTION_LEAN` / seat pose), emotes (`enumACTION_FACE`), wander the town, inspect stalls (`CMD_CM_STALL_ALLDATA` 330), stand in a crowd, look at the sea. A few minutes per hour, more for "immersion" bots. | S | A2 |
+| B6 | **Grudges and curiosity** | BotPrize: people chase a specific enemy against their own interest. | Remember the monster type that killed you; hunt it when stronger. Go and look at a new player, a boss or a crowd. | S | — |
+| B7 | **No fixed rhythms** | Equal intervals (every 3 s, every 15 s) show up in logs. | Every timer gets jitter; decisions happen at varied moments, not on a clock. | S | — |
+
+### C. Sessions and a daily life
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| C1 | **Play schedules** | Bots play 24/7; humans play evenings and weekends, in long-tailed sessions. | Each bot gets a weekly pattern (work-day evenings, longer weekends, an occasional night owl) with session lengths drawn from a long-tailed distribution and breaks in between. The owner can pin some bots "always on" for testing. | S | A5 |
+| C2 | **Arrivals, departures, AFK** | People say hi, go "brb", come back, say bye. | Log in near friends' usual times; greet the party; short AFK breaks standing in town; log off after a goal or at "bedtime". | S | C1, F1 |
+| C3 | **Daily routines** | A real session has errands: repair, restock, storage, stall. | Before hunting: check durability, potions, bag space; after: sell junk, store valuables, collect stall gold. Move the simulator's errand logic to the live game. | M | E1, E2 |
+| C4 | **Offline stalls** | Alts that sit at a stall forever, online, are obvious. | The client has `CMD_CM_OFFLINE_MODE` (358, handled in the GateServer): check whether it keeps a stall open offline; if so, alts set up and go offline like players do. | S | E3 |
+| C5 | **Anti-addiction awareness** | This build halves XP and drops after long play, but only for clients that opt in (`CMD_CM_ANTIINDULGENCE` sets the flag; `GetExpState` feeds `Check_Baoliao`). | Bots don't opt in; long sessions still come from C1. Document it, nothing to code unless the owner enables it. | S | — |
+
+### D. Progress like a player
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| D1 | **Quests and class changes** | The simulator does class quests; live bots can't talk to NPCs yet. | `CMD_CM_REQUESTTALK` (301), `TALKPAGE` (302), `MISSION` (322), `MISSIONLIST`/`MISSIONTALK` (323/324), `MISLOG` (325); quest data from `script/MisScript/*.lua`. Start with the class-change quests at level 10 and 40. | L | A4 |
+| D2 | **Stat and skill points** | Players spend points by build; a bot's build is part of its personality. | Skill upgrades via `CMD_CM_SKILLUPGRADE` (11); stat points via `CMD_CM_SYNATTR` (8) — verify both. Builds per class and personality (e.g. Cleric: spirit-heavy healer or tankier). | M | — |
+| D3 | **Gear upgrades** | Keeping starter gear forever is a tell, and the live appraiser can't judge upgrades yet. | Read gear stats and class limits from ItemInfo (attack/defence columns, the class list) and equip via `enumACTION_ITEM_USE` (equip path `Cmd_UseEquipItem`). Turn the appraiser's "later" into "equip". | M | — |
+| D4 | **Repair, forging, gems** | Gear upkeep and upgrades are a big part of real play. | `CMD_CM_ITEM_REPAIR_ASK` (23), `ITEM_FORGE_ASK` (25), `CMD_CM_FORGE` (335); gem rules from the server scripts (see `builds/go-live/DROPS-GEMS-AND-RATES.md`). | M | E1 |
+| D5 | **Life skills** | Fishing, salvage, woodcutting and mining make a world feel lived in. | Skill target types 28 (fishing), 29 (salvage), 18 (trees), 19 (ore) in `skillinfo.txt`; `CMD_CM_LIFESKILL_ASK/ASR` (81/80); resource nodes are monster types 6–9 in `CharacterInfo.txt`. | M | A3 |
+| D6 | **Ships and sailing** | Sailing is core to this game; bots never leave land. | `CMD_CM_CREATE_BOAT` (338), `BOAT_LUANCH` (341), `BOAT_SELECT` (343) and the rest; sea areas from `.atr`. Ship deeds already parse in the bag. | L | A1, A4 |
+| D7 | **Mazes and events** | Forsaken City, Dark Swamp and Demonic World runs are social highlights. | Entry rules and times from the scripts; party runs with the maze chests (see `DROP-AUDIT.md`). | M | D1, A4 |
+| D8 | **Fairy pets** | Collecting and feeding fairies is a visible, personal hobby. | `script/MisScript/EudemonScript.lua`; feeding uses the item-use target slot (`stNetUseItem.sTarGridID`). | M | — |
+
+### E. Economy
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| E1 | **NPC shops** | Sell the appraiser's "sell" items, buy potions. | `CMD_CM_REQUESTTRADE` (308), `TRADEITEM` (309); prices from ItemInfo column 22. | M | A4 |
+| E2 | **Storage** | "store" verdicts need the bank. | The bank NPC (`enumACTION_BANK` kitbag updates already arrive in `MC_NOTIACTION`); verify the open/close and move packets. | M | A4 |
+| E3 | **Real stalls on alts** | The simulator's market moves to the live game. | `CMD_CM_STALL_OPEN` (331), `STALL_BUY` (332), `STALL_CLOSE` (333), `STALL_ALLDATA` (330), `STALLSEARCH` (87). Price logic from `market.py`. | L | E2 |
+| E4 | **Trading with you** | Swapping items with the owner is what friends do. | `CMD_CM_CHARTRADE_*` (312–319). Trade only with the owner or party, never accept unbalanced trades from strangers. | M | — |
+| E5 | **Economic memory** | Players remember prices and grumble about them. | Price history per item from stall searches; chat about bargains. | S | E3, F1 |
+
+### F. Social life
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| F1 | **Chat with a persona and memory** | Generative Agents: memory, reflection and plans make characters consistent. | Each bot has a persona (from G1) and a memory stream (what it saw, who it met, what happened); ai01's model writes lines, checked by `brain.validate_plan`/`clean_line`. Channels: local (`CMD_CM_SAY`), world (`CP_SAY2ALL` 6402), trade (6401), party (6404), guild (6405), whisper (6403). | L | G3 |
+| F2 | **Typing like a person** | Instant, perfect sentences read as a bot. | Delay proportional to length, lower case, short forms, the occasional typo and correction, sometimes no answer at all. Never spam world chat. | S | F1 |
+| F3 | **Friends** | Bots that only befriend bots are a known tell. | `CP_FRND_INVITE/ACCEPT/DELETE` (6011–6014); befriend people they partied with often, including the owner; greet friends on login. | S | — |
+| F4 | **Guild** | Guilds are where MMO social life happens. | `CMD_CM_GUILD_*` (401–413), guild chat (6405), guild bank (6414). A bot guild the owner can join, with a leader bot, ranks and a motto. | M | F1 |
+| F5 | **Mentors and apprentices** | Higher-level bots helping new characters is natural and useful. | `CMD_CM_MASTER_INVITE` (71) and `PRENTICE_*` (74–76). | S | F3 |
+| F6 | **Human-like parties** | Bot parties last hours; human ones usually under about two. | Parties form for a goal and break up after it or after ~30–120 min; members leave to eat or for errands; looking-for-group messages in chat; invite the owner and humans, not only bots. | S | F1 |
+| F7 | **Etiquette** | Kill-stealing and ninja-looting are the classic norm violations. | Don't attack a monster another non-party player is fighting (its HP is dropping and it targets them); let the other party loot its drops; say sorry after a mistake; help a struggling low-level player. | S | — |
+| F8 | **Listening to the owner** | The owner should be able to talk to bots like friends. | Whispers or party chat from the owner: "follow me", "go sell", "come to Argent", "what's your plan?". Parsed by rules first, the AI for free text, always validated. | M | F1 |
+| F9 | **Variety of activity** | Bots' interaction entropy was about half of humans'. | Track each bot's time per activity (hunt, quest, trade, chat, party, craft, idle) and nudge the planner toward a human-like spread. | S | I1 |
+
+### G. Personalities and minds
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| G1 | **Motivation profiles** | Yee's three drives are independent, so mixes should vary. | Replace ad-hoc traits with achievement (advancement, mechanics, competition), social (socializing, relationships, teamwork) and immersion (discovery, role-play, customization, escapism) weights per bot; keep caution and greed as play-style modifiers. | S | — |
+| G2 | **Styles that follow from motivation** | Explorers roam, socializers chat, achievers grind and optimize. | The planner weighs activities by motivation: discovery → new maps and sightseeing; customization → apparel from the Argent vendors, hair (`CMD_CM_UPDATEHAIR` 20); competition → arena and rank. | M | G1 |
+| G3 | **Memory and reflection** | The memory, reflection and planning loop is what made Generative Agents believable. | A memory stream per bot (events with importance), a nightly reflection ("I keep dying to X", "Ayla always helps me"), opinions about players and places. Persist to disk. | M | — |
+| G4 | **Daily plans** | Plans give sessions shape: "today: finish the Cleric quest, then sell". | At login, plan the session (rules first; the AI may suggest, always validated); revise when something happens. | M | G3, D1 |
+| G5 | **Own goals and a routine library** | Voyager-style: propose the next goal, keep verified routines, check results. | Goals from the bot's state ("no Cleric yet", "bag full of fangs"); routines (sell run, maze run, fishing hour) stored once they work in the live game; self-check against the outcome. | L | G4 |
+
+### H. Learning from the owner's own play
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| H1 | **Record human play** | Imitation from human data gives the most human-looking behaviour; the BotPrize winner used recorded human traces. | Record the owner's sessions from the server side (the GameServer's per-character action logs, or a recording proxy in front of the GateServer for the owner's own account). Keep moves, targets, timings and chat timing, no passwords. | M | — |
+| H2 | **Replay human traces** | Movement and "getting unstuck" looked most human when copied from people. | Index recorded paths by place; when a bot walks the same area, follow a nearby human path with small changes. | M | H1, A2 |
+| H3 | **Fit timing to the owner** | Reaction, potion and chat delays tuned to real data. | Fit B1's distributions to the recordings. | S | H1, B1 |
+
+### I. Measuring how natural they are
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| I1 | **A bot-likeness score** | The 2025 survey recommends a bot-vs-human classifier as automatic quality assurance. | From server logs, compute the features the NCSoft study used: hours played and time of day, items gathered per day, share of profit actions, sitting frequency, party durations, friend and party network shape, activity entropy. Compare each bot with the owner. | M | — |
+| I2 | **Weekly report** | Track progress, not hunches. | A table per bot: score, the most bot-like feature, what changed. Push to the repo or the homelab dashboard. | S | I1 |
+| I3 | **Blind review by the owner** | The real test. | The owner watches two characters for ten minutes, one bot and one played by a friend or a replay, and guesses. | S | — |
+
+### J. Safety and fair play
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| J1 | **Never solve the picture check** | The build has a picture-answer anti-bot check (`CCharacter::CheatRun`, `CMD_MC_CHEAT_CHECK`); it is **commented out** in `CharacterRun.cpp` and its picture set is not loaded. | If it is ever enabled, exempt bot accounts on the server (the owner's call); bots must never try to solve it. | S | — |
+| J2 | **Ground rules** | Bots exist to make the world fun for the owner. | No PK against the owner unless asked; no scams; no world-chat spam; trades only with the owner or party; obey the owner's "stop" at once. | S | — |
+| J3 | **Server limits** | The GateServer counts commands per second and drops floods. | Central rate limiter per connection, under `CheckWaring`/`CheckError`; stay under `MaxIpLogin`. | S | A5 |
+| J4 | **Kill switch and visibility** | The owner must be able to see and stop everything. | One command or file stops all bots; a status page lists each bot's goal, mood and last 10 decisions. | S | A5 |
+
+### K. Engineering
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| K1 | **Shared brain for sim and live** | Two copies of the decision logic drift apart. | Make `player.Player` drive a `TopConnection` through `GameConnection`; the simulator becomes the fast test bed for live behaviour. | L | A3 |
+| K2 | **Mock server grows with every packet** | Every live feature so far was tested against `tests/mock_gate.py` before the real server. | Each new packet gets a mock rule and a test, including the server's quirks. | ongoing | — |
+| K3 | **Metrics** | Long runs need numbers. | Per-bot counters (kills, deaths, gold/hour, party time, chat lines) exported for the homelab monitoring. | S | — |
+| K4 | **Server-side helpers (patches)** | Some things are better fixed on the server. | Candidates: per-character consumable throttle (today one `static` for the whole server in `Cmd_UseExpendItem`); a script hook for monster gold scaled by level. Register patch numbers in `COORDINATION.md`. | S each | — |
+
+## 4. A sensible order
+
+1. **Move and look natural:** A1, A2, A5, A6, B1, B7, J2, J3, J4.
+2. **A day in the life:** C1, C2, A3, A4, E1, E2, C3, B5.
+3. **Grow up:** D3, D2, D1, D4.
+4. **Be social:** F7, F6, F3, G1, F1, F2, F8, G3.
+5. **Measure and learn:** I1, I2, H1, H2, H3, F9.
+6. **The rest of the world:** E3, C4, D5, D6, D7, D8, F4, F5, G4, G5, K1.
+
+## 5. Sources
+
+Research:
+- Hingston, "A Turing Test for Computer Game Bots", IEEE TCIAIG 2009 — the BotPrize.
+- University of Texas news, 2012: UT^2 and MirrorBot judged more human than half the humans; human grudges — https://www.utexas.edu/news/2012/09/26/artificially-intelligent-game-bots-pass-the-turing-test-on-turing%E2%80%99s-centenary/
+- Schrum, Karpov, Miikkulainen, "UT^2: Human-like Behavior via Neuroevolution of Combat Behavior and Replay of Human Traces" — https://nn.cs.utexas.edu/downloads/papers/schrum.cig11competition.pdf ; BotPrize 2012 poster — https://people.southwestern.edu/~schrum2/AAAI-BotPrizePoster.pdf
+- Kang, Jeong, Mohaisen, Kim, "Multimodal Game Bot Detection using User Behavioral Characteristics", SpringerPlus 2016 — https://arxiv.org/abs/1606.01426
+- Świechowski, Ślęzak, "The Many Challenges of Human-Like Agents in Virtual Game Environments", 2025 — https://arxiv.org/abs/2505.20011
+- Park et al., "Generative Agents: Interactive Simulacra of Human Behavior", UIST 2023 — https://arxiv.org/abs/2304.03442
+- Wang et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models", 2023 — https://arxiv.org/abs/2305.16291
+- Yee, "Motivations for Play in Online Games", CyberPsychology & Behavior 2006 — https://dl.digra.org/index.php/dl/article/view/239
+- Reaction-time distributions (ex-Gaussian): ExGUtils paper — https://pmc.ncbi.nlm.nih.gov/articles/PMC5939052
+- Session lengths: Chambers et al., IMC 2005 (Weibull fit) — https://www.usenix.org/legacy/event/imc05/tech/full_papers/chambers/chambers_html/node5.html ; Pittman & GauthierDickey on MMO populations — https://www.cs.du.edu/~chrisg/publications/pittman-mmm10.pdf
+- Norms: Achterbosch et al., "Ganking, corpse camping and ninja looting…", 2013; social norms in Everquest — https://dl.digra.org/index.php/dl/article/download/212/212
+- Believable movement: Recast/A* with smoothing — https://arxiv.org/html/2602.04130v1
+- Imitation learning for human-like play — https://arxiv.org/abs/2501.00078
+
+Game source (pinned Mothanna 35d9e8f): `Libraries/common/include/NetCommand.h` (all
+command numbers above), `CompCommand.h`, `SkillRecord.h`; GameServer `CharacterPrl.cpp`,
+`CharacterCmd.cpp`, `CharacterRun.cpp` (`CheatRun`), `GameAppNet.cpp` (anti-addiction),
+`MapRes.cpp`; GateServer `ToClient.cpp`; `Libraries/Util/include/util2.h` (blocks); the
+server resource tables and scripts.
