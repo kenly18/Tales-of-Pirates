@@ -83,6 +83,8 @@ class LiveAdapterTests(unittest.TestCase):
 
     def test_attack_uses_default_skill(self):
         a = self.connect("lead")
+        # Login returns once the map is entered; nearby actors arrive just after.
+        self.assertTrue(_until(lambda: any(e.id == MONSTER_ID for e in a.nearby(5000))))
         a.attack(MONSTER_ID)
         self.assertTrue(_until(lambda: ("Ayla", "attack", MONSTER_ID) in self.gate.actions))
         self.assertNotIn(f"skill inexistence: 0", self.gate.log)
@@ -112,9 +114,10 @@ class LiveAdapterTests(unittest.TestCase):
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")
         follower = PartyMember(f1, leader="Ayla", log=lambda *_: None)
-        zed.invite_name("Bram")
-        self.assertTrue(_until(lambda: f1.invites(), also=follower.tick) or True)
-        _until(lambda: False, seconds=0.5, also=follower.tick)
+        self.assertTrue(zed.invite_name("Bram"))
+        self.assertTrue(_until(lambda: "Zed invited Bram" in self.gate.log))
+        _until(lambda: False, seconds=0.5, also=follower.tick)     # the follower answers it
+        self.assertEqual(f1.invites(), [])                          # refused, not left open
         self.assertEqual(f1.party_roster(), [])
         self.assertNotIn("Bram joined Zed's party", self.gate.log)
         leader = PartyMember(lead, leader="Ayla", members=["Bram"], settings=PartySettings(invite_every=1),
