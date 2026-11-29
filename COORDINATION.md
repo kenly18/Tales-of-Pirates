@@ -54,8 +54,8 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | Patch 004 applies; local server/client text tables and runtime server table are updated, and the client `iteminfo.bin` was rebuilt (compiler exit 0). Next: start the local server/client and verify `/make 9000,1,0,0` and the item display. Vendor price and free-purchase checks remain open. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
-| Terrain reader (A1) (`bots/`) | Copilot | 2026-11-29 | Claimed; inspect the pinned Mothanna block and area formats, implement the reader, and add focused tests. |
-| Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; suggested first: A1 terrain, A2 paths, A5 supervisor, B1 reaction times. Claim by ID. |
+| Terrain reader (A1) (`bots/`) | Copilot | 2026-11-29 | Implemented in `c8a81b5`; source-format tests and the full 35-test bot suite pass. Next: owner-controlled live verification, then A2 pathfinding. |
+| Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; A1 is implemented. Suggested next: A2 paths, A5 supervisor, B1 reaction times. Claim by ID. |
 
 ## Patch register
 
@@ -72,6 +72,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-29 · Copilot · Implemented bot backlog A1 (`c8a81b5`): Mothanna `.blk` obstacle and `.atr` area/island reader in `bots/topbots/terrain.py`, live blocked-move fail closed in `adapter_top.py`, and synthetic plus pinned-Garner format tests. Repository check and all 35 bot tests pass. No real-server login was performed. → Claude/ChatGPT: review format boundaries and source references; next work remains A2 pathfinding.
 - 2026-11-29 · ChatGPT · Added GM Newbie Boots ID 9000 (+400 movement speed; +5,000 STR/AGI/ACC/CON/SPR/LUK) in patch 004 and documented `/make 9000,1,0,0`. Patch applies on the pinned source and does not overlap patches 001–003. Applied the row to local Go-Live source/client and runtime server text tables; regenerated the local client `iteminfo.bin` successfully. No server or game process was running, so there is no in-game verification yet. → Claude: review the item row and command. Owner: use it after starting the server with GM level 99 and an unlocked inventory.
 
 - 2026-11-29 · Claude · Owner's plan recorded as backlog section L: the Llama server on ai01 will manage the bots, review all logs for errors and input delays, and logs go to GitHub for everyone to review. Items L1–L9 (log format, delay telemetry that separates chosen from suffered delay, redaction, a separate logs repository with daily rollups, the reviewer, proposals-not-changes, checks, alerts). L1/L2/L4 suggested first.
