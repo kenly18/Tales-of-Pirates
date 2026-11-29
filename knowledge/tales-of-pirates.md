@@ -143,6 +143,21 @@ The source-built family tree, as far as the forums show it:
 | Tales of Pirate 2026 x64 DX9 (alexxst.st) | A fork of the 2022 source, now 64-bit, C++23 with .NET 10, its network code rewritten as "CorsairsNet" using msgpack. Adds offline stalls, mounts, a guild bank and an in-game shop. Reported to share the 2022 backdoor. |
 | Spidpex, Tales of Insomnia | Other shared sources, checked and found free of that backdoor. |
 
+### Candidate repository records (checked 2026-11-29)
+
+These are two different codebases. Keep them separate when comparing any files the owner supplies.
+
+| Candidate | Public source | Branch / checked commit | What the repository contains |
+|---|---|---|---|
+| **Corsairs Online (deguix)** | [GitLab project](https://gitlab.com/deguix/corsairs-online-public) · [HTTPS clone URL](https://gitlab.com/deguix/corsairs-online-public.git) | `master` / `9ff336fa` | `client/`, `server/`, `source/`, `sql_scripts/`, `translation/`; README describes building client and server and creating databases from SQL scripts. Project description says published Corsairs Online files with fixes from pkodev forums. Latest commit listed by GitLab is Nov 12, 2022. |
+| **Tales of Pirate 2026 x64 DX9 (alexxst.st)** | [GitHub repository](https://github.com/alexxstst/TalesOfPirate) · [HTTPS clone URL](https://github.com/alexxstst/TalesOfPirate.git) | `main` / `642fe4fd` | `Client/`, `server/GameServer/`, `sources/`, `databases/`, `mssql/`, `scripts/`, `tools/`; README describes a C++ and .NET client/server project. GitHub identifies it as a fork of `mothannakhzaleh/TalesOfPirateDX9`. |
+
+The two shallow clones checked out at those commits are in the current workspace under `work/candidate-sources/deguix-corsairs-online/` and `work/candidate-sources/alexxst-2026/`. These are reference checkouts; they do not establish which files the owner has selected for the homelab.
+
+**Do not conflate “Corsairs Online” with “CorsairsNet.”** The latter is the networking layer name in the alexxst project. Its release thread says that project began from Tales of Pirate 2022 DX9 and was substantially changed; it is not the deguix Corsairs Online codebase.
+
+Security notes: the PKO Dev advisory identifies a backdoor in the 2022 DX9 lineage. The advisory says the deguix public Corsairs Online source does not contain that specific handler. Since alexxst identifies 2022 DX9 as its base, review its actual checked-out code at the pinned commit before running it; lineage alone is not proof that the code at this commit contains the issue. Both repositories and any binaries/assets remain untrusted until inspected.
+
 ### Which one is "Corsair"?
 
 You said you'll use **Corsair**, the heavily modded version. That name covers more than one thing, so when you have your files, the first job is to work out which you've got:
