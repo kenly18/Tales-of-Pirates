@@ -29,6 +29,17 @@ and `WpeProtection=1`.
   (leader first). `party_members()` returns visible members; `party_roster()` all names.
 - `live_party.py` and `run_party.py`: a leader invites the configured members; followers
   accept only their configured leader, follow, and attack the leader's target.
+- **The bag** (2026-11-29): read at map entry and on every `enumACTION_KITBAG` update,
+  with real names, counts, capacity and free slots in `me()`. It needs `ItemInfo.txt`
+  (`--resource-dir`): a ship deed (type 43) carries an extra field, so the bag is only
+  read when every item's type is known; otherwise `me().bag_known` stays False.
+- **Looting**: ground items keep their source monster; between fights each party member
+  walks within the 700-unit pick-up range of its party's drops and picks them up. The
+  server's refusals (`enumACTION_ITEM_FAILED`) are read: protected or unpickable items
+  are given up, a full bag pauses looting. Party drops are shared (`enumITEM_PROT_TEAM`).
+- **Live appraiser** (`live_items.py`): each new item gets a verdict from the real item
+  table (keep, quest, use, sell, stall, store, later). It never says drop, keeps anything
+  unknown, and keeps every quest item. Verdicts are logged only; nothing is sold yet.
 - An opt-in single-character auto-hunt loop that targets only table-matched monsters,
   pauses at low health, and limits target level and distance.
 
@@ -48,6 +59,10 @@ and `WpeProtection=1`.
 - `sources/Libraries/common/include/ItemContent.h` — five instance attributes per item.
 - `sources/Server/GameServer/src/CharacterPrl.cpp` — skill-action checks (skill must
   exist; a running action blocks a new one).
+- `sources/Client/src/PacketCmd_SC.cpp` (`ReadChaKitbagPacket`), `GameServer/src/CharacterPacket.cpp`
+  (`WriteKitbag`), `CharacterCmd.cpp` (`Cmd_PickupItem`), `FightAble.cpp` (`ItemCount`),
+  `Libraries/common/src/ItemRecord.cpp` and `include/TableData.h` (ItemInfo columns),
+  `ItemRecord.h` (item types), `JobType.h` (job names) — bag, loot and the item table.
 - `sources/Client/src/NetPkChat.cpp`, `NetChat.cpp`, and
   `sources/Server/GroupServer/src/GroupServerAppTeam.cpp` — team packets and roster rules.
 
@@ -66,12 +81,14 @@ and `WpeProtection=1`.
 - The adapter is not yet wired into the autonomous `Player` bot loop. The simulator's
   `catalog.py` contains invented map coordinates, monster levels, and item data; the
   live runner does not consume those values.
-- Skill names, inventory grids, item names, potions, equipment, safe navigation,
-  quests, shops, storage, trades, stalls, and the AI advisor are not wired to
-  this live protocol layer. Their `GameConnection` methods fail closed or return no
+- Skill names, potions, equipment, safe navigation, quests, shops, storage, trades,
+  stalls, and the AI advisor are not wired to this live protocol layer. Gear stats
+  (attack, defence, class limits) are not read from ItemInfo yet, so the live appraiser
+  can't call an item an upgrade. Their `GameConnection` methods fail closed or return no
   data rather than guessing packets or game data.
 - Direct movement sends a straight two-point path and does not route around terrain.
 - Item names are shown as `item#<ID>` until the server's item table is loaded.
+- Looting walks in a straight line to the drop, like following does.
 - Auto-hunt is a basic-attack loop only; it does not heal, revive, loot, or navigate.
   Its cadence and map-coordinate radius have not been calibrated in a live session.
 

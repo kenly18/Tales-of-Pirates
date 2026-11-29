@@ -32,6 +32,13 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 DEFAULT_SKILL = 25          # a basic-attack skill number; 0 is not a valid skill
 MONSTER_ID, MONSTER_HANDLE = 0x50000001, 777
 
+# Items used by the mock (ID: (name, type)); tests write the same rows to ItemInfo.txt.
+ITEMS = {1: ("Short Sword", 1), 1847: ("Health Potion", 31), 3141: ("Ship Deed", 43),
+         4407: ("Wolf Fang", 41), 4999: ("Pirate Crest", 42), 5100: ("Unpickable Rock", 41)}
+DROPS = [(4407, 3), (4999, 1)]          # what the monster drops when it dies
+BAG_SIZE = 24
+PICKUP_DISTANCE = 700
+
 _KEY = None
 _KEY_LOCK = threading.Lock()
 
@@ -81,8 +88,26 @@ def base(a: "Actor") -> bytes:
 
 
 def attrs(a: "Actor") -> bytes:
-    pairs = [(0, a.level), (1, a.hp), (2, 50), (31, a.max_hp), (32, 50), (8, 1000)]
+    pairs = [(0, a.level), (1, a.hp), (2, 50), (4, 0), (31, a.max_hp), (32, 50), (8, 1000)]
     return u8(0) + u16(len(pairs)) + b"".join(u8(k) + i32(v) for k, v in pairs)
+
+
+def kit_item(grid: int, item_id: int, count: int) -> bytes:
+    """One kitbag entry the way CCharacter::WriteKitbag writes it."""
+    out = u16(grid) + u16(item_id)
+    if not item_id:
+        return out
+    out += u32(7000 + grid) + u16(1) + u16(count) + u16(10) + u16(10) + u16(0) + u16(0)
+    out += u8(0) + u8(1) + u8(1) + u32(0)
+    if ITEMS[item_id][1] == 43:
+        out += u32(0x20000001)                  # the ship's world ID, only for ship deeds
+    out += u32(0) + u32(0) + u8(0)
+    return out
+
+
+def kitbag(sync: int, entries: list[tuple[int, int, int]], capacity: int | None = None) -> bytes:
+    out = u8(sync) + (u16(capacity) if sync == 0 else b"")
+    return out + b"".join(kit_item(*e) for e in entries) + struct.pack(">h", -1)
 
 
 def skill_state() -> bytes:
@@ -95,6 +120,7 @@ class Actor:
         self.x, self.y, self.is_player, self.level = x, y, is_player, level
         self.hp = self.max_hp = hp
         self.leader = 0
+        self.bag: dict[int, tuple[int, int]] = {0: (1847, 5), 1: (3141, 1), 2: (1, 1)} if is_player else {}
 
 
 class Session(threading.Thread):
@@ -205,7 +231,9 @@ class Session(threading.Thread):
             bag = (u16(DEFAULT_SKILL) + u8(0) + u16(1) + u16(DEFAULT_SKILL) + u8(1) + u8(1)
                    + u16(0) + u16(0) + u16(0) + u32(0) + u16(0))
             payload = (u16(0) + u8(0) + u8(0) + u8(0) + u8(0) + string("garner") + u8(1) + u32(0)
-                       + base(a) + bag + skill_state() + attrs(a) + b"\x00" * 40)
+                       + base(a) + bag + skill_state() + attrs(a)
+                       + kitbag(0, [(g, i, n) for g, (i, n) in sorted(a.bag.items())], BAG_SIZE)
+                       + b"\x00" * 40)                 # shortcut bar and boats follow
             self.send(516, payload)
             g.introduce(self)
         elif cmd == 15:
@@ -253,6 +281,9 @@ class MockGate:
         self.team: list[Session] = []              # one party is enough here
         self.monster = Actor(9999, MONSTER_ID, MONSTER_HANDLE, "Forest Spirit", 1200, 1000,
                              is_player=False, level=5, hp=monster_hp)
+        self.ground: dict[int, dict] = {}          # world ID -> {id, n, x, y, handle, owner_team}
+        self.picks: list[tuple[str, int]] = []
+        self.next_ground = 0x60000001
         self.listener = socket.socket()
         self.listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.listener.bind(("127.0.0.1", 0))
@@ -380,6 +411,8 @@ class MockGate:
             note = u32(s.actor.world_id) + u32(0) + u8(1) + u16(0) + seq(pts)
             for p in self.players():
                 p.send(508, note)
+        elif kind == 8:
+            self.pickup(s, r.u32(), r.u32())
         elif kind == 2:
             chmove, _fight = r.u8(), r.u8()
             if chmove == 2:
@@ -404,3 +437,48 @@ class MockGate:
                 for p in self.players():
                     p.send(505, u8(0) + u32(self.monster.world_id))
                 self.log.append(f"monster defeated by {s.actor.name}")
+                self.drop_loot(s)
+
+    # ---- ground items (Cmd_PickupItem rules) ----
+    def team_of(self, s: Session) -> set:
+        return {m.actor.chaid for m in self.team} if s in self.team else {s.actor.chaid}
+
+    def drop_loot(self, killer: Session, extra=()):
+        for n, (item_id, count) in enumerate(list(DROPS) + list(extra)):
+            wid = self.next_ground
+            self.next_ground += 1
+            g = {"id": item_id, "n": count, "x": self.monster.x + 40 * n, "y": self.monster.y,
+                 "handle": 900 + n, "team": self.team_of(killer)}
+            self.ground[wid] = g
+            for p in self.players():
+                p.send(506, u32(wid) + u32(g["handle"]) + u32(item_id) + i32(g["x"]) + i32(g["y"])
+                       + u16(0) + u16(count) + u8(0) + u32(self.monster.world_id)
+                       + u32(0) + u8(0) + u16(0) + string(""))
+
+    def fail(self, s: Session, code: int):
+        s.send(508, u32(s.actor.world_id) + u32(0) + u8(15) + u16(code))
+
+    def pickup(self, s: Session, wid: int, handle: int):
+        with self.lock:
+            g = self.ground.get(wid)
+            if not g or g["handle"] != handle:
+                return self.fail(s, 1)                       # enumITEMOPT_ERROR_NONE
+            if g["id"] == 5100:
+                return self.fail(s, 4)                       # not pickable
+            if s.actor.chaid not in g["team"]:
+                return self.fail(s, 12)                      # protected
+            if ((g["x"] - s.actor.x) ** 2 + (g["y"] - s.actor.y) ** 2) ** 0.5 > PICKUP_DISTANCE:
+                return self.fail(s, 8)                       # too far
+            bag = s.actor.bag
+            grid = next((k for k, (i, _n) in bag.items() if i == g["id"]), None)
+            if grid is None:
+                grid = next((k for k in range(BAG_SIZE) if k not in bag), None)
+            if grid is None:
+                return self.fail(s, 2)                       # bag full
+            have = bag.get(grid, (g["id"], 0))[1]
+            bag[grid] = (g["id"], have + g["n"])
+            del self.ground[wid]
+            for p in self.players():
+                p.send(507, u32(wid))
+            s.send(508, u32(s.actor.world_id) + u32(0) + u8(6) + kitbag(3, [(grid, g["id"], have + g["n"])]))
+            self.picks.append((s.actor.name, g["id"]))

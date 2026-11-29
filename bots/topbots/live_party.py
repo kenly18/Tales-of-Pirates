@@ -7,16 +7,22 @@ What it does (the minimum for "a party that plays together"):
 * followers stay near the leader and attack whatever the leader is attacking (assist);
 * the leader picks the nearest monster that the server's own tables confirm is a monster,
   within a level and distance limit;
-* anyone below the HP floor stops attacking; anyone dead revives in town after a pause.
+* anyone below the HP floor stops attacking; anyone dead revives in town after a pause;
+* between fights, everyone loots: it walks to the drops of monsters its party fought,
+  picks them up, and gives up on what the server says belongs to someone else. Each new
+  item is judged by the live appraiser and logged (keep, use, sell, stall...); nothing is
+  sold, dropped or equipped yet.
 
-Healing, buffs, potions, looting rules and the economy from the simulator are not wired
-to the live protocol yet; this module is the bridge they will plug into.
+Healing, buffs, potions and the economy from the simulator are not wired to the live
+protocol yet; this module is the bridge they will plug into.
 """
 from __future__ import annotations
 
 import math
 import random
 from dataclasses import dataclass, field
+
+from .live_items import LiveAppraiser
 
 
 @dataclass
@@ -29,6 +35,12 @@ class PartySettings:
     move_every: float = 2.0           # seconds between follow moves (GateServer counts commands)
     attack_every: float = 3.0         # seconds between attack requests on the same target
     revive_after: float = 8.0
+    loot: bool = True
+    loot_radius: float = 1200         # how far a bot walks for a drop
+    loot_window: float = 120          # drops of monsters fought in the last two minutes
+    loot_tries: int = 3               # pick-up requests per item before giving up
+    loot_every: float = 1.0
+    bag_full_pause: float = 120       # after "bag full", don't try again for this long
 
 
 @dataclass
@@ -38,6 +50,18 @@ class _State:
     last_attack: float = -1e9
     target: int | None = None
     died_at: float | None = None
+    fought: dict = field(default_factory=dict)       # monster ID -> last time we or the party hit it
+    loot_tries: dict = field(default_factory=dict)   # ground item ID -> requests sent
+    loot_skip: set = field(default_factory=set)      # ground items the server refused for good
+    last_pick: float = -1e9
+    bag_full_until: float = -1e9
+    seen_failures: int = 0
+    seen_bag_events: int = 0
+
+
+# Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
+_GIVE_UP = {"protected for another player", "can't be picked up", "wrong terrain",
+            "no such item", "invalid item"}
 
 
 def _dist(a, b) -> float:
@@ -56,6 +80,8 @@ class PartyMember:
         self.s = settings or PartySettings()
         self.log = log
         self.state = _State()
+        table = getattr(conn, "items", None)
+        self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
 
     @property
     def is_leader(self) -> bool:
@@ -75,6 +101,7 @@ class PartyMember:
                 st.died_at = None
             return
         st.died_at = None
+        self._read_item_news(now)
         if self.is_leader:
             self._lead(now)
         else:
@@ -91,6 +118,8 @@ class PartyMember:
                 if c.invite_name(name):
                     self.log(f"{c.me().name}: invited {name}")
                 st.last_invite[name] = now
+        if not self._in_fight() and self._loot(now):
+            return
         self._hunt(now, pick_own=True)
 
     # ---------------- follower ----------------
@@ -118,6 +147,10 @@ class PartyMember:
         if target is not None and me.hp_pct() > self.s.hp_floor_pct:
             self._attack(target, now)
             return
+        if leader.target_id:
+            self.state.fought[leader.target_id] = now   # the leader's kills drop for the party too
+        if self._loot(now):
+            return
         if _dist(me, leader) > self.s.follow_distance and now - self.state.last_move >= self.s.move_every:
             angle = random.uniform(0, 2 * math.pi)
             r = self.s.follow_distance * 0.4
@@ -140,8 +173,64 @@ class PartyMember:
             current = min(candidates, key=lambda e: _dist(me, e))
         self._attack(current, now)
 
+    def _in_fight(self) -> bool:
+        target = next((e for e in self.conn.nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
+        return target is not None and target.hp > 0
+
+    # ---------------- loot ----------------
+    def _read_item_news(self, now: float) -> None:
+        """Learn from the server's pick-up refusals and log what arrived in the bag."""
+        c, st = self.conn, self.state
+        failures = getattr(c, "item_failures", [])
+        for _t, item, reason in failures[st.seen_failures:]:
+            if reason == "bag full":
+                st.bag_full_until = now + self.s.bag_full_pause
+                self.log(f"{c.me().name}: bag full; looting paused")
+            elif item is not None and reason in _GIVE_UP:
+                st.loot_skip.add(item)
+        st.seen_failures = len(failures)
+        events = getattr(c, "bag_events", [])
+        if st.seen_bag_events > len(events):
+            st.seen_bag_events = 0                # the adapter trims its list
+        for _t, item_id, change in events[st.seen_bag_events:]:
+            if change <= 0:
+                continue
+            name = c.items.name(item_id) if getattr(c, "items", None) is not None else f"item#{item_id}"
+            verdict = self.appraiser.judge(item_id, c.me()) if self.appraiser else None
+            note = f" -> {verdict.action}: {verdict.reason}" if verdict else ""
+            self.log(f"{c.me().name}: got {change} x {name}{note}")
+        st.seen_bag_events = len(events)
+
+    def _loot(self, now: float) -> bool:
+        """Walk to or pick up one drop; True while looting is under way."""
+        c, st, s = self.conn, self.state, self.s
+        if not s.loot or now < st.bag_full_until:
+            return False
+        me = c.me()
+        recent = {m for m, t in st.fought.items() if now - t <= s.loot_window}
+        for m in [m for m, t in st.fought.items() if now - t > s.loot_window]:
+            del st.fought[m]
+        drops = [e for e in c.nearby(s.loot_radius) if e.kind == "item"
+                 and getattr(e, "appear", None) == 0 and getattr(e, "source_id", None) in recent
+                 and e.id not in st.loot_skip and st.loot_tries.get(e.id, 0) < s.loot_tries]
+        if self.appraiser and getattr(me, "bag_known", False):
+            drops = [e for e in drops if self.appraiser.worth_picking(e.item_id, me)]
+        if not drops:
+            return False
+        item = min(drops, key=lambda e: _dist(me, e))
+        if now - st.last_pick < s.loot_every:
+            return True
+        st.last_pick = now
+        if c.pick_up(item.id):
+            st.loot_tries[item.id] = st.loot_tries.get(item.id, 0) + 1
+        elif now - st.last_move >= s.move_every:
+            c.move_to(item.x, item.y)
+            st.last_move = now
+        return True
+
     def _attack(self, target, now: float) -> None:
         st = self.state
+        st.fought[target.id] = now
         if target.id == st.target and now - st.last_attack < self.s.attack_every:
             return
         swinging = getattr(self.conn, "swinging_at", None)

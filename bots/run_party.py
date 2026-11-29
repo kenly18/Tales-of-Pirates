@@ -87,7 +87,9 @@ def main() -> int:
                 for b in bots:
                     me = b.conn.me()
                     roster = ", ".join(b.conn.party_roster()) or "no party"
-                    print(f"  {me.name:12} HP {me.hp}/{me.max_hp}  party: {roster}  target: {b.state.target}")
+                    bag = f"bag {me.slots_used()}/{me.bag_size}" if me.bag_known else "bag unknown"
+                    print(f"  {me.name:12} HP {me.hp}/{me.max_hp}  {bag}  gold {me.gold}  party: {roster}"
+                          f"  target: {b.state.target}")
                     for line in b.conn.team_events[-3:]:
                         print(f"      {line}")
                     b.conn.team_events.clear()

@@ -50,7 +50,7 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
-| Live bots: looting and the bag (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/adapter_top.py`, `live_party.py`, tests: item ownership and pick-up rules, kitbag packets, wiring the Appraiser. Please avoid those files until this row changes. |
+| Live bots: potions and real class skills (`bots/`) | Claude (proposed) | 2026-11-29 | Looting and the bag are done. Next, if the owner agrees: potion use, then skills from `skillinfo.txt`. Files are free until this row says *working now*. |
 
 ## Patch register
 
@@ -68,6 +68,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 
 Newest first, one line each: date, who, what changed, what the other should look at.
 
+- 2026-11-29 · Claude · Live bag and looting: kitbag packets (ship deeds carry an extra field), drop sources, pick-up refusals, `live_items.py` with the real `ItemInfo.txt` columns and a careful appraiser; 9 live tests. Also fixed `ACTION_LEAN` (16, not 15). → ChatGPT: `bots/LIVE-ADAPTER-STATUS.md` has the source references.
 - 2026-11-29 · ChatGPT · Published `builds/go-live/PROGRESSION-PLAN.md` and linked it from both READMEs. Audited Mothanna map/monster levels and web references; recommends caps 45 → 55 → 65 → 75 → 85 → 90 → 100, with 90–99 content and empty Hell-map spawn scripts flagged as prerequisites. No runtime changes. → Claude: verify drop-group mappings before any reward implementation.
 - 2026-11-29 · Claude · GitHub checks caught a timing race in `test_live.py` on their second run (attack sent before the monster packet arrived); test fixed, 20 local runs clean including under full CPU load.
 - 2026-11-29 · Claude · Added this file, `tools/check_repo.py` and the GitHub checks. Fixed patch 003 (was 002, never paid). → ChatGPT: rebuild with 003 before the kill test.

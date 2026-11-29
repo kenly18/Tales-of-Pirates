@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .game import Entity, Me
+from .live_items import JOB_NAMES, ItemTable
 
 
 VERSION = 32125
@@ -65,12 +66,22 @@ TEAM_MAX_MEMBERS = 5
 HEARTBEAT_FRAME = b"\x00\x02"
 HEARTBEAT_SECONDS = 2.0
 INSTANCE_ATTR_COUNT = 5  # defITEM_INSTANCE_ATTR_NUM in ItemContent.h
+PICKUP_DISTANCE = 700    # defPICKUP_DISTANCE in CompCommand.h
+KITBAG_INIT = 0          # ESynKitbagType: enumSYN_KITBAG_INIT
+ITEM_APPEAR_MONSTER = 0  # EItemAppearType: enumITEM_APPE_MONS
+ITEM_ERRORS = {          # EItemOptRet in CompCommand.h
+    1: "no such item", 2: "bag full", 3: "can't be used", 4: "can't be picked up",
+    7: "bag locked", 8: "too far", 11: "busy", 12: "protected for another player",
+    13: "wrong terrain", 16: "invalid item",
+}
 
 ACTION_MOVE = 1
 ACTION_SKILL = 2
 ACTION_SKILL_SRC = 3
+ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
-ACTION_LEAN = 15
+ACTION_ITEM_FAILED = 15
+ACTION_LEAN = 16
 
 ATTR_LEVEL = 0
 ATTR_HP = 1
@@ -333,6 +344,55 @@ def _read_attrs(r: _Reader) -> dict[int, int]:
 
 
 @dataclass
+class LiveMe(Me):
+    """Me, with the bag as the server reports it (slots are counted, not estimated)."""
+    used_slots: int = 0
+    bag_ids: dict = None          # item ID -> how many
+    bag_known: bool = False       # False until a bag packet was read with the item table
+
+    def slots_used(self) -> int:
+        return self.used_slots
+
+
+def _read_kitbag(r: _Reader, table: ItemTable) -> tuple[int, int | None, dict[int, tuple[int, int]]]:
+    """Read one kitbag packet (ReadChaKitbagPacket / CCharacter::WriteKitbag).
+
+    Returns (sync type, capacity or None, {grid: (item ID, count)}); an item ID of 0
+    means the grid is now empty. A ship deed (type 43) carries one extra 32-bit field,
+    so every item must be in the table, or the rest of the packet can't be read.
+    """
+    sync = r.u8()
+    capacity = r.u16() if sync == KITBAG_INIT else None
+    grids: dict[int, tuple[int, int]] = {}
+    for _ in range(1025):                       # defMAX_KBITEM_NUM_PER_TYPE is far lower
+        grid = struct.unpack(">h", r._read(2))[0]
+        if grid < 0:
+            return sync, capacity, grids
+        item_id = r.u16()
+        if item_id == 0:
+            grids[grid] = (0, 0)
+            continue
+        r.u32()                                 # DB ID
+        r.u16()                                 # level needed
+        count = r.u16()
+        for _ in range(4):
+            r.u16()                             # durability, energy (current, max)
+        r.u8(); r.u8(); r.u8()                  # forge level, valid, tradable
+        r.u32()                                 # expiry
+        boat = table.is_boat(item_id)
+        if boat is None:
+            raise ProtocolError(f"item {item_id} is not in ItemInfo.txt; the bag can't be read safely")
+        if boat:
+            r.u32()                             # the ship's world ID
+        r.u32(); r.u32()                        # forge parameter, instance ID
+        if r.u8():
+            for _ in range(INSTANCE_ATTR_COUNT):
+                r.u16(); r.u16()
+        grids[grid] = (item_id, count)
+    raise ProtocolError("kitbag packet has no end marker")
+
+
+@dataclass
 class _Message:
     command: int
     payload: bytes
@@ -356,8 +416,10 @@ class TopConnection:
         self._monster_names: set[str] = set()
         self._npc_names: set[str] = set()
         self._item_names: dict[int, str] = {}
+        self.items = ItemTable()
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
+            self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
 
         self.host, self.port, self.account = host, int(port), account
         self._socket = socket.create_connection((host, int(port)), timeout=timeout)
@@ -381,6 +443,12 @@ class TopConnection:
         self._last_send = time.monotonic()
         self._acting = False
         self._my_last_swing: tuple[float, int | None] = (-1e9, None)
+        self._bag: dict[int, tuple[int, int]] = {}   # grid -> (item ID, count)
+        self._bag_capacity = 0
+        self._bag_known = False
+        self.bag_events: list[tuple[float, int, int]] = []   # (time, item ID, +/- count)
+        self.item_failures: list[tuple[float, int | None, str]] = []  # (time, ground item, reason)
+        self._pending_pick: tuple[int, float] | None = None
         self._team: list[dict] = []           # roster from PC_TEAM_REFRESH
         self._team_invites: dict[int, tuple[str, float]] = {}  # inviter chaid -> (name, time)
         self.team_events: list[str] = []
@@ -544,6 +612,11 @@ class TopConnection:
         _read_skill_state(r)
         self._attrs = _read_attrs(r)
         self._self_actor = actor
+        if len(self.items):
+            try:
+                self._apply_kitbag(r, announce=False)
+            except ProtocolError as exc:
+                self.protocol_errors.append(f"bag at map entry: {exc}")
         self._me = self._make_me()
 
     def _decrypt(self, body: bytes) -> bytes:
@@ -636,13 +709,20 @@ class TopConnection:
             id=actor.get("id", 0), kind="player", name=actor.get("name", self.account),
             x=actor.get("x", 0), y=actor.get("y", 0),
             level=a.get(ATTR_LEVEL, 0), hp=a.get(ATTR_HP, 0), max_hp=a.get(ATTR_MAX_HP, 0),
-            job=str(a.get(ATTR_JOB, "")),
+            job=JOB_NAMES.get(a.get(ATTR_JOB, -1), str(a.get(ATTR_JOB, ""))),
         )
-        return Me(
+        bag_ids: dict[int, int] = {}
+        for item_id, count in self._bag.values():
+            if item_id:
+                bag_ids[item_id] = bag_ids.get(item_id, 0) + count
+        return LiveMe(
             **base.__dict__, model=str(actor.get("model", "")),
             sp=a.get(ATTR_SP, 0), max_sp=a.get(ATTR_MAX_SP, 0),
             xp=a.get(ATTR_XP, 0), xp_next=max(1, a.get(ATTR_XP_NEXT, 1)),
-            gold=a.get(ATTR_GOLD, 0), bag={}, bag_size=0, equipment={}, stats=stats,
+            gold=a.get(ATTR_GOLD, 0), equipment={}, stats=stats,
+            bag={self.items.name(i): q for i, q in bag_ids.items()}, bag_ids=bag_ids,
+            bag_size=self._bag_capacity, used_slots=sum(1 for i, _q in self._bag.values() if i),
+            bag_known=self._bag_known,
             skills=self._skills, dead=a.get(ATTR_HP, 0) <= 0, in_town=False,
             sitting=False, party_leader_id=None, quest=None,
         )
@@ -683,12 +763,14 @@ class TopConnection:
             x, y = r.i32(), r.i32()
             r.u16()  # angle
             quantity = r.u16()
-            r.u8()   # appearance type
-            r.u32()  # source ID
+            appear = r.u8()   # EItemAppearType: 0 dropped by a monster
+            source = r.u32()  # the monster (or player) it came from
             self._read_event(r)
             self._handles[world_id] = handle
-            name = self._item_names.get(item_id, f"item#{item_id}")
-            self._entities[world_id] = Entity(world_id, "item", name, x, y, qty=quantity)
+            name = self.items.name(item_id) if len(self.items) else self._item_names.get(item_id, f"item#{item_id}")
+            entity = Entity(world_id, "item", name, x, y, qty=quantity)
+            entity.item_id, entity.appear, entity.source_id = item_id, appear, source
+            self._entities[world_id] = entity
         elif command == MC_ITEMENDSEE:
             item_id = r.u32()
             self._entities.pop(item_id, None)
@@ -713,6 +795,17 @@ class TopConnection:
                     if actor_id == getattr(self._me, "id", None) and self._self_actor:
                         self._self_actor["x"], self._self_actor["y"] = x, y
                         self._me = self._make_me()
+            elif action == ACTION_KITBAG and actor_id == getattr(self._me, "id", None):
+                if not len(self.items):
+                    return  # without ItemInfo.txt a ship deed would misalign the packet
+                self._apply_kitbag(r)
+                self._me = self._make_me()
+            elif action == ACTION_ITEM_FAILED and actor_id == getattr(self._me, "id", None):
+                code = r.u16()
+                item = self._pending_pick[0] if self._pending_pick else None
+                self.item_failures.append((self.now(), item, ITEM_ERRORS.get(code, f"error {code}")))
+                del self.item_failures[:-50]
+                self._pending_pick = None
             elif action == ACTION_SKILL_SRC:
                 r.u8()  # fight ID
                 r.u16()  # angle
@@ -760,6 +853,33 @@ class TopConnection:
             # The client echoes the five 32-bit fields in the server ping packet.
             if len(payload) >= 20:
                 self._send(CM_PING, payload[:20])
+
+    def _apply_kitbag(self, r: _Reader, announce: bool = True) -> None:
+        before = {}
+        for item_id, count in self._bag.values():
+            if item_id:
+                before[item_id] = before.get(item_id, 0) + count
+        sync, capacity, grids = _read_kitbag(r, self.items)
+        if capacity is not None:
+            self._bag, self._bag_capacity = {}, capacity
+        for grid, entry in grids.items():
+            if entry[0]:
+                self._bag[grid] = entry
+            else:
+                self._bag.pop(grid, None)
+        self._bag_known = True
+        if announce:
+            after: dict[int, int] = {}
+            for item_id, count in self._bag.values():
+                if item_id:
+                    after[item_id] = after.get(item_id, 0) + count
+            now = self.now()
+            for item_id in sorted(set(before) | set(after)):
+                change = after.get(item_id, 0) - before.get(item_id, 0)
+                if change:
+                    self.bag_events.append((now, item_id, change))
+            del self.bag_events[:-100]
+            self._pending_pick = None
 
     def _apply_team_refresh(self, r: _Reader) -> None:
         """Mirror NetPCTeam: entry 0 is the leader; for ADD the last entry is the new
@@ -910,7 +1030,8 @@ class TopConnection:
     def revive(self) -> None:
         self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY
 
-    def pick_up(self, item_id: int) -> None:
+    def pick_up(self, item_id: int) -> bool:
+        """Ask to pick up a visible ground item; False if it is out of reach."""
         self.poll()
         item = self._entities.get(int(item_id))
         if item is None or item.kind != "item":
@@ -918,7 +1039,15 @@ class TopConnection:
         handle = self._handles.get(item.id)
         if handle is None:
             raise ValueError("item has no visible server handle")
-        self._begin_action(ACTION_ITEM_PICK, _u32(item.id) + _u32(handle))
+        me = self.me()
+        if math.hypot(item.x - me.x, item.y - me.y) > PICKUP_DISTANCE - 50:
+            return False  # Cmd_PickupItem refuses beyond defPICKUP_DISTANCE: walk closer first
+        # Picking up is an item operation, not a timed action, so nothing running is ended.
+        payload = _u32(me.id) + _u32(self._action_id) + bytes((ACTION_ITEM_PICK,)) + _u32(item.id) + _u32(handle)
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        self._pending_pick = (item.id, self.now())
+        return True
 
     def use_item(self, name: str) -> bool:
         return False  # inventory grid and ItemInfo names are intentionally not guessed
