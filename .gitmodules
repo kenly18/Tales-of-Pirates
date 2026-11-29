@@ -1,0 +1,11 @@
+[submodule "vendor/candidate-sources/deguix-corsairs-online"]
+	path = vendor/candidate-sources/deguix-corsairs-online
+	url = https://gitlab.com/deguix/corsairs-online-public.git
+
+[submodule "vendor/candidate-sources/alexxst-talesofpirate"]
+	path = vendor/candidate-sources/alexxst-talesofpirate
+	url = https://github.com/alexxstst/TalesOfPirate.git
+
+[submodule "vendor/candidate-sources/mothannakhzaleh-talesofpirate-dx9"]
+	path = vendor/candidate-sources/mothannakhzaleh-talesofpirate-dx9
+	url = https://github.com/mothannakhzaleh/TalesOfPirateDX9.git
