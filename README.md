@@ -2,7 +2,7 @@
 
 A private Tales of Pirates server for personal use, inside the owner's homelab, with about ten AI-steered bots that play like real players. Shared between the owner, Claude and ChatGPT.
 
-A separate local Go-Live build is now compiled from the pinned Mothanna DX9 candidate, and the owner confirmed a successful local login before the latest vendor edits. The current vendor screens and a free purchase still need in-game verification. This Go-Live build remains separate from the deguix Corsairs Online and Alexxst candidates.
+A separate local Go-Live build is now compiled from the pinned Mothanna DX9 candidate, and the owner confirmed a successful local login before the latest vendor edits. The current vendor screens and a free purchase still need in-game verification. A direct 1,000-gold monster-kill reward has compiled in the separate Go-Live source, but it has not been deployed or live-tested. This build remains separate from the deguix Corsairs Online and Alexxst candidates.
 
 ## Read this first
 
