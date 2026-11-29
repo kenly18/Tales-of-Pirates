@@ -1,0 +1,15 @@
+diff --git a/sources/Server/GameServer/src/Script.cpp b/sources/Server/GameServer/src/Script.cpp
+index 2c8d86b..4b7943a 100644
+--- a/sources/Server/GameServer/src/Script.cpp
++++ b/sources/Server/GameServer/src/Script.cpp
+@@ -32,6 +32,10 @@ BOOL InitLuaScript()
+ 
+ 	luaL_openlibs(g_pLuaState);
+ 
++	// Hardening (PKO Dev 2022 DX9 advisory, 2026): no script, GM &lua command or inter-server
++	// message may reach the operating system. os.time/os.date/os.clock and io.open stay.
++	luaL_dostring(g_pLuaState, "os.execute=nil os.remove=nil os.rename=nil os.tmpname=nil os.exit=nil io.popen=nil");
++
+ 	if (lConsole == NULL)
+ 		lConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+ 
