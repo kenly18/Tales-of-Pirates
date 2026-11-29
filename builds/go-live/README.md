@@ -42,12 +42,21 @@ The five NPC records use serials 153–157 in Argent City:
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
+## Direct monster-kill gold experiment
+
+The Go-Live GameServer source now has an experimental **1,000-gold direct reward** for a player who lands the lethal hit on a monster. It calls the existing character `AddMoney` method, so the gold is credited to that player's main character; it does not create or drop a gold item. The event handler calls the killer first and then calls party members, so the `this == pCAtk` guard awards the bonus once to the actual attacker and does not split it with teammates. The shared monster-death path applies the same rule across maps.
+
+The source change is in `patches/002-direct-mob-kill-gold.patch`. I built the GameServer successfully as `Release|Win32` with the installed Visual Studio 2026 Build Tools, and `git apply --check` passes against the clean pinned Mothanna source. The rebuilt executable is in the source build output. **The running local server still uses its prior executable; no restart or in-game kill test has been done.** The local restart helper force-stops its processes, so preserve the running server's state before installing this binary.
+
+After an orderly save and restart, verify: (1) a solo player gains exactly 1,000 gold after killing a monster; (2) when a party member lands the final hit, only that character gains the gold; and (3) no gold item appears from this bonus. Also check the existing gold cap before enabling this on a long-running server.
+
 ## Files in this handoff
 
 - `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, sets the listed client/server text-table prices to 0, and replaces the client server list with one localhost entry. By default it targets the pinned Mothanna submodule; see the usage below.
 - `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
+- `patches/002-direct-mob-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward, compiled but not yet live-tested.
 - `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
 - `STATUS.md`: current runtime and verification state.
 
@@ -85,5 +94,6 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 1. Inspect or regenerate the client `iteminfo.bin` so the client displays the free price.
 2. Sign in to the relaunched client and check the five vendors around the Argent fountain.
 3. Check one free purchase and verify that all four apparel sellers have the two intended categories and the weapons seller contains all 115 styles.
-4. Repair or remove the three weapon styles with missing model/texture assets, then continue the security review before any broader deployment.
+4. Rebuild the client item tables and verify vendor prices, then repair or remove the three weapon styles with missing model/texture assets.
+5. Save and restart the local server safely, deploy the rebuilt GameServer, and run the solo/party gold-reward checks above; then continue the security review before any broader deployment.
 
