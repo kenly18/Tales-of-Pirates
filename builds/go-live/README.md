@@ -10,6 +10,7 @@ This is the checkpoint for the separate local Go-Live server build. The original
 
 See [PROGRESSION-PLAN.md](PROGRESSION-PLAN.md) for the researched level-45 launch cap, later unlocks through level 100, proposed map rewards, pacing, and the map-content gaps that must be filled before the final cap.
 See [DROPS-GEMS-AND-RATES.md](DROPS-GEMS-AND-RATES.md) for the larger map-by-map candidate drop catalog, the current gem systems/tables, and drop/XP-rate comparisons across other servers.
+See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+400 movement speed and +5,000 to all six stats) and the exact GM summon command. Patch 004 is in the local Go-Live tables and the client table binary was regenerated; the server was not restarted and no in-game test was done.
 
 ## What has been completed
 
