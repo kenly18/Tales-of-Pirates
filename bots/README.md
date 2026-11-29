@@ -8,9 +8,11 @@ join you when you invite them; the AI on ai01 advises where it helps.
 Plain Python 3.11 or newer, standard library only: nothing to install.
 
 The bot decision system still runs in a **simulator** of the game. A separate,
-source-specific Mothanna DX9 live adapter now connects one character to the local
-GateServer for manual inspection and a small set of explicit actions. It is not yet
-wired into the autonomous `Player` loop, and no live protocol session has been verified.
+source-specific Mothanna DX9 live adapter connects characters to the local GateServer,
+and `run_party.py` runs a first live party (leader invites, followers accept, follow and
+assist). It is not yet wired into the autonomous `Player` loop. It passes offline tests
+against a mock GateServer built from the same source, but no session against the real
+server has been verified yet.
 See [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md) for implemented features and
 limits. The simulator's `catalog.py` still needs to be rebuilt from the real data tables.
 
@@ -143,7 +145,11 @@ game it thinks in the background.
 | `topbots/brain.py` | The AI advisor and its checks. |
 | `topbots/config.py` | Reads `bots.toml` and refuses mistakes (a Carsise Cleric, a trait above 1). |
 | `topbots/adapter_top.py` | Source-backed Mothanna DX9 GateServer protocol bridge; unsupported actions fail closed. |
-| `run_live.py` | Manual live login, world view, and limited explicit actions. |
+| `topbots/live_party.py` | First live party behaviour: invite, accept only the leader, follow, assist. |
+| `run_live.py` | Manual live login, world view, explicit actions and party commands. |
+| `run_party.py`, `party.example.toml` | Logs 2–5 bot accounts in and runs them as one party. |
+| `tests/mock_gate.py`, `tests/test_live.py` | Offline GateServer stand-in and live-adapter tests. |
+| `LIVE-ADAPTER-REVIEW-2026-11-29.md` | Claude's source review of the adapter: bugs found and fixed. |
 | `requirements-live.txt` | Optional `cryptography` dependency for the live protocol layer. |
 | `LIVE-ADAPTER-STATUS.md` | Source references, run instructions, verification state, and unsupported features. |
 | `run_sim.py` | Runs it all, with a small script playing you. |
@@ -160,4 +166,4 @@ Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
 
 ## What's still needed for the real game
 
-The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle skills, inventory parsing, potions, quests, party logic, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
+The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle skills, inventory parsing, potions, quests, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).

@@ -1,0 +1,26 @@
+# Copy to party.toml and fill in your own bot accounts. No passwords here: run_party.py
+# asks for them at start-up. Use normal player accounts (GM level 0) for bots.
+
+[server]
+host = "127.0.0.1"
+port = 1973
+# The GameServer resource folder, so the leader can tell monsters from NPCs.
+resource_dir = "C:/top/server/GameServer/resource"
+
+[party]
+leader = "BotLeader"
+
+[[member]]
+account = "bot01"
+character = "BotLeader"
+
+[[member]]
+account = "bot02"
+character = "BotCleric"
+
+# Optional tuning (world units: 100 is about one map tile)
+[settings]
+follow_distance = 350
+hunt_radius = 900
+max_level_gap = 5
+hp_floor_pct = 35

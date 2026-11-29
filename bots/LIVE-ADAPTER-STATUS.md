@@ -19,8 +19,16 @@ and `WpeProtection=1`.
 - Optional name mapping from this server's `monsterlist.txt`, `npclist.txt`, and
   `ItemInfo.txt`; this keeps NPC actors unclassified even when their packet shape is
   similar to a monster.
-- Explicit basic attack, direct two-point movement, ground-item pickup, city revive,
-  and local say chat packets.
+- Explicit basic attack (using the character's default skill from its skill bag),
+  direct two-point movement, end-action, ground-item pickup, city revive, and local say
+  chat packets.
+- SDK keep-alive frames: bare two-byte frames from the server are skipped, and the
+  adapter sends its own when it has been quiet for two seconds.
+- Party (GroupServer team) packets: invite by name, accept or refuse by inviter
+  character ID, leave, open-invite tracking, and the roster from `CMD_PC_TEAM_REFRESH`
+  (leader first). `party_members()` returns visible members; `party_roster()` all names.
+- `live_party.py` and `run_party.py`: a leader invites the configured members; followers
+  accept only their configured leader, follow, and attack the leader's target.
 - An opt-in single-character auto-hunt loop that targets only table-matched monsters,
   pauses at low health, and limits target level and distance.
 
@@ -36,12 +44,22 @@ and `WpeProtection=1`.
 - `sources/Client/src/PacketCmd_SC.cpp` — server packet and character-data layouts.
 - `sources/Libraries/Server/sdk/src/Packet.cpp` — framing, scalar byte order, and
   client command counters.
+- `sources/Libraries/Server/sdk/src/Comm.cpp`, `Receiver.cpp` — keep-alive frames.
+- `sources/Libraries/common/include/ItemContent.h` — five instance attributes per item.
+- `sources/Server/GameServer/src/CharacterPrl.cpp` — skill-action checks (skill must
+  exist; a running action blocks a new one).
+- `sources/Client/src/NetPkChat.cpp`, `NetChat.cpp`, and
+  `sources/Server/GroupServer/src/GroupServerAppTeam.cpp` — team packets and roster rules.
 
 ## Limits to keep in mind
 
-- No live connection or gameplay run has been performed. This adapter has only been
-  checked against the source packet definitions, so the first login should be treated
-  as a protocol integration check.
+- No run against the real server has been performed yet. `tests/test_live.py` runs the
+  adapter against `tests/mock_gate.py`, an offline GateServer stand-in built from the
+  same source (RSA/AES-GCM, strict packet counter, keep-alives, actor and team packets).
+  The first real login is still the integration check.
+- Fixed on 2026-11-29 after source review (see `LIVE-ADAPTER-REVIEW-2026-11-29.md`):
+  missing see-type byte in `CMD_MC_CHABEGINSEE`, 10 instead of 5 item instance
+  attributes, skill ID 0 for basic attacks, and keep-alive frames closing the reader.
 - Visible non-player actors are labeled `unknown`; the current packet subset does not
   distinguish monsters from NPCs. The command-line runner requires an explicit actor
   ID before sending an attack.
@@ -49,7 +67,7 @@ and `WpeProtection=1`.
   `catalog.py` contains invented map coordinates, monster levels, and item data; the
   live runner does not consume those values.
 - Skill names, inventory grids, item names, potions, equipment, safe navigation,
-  party, quests, shops, storage, trades, stalls, and the AI advisor are not wired to
+  quests, shops, storage, trades, stalls, and the AI advisor are not wired to
   this live protocol layer. Their `GameConnection` methods fail closed or return no
   data rather than guessing packets or game data.
 - Direct movement sends a straight two-point path and does not route around terrain.
@@ -65,6 +83,8 @@ connection tool:
 ```text
 python -m pip install -r requirements-live.txt
 python run_live.py --account YOUR_ACCOUNT --character "Your Character"
+python run_party.py party.toml            # copy party.example.toml first
+python -m unittest discover -s tests      # offline checks, including the mock server
 ```
 
 The password is requested in a hidden prompt. Stop the regular client session for that

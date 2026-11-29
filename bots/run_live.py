@@ -105,7 +105,8 @@ def main() -> int:
             connection.close()
         return 0
 
-    print("Commands: list | attack <visible actor id> | move <x> <y> | say <text> | quit")
+    print("Commands: list | attack <id> | move <x> <y> | invite <name> | accept | party | leave"
+          " | say <text> | quit")
     print("Use --resource-dir to classify actors from this server's tables. Attack only a confirmed monster ID.")
     try:
         while True:
@@ -128,10 +129,29 @@ def main() -> int:
                 elif parts[0].casefold() == "move" and len(parts) >= 3:
                     connection.move_to(float(parts[1]), float(parts[2]))
                     print("Sent a direct move request. Paths around obstacles are not calculated.")
+                elif parts[0].casefold() == "invite" and len(parts) >= 2:
+                    ok = connection.invite_name(command.split(maxsplit=1)[1])
+                    print("Invite sent." if ok else "Name is too long or the party is full.")
+                elif parts[0].casefold() == "accept":
+                    pending = connection.invites()
+                    if not pending:
+                        print("No open party invites.")
+                    for inviter in pending:
+                        name = connection.invite_from(inviter) or str(inviter)
+                        connection.accept_invite(inviter)
+                        print(f"Accepted {name}.")
+                        break
+                elif parts[0].casefold() == "party":
+                    print(", ".join(connection.party_roster()) or "Not in a party.")
+                    for line in connection.team_events[-5:]:
+                        print("  " + line)
+                elif parts[0].casefold() == "leave":
+                    connection.leave_party()
                 elif parts[0].casefold() == "say" and len(parts) >= 2:
                     connection.say("say", command[4:])
                 else:
-                    print("Use: list | attack <id> | move <x> <y> | say <text> | quit")
+                    print("Use: list | attack <id> | move <x> <y> | invite <name> | accept | party | leave"
+                          " | say <text> | quit")
                 if connection.protocol_errors:
                     print("Protocol note: " + connection.protocol_errors[-1], file=sys.stderr)
             except (ValueError, NotImplementedError, ConnectionError, OSError) as exc:

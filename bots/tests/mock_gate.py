@@ -1,0 +1,406 @@
+"""A small stand-in for the Mothanna DX9 GateServer, for testing the live adapter offline.
+
+It follows the wire rules read from the matching C++ source:
+
+* frames are a big-endian u16 length (counting itself) and a body; a bare 2-byte frame
+  is a keep-alive and is ignored (Receiver.cpp / Comm.cpp);
+* on connect the server sends CMD_MC_SEND_SERVER_PUBLIC_KEY (u16 size + DER SPKI);
+* the client answers CMD_CM_SEND_PRIVATE_KEY in clear: base64 of RSA-OAEP(SHA-1) of a
+  16-byte AES key; after that every body is base64(AES-GCM, 12-byte tag) + 0x00 + 16-byte IV;
+* every client command 1..500 and 6000..6500 carries a u32 counter that must equal the
+  server's count for that socket, or the socket is dropped (ToClient.cpp WPE check);
+* actor packets are written field by field the way CharacterPacket.cpp writes them,
+  including the see-type byte and five instance attributes per item.
+
+Several clients can connect to one MockGate; they share a tiny world with one monster,
+so party invites, acceptance, following and assisting can be exercised end to end.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+import socket
+import struct
+import threading
+import time
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+DEFAULT_SKILL = 25          # a basic-attack skill number; 0 is not a valid skill
+MONSTER_ID, MONSTER_HANDLE = 0x50000001, 777
+
+_KEY = None
+_KEY_LOCK = threading.Lock()
+
+
+def _server_key():
+    """One RSA key for the whole test run (the real server makes a 3072-bit key per socket)."""
+    global _KEY
+    with _KEY_LOCK:
+        if _KEY is None:
+            _KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        return _KEY
+
+
+# ---------------- writers (mirror dbc::WPacket) ----------------
+def u8(v): return struct.pack(">B", v & 0xFF)
+def u16(v): return struct.pack(">H", v & 0xFFFF)
+def u32(v): return struct.pack(">I", v & 0xFFFFFFFF)
+def i32(v): return struct.pack(">i", v)
+def seq(raw: bytes): return u16(len(raw)) + raw
+def string(text: str): return seq(text.encode("cp1252") + b"\0")
+
+
+def look(equipped: bool) -> bytes:
+    out = u8(0) + u16(1) + u8(0) + u16(2001)          # syn type FULL, model, not a boat, hair
+    for slot in range(34):
+        if equipped and slot == 2:
+            out += u16(15) + u32(9001) + u16(10)       # item ID, DB ID, required level
+            out += u16(1) + u16(100) + u16(100) + u16(50) + u16(50)
+            out += u8(3) + u8(1) + u8(1) + u32(0)     # forge, valid, tradable, expiry
+            out += u8(1) + u32(123) + u32(456)         # has DB params: forge, instance ID
+            out += u8(1) + b"".join(u16(26 + j) + u16(5) for j in range(5))  # 5 instance attrs
+        else:
+            out += u16(0) + u32(0) + u16(0)
+    out += u8(0)                                       # PK control
+    out += b"".join(u16(0) for _ in range(4))          # append look, all empty
+    return out
+
+
+def base(a: "Actor") -> bytes:
+    return (u32(a.chaid) + u32(a.world_id) + u32(a.world_id) + string("") + u8(0)
+            + u32(a.handle) + u8(1 if a.is_player else 2) + string(a.name) + string("")
+            + u16(0) + u32(0) + string("") + string("") + u32(0) + string("") + u16(0)
+            + i32(a.x) + i32(a.y) + i32(40) + u16(0) + u32(a.leader) + u8(1 if a.is_player else 0)
+            + u8(0)                                         # side
+            + u32(0) + u8(0) + u16(0) + string("")          # event
+            + look(a.is_player))
+
+
+def attrs(a: "Actor") -> bytes:
+    pairs = [(0, a.level), (1, a.hp), (2, 50), (31, a.max_hp), (32, 50), (8, 1000)]
+    return u8(0) + u16(len(pairs)) + b"".join(u8(k) + i32(v) for k, v in pairs)
+
+
+def skill_state() -> bytes:
+    return u32(int(time.time() * 1000) & 0xFFFFFFFF) + u8(0)
+
+
+class Actor:
+    def __init__(self, chaid, world_id, handle, name, x, y, *, is_player, level=10, hp=200):
+        self.chaid, self.world_id, self.handle, self.name = chaid, world_id, handle, name
+        self.x, self.y, self.is_player, self.level = x, y, is_player, level
+        self.hp = self.max_hp = hp
+        self.leader = 0
+
+
+class Session(threading.Thread):
+    def __init__(self, gate: "MockGate", sock: socket.socket):
+        super().__init__(daemon=True)
+        self.gate, self.sock = gate, sock
+        self.key: bytes | None = None
+        self.counter = 0
+        self.actor: Actor | None = None
+        self.send_lock = threading.Lock()
+        self.alive = True
+        self.heartbeats_seen = 0
+
+    # ---- transport ----
+    def send(self, command: int, payload: bytes = b"") -> None:
+        body = u16(command) + payload
+        if self.key is not None:
+            iv = os.urandom(16)
+            body = base64.b64encode(AESGCM(self.key).encrypt(iv, body, None)) + b"\0" + iv
+        with self.send_lock:
+            try:
+                self.sock.sendall(u16(len(body) + 2) + body)
+            except OSError:
+                self.alive = False
+
+    def heartbeat(self) -> None:
+        with self.send_lock:
+            try:
+                self.sock.sendall(b"\x00\x02")
+            except OSError:
+                self.alive = False
+
+    def recv_exact(self, n: int) -> bytes:
+        data = b""
+        while len(data) < n:
+            part = self.sock.recv(n - len(data))
+            if not part:
+                raise ConnectionError("client closed")
+            data += part
+        return data
+
+    def drop(self, why: str) -> None:
+        self.gate.log.append(f"drop {self.actor.name if self.actor else '?'}: {why}")
+        self.alive = False
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+    # ---- main loop ----
+    def run(self) -> None:
+        der = _server_key().public_key().public_bytes(serialization.Encoding.DER,
+                                                      serialization.PublicFormat.SubjectPublicKeyInfo)
+        self.send(943, u16(len(der)) + seq(der))
+        try:
+            while self.alive:
+                n = struct.unpack(">H", self.recv_exact(2))[0]
+                if n == 2:
+                    self.heartbeats_seen += 1
+                    continue
+                body = self.recv_exact(n - 2)
+                if self.key is not None:
+                    if len(body) < 18 or body[-17] != 0:
+                        return self.drop("bad AES envelope")
+                    body = AESGCM(self.key).decrypt(body[-16:], base64.b64decode(body[:-17]), None)
+                cmd = struct.unpack(">H", body[:2])[0]
+                if 0 < cmd <= 500 or 6000 <= cmd <= 6500:
+                    counter = struct.unpack(">I", body[2:6])[0]
+                    if counter != self.counter:
+                        return self.drop(f"WPE counter {counter} != {self.counter} (cmd {cmd})")
+                    self.counter += 1
+                    data = body[6:]
+                else:
+                    data = body[2:]
+                self.handle(cmd, data)
+        except (ConnectionError, OSError):
+            pass
+        finally:
+            self.alive = False
+            self.gate.leave(self)
+
+    def handle(self, cmd: int, data: bytes) -> None:
+        r = Reader(data)
+        g = self.gate
+        if cmd == 355:
+            secret = base64.b64decode(r.string())
+            key = _server_key().decrypt(secret, padding.OAEP(mgf=padding.MGF1(hashes.SHA1()),
+                                                             algorithm=hashes.SHA1(), label=None))
+            self.key = key[:16]
+        elif cmd == 431:
+            account, digest, _mac = r.string(), r.string(), r.string()
+            magic, version = r.u16(), r.u16()
+            expected = hashlib.blake2s(g.passwords.get(account, "").encode()).hexdigest().upper()
+            if magic != 911 or version != 32125 or digest != expected:
+                self.send(931, u16(1001) + string("bad login"))
+                return
+            name = g.characters[account]
+            slots = u8(1) + string(name) + string("Newbie") + u16(10) + u16(1) + b"".join(u16(0) for _ in range(34))
+            self.send(931, u16(0) + u8(3) + u8(2) + slots + u8(0) + u8(0))  # 3 max, 2 slots (one empty)
+            self.account = account
+        elif cmd == 433:
+            if r.u8() != 0:
+                self.send(933, u16(1))
+                return
+            self.send(933, u16(0))
+            self.actor = g.join(self)
+            a = self.actor
+            bag = (u16(DEFAULT_SKILL) + u8(0) + u16(1) + u16(DEFAULT_SKILL) + u8(1) + u8(1)
+                   + u16(0) + u16(0) + u16(0) + u32(0) + u16(0))
+            payload = (u16(0) + u8(0) + u8(0) + u8(0) + u8(0) + string("garner") + u8(1) + u32(0)
+                       + base(a) + bag + skill_state() + attrs(a) + b"\x00" * 40)
+            self.send(516, payload)
+            g.introduce(self)
+        elif cmd == 15:
+            g.pings += 1
+        elif cmd == 6:
+            g.action(self, r)
+        elif cmd == 7:
+            g.actions.append((self.actor.name, "end"))
+        elif cmd == 6001:
+            g.team_invite(self, r.string())
+        elif cmd == 6002:
+            g.team_accept(self, r.u32())
+        elif cmd == 6004:
+            g.team_leave(self)
+        elif cmd == 1:
+            g.log.append(f"say {self.actor.name}: {r.string()}")
+
+
+class Reader:
+    def __init__(self, data): self.d, self.p = data, 0
+    def take(self, n):
+        v = self.d[self.p:self.p + n]
+        if len(v) != n:
+            raise ValueError("short packet")
+        self.p += n
+        return v
+    def u8(self): return self.take(1)[0]
+    def u16(self): return struct.unpack(">H", self.take(2))[0]
+    def u32(self): return struct.unpack(">I", self.take(4))[0]
+    def seq(self): return self.take(self.u16())
+    def string(self): return self.seq().split(b"\0", 1)[0].decode("cp1252")
+
+
+class MockGate:
+    def __init__(self, accounts: dict[str, tuple[str, str]], monster_hp: int = 3):
+        """accounts: account -> (password, character name)."""
+        self.passwords = {k: v[0] for k, v in accounts.items()}
+        self.characters = {k: v[1] for k, v in accounts.items()}
+        self.sessions: list[Session] = []
+        self.lock = threading.RLock()
+        self.log: list[str] = []
+        self.actions: list[tuple] = []
+        self.pings = 0
+        self.invites: dict[int, int] = {}          # invitee chaid -> inviter chaid
+        self.team: list[Session] = []              # one party is enough here
+        self.monster = Actor(9999, MONSTER_ID, MONSTER_HANDLE, "Forest Spirit", 1200, 1000,
+                             is_player=False, level=5, hp=monster_hp)
+        self.listener = socket.socket()
+        self.listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.listener.bind(("127.0.0.1", 0))
+        self.listener.listen()
+        self.port = self.listener.getsockname()[1]
+        self._next = 1
+        self._stop = threading.Event()
+        threading.Thread(target=self._accept, daemon=True).start()
+        threading.Thread(target=self._tick, daemon=True).start()
+
+    def _accept(self):
+        while not self._stop.is_set():
+            try:
+                sock, _ = self.listener.accept()
+            except OSError:
+                return
+            s = Session(self, sock)
+            with self.lock:
+                self.sessions.append(s)
+            s.start()
+
+    def _tick(self):
+        """Keep-alives and pings, like the real GateServer."""
+        n = 0
+        while not self._stop.wait(0.5):
+            n += 1
+            for s in list(self.sessions):
+                if s.alive and s.key is not None:
+                    s.heartbeat()
+                    if n % 4 == 0:
+                        s.send(515, b"".join(u32(i) for i in range(5)))
+
+    def close(self):
+        self._stop.set()
+        self.listener.close()
+        for s in list(self.sessions):
+            s.drop("server stopping")
+
+    # ---- world ----
+    def players(self):
+        return [s for s in self.sessions if s.alive and s.actor]
+
+    def join(self, s: Session) -> Actor:
+        with self.lock:
+            i = self._next
+            self._next += 1
+            return Actor(100 + i, 0x10000000 + i, 10 + i, self.characters[s.account],
+                         1000 + 150 * i, 1000, is_player=True)
+
+    def see(self, viewer: Session, a: Actor) -> None:
+        npc = 0 if a.is_player else 1
+        viewer.send(504, u8(0) + base(a) + u8(npc) + u8(0) + u16(0) + attrs(a) + skill_state())
+
+    def introduce(self, s: Session) -> None:
+        with self.lock:
+            if self.monster.hp > 0:
+                self.see(s, self.monster)
+            for other in self.players():
+                if other is not s:
+                    self.see(s, other.actor)
+                    self.see(other, s.actor)
+
+    def leave(self, s: Session) -> None:
+        with self.lock:
+            if s in self.team:
+                self.team_leave(s)
+
+    def by_name(self, name):
+        return next((p for p in self.players() if p.actor.name.casefold() == name.casefold()), None)
+
+    def by_chaid(self, chaid):
+        return next((p for p in self.players() if p.actor.chaid == chaid), None)
+
+    def roster(self, kind: int, members: list[Session]) -> None:
+        payload = u8(kind) + u8(len(members)) + b"".join(
+            u32(m.actor.chaid) + string(m.actor.name) + string("") + u16(0) for m in members)
+        for m in set(members) | set(self.team):
+            m.send(5002, payload)
+
+    def team_invite(self, s: Session, name: str) -> None:
+        with self.lock:
+            target = self.by_name(name)
+            if not target or target is s or target in self.team:
+                self.log.append(f"invite refused: {name}")
+                return
+            if self.team and self.team[0] is not s:
+                self.log.append("only the leader may invite")
+                return
+            self.invites[target.actor.chaid] = s.actor.chaid
+            target.send(5001, string(s.actor.name) + u32(s.actor.chaid) + u16(0))
+            self.log.append(f"{s.actor.name} invited {name}")
+
+    def team_accept(self, s: Session, inviter_chaid: int) -> None:
+        with self.lock:
+            if self.invites.pop(s.actor.chaid, None) != inviter_chaid:
+                self.log.append(f"{s.actor.name} accepted an invite that does not exist")
+                return
+            leader = self.by_chaid(inviter_chaid)
+            if not self.team:
+                self.team = [leader]
+            self.team.append(s)
+            for m in self.team:
+                m.actor.leader = self.team[0].actor.world_id
+            self.roster(1, self.team)
+            self.log.append(f"{s.actor.name} joined {leader.actor.name}'s party")
+
+    def team_leave(self, s: Session) -> None:
+        with self.lock:
+            if s not in self.team:
+                return
+            rest = [m for m in self.team if m is not s]
+            self.roster(2, rest + [s])
+            self.team = rest if len(rest) >= 2 else []
+
+    def action(self, s: Session, r: Reader) -> None:
+        world_id, _packet_id, kind = r.u32(), r.u32(), r.u8()
+        if world_id != s.actor.world_id:
+            self.log.append(f"{s.actor.name} sent an action for someone else")
+            return
+        if kind == 1:
+            pts = r.seq()
+            x, y = struct.unpack_from("<ii", pts, len(pts) - 8)
+            s.actor.x, s.actor.y = x, y
+            self.actions.append((s.actor.name, "move", x, y))
+            note = u32(s.actor.world_id) + u32(0) + u8(1) + u16(0) + seq(pts)
+            for p in self.players():
+                p.send(508, note)
+        elif kind == 2:
+            chmove, _fight = r.u8(), r.u8()
+            if chmove == 2:
+                r.seq()
+            skill, target, handle = r.u32(), r.u32(), r.u32()
+            if skill != DEFAULT_SKILL:
+                self.log.append(f"skill inexistence: {skill}")
+                return
+            if target != self.monster.world_id or handle != self.monster.handle or self.monster.hp <= 0:
+                self.log.append(f"bad target {target}/{handle}")
+                return
+            self.actions.append((s.actor.name, "attack", target))
+            # Tell everyone who is hitting what (enumACTION_SKILL_SRC, target type 1).
+            note = (u32(s.actor.world_id) + u32(0) + u8(3) + u8(0) + u16(0) + u16(0) + u32(skill)
+                    + u32(1000) + u8(1) + u32(target) + i32(self.monster.x) + i32(self.monster.y) + u16(0))
+            for p in self.players():
+                p.send(508, note)
+            self.monster.hp -= 1
+            for p in self.players():
+                p.send(509, u32(self.monster.world_id) + u8(0) + u16(1) + u8(1) + i32(self.monster.hp))
+            if self.monster.hp <= 0:
+                for p in self.players():
+                    p.send(505, u8(0) + u32(self.monster.world_id))
+                self.log.append(f"monster defeated by {s.actor.name}")

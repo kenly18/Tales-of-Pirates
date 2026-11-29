@@ -30,6 +30,7 @@ MAX_FRAME = 16 * 1024
 
 CM_SAY = 1
 CM_BEGIN_ACTION = 6
+CM_END_ACTION = 7
 CM_DIE_RETURN = 10
 CM_PING = 15
 CM_SEND_PRIVATE_KEY = 355
@@ -48,6 +49,22 @@ MC_ENTERMAP = 516
 MC_LOGIN = 931
 MC_BGNPLAY = 933
 MC_SEND_SERVER_PUBLIC_KEY = 943
+
+# GroupServer team (party) commands, forwarded by the GateServer (NetCommand.h).
+CP_TEAM_INVITE = 6001
+CP_TEAM_ACCEPT = 6002
+CP_TEAM_REFUSE = 6003
+CP_TEAM_LEAVE = 6004
+PC_TEAM_INVITE = 5001
+PC_TEAM_REFRESH = 5002
+PC_TEAM_CANCEL = 5003
+TEAM_MAX_MEMBERS = 5
+
+# The SDK sends a bare two-byte length frame as a keep-alive (Comm.cpp) and the
+# receiver ignores frames no longer than the length field (Receiver.cpp).
+HEARTBEAT_FRAME = b"\x00\x02"
+HEARTBEAT_SECONDS = 2.0
+INSTANCE_ATTR_COUNT = 5  # defITEM_INSTANCE_ATTR_NUM in ItemContent.h
 
 ACTION_MOVE = 1
 ACTION_SKILL = 2
@@ -226,7 +243,8 @@ def _read_actor_base(r: _Reader) -> dict:
     r.string()  # event name
 
     # Character look packet. The client protocol has 34 equipment positions and
-    # ten instance attributes. We only consume them so later fields stay aligned.
+    # five instance attributes per item (defITEM_INSTANCE_ATTR_NUM). We only consume
+    # them so later fields stay aligned.
     look_type = r.u8()
     actor["model"] = r.u16()
     is_boat = r.u8() == 1
@@ -261,7 +279,7 @@ def _read_actor_base(r: _Reader) -> dict:
                 r.u32()  # forge parameter
                 r.u32()  # instance ID
                 if r.u8():
-                    for _ in range(10):
+                    for _ in range(INSTANCE_ATTR_COUNT):
                         r.u16()
                         r.u16()
     r.u8()  # PK state
@@ -271,8 +289,9 @@ def _read_actor_base(r: _Reader) -> dict:
     return actor
 
 
-def _read_skill_bag(r: _Reader) -> tuple[str, ...]:
-    r.u16()  # default skill
+def _read_skill_bag(r: _Reader) -> tuple[int, tuple[str, ...]]:
+    """Return the default (basic-attack) skill number and the learned skill IDs."""
+    default_skill = r.u16()  # m_sDefSkillNo: the skill the server runs for a basic attack
     r.u8()   # sync type
     count = r.u16()
     if count > 512:
@@ -290,7 +309,7 @@ def _read_skill_bag(r: _Reader) -> tuple[str, ...]:
             for _ in range(3):
                 r.u16()
         skills.append(str(skill_id))
-    return tuple(skills)
+    return default_skill, tuple(skills)
 
 
 def _read_skill_state(r: _Reader) -> None:
@@ -322,7 +341,7 @@ class _Message:
 class TopConnection:
     """A source-backed connection to one Mothanna DX9 character.
 
-    The town, storage, quest, party and named-skill methods deliberately fail closed
+    The town, storage, quest and named-skill methods deliberately fail closed
     until their packet formats and data-table mappings are implemented.
     """
 
@@ -358,12 +377,22 @@ class TopConnection:
         self.map_name = ""
         self.character_slots: list[dict] = []
         self._skills: tuple[str, ...] = ()
+        self._default_skill = 0
+        self._last_send = time.monotonic()
+        self._acting = False
+        self._my_last_swing: tuple[float, int | None] = (-1e9, None)
+        self._team: list[dict] = []           # roster from PC_TEAM_REFRESH
+        self._team_invites: dict[int, tuple[str, float]] = {}  # inviter chaid -> (name, time)
+        self.team_events: list[str] = []
         self._attrs: dict[int, int] = {}
         self._self_actor: dict | None = None
         self._me: Me | None = None
 
         self._reader = threading.Thread(target=self._receive_loop, name="top-live-reader", daemon=True)
         self._reader.start()
+        self._heartbeat = threading.Thread(target=self._heartbeat_loop, name="top-live-heartbeat",
+                                           daemon=True)
+        self._heartbeat.start()
         try:
             self._handshake(timeout)
             self._login(password, character, timeout)
@@ -385,6 +414,8 @@ class TopConnection:
             while not self._stop.is_set():
                 head = self._receive_exactly(2)
                 frame_len = struct.unpack(">H", head)[0]
+                if frame_len == 2:
+                    continue  # keep-alive frame with no command
                 if frame_len < 4 or frame_len > MAX_FRAME:
                     raise ProtocolError(f"invalid frame length {frame_len}")
                 body = self._receive_exactly(frame_len - 2)
@@ -397,6 +428,18 @@ class TopConnection:
         except BaseException as exc:
             if not self._stop.is_set():
                 self._incoming.put(exc)
+
+    def _heartbeat_loop(self) -> None:
+        """Send the SDK keep-alive frame when the connection has been quiet."""
+        while not self._stop.wait(0.5):
+            if time.monotonic() - self._last_send < HEARTBEAT_SECONDS:
+                continue
+            try:
+                with self._send_lock:
+                    self._socket.sendall(HEARTBEAT_FRAME)
+                    self._last_send = time.monotonic()
+            except OSError:
+                return
 
     def _next_message(self, timeout: float) -> _Message:
         try:
@@ -497,7 +540,7 @@ class TopConnection:
         r.u8()  # can team
         r.u32()  # IMPs
         actor = _read_actor_base(r)
-        self._skills = _read_skill_bag(r)
+        self._default_skill, self._skills = _read_skill_bag(r)
         _read_skill_state(r)
         self._attrs = _read_attrs(r)
         self._self_actor = actor
@@ -537,6 +580,7 @@ class TopConnection:
             if frame_len > MAX_FRAME:
                 raise ValueError(f"packet length {frame_len} exceeds the server limit")
             self._socket.sendall(struct.pack(">H", frame_len) + body)
+            self._last_send = time.monotonic()
 
     def _read_event(self, r: _Reader) -> None:
         r.u32()
@@ -545,6 +589,7 @@ class TopConnection:
         r.string()
 
     def _actor_from_packet(self, r: _Reader) -> tuple[dict, int, int]:
+        r.u8()  # see type (EEntitySeenType); SC_ChaBeginSee reads it before the base packet
         actor = _read_actor_base(r)
         npc_type, npc_state = r.u8(), r.u8()
         pose = r.u16()
@@ -576,6 +621,7 @@ class TopConnection:
             hp=attrs.get(ATTR_HP, 0), max_hp=attrs.get(ATTR_MAX_HP, 0),
             target_id=None,
             job=str(attrs.get(ATTR_JOB, "")),
+            party_id=actor["leader_id"] or None,
         )
         # Kept separately because the common Entity model has no NPC classification.
         setattr(entity, "npc_type", npc_type)
@@ -688,6 +734,8 @@ class TopConnection:
                 entity = self._entities.get(actor_id)
                 if entity:
                     entity.target_id = target_id
+                if actor_id == getattr(self._me, "id", None):
+                    self._my_last_swing = (self.now(), target_id)
         elif command == MC_SAY:
             actor_id = r.u32()
             text = r.sequence().split(b"\0", 1)[0].decode("cp1252", errors="replace")
@@ -695,10 +743,48 @@ class TopConnection:
             actor = self._actors.get(actor_id)
             name = actor["name"] if actor else str(actor_id)
             self._chat.append((self.now(), "say", name, text))
+        elif command == PC_TEAM_INVITE:
+            name = r.string()
+            inviter = r.u32()
+            r.u16()  # icon
+            self._team_invites[inviter] = (name, self.now())
+            self.team_events.append(f"invite from {name} ({inviter})")
+        elif command == PC_TEAM_CANCEL:
+            reason = r.u8()
+            inviter = r.u32()
+            self._team_invites.pop(inviter, None)
+            self.team_events.append(f"invite {inviter} cancelled (reason {reason})")
+        elif command == PC_TEAM_REFRESH:
+            self._apply_team_refresh(r)
         elif command == MC_PING:
             # The client echoes the five 32-bit fields in the server ping packet.
             if len(payload) >= 20:
                 self._send(CM_PING, payload[:20])
+
+    def _apply_team_refresh(self, r: _Reader) -> None:
+        """Mirror NetPCTeam: entry 0 is the leader; for ADD the last entry is the new
+        member, for LEAVE/KICK the last entry is the one who left."""
+        kind = r.u8()
+        count = r.u8()
+        if count > TEAM_MAX_MEMBERS + 1:
+            raise ProtocolError(f"implausible team size: {count}")
+        entries = []
+        for _ in range(count):
+            entries.append({"chaid": r.u32(), "name": r.string()})
+            r.string()  # motto
+            r.u16()     # icon
+        me = self._me.name.casefold() if self._me else ""
+        if kind in (1, 4):            # TEAM_MSG_ADD, TEAM_MSG_GROUP_ADD
+            self._team = entries
+            self.team_events.append("party: " + ", ".join(e["name"] for e in entries))
+        elif kind in (2, 6, 5):       # TEAM_MSG_LEAVE, TEAM_MSG_KICK, TEAM_MSG_GROUP_BREAK
+            leaver = entries[-1]["name"] if entries else ""
+            if kind == 5 or count <= 2 or leaver.casefold() == me:
+                self._team = []
+                self.team_events.append("party disbanded")
+            else:
+                self._team = entries[:-1]
+                self.team_events.append(f"{leaver} left the party")
 
     def poll(self, timeout: float = 0.0) -> None:
         """Process queued server updates; optionally wait up to ``timeout`` seconds."""
@@ -727,9 +813,26 @@ class TopConnection:
 
     def _begin_action(self, action: int, data: bytes) -> None:
         me = self.me()
+        if self._acting:
+            # The GameServer refuses a new action while one is running (enumFACTION_EXISTACT);
+            # the client ends the current one first.
+            self.stop_action()
         payload = _u32(me.id) + _u32(self._action_id) + bytes((action,)) + data
         self._action_id += 1
         self._send(CM_BEGIN_ACTION, payload)
+        self._acting = True
+
+    def swinging_at(self, target_id: int, within: float = 4.0) -> bool:
+        """True while the server keeps reporting my attacks on this target (an attack
+        order repeats on its own until the target dies or the action is ended)."""
+        self.poll()
+        when, target = self._my_last_swing
+        return target == target_id and self.now() - when <= within
+
+    def stop_action(self) -> None:
+        """End the current move or attack (CMD_CM_ENDACTION, no payload)."""
+        self._send(CM_END_ACTION)
+        self._acting = False
 
     # ---------------- GameConnection: observation ----------------
     def me(self) -> Me:
@@ -745,8 +848,20 @@ class TopConnection:
                 if math.hypot(entity.x - me.x, entity.y - me.y) <= limit]
 
     def party_members(self) -> list[Entity]:
+        """Visible party members other than me (members out of sight are in party_roster)."""
         self.poll()
-        return []  # team packet parsing is not implemented yet
+        me = self._me.name.casefold() if self._me else ""
+        names = {e["name"].casefold() for e in self._team} - {me}
+        return [e for e in self._entities.values() if e.kind == "player" and e.name.casefold() in names]
+
+    def party_roster(self) -> list[str]:
+        """Names of everyone in my party, leader first; empty when not in a party."""
+        self.poll()
+        return [e["name"] for e in self._team]
+
+    def party_leader(self) -> str | None:
+        roster = self.party_roster()
+        return roster[0] if roster else None
 
     def chat_since(self, t: float) -> list[tuple]:
         self.poll()
@@ -770,9 +885,14 @@ class TopConnection:
         handle = self._handles.get(target.id)
         if handle is None:
             raise ValueError("target has no visible server handle")
+        if not self._default_skill:
+            raise RuntimeError("the server has not sent this character's basic-attack skill yet")
         me = self.me()
         points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(target.x), int(target.y))
-        data = (bytes((2, 0)) + _sequence(points) + _u32(0)
+        # chMove=2 (walk into range, then use the skill), fight ID 0, path, skill, target.
+        # Skill 0 does not exist in skillinfo, so a basic attack uses the character's
+        # default skill from its skill bag (CCharacter::m_sDefSkillNo).
+        data = (bytes((2, 0)) + _sequence(points) + _u32(self._default_skill)
                 + _u32(target.id) + _u32(handle))
         self._begin_action(ACTION_SKILL, data)
 
@@ -839,17 +959,51 @@ class TopConnection:
     def complete_quest(self) -> bool:
         return False
 
+    # ---------------- GameConnection: party (GroupServer team packets) ----------------
     def invite(self, player_id: int) -> bool:
-        return False
+        """Invite a visible player by world ID; the server invites by character name."""
+        self.poll()
+        target = self._entities.get(int(player_id))
+        if target is None or target.kind != "player":
+            return False
+        return self.invite_name(target.name)
+
+    def invite_name(self, name: str) -> bool:
+        raw = name.encode("cp1252", errors="replace")
+        if not raw or len(raw) + 1 > 16:   # CP_TEAM_INVITE drops names over 16 bytes
+            return False
+        if len(self._team) >= TEAM_MAX_MEMBERS:
+            return False
+        self._send(CP_TEAM_INVITE, _string(name))
+        return True
 
     def invites(self) -> list[int]:
-        return []
+        """Character IDs of players whose party invites are still open (60 s window)."""
+        self.poll()
+        cutoff = self.now() - 60
+        for chaid in [c for c, (_n, t) in self._team_invites.items() if t < cutoff]:
+            del self._team_invites[chaid]
+        return list(self._team_invites)
+
+    def invite_from(self, inviter_id: int) -> str | None:
+        entry = self._team_invites.get(inviter_id)
+        return entry[0] if entry else None
 
     def accept_invite(self, inviter_id: int) -> bool:
-        return False
+        if self._team_invites.pop(int(inviter_id), None) is None:
+            return False
+        self._send(CP_TEAM_ACCEPT, _u32(int(inviter_id)))
+        return True
+
+    def refuse_invite(self, inviter_id: int) -> bool:
+        if self._team_invites.pop(int(inviter_id), None) is None:
+            return False
+        self._send(CP_TEAM_REFUSE, _u32(int(inviter_id)))
+        return True
 
     def leave_party(self) -> None:
-        return None
+        if self._team:
+            self._send(CP_TEAM_LEAVE)
 
     def close(self) -> None:
         if self._stop.is_set():
