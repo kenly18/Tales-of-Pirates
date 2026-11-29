@@ -1,0 +1,12 @@
+# Go-Live status — 2026-11-29
+
+- **Base:** Mothanna DX9 commit `35d9e8fd9e526e659d2249a2670e9b5b175fb448`, kept separate from the other candidates.
+- **Build:** complete `Release|x86` solution compiled successfully with Visual Studio 2026 Build Tools.
+- **Database:** SQL Server 2022 Express (`SQLEXPRESS`), `AccountServer` and `GameDB`, Mixed Mode, separate scoped service logins. Guild initialization has 199 rows and `banklog`.
+- **Login:** the owner confirmed a local client login before the latest vendor restart. The game client was relaunched after the restart; no visual login or vendor check was completed because desktop-control access to the game was denied.
+- **Services:** AccountServer, GateServer, GroupServer, and GameServer00 restarted and remained running. Ports 1971, 1973, 1975, and 1978 listen on `127.0.0.1`; internal service connections are loopback.
+- **Argent vendors:** four apparel NPCs plus one Weapons Seller; 585 vendor rows, 529 distinct item IDs; 0 gold in the server text data. The server regenerated `ItemInfo.bin` from text at startup.
+- **Client price display:** `Client/scripts/table/iteminfo.txt` was updated, but the client `iteminfo.bin` hash did not change on the last restart. Client display and a purchase remain unverified.
+- **Missing visuals:** weapon apparel IDs 5080, 5081, and 5083 need client model/texture review.
+- **Secrets and runtime:** remain in ignored local files; none are included here.
+
