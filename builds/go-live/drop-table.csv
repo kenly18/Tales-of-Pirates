@@ -1,0 +1,978 @@
+map,monster_id,monster,level,spawns,item_id,item,rate,chance_per_kill,kind
+garner,207,Pine Tree,1,35,4543,Wood,1000,0.100000,drop
+garner,208,Crystal Ore,1,45,4546,Crystal Ore,1000,0.100000,drop
+garner,460,Sunken Ship,1,9,4573,High Quality Silk Cloth,800,0.125000,drop
+garner,460,Sunken Ship,1,9,4581,High Grade Porcelain,800,0.125000,drop
+garner,460,Sunken Ship,1,9,4589,Imitation Crystal Figurine,800,0.125000,drop
+garner,461,Fish Swarm,1,27,4551,Fish Meat,1000,0.100000,drop
+garner,461,Fish Swarm,1,27,1478,Sashimi,1000,0.100000,drop
+garner,777,Meteorite,1,10,3905,Dark Wishing Stone,50000,0.002000,drop
+garner,777,Meteorite,1,10,3907,Welding Catalyst,250000,0.000400,drop
+garner,777,Meteorite,1,10,1035,Enchanting Card Chest,71428,0.001400,drop
+garner,778,Legendary Tree of Fortune,1,6,3901,Lucky Packet,14992,0.006670,drop
+garner,778,Legendary Tree of Fortune,1,6,3902,Fortune Packet,80000,0.001250,drop
+garner,778,Legendary Tree of Fortune,1,6,3903,Prosperous Packet,1250000,0.000080,drop
+garner,888,Defoliate Pine,1,7,3989,Ash Wood Log,100,1.000000,drop
+garner,462,Fish Swarm (Bountiful),2,41,4551,Fish Meat,800,0.125000,drop
+garner,462,Fish Swarm (Bountiful),2,41,1478,Sashimi,800,0.125000,drop
+garner,889,Lavender Core Wood,2,7,3990,Birch Wood Log,1000,0.100000,drop
+garner,69,Little Squirt,3,107,1705,Octopus Ink,211,0.473934,drop
+garner,69,Little Squirt,3,107,1839,Squirt Handkerchief,285,0.350877,drop
+garner,69,Little Squirt,3,107,1627,Animal Sweat,1250,0.080000,drop
+garner,69,Little Squirt,3,107,3117,Red Date,2000,0.050000,drop
+garner,69,Little Squirt,3,107,3387,Red Stone,1000,0.100000,drop
+garner,69,Little Squirt,3,107,465,Newbie Gloves,10000,0.010000,drop
+garner,69,Little Squirt,3,107,1000,Blurry Blueprint,2000,0.050000,drop
+garner,890,Tusk Softwood,3,5,3991,Teak Wood Log,1000,0.100000,drop
+garner,900,Crystal,3,6,40,Exquisite Rifle,10,0.000000,drop
+garner,900,Crystal,3,6,311,Safari Vest,1,0.000000,drop
+garner,900,Crystal,3,6,667,Peacock Boots,0,0.000000,drop
+garner,920,Squirting Fish,3,6,4011,Squirting Fish,1000,0.100000,drop
+garner,471,Pine Tree,4,46,4543,Wood,400,0.250000,drop
+garner,70,Little Squidy,5,57,1704,Octopus Tentacle,204,0.490196,drop
+garner,70,Little Squidy,5,57,1840,Squidy Cap,285,0.350877,drop
+garner,70,Little Squidy,5,57,1627,Animal Sweat,1000,0.100000,drop
+garner,70,Little Squidy,5,57,1779,Bottle,1250,0.080000,drop
+garner,70,Little Squidy,5,57,1705,Octopus Ink,416,0.240385,drop
+garner,70,Little Squidy,5,57,9,Newbie Sword,10000,0.010000,drop
+garner,70,Little Squidy,5,57,657,Coarse Boots,20000,0.005000,drop
+garner,39,Sea Snail,8,47,4330,Trumpet Shell,172,0.581395,drop
+garner,39,Sea Snail,8,47,4411,Fresh Whelk Meat,370,0.270270,drop
+garner,39,Sea Snail,8,47,3147,Incitant,1111,0.090009,drop
+garner,39,Sea Snail,8,47,1614,Hard Shell,303,0.330033,drop
+garner,39,Sea Snail,8,47,3388,Glowing Mystic Stone,10000,0.010000,drop
+garner,39,Sea Snail,8,47,642,Husk Boots,13333,0.007500,drop
+garner,39,Sea Snail,8,47,466,Husk Gloves,26666,0.003750,drop
+garner,39,Sea Snail,8,47,3964,Sea Snail Meat,200,,quest
+garner,213,Bubble Clam,9,28,4331,Blue Conch,160,0.625000,drop
+garner,213,Bubble Clam,9,28,4412,Small Conch Fragment,443,0.225734,drop
+garner,213,Bubble Clam,9,28,1648,Murky Water,1000,0.100000,drop
+garner,213,Bubble Clam,9,28,1649,Pure Water,1428,0.070028,drop
+garner,213,Bubble Clam,9,28,3387,Red Stone,5000,0.020000,drop
+garner,213,Bubble Clam,9,28,73,Dagger,14285,0.007000,drop
+garner,213,Bubble Clam,9,28,335,Cloth Shirt,28571,0.003500,drop
+garner,213,Bubble Clam,9,28,3963,Bubble Clam Meat,200,,quest
+garner,214,Oyster,13,7,4336,Flowery Conch,208,0.480769,drop
+garner,214,Oyster,13,7,4420,Great Conch Fragment,285,0.350877,drop
+garner,214,Oyster,13,7,1649,Pure Water,909,0.110011,drop
+garner,214,Oyster,13,7,1777,Glass,3333,0.030003,drop
+garner,214,Oyster,13,7,3363,Pink Pearl,20000,0.005000,drop
+garner,214,Oyster,13,7,10,Short Metal Sword,100000,0.001000,drop
+garner,214,Oyster,13,7,296,Soft Leather Armor,200000,0.000500,drop
+garner,214,Oyster,13,7,1000,Blurry Blueprint,1000,0.100000,drop
+garner,214,Oyster,13,7,4078,Nutritious Pearl Powder,200,,quest
+garner,31,Armored Crab,15,26,4490,Crab Carapace,152,0.657895,drop
+garner,31,Armored Crab,15,26,1689,Crab Pincer,514,0.194553,drop
+garner,31,Armored Crab,15,26,1655,Hypnotic Gas,1111,0.090009,drop
+garner,31,Armored Crab,15,26,1662,Iron,1666,0.060024,drop
+garner,31,Armored Crab,15,26,3388,Glowing Mystic Stone,2000,0.050000,drop
+garner,31,Armored Crab,15,26,80,Sharp Dagger,40000,0.002500,drop
+garner,31,Armored Crab,15,26,296,Soft Leather Armor,80000,0.001250,drop
+garner,31,Armored Crab,15,26,684,New Sheepskin Scroll,80000,0.001250,drop
+garner,229,Great King Clam,15,1,4497,Golden Conch Shell,161,0.621118,drop
+garner,229,Great King Clam,15,1,4503,Crown,434,0.230415,drop
+garner,229,Great King Clam,15,1,1648,Murky Water,1111,0.090009,drop
+garner,229,Great King Clam,15,1,1649,Pure Water,1000,0.100000,drop
+garner,229,Great King Clam,15,1,3387,Red Stone,1666,0.060024,drop
+garner,229,Great King Clam,15,1,2,Long Sword,43478,0.002300,drop
+garner,229,Great King Clam,15,1,338,Adventure Vest,86956,0.001150,drop
+garner,229,Great King Clam,15,1,1001,Encrypted Blueprint,10000,0.010000,drop
+garner,229,Great King Clam,15,1,3970,Great King Pearl,100,,quest
+garner,292,Hard Crust Snail,22,7,4376,Hard Trumpet Shell,140,0.714286,drop
+garner,292,Hard Crust Snail,22,7,4463,Inedible Conch Meat,714,0.140056,drop
+garner,292,Hard Crust Snail,22,7,3147,Incitant,666,0.150150,drop
+garner,292,Hard Crust Snail,22,7,1649,Pure Water,1666,0.060024,drop
+garner,292,Hard Crust Snail,22,7,3388,Glowing Mystic Stone,1666,0.060024,drop
+garner,292,Hard Crust Snail,22,7,2,Long Sword,76923,0.001300,drop
+garner,292,Hard Crust Snail,22,7,684,New Sheepskin Scroll,40000,0.002500,drop
+garner,292,Hard Crust Snail,22,7,1001,Encrypted Blueprint,5000,0.020000,drop
+garner,292,Hard Crust Snail,22,7,3964,Sea Snail Meat,200,,quest
+garner,82,Vampire Bat,31,28,4424,Demon Wings,161,0.621118,drop
+garner,82,Vampire Bat,31,28,4509,Vampiric Fangs,434,0.230415,drop
+garner,82,Vampire Bat,31,28,3152,Pet Food,3333,0.030003,drop
+garner,82,Vampire Bat,31,28,1623,Bone Fragment,1666,0.060024,drop
+garner,82,Vampire Bat,31,28,1666,Iron Fragment,1428,0.070028,drop
+garner,82,Vampire Bat,31,28,313,Hunter Vest,66666,0.001500,drop
+garner,82,Vampire Bat,31,28,2198,Owl Cap,133333,0.000750,drop
+garner,82,Vampire Bat,31,28,684,New Sheepskin Scroll,30000,0.003333,drop
+garner,82,Vampire Bat,31,28,4076,Ore Crystal Powder,200,,quest
+garner,88,Miner Mole,35,42,1717,Mole Claw,181,0.552486,drop
+garner,88,Miner Mole,35,42,4448,Miner Mole Safety Helmet,333,0.300300,drop
+garner,88,Miner Mole,35,42,1779,Bottle,1000,0.100000,drop
+garner,88,Miner Mole,35,42,1606,Beard,1666,0.060024,drop
+garner,88,Miner Mole,35,42,3388,Glowing Mystic Stone,1666,0.060024,drop
+garner,88,Miner Mole,35,42,293,Rhino Hide Armor,111111,0.000900,drop
+garner,88,Miner Mole,35,42,82,Pointed Kris,222222,0.000450,drop
+garner,88,Miner Mole,35,42,684,New Sheepskin Scroll,30000,0.003333,drop
+garner,253,Mud Monster,36,23,4363,Sticky Mud Cake,204,0.490196,drop
+garner,253,Mud Monster,36,23,4450,Strange Candle,285,0.350877,drop
+garner,253,Mud Monster,36,23,1636,Ruby Fragment,1250,0.080000,drop
+garner,253,Mud Monster,36,23,3146,Panacea,826,0.121065,drop
+garner,253,Mud Monster,36,23,1751,Mud Crystal,2500,0.040000,drop
+garner,253,Mud Monster,36,23,14,Warrior Sword,55555,0.001800,drop
+garner,253,Mud Monster,36,23,298,Strong Leather Armor,111111,0.000900,drop
+garner,253,Mud Monster,36,23,684,New Sheepskin Scroll,25000,0.004000,drop
+garner,253,Mud Monster,36,23,4081,Old Paper,200,,quest
+garner,253,Mud Monster,36,23,7358,Smelly Mud,21000,,quest
+garner,243,Ninja Mole,38,15,4367,Broken Ninja Sword,156,0.641026,drop
+garner,243,Ninja Mole,38,15,3935,Ninja Sword,476,0.210084,drop
+garner,243,Ninja Mole,38,15,1669,Cinder,666,0.150150,drop
+garner,243,Ninja Mole,38,15,1672,Strange Metal,10000,0.010000,drop
+garner,243,Ninja Mole,38,15,4454,Ninja Mask,1428,0.070028,drop
+garner,243,Ninja Mole,38,15,76,Moon Kris,111111,0.000900,drop
+garner,243,Ninja Mole,38,15,15,Criss Sword,222222,0.000450,drop
+garner,243,Ninja Mole,38,15,684,New Sheepskin Scroll,25000,0.004000,drop
+garner,243,Ninja Mole,38,15,4084,Beer Belly Lunch,2000,,quest
+garner,504,Great Polar Bear,49,9,4720,Huge Bear Paw,181,0.552486,drop
+garner,504,Great Polar Bear,49,9,4824,Razor Bear Tooth,333,0.300300,drop
+garner,504,Great Polar Bear,49,9,1608,Animal Skin,1111,0.090009,drop
+garner,504,Great Polar Bear,49,9,3371,Silicon Sand,33333,0.003000,drop
+garner,504,Great Polar Bear,49,9,3126,Ice Cream,2500,0.040000,drop
+garner,504,Great Polar Bear,49,9,356,Ducky Costume,33333,0.003000,drop
+garner,504,Great Polar Bear,49,9,40,Exquisite Rifle,333333,0.000300,drop
+garner,504,Great Polar Bear,49,9,1002,Sealed Blueprint,20000,0.005000,drop
+garner,544,Horrific Snowman,50,9,4757,Sparkling Snowman Earring,169,0.591716,drop
+garner,544,Horrific Snowman,50,9,4910,Fearsome Sword of Giant,384,0.260417,drop
+garner,544,Horrific Snowman,50,9,1637,Flaw Ruby,5000,0.020000,drop
+garner,544,Horrific Snowman,50,9,3364,Clarity Crystal,20000,0.005000,drop
+garner,544,Horrific Snowman,50,9,3126,Ice Cream,1666,0.060024,drop
+garner,544,Horrific Snowman,50,9,532,Ducky Muffs,25000,0.004000,drop
+garner,544,Horrific Snowman,50,9,488,Emerald Gloves,33333,0.003000,drop
+garner,544,Horrific Snowman,50,9,1002,Sealed Blueprint,20000,0.005000,drop
+garner,544,Horrific Snowman,50,9,7360,Heart of Terror,21000,,quest
+garner,505,Sturdy Rock Golem,51,55,4721,Indestructible Rock,158,0.632911,drop
+garner,505,Sturdy Rock Golem,51,55,4825,Shimmering Rock Fragment,454,0.220264,drop
+garner,505,Sturdy Rock Golem,51,55,1658,Earthen Element Fragment,3333,0.030003,drop
+garner,505,Sturdy Rock Golem,51,55,3366,Azure Crystal,50000,0.002000,drop
+garner,505,Sturdy Rock Golem,51,55,3133,Liquorice Potion,3333,0.030003,drop
+garner,505,Sturdy Rock Golem,51,55,708,Ducky Shoes,20000,0.005000,drop
+garner,505,Sturdy Rock Golem,51,55,103,Staff of Life,66666,0.001500,drop
+garner,537,Sakura Pirate Sailor,51,16,4794,Sakura Sailor's Emblem,157,0.636943,drop
+garner,537,Sakura Pirate Sailor,51,16,4898,Sakura Bandana,463,0.215983,drop
+garner,537,Sakura Pirate Sailor,51,16,1643,Flaw Emerald,5000,0.020000,drop
+garner,537,Sakura Pirate Sailor,51,16,3389,Sparkling Stone,5000,0.020000,drop
+garner,537,Sakura Pirate Sailor,51,16,3133,Liquorice Potion,2500,0.040000,drop
+garner,537,Sakura Pirate Sailor,51,16,22,Crescent Sword,25000,0.004000,drop
+garner,537,Sakura Pirate Sailor,51,16,547,Follower Gloves,50000,0.002000,drop
+garner,540,Frenzied Wolf,51,55,4753,Bloodied Wolf Fang,172,0.581395,drop
+garner,540,Frenzied Wolf,51,55,4857,Wolf Hide Masterpiece,370,0.270270,drop
+garner,540,Frenzied Wolf,51,55,1640,Flaw Sapphire,5000,0.020000,drop
+garner,540,Frenzied Wolf,51,55,3390,Meteorite Fragment,100000,0.001000,drop
+garner,540,Frenzied Wolf,51,55,3133,Liquorice Potion,2000,0.050000,drop
+garner,540,Frenzied Wolf,51,55,2193,Ducky Cap,20000,0.005000,drop
+garner,540,Frenzied Wolf,51,55,371,Follower Robe,50000,0.002000,drop
+garner,540,Frenzied Wolf,51,55,1002,Sealed Blueprint,10000,0.010000,drop
+garner,545,Horrific Yeti,51,9,4758,Sparkling Snowman Necklace,160,0.625000,drop
+garner,545,Horrific Yeti,51,9,4912,Fearsome Staff of Giant,443,0.225734,drop
+garner,545,Horrific Yeti,51,9,1638,Perfect Ruby,10000,0.010000,drop
+garner,545,Horrific Yeti,51,9,3365,Pink Crystal,10000,0.010000,drop
+garner,545,Horrific Yeti,51,9,3133,Liquorice Potion,2000,0.050000,drop
+garner,545,Horrific Yeti,51,9,125,Crevice Shield,25000,0.004000,drop
+garner,545,Horrific Yeti,51,9,382,Loopy Bunny Costume,50000,0.002000,drop
+garner,538,Sakura Pirate Fighter,52,16,4795,Sakura Fighter's Emblem,153,0.653595,drop
+garner,538,Sakura Pirate Fighter,52,16,4899,Sakura Dirk,507,0.197239,drop
+garner,538,Sakura Pirate Fighter,52,16,1640,Flaw Sapphire,3333,0.030003,drop
+garner,538,Sakura Pirate Fighter,52,16,3365,Pink Crystal,10000,0.010000,drop
+garner,538,Sakura Pirate Fighter,52,16,3134,Energetic Tea,3333,0.030003,drop
+garner,538,Sakura Pirate Fighter,52,16,723,Follower Boots,33333,0.003000,drop
+garner,538,Sakura Pirate Fighter,52,16,228,Raging Bull Tattoo,66666,0.001500,drop
+garner,539,Sakura Pirate Militia,52,15,4796,Sakura Militia's Emblem,172,0.581395,drop
+garner,539,Sakura Pirate Militia,52,15,4900,Sakura Sabre,370,0.270270,drop
+garner,539,Sakura Pirate Militia,52,15,1635,Perfect Crystal,5000,0.020000,drop
+garner,539,Sakura Pirate Militia,52,15,3390,Meteorite Fragment,14285,0.007000,drop
+garner,539,Sakura Pirate Militia,52,15,3134,Energetic Tea,2500,0.040000,drop
+garner,539,Sakura Pirate Militia,52,15,734,Loopy Bunny Shoes,33333,0.003000,drop
+garner,539,Sakura Pirate Militia,52,15,303,Silver Platemail,66666,0.001500,drop
+garner,539,Sakura Pirate Militia,52,15,1002,Sealed Blueprint,10000,0.010000,drop
+garner,513,Elite Werewolf Warrior,53,51,4729,Werewolf Warrior Emblem,238,0.420168,drop
+garner,513,Elite Werewolf Warrior,53,51,4833,Bloodied Hammer,285,0.350877,drop
+garner,513,Elite Werewolf Warrior,53,51,1641,Perfect Sapphire,5000,0.020000,drop
+garner,513,Elite Werewolf Warrior,53,51,3366,Azure Crystal,33333,0.003000,drop
+garner,513,Elite Werewolf Warrior,53,51,3135,Special Ointment,3333,0.030003,drop
+garner,513,Elite Werewolf Warrior,53,51,102,Thundorian Staff,50000,0.002000,drop
+garner,513,Elite Werewolf Warrior,53,51,655,Silver Greaves,40000,0.002500,drop
+magicsea,460,Sunken Ship,1,11,4573,High Quality Silk Cloth,800,0.125000,drop
+magicsea,460,Sunken Ship,1,11,4581,High Grade Porcelain,800,0.125000,drop
+magicsea,460,Sunken Ship,1,11,4589,Imitation Crystal Figurine,800,0.125000,drop
+magicsea,465,Stone Ore,1,44,4544,Energy Ore,1000,0.100000,drop
+magicsea,778,Legendary Tree of Fortune,1,2,3901,Lucky Packet,14992,0.006670,drop
+magicsea,778,Legendary Tree of Fortune,1,2,3902,Fortune Packet,80000,0.001250,drop
+magicsea,778,Legendary Tree of Fortune,1,2,3903,Prosperous Packet,1250000,0.000080,drop
+magicsea,910,Ossein Ship,1,8,1720,Fish Bone,100,1.000000,drop
+magicsea,918,Dotted Codfish,1,6,4009,Dotted Codfish,100,1.000000,drop
+magicsea,908,Skeletar Ship,3,6,1624,Bone,1000,0.100000,drop
+magicsea,901,Silver Ore,4,8,40,Exquisite Rifle,10,0.000000,drop
+magicsea,901,Silver Ore,4,8,321,Saint Loop,1,0.000000,drop
+magicsea,901,Silver Ore,4,8,642,Husk Boots,0,0.000000,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,3790,Jack's Sailor Emblem,142,0.704225,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,3794,Jack's Sailor Bandana,333,0.300300,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,1777,Glass,1250,0.080000,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,1779,Bottle,1000,0.100000,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,483,Exquisite Gloves,55555,0.001800,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,388,Happy Bunny Costume,111111,0.000900,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,3132,Snowy Grass Bud,769,0.130039,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,1001,Encrypted Blueprint,2000,0.050000,drop
+magicsea,145,Jack the Pirate's Sailor,30,56,4219,Memento of Andrew,2000,,quest
+magicsea,146,Jack the Pirate's Fighter,41,57,3791,Jack's Fighter Emblem,149,0.671141,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,3795,Jack's Fighter Dagger,370,0.270270,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,1778,Rainbow Glass,1250,0.080000,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,1658,Earthen Element Fragment,1428,0.070028,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,549,Scholar Gloves,90909,0.001100,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,105,Hand Stave,181818,0.000550,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,1651,Counteragent,2000,0.050000,drop
+magicsea,146,Jack the Pirate's Fighter,41,57,4219,Memento of Andrew,2000,,quest
+magicsea,291,Jack the Pirate's Militia,45,57,3792,Jack's Militia Emblem,153,0.653595,drop
+magicsea,291,Jack the Pirate's Militia,45,57,3796,Jack's Militia Sword,312,0.320513,drop
+magicsea,291,Jack the Pirate's Militia,45,57,1630,Life Stone Fragment,909,0.110011,drop
+magicsea,291,Jack the Pirate's Militia,45,57,3147,Incitant,833,0.120048,drop
+magicsea,291,Jack the Pirate's Militia,45,57,474,Strong Leather Gloves,66666,0.001500,drop
+magicsea,291,Jack the Pirate's Militia,45,57,483,Exquisite Gloves,133333,0.000750,drop
+magicsea,291,Jack the Pirate's Militia,45,57,3137,Tiamari Fruit,1428,0.070028,drop
+magicsea,291,Jack the Pirate's Militia,45,57,1002,Sealed Blueprint,20000,0.005000,drop
+magicsea,291,Jack the Pirate's Militia,45,57,4219,Memento of Andrew,2000,,quest
+magicsea,667,Navy Rifleman,55,6,1480,Fake Navy Documentation,153,0.653595,drop
+magicsea,667,Navy Rifleman,55,6,1481,Broken Navy Emblem,400,0.250000,drop
+magicsea,667,Navy Rifleman,55,6,1643,Flaw Emerald,5000,0.020000,drop
+magicsea,667,Navy Rifleman,55,6,3389,Sparkling Stone,5000,0.020000,drop
+magicsea,667,Navy Rifleman,55,6,3135,Special Ointment,3333,0.030003,drop
+magicsea,667,Navy Rifleman,55,6,539,Clever Otter Muffs,25000,0.004000,drop
+magicsea,667,Navy Rifleman,55,6,41,Laser Gun,1000000,0.000100,drop
+magicsea,562,Northern Pirate Sailor,57,39,4797,Northern Sailor's Emblem,208,0.480769,drop
+magicsea,562,Northern Pirate Sailor,57,39,4901,Northern Bandana,285,0.350877,drop
+magicsea,562,Northern Pirate Sailor,57,39,1641,Perfect Sapphire,3333,0.030003,drop
+magicsea,562,Northern Pirate Sailor,57,39,3366,Azure Crystal,20000,0.005000,drop
+magicsea,562,Northern Pirate Sailor,57,39,3137,Tiamari Fruit,3333,0.030003,drop
+magicsea,562,Northern Pirate Sailor,57,39,355,Lobster Costume,33333,0.003000,drop
+magicsea,562,Northern Pirate Sailor,57,39,743,Joyful Bunny Shoes,33333,0.003000,drop
+magicsea,563,Northern Pirate Fighter,57,38,4798,Northern Fighter's Emblem,181,0.552486,drop
+magicsea,563,Northern Pirate Fighter,57,38,4902,Northern Dirk,333,0.300300,drop
+magicsea,563,Northern Pirate Fighter,57,38,1635,Perfect Crystal,3333,0.030003,drop
+magicsea,563,Northern Pirate Fighter,57,38,3391,Meteorite,50000,0.002000,drop
+magicsea,563,Northern Pirate Fighter,57,38,3137,Tiamari Fruit,5000,0.020000,drop
+magicsea,563,Northern Pirate Fighter,57,38,521,Wind Gloves,20000,0.005000,drop
+magicsea,563,Northern Pirate Fighter,57,38,2213,Joyful Bunny Cap,40000,0.002500,drop
+magicsea,564,Northern Pirate Militia,58,38,4799,Northern Militia's Emblem,181,0.552486,drop
+magicsea,564,Northern Pirate Militia,58,38,4903,Nothern Sabre,333,0.300300,drop
+magicsea,564,Northern Pirate Militia,58,38,1647,Chaos Pill,1250,0.080000,drop
+magicsea,564,Northern Pirate Militia,58,38,3366,Azure Crystal,20000,0.005000,drop
+magicsea,564,Northern Pirate Militia,58,38,3138,Mystery Fruit,5000,0.020000,drop
+magicsea,564,Northern Pirate Militia,58,38,697,Wind Boots,20000,0.005000,drop
+magicsea,564,Northern Pirate Militia,58,38,108,Lotus Staff,50000,0.002000,drop
+darkblue,460,Sunken Ship,1,12,4573,High Quality Silk Cloth,800,0.125000,drop
+darkblue,460,Sunken Ship,1,12,4581,High Grade Porcelain,800,0.125000,drop
+darkblue,460,Sunken Ship,1,12,4589,Imitation Crystal Figurine,800,0.125000,drop
+darkblue,464,Iron Ore,1,39,1667,Crude Iron Ore,1000,0.100000,drop
+darkblue,778,Legendary Tree of Fortune,1,3,3901,Lucky Packet,14992,0.006670,drop
+darkblue,778,Legendary Tree of Fortune,1,3,3902,Fortune Packet,80000,0.001250,drop
+darkblue,778,Legendary Tree of Fortune,1,3,3903,Prosperous Packet,1250000,0.000080,drop
+darkblue,898,Iron Ore,1,7,4545,Iron Ore,200,0.500000,drop
+darkblue,898,Iron Ore,1,7,1670,Coal Ore,200,0.500000,drop
+darkblue,899,Bronze Ore,2,5,4030,Copper Ore Eolith,1000,0.100000,drop
+darkblue,899,Bronze Ore,2,5,1668,Pure Iron Ore,1000,0.100000,drop
+darkblue,909,Coral Ship,2,6,1677,Snail Shell,1000,0.100000,drop
+darkblue,919,Clownfish,2,7,4010,Clownfish,1000,0.100000,drop
+darkblue,900,Crystal,3,6,40,Exquisite Rifle,10,0.000000,drop
+darkblue,900,Crystal,3,6,311,Safari Vest,1,0.000000,drop
+darkblue,900,Crystal,3,6,667,Peacock Boots,0,0.000000,drop
+darkblue,893,Flower Pear,6,8,3994,Red Oak Wood Log,10000,0.010000,drop
+darkblue,903,Strange Metal,6,6,40,Exquisite Rifle,1,0.000000,drop
+darkblue,903,Strange Metal,6,6,341,Deckman Vest,0,0.000000,drop
+darkblue,903,Strange Metal,6,6,633,Lv 60 Ami Voyager Chest,10,0.000000,drop
+darkblue,894,Fir,7,9,3995,Fir Wood Log,10000,0.010000,drop
+darkblue,904,Fascinating Gem,7,9,40,Exquisite Rifle,1,0.000000,drop
+darkblue,904,Fascinating Gem,7,9,351,Rooroo Costume,0,0.000000,drop
+darkblue,904,Fascinating Gem,7,9,782,Kiss of the Cursed,10,0.000000,drop
+darkblue,549,Evil Undead Warrior,66,9,4762,Evil Greatsword,208,0.480769,drop
+darkblue,549,Evil Undead Warrior,66,9,4866,Evil Helmet,285,0.350877,drop
+darkblue,549,Evil Undead Warrior,66,9,1626,Magical Bone,1250,0.080000,drop
+darkblue,549,Evil Undead Warrior,66,9,1784,Clarion Sand,6250,0.016000,drop
+darkblue,549,Evil Undead Warrior,66,9,716,Lucky Otter Shoes,28571,0.003500,drop
+darkblue,549,Evil Undead Warrior,66,9,4209,Roar of Turbulence,222222,0.000450,drop
+darkblue,549,Evil Undead Warrior,66,9,3139,Agrypnotic,1428,0.070028,drop
+darkblue,566,Werewolf Warrior Leader,67,8,4776,Werewolf Warrior Leader's Insignia,181,0.552486,drop
+darkblue,566,Werewolf Warrior Leader,67,8,4880,Blood Drenched Hammer,333,0.300300,drop
+darkblue,566,Werewolf Warrior Leader,67,8,1789,Yellow Dye,2000,0.050000,drop
+darkblue,566,Werewolf Warrior Leader,67,8,3365,Pink Crystal,5555,0.018002,drop
+darkblue,566,Werewolf Warrior Leader,67,8,2201,Lucky Otter Cap,25000,0.004000,drop
+darkblue,566,Werewolf Warrior Leader,67,8,4211,Comet Magenta,250000,0.000400,drop
+darkblue,566,Werewolf Warrior Leader,67,8,3139,Agrypnotic,1428,0.070028,drop
+darkblue,569,Beardy Pirate Sailor,67,77,4800,Beardy Sailor's Emblem,175,0.571429,drop
+darkblue,569,Beardy Pirate Sailor,67,77,4904,Red Beardy Bandana,588,0.170068,drop
+darkblue,569,Beardy Pirate Sailor,67,77,1789,Yellow Dye,1666,0.060024,drop
+darkblue,569,Beardy Pirate Sailor,67,77,1784,Clarion Sand,4347,0.023004,drop
+darkblue,569,Beardy Pirate Sailor,67,77,4300,Staff of Amercement,40000,0.002500,drop
+darkblue,569,Beardy Pirate Sailor,67,77,4149,Capricious Battle Armor,285714,0.000350,drop
+darkblue,569,Beardy Pirate Sailor,67,77,3139,Agrypnotic,1428,0.070028,drop
+darkblue,569,Beardy Pirate Sailor,67,77,1003,Invocation Blueprint,500000,0.000200,drop
+darkblue,570,Beardy Pirate Fighter,68,77,4801,Beardy Fighter's Emblem,153,0.653595,drop
+darkblue,570,Beardy Pirate Fighter,68,77,4905,Red Beardy Dirk,357,0.280112,drop
+darkblue,570,Beardy Pirate Fighter,68,77,1641,Perfect Sapphire,2500,0.040000,drop
+darkblue,570,Beardy Pirate Fighter,68,77,3367,Amber Crystal,8333,0.012000,drop
+darkblue,570,Beardy Pirate Fighter,68,77,78,Dagger of Hydra,40000,0.002500,drop
+darkblue,570,Beardy Pirate Fighter,68,77,4165,Capricious Battle Gauntlets,400000,0.000250,drop
+darkblue,570,Beardy Pirate Fighter,68,77,3139,Agrypnotic,1428,0.070028,drop
+darkblue,570,Beardy Pirate Fighter,68,77,1003,Invocation Blueprint,500000,0.000200,drop
+darkblue,571,Beardy Pirate Militia,68,77,4802,Beardy Militia's Emblem,175,0.571429,drop
+darkblue,571,Beardy Pirate Militia,68,77,4906,Red Beardy Sabre,400,0.250000,drop
+darkblue,571,Beardy Pirate Militia,68,77,1660,Earthen Element Array,1428,0.070028,drop
+darkblue,571,Beardy Pirate Militia,68,77,3366,Azure Crystal,4761,0.021004,drop
+darkblue,571,Beardy Pirate Militia,68,77,344,Whirlpool Vest,25000,0.004000,drop
+darkblue,571,Beardy Pirate Militia,68,77,4181,Capricious Battle Greaves,222222,0.000450,drop
+darkblue,571,Beardy Pirate Militia,68,77,3139,Agrypnotic,1428,0.070028,drop
+darkswamp,709,Obscure Chest 1,0,2,1815,Beautiful Chest,100,1.000000,drop
+darkswamp,709,Obscure Chest 1,0,2,1814,Mystic Chest,1000,0.100000,drop
+darkswamp,709,Obscure Chest 1,0,2,3433,Fel Runestone,2000,0.050000,drop
+darkswamp,709,Obscure Chest 1,0,2,3432,Lum Runestone,2000,0.050000,drop
+darkswamp,710,Obscure Chest 2,0,5,1815,Beautiful Chest,100,1.000000,drop
+darkswamp,710,Obscure Chest 2,0,5,3405,Incantation Chest of Champion,666,0.150150,drop
+darkswamp,710,Obscure Chest 2,0,5,3404,Incantation Chest of Crusader,666,0.150150,drop
+darkswamp,710,Obscure Chest 2,0,5,3406,Incantation Chest of Sharpshooter,666,0.150150,drop
+darkswamp,710,Obscure Chest 2,0,5,3407,Incantation Chest of Cleric,666,0.150150,drop
+darkswamp,710,Obscure Chest 2,0,5,3408,Incantation Chest of Seal Master,666,0.150150,drop
+darkswamp,710,Obscure Chest 2,0,5,3409,Incantation Chest of Voyager,666,0.150150,drop
+darkswamp,710,Obscure Chest 2,0,5,3432,Lum Runestone,2000,0.050000,drop
+darkswamp,711,Obscure Chest 3,0,3,3411,Evanescence Chest of Champion,666,0.150150,drop
+darkswamp,711,Obscure Chest 3,0,3,3410,Evanescence Chest of Crusader,666,0.150150,drop
+darkswamp,711,Obscure Chest 3,0,3,3412,Evanescence Chest of Sharpshooter,666,0.150150,drop
+darkswamp,711,Obscure Chest 3,0,3,3413,Evanescence Chest of Cleric,666,0.150150,drop
+darkswamp,711,Obscure Chest 3,0,3,3414,Evanescence Chest of Seal Master,666,0.150150,drop
+darkswamp,711,Obscure Chest 3,0,3,3415,Evanescence Chest of Voyager,666,0.150150,drop
+darkswamp,711,Obscure Chest 3,0,3,3433,Fel Runestone,2000,0.050000,drop
+darkswamp,711,Obscure Chest 3,0,3,1815,Beautiful Chest,100,1.000000,drop
+darkswamp,891,Metal Norite,4,2,3992,Cedar Wood Log,1000,0.100000,drop
+darkswamp,901,Silver Ore,4,1,40,Exquisite Rifle,10,0.000000,drop
+darkswamp,901,Silver Ore,4,1,321,Saint Loop,1,0.000000,drop
+darkswamp,901,Silver Ore,4,1,642,Husk Boots,0,0.000000,drop
+darkswamp,892,Rue,5,7,3993,Rue Wood Log,10000,0.010000,drop
+darkswamp,902,Gold Ore,5,5,40,Exquisite Rifle,1,0.000000,drop
+darkswamp,902,Gold Ore,5,5,334,Hammer of Thunder,0,0.000000,drop
+darkswamp,902,Gold Ore,5,5,825,Kylin Armor,10,0.000000,drop
+darkswamp,911,Turtle Shell Ship,5,4,1683,Tortoise Shell Fragment,10000,0.010000,drop
+darkswamp,922,Diving Clam,5,3,4013,Diving Clam,10000,0.010000,drop
+darkswamp,923,Phoenix Prawn,6,1,4014,Phoenix Prawn,10000,0.010000,drop
+darkswamp,695,Swamp Bog,40,101,3442,Mud Slice,152,0.657895,drop
+darkswamp,695,Swamp Bog,40,101,4081,Old Paper,200,0.500000,drop
+darkswamp,695,Swamp Bog,40,101,3427,Ja Runestone,665,0.150376,drop
+darkswamp,695,Swamp Bog,40,101,3927,Mud,1000,0.100000,drop
+darkswamp,695,Swamp Bog,40,101,455,Strengthening Scroll,5000,0.020000,drop
+darkswamp,695,Swamp Bog,40,101,6821,Cracked Gem of Striking,50000,0.002000,drop
+darkswamp,695,Swamp Bog,40,101,6818,Cracked Gem of the Wind,50000,0.002000,drop
+darkswamp,695,Swamp Bog,40,101,885,Refining Gem,333333,0.000300,drop
+darkswamp,695,Swamp Bog,40,101,4081,Old Paper,200,,quest
+darkswamp,697,Swamp Watcher,45,203,3443,Swamp Wood,152,0.657895,drop
+darkswamp,697,Swamp Watcher,45,203,3427,Ja Runestone,665,0.150376,drop
+darkswamp,697,Swamp Watcher,45,203,3927,Mud,1000,0.100000,drop
+darkswamp,697,Swamp Watcher,45,203,455,Strengthening Scroll,5000,0.020000,drop
+darkswamp,697,Swamp Watcher,45,203,6830,Cracked Gem of Soul,50000,0.002000,drop
+darkswamp,697,Swamp Watcher,45,203,6818,Cracked Gem of the Wind,50000,0.002000,drop
+darkswamp,697,Swamp Watcher,45,203,885,Refining Gem,333333,0.000300,drop
+darkswamp,706,Master Swamp Bog,45,1,3446,Spirit of the Swamp,100,1.000000,drop
+darkswamp,706,Master Swamp Bog,45,1,3430,Tef Runestone,200,0.500000,drop
+darkswamp,706,Master Swamp Bog,45,1,3432,Lum Runestone,333,0.300300,drop
+darkswamp,706,Master Swamp Bog,45,1,3411,Evanescence Chest of Champion,250,0.400000,drop
+darkswamp,706,Master Swamp Bog,45,1,3410,Evanescence Chest of Crusader,250,0.400000,drop
+darkswamp,706,Master Swamp Bog,45,1,3412,Evanescence Chest of Sharpshooter,250,0.400000,drop
+darkswamp,706,Master Swamp Bog,45,1,3413,Evanescence Chest of Cleric,250,0.400000,drop
+darkswamp,706,Master Swamp Bog,45,1,6824,Cracked Gem of Colossus,500,0.200000,drop
+darkswamp,706,Master Swamp Bog,45,1,6818,Cracked Gem of the Wind,500,0.200000,drop
+darkswamp,675,Huge Mud Monster,50,1,3454,Earthen Core,100,1.000000,drop
+darkswamp,675,Huge Mud Monster,50,1,3432,Lum Runestone,1000,0.100000,drop
+darkswamp,675,Huge Mud Monster,50,1,3423,Chest of Dark Swamp,100,1.000000,drop
+darkswamp,675,Huge Mud Monster,50,1,938,Goddess's Favor,1000,0.100000,drop
+darkswamp,675,Huge Mud Monster,50,1,860,Gem of the Wind,25000,0.004000,drop
+darkswamp,675,Huge Mud Monster,50,1,861,Gem of Striking,25000,0.004000,drop
+darkswamp,675,Huge Mud Monster,50,1,862,Gem of Colossus,25000,0.004000,drop
+darkswamp,675,Huge Mud Monster,50,1,863,Gem of Rage,25000,0.004000,drop
+darkswamp,675,Huge Mud Monster,50,1,1012,Gem of Soul,25000,0.004000,drop
+darkswamp,675,Huge Mud Monster,50,1,885,Refining Gem,100,1.000000,drop
+darkswamp,696,Swamp Man,50,437,3444,Mud Chunk,152,0.657895,drop
+darkswamp,696,Swamp Man,50,437,3427,Ja Runestone,665,0.150376,drop
+darkswamp,696,Swamp Man,50,437,3927,Mud,1000,0.100000,drop
+darkswamp,696,Swamp Man,50,437,455,Strengthening Scroll,4000,0.025000,drop
+darkswamp,696,Swamp Man,50,437,6824,Cracked Gem of Colossus,50000,0.002000,drop
+darkswamp,696,Swamp Man,50,437,6827,Cracked Gem of Rage,50000,0.002000,drop
+darkswamp,696,Swamp Man,50,437,885,Refining Gem,333333,0.000300,drop
+darkswamp,708,Master Swamp Watcher,50,1,3447,Watcher Soul,100,1.000000,drop
+darkswamp,708,Master Swamp Watcher,50,1,3430,Tef Runestone,200,0.500000,drop
+darkswamp,708,Master Swamp Watcher,50,1,3411,Evanescence Chest of Champion,250,0.400000,drop
+darkswamp,708,Master Swamp Watcher,50,1,3413,Evanescence Chest of Cleric,250,0.400000,drop
+darkswamp,708,Master Swamp Watcher,50,1,3414,Evanescence Chest of Seal Master,250,0.400000,drop
+darkswamp,708,Master Swamp Watcher,50,1,3412,Evanescence Chest of Sharpshooter,250,0.400000,drop
+darkswamp,708,Master Swamp Watcher,50,1,3433,Fel Runestone,333,0.300300,drop
+darkswamp,708,Master Swamp Watcher,50,1,6827,Cracked Gem of Rage,500,0.200000,drop
+darkswamp,698,Swamp Warden,55,204,3445,Rotten Roots,152,0.657895,drop
+darkswamp,698,Swamp Warden,55,204,3427,Ja Runestone,665,0.150376,drop
+darkswamp,698,Swamp Warden,55,204,3927,Mud,1000,0.100000,drop
+darkswamp,698,Swamp Warden,55,204,455,Strengthening Scroll,3333,0.030003,drop
+darkswamp,698,Swamp Warden,55,204,6824,Cracked Gem of Colossus,50000,0.002000,drop
+darkswamp,698,Swamp Warden,55,204,6821,Cracked Gem of Striking,50000,0.002000,drop
+darkswamp,698,Swamp Warden,55,204,938,Goddess's Favor,50000,0.002000,drop
+darkswamp,698,Swamp Warden,55,204,885,Refining Gem,333333,0.000300,drop
+darkswamp,707,Swamp Champion,55,1,3448,Heart of Mudman,100,1.000000,drop
+darkswamp,707,Swamp Champion,55,1,3430,Tef Runestone,200,0.500000,drop
+darkswamp,707,Swamp Champion,55,1,3411,Evanescence Chest of Champion,250,0.400000,drop
+darkswamp,707,Swamp Champion,55,1,3410,Evanescence Chest of Crusader,250,0.400000,drop
+darkswamp,707,Swamp Champion,55,1,3414,Evanescence Chest of Seal Master,250,0.400000,drop
+darkswamp,707,Swamp Champion,55,1,3433,Fel Runestone,333,0.300300,drop
+darkswamp,707,Swamp Champion,55,1,6830,Cracked Gem of Soul,500,0.200000,drop
+darkswamp,707,Swamp Champion,55,1,6821,Cracked Gem of Striking,500,0.200000,drop
+abandonedcity,712,Abandoned Chest 1,0,4,1815,Beautiful Chest,100,1.000000,drop
+abandonedcity,712,Abandoned Chest 1,0,4,3432,Lum Runestone,500,0.200000,drop
+abandonedcity,712,Abandoned Chest 1,0,4,3431,Yal Runestone,500,0.200000,drop
+abandonedcity,712,Abandoned Chest 1,0,4,1814,Mystic Chest,1000,0.100000,drop
+abandonedcity,891,Metal Norite,4,3,3992,Cedar Wood Log,1000,0.100000,drop
+abandonedcity,901,Silver Ore,4,5,40,Exquisite Rifle,10,0.000000,drop
+abandonedcity,901,Silver Ore,4,5,321,Saint Loop,1,0.000000,drop
+abandonedcity,901,Silver Ore,4,5,642,Husk Boots,0,0.000000,drop
+abandonedcity,913,Shiny Coral Ship,4,4,1715,Conch,1000,0.100000,drop
+abandonedcity,921,Moon Tail Eel,4,3,4012,Moon Tail Eel,1000,0.100000,drop
+abandonedcity,686,Sorrow Warrior,31,89,3434,Skeleton of Sorrow Warrior,152,0.657895,drop
+abandonedcity,686,Sorrow Warrior,31,89,3425,Nal Runestone,400,0.250000,drop
+abandonedcity,686,Sorrow Warrior,31,89,455,Strengthening Scroll,10000,0.010000,drop
+abandonedcity,686,Sorrow Warrior,31,89,6823,Broken Gem of Colossus,50000,0.002000,drop
+abandonedcity,686,Sorrow Warrior,31,89,6820,Broken Gem of Striking,50000,0.002000,drop
+abandonedcity,686,Sorrow Warrior,31,89,6817,Broken Gem of the Wind,50000,0.002000,drop
+abandonedcity,686,Sorrow Warrior,31,89,885,Refining Gem,50000,0.002000,drop
+abandonedcity,689,Sorrow Archer,32,82,3435,Sorrow Archer Carcass,152,0.657895,drop
+abandonedcity,689,Sorrow Archer,32,82,3425,Nal Runestone,400,0.250000,drop
+abandonedcity,689,Sorrow Archer,32,82,455,Strengthening Scroll,7692,0.013001,drop
+abandonedcity,689,Sorrow Archer,32,82,6829,Broken Gem of Soul,50000,0.002000,drop
+abandonedcity,689,Sorrow Archer,32,82,6820,Broken Gem of Striking,50000,0.002000,drop
+abandonedcity,689,Sorrow Archer,32,82,6817,Broken Gem of the Wind,50000,0.002000,drop
+abandonedcity,689,Sorrow Archer,32,82,885,Refining Gem,50000,0.002000,drop
+abandonedcity,687,Wailing Warrior,33,89,3436,Wailing Warrior Carcass,152,0.657895,drop
+abandonedcity,687,Wailing Warrior,33,89,3428,El Runestone,400,0.250000,drop
+abandonedcity,687,Wailing Warrior,33,89,455,Strengthening Scroll,7692,0.013001,drop
+abandonedcity,687,Wailing Warrior,33,89,6817,Broken Gem of the Wind,10000,0.010000,drop
+abandonedcity,687,Wailing Warrior,33,89,6826,Broken Gem of Rage,50000,0.002000,drop
+abandonedcity,687,Wailing Warrior,33,89,6829,Broken Gem of Soul,50000,0.002000,drop
+abandonedcity,687,Wailing Warrior,33,89,885,Refining Gem,50000,0.002000,drop
+abandonedcity,688,Wailing Archer,34,95,3437,Wailing Archer Carcass,152,0.657895,drop
+abandonedcity,688,Wailing Archer,34,95,3428,El Runestone,400,0.250000,drop
+abandonedcity,688,Wailing Archer,34,95,455,Strengthening Scroll,6666,0.015002,drop
+abandonedcity,688,Wailing Archer,34,95,6823,Broken Gem of Colossus,50000,0.002000,drop
+abandonedcity,688,Wailing Archer,34,95,6826,Broken Gem of Rage,50000,0.002000,drop
+abandonedcity,688,Wailing Archer,34,95,6820,Broken Gem of Striking,50000,0.002000,drop
+abandonedcity,688,Wailing Archer,34,95,885,Refining Gem,50000,0.002000,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,1815,Beautiful Chest,100,1.000000,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,3403,Skeletar Chest of Explorer,665,0.150376,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,3402,Skeletar Chest of Herbalist,665,0.150376,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,3401,Skeletar Chest of Hunter,665,0.150376,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,3400,Skeletar Chest of Swordsman,665,0.150376,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,3432,Lum Runestone,2000,0.050000,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,1814,Mystic Chest,2000,0.050000,drop
+abandonedcity2,713,Abandoned Chest 2,0,4,3431,Yal Runestone,2000,0.050000,drop
+abandonedcity2,720,Elite Wailing Warrior,37,185,3449,Elite Wailing Warrior Carcass,152,0.657895,drop
+abandonedcity2,720,Elite Wailing Warrior,37,185,3426,Sol Runestone,400,0.250000,drop
+abandonedcity2,720,Elite Wailing Warrior,37,185,879,Furious Gem,166666,0.000600,drop
+abandonedcity2,720,Elite Wailing Warrior,37,185,878,Fiery Gem,200000,0.000500,drop
+abandonedcity2,720,Elite Wailing Warrior,37,185,885,Refining Gem,250000,0.000400,drop
+abandonedcity2,721,Wailing Marksman,39,240,3450,Wailing Marksman Carcass,152,0.657895,drop
+abandonedcity2,721,Wailing Marksman,39,240,3426,Sol Runestone,400,0.250000,drop
+abandonedcity2,721,Wailing Marksman,39,240,455,Strengthening Scroll,5000,0.020000,drop
+abandonedcity2,721,Wailing Marksman,39,240,882,Glowing Gem,166666,0.000600,drop
+abandonedcity2,721,Wailing Marksman,39,240,883,Shining Gem,200000,0.000500,drop
+abandonedcity2,721,Wailing Marksman,39,240,885,Refining Gem,250000,0.000400,drop
+abandonedcity2,722,Cursed Mummy,40,21,3451,Cursed Mummy Carcass,152,0.657895,drop
+abandonedcity2,722,Cursed Mummy,40,21,3429,Cam Runestone,400,0.250000,drop
+abandonedcity2,722,Cursed Mummy,40,21,455,Strengthening Scroll,5000,0.020000,drop
+abandonedcity2,722,Cursed Mummy,40,21,887,Spirit Gem,166666,0.000600,drop
+abandonedcity2,722,Cursed Mummy,40,21,884,Shadow Gem,200000,0.000500,drop
+abandonedcity2,722,Cursed Mummy,40,21,885,Refining Gem,250000,0.000400,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,1815,Beautiful Chest,100,1.000000,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3405,Incantation Chest of Champion,666,0.150150,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3404,Incantation Chest of Crusader,666,0.150150,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3406,Incantation Chest of Sharpshooter,666,0.150150,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3407,Incantation Chest of Cleric,666,0.150150,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3408,Incantation Chest of Seal Master,666,0.150150,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3409,Incantation Chest of Voyager,666,0.150150,drop
+abandonedcity3,714,Abandoned Chest 3,0,3,3432,Lum Runestone,2000,0.050000,drop
+abandonedcity3,721,Wailing Marksman,39,186,3450,Wailing Marksman Carcass,152,0.657895,drop
+abandonedcity3,721,Wailing Marksman,39,186,3426,Sol Runestone,400,0.250000,drop
+abandonedcity3,721,Wailing Marksman,39,186,455,Strengthening Scroll,5000,0.020000,drop
+abandonedcity3,721,Wailing Marksman,39,186,882,Glowing Gem,166666,0.000600,drop
+abandonedcity3,721,Wailing Marksman,39,186,883,Shining Gem,200000,0.000500,drop
+abandonedcity3,721,Wailing Marksman,39,186,885,Refining Gem,250000,0.000400,drop
+abandonedcity3,722,Cursed Mummy,40,74,3451,Cursed Mummy Carcass,152,0.657895,drop
+abandonedcity3,722,Cursed Mummy,40,74,3429,Cam Runestone,400,0.250000,drop
+abandonedcity3,722,Cursed Mummy,40,74,455,Strengthening Scroll,5000,0.020000,drop
+abandonedcity3,722,Cursed Mummy,40,74,887,Spirit Gem,166666,0.000600,drop
+abandonedcity3,722,Cursed Mummy,40,74,884,Shadow Gem,200000,0.000500,drop
+abandonedcity3,722,Cursed Mummy,40,74,885,Refining Gem,250000,0.000400,drop
+abandonedcity3,723,Crazy Mummy,42,120,3452,Crazy Mummy Carcass,152,0.657895,drop
+abandonedcity3,723,Crazy Mummy,42,120,3429,Cam Runestone,400,0.250000,drop
+abandonedcity3,723,Crazy Mummy,42,120,455,Strengthening Scroll,5000,0.020000,drop
+abandonedcity3,723,Crazy Mummy,42,120,1002,Sealed Blueprint,50000,0.002000,drop
+abandonedcity3,723,Crazy Mummy,42,120,881,Lustrious Gem,166666,0.000600,drop
+abandonedcity3,723,Crazy Mummy,42,120,880,Explosive Gem,200000,0.000500,drop
+abandonedcity3,723,Crazy Mummy,42,120,885,Refining Gem,250000,0.000400,drop
+abandonedcity3,673,Death Knight,45,1,3422,Chest of Forsaken City,100,1.000000,drop
+abandonedcity3,673,Death Knight,45,1,3453,Medal of the Invincible Knight,100,1.000000,drop
+abandonedcity3,673,Death Knight,45,1,3431,Yal Runestone,1000,0.100000,drop
+abandonedcity3,673,Death Knight,45,1,3432,Lum Runestone,1000,0.100000,drop
+abandonedcity3,673,Death Knight,45,1,938,Goddess's Favor,1000,0.100000,drop
+abandonedcity3,673,Death Knight,45,1,860,Gem of the Wind,25000,0.004000,drop
+abandonedcity3,673,Death Knight,45,1,861,Gem of Striking,25000,0.004000,drop
+abandonedcity3,673,Death Knight,45,1,862,Gem of Colossus,25000,0.004000,drop
+abandonedcity3,673,Death Knight,45,1,863,Gem of Rage,25000,0.004000,drop
+abandonedcity3,673,Death Knight,45,1,1012,Gem of Soul,25000,0.004000,drop
+abandonedcity3,673,Death Knight,45,1,885,Refining Gem,100,1.000000,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,1815,Beautiful Chest,100,1.000000,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3411,Evanescence Chest of Champion,665,0.150376,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3413,Evanescence Chest of Cleric,665,0.150376,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3410,Evanescence Chest of Crusader,665,0.150376,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3414,Evanescence Chest of Seal Master,665,0.150376,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3412,Evanescence Chest of Sharpshooter,665,0.150376,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3415,Evanescence Chest of Voyager,665,0.150376,drop
+puzzleworld,715,Chest of Demonic World 1,0,5,3457,Kal Runestone,3003,0.033300,drop
+puzzleworld,891,Metal Norite,4,2,3992,Cedar Wood Log,1000,0.100000,drop
+puzzleworld,901,Silver Ore,4,5,40,Exquisite Rifle,10,0.000000,drop
+puzzleworld,901,Silver Ore,4,5,321,Saint Loop,1,0.000000,drop
+puzzleworld,901,Silver Ore,4,5,642,Husk Boots,0,0.000000,drop
+puzzleworld,892,Rue,5,4,3993,Rue Wood Log,10000,0.010000,drop
+puzzleworld,902,Gold Ore,5,5,40,Exquisite Rifle,1,0.000000,drop
+puzzleworld,902,Gold Ore,5,5,334,Hammer of Thunder,0,0.000000,drop
+puzzleworld,902,Gold Ore,5,5,825,Kylin Armor,10,0.000000,drop
+puzzleworld,669,Imaginary Snow Doll,50,515,3820,Crystal of Nimbleness,152,0.657895,drop
+puzzleworld,669,Imaginary Snow Doll,50,515,3427,Ja Runestone,665,0.150376,drop
+puzzleworld,669,Imaginary Snow Doll,50,515,878,Fiery Gem,125000,0.000800,drop
+puzzleworld,669,Imaginary Snow Doll,50,515,879,Furious Gem,142857,0.000700,drop
+puzzleworld,669,Imaginary Snow Doll,50,515,885,Refining Gem,200000,0.000500,drop
+puzzleworld,669,Imaginary Snow Doll,50,515,4247,Crystalline Feather,1000,,quest
+puzzleworld,670,Snow Doll Spirit,55,281,3821,Crystal of Enchantment,152,0.657895,drop
+puzzleworld,670,Snow Doll Spirit,55,281,3427,Ja Runestone,665,0.150376,drop
+puzzleworld,670,Snow Doll Spirit,55,281,882,Glowing Gem,125000,0.000800,drop
+puzzleworld,670,Snow Doll Spirit,55,281,883,Shining Gem,125000,0.000800,drop
+puzzleworld,670,Snow Doll Spirit,55,281,885,Refining Gem,200000,0.000500,drop
+puzzleworld,670,Snow Doll Spirit,55,281,4247,Crystalline Feather,1000,,quest
+puzzleworld,671,Evil Snow Doll Spirit,57,80,3822,Heart of Sorrow,152,0.657895,drop
+puzzleworld,671,Evil Snow Doll Spirit,57,80,3430,Tef Runestone,665,0.150376,drop
+puzzleworld,671,Evil Snow Doll Spirit,57,80,1706,Naiad Stone,125000,0.000800,drop
+puzzleworld,671,Evil Snow Doll Spirit,57,80,887,Spirit Gem,142857,0.000700,drop
+puzzleworld,671,Evil Snow Doll Spirit,57,80,885,Refining Gem,200000,0.000500,drop
+puzzleworld,671,Evil Snow Doll Spirit,57,80,4247,Crystalline Feather,1000,,quest
+puzzleworld2,716,Chest of Demonic World 2,0,5,1815,Beautiful Chest,100,1.000000,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3416,Enigma Chest of Crusader,666,0.150150,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3418,Enigma Chest of Sharpshooter,666,0.150150,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3419,Enigma Chest of Cleric,666,0.150150,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3420,Enigma Chest of Seal Master,666,0.150150,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3421,Enigma Chest of Voyager,666,0.150150,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3417,Enigma Chest of Champion,666,0.150150,drop
+puzzleworld2,716,Chest of Demonic World 2,0,5,3433,Fel Runestone,2000,0.050000,drop
+puzzleworld2,672,Confused Snow Doll,59,477,3823,Heart of Misery,152,0.657895,drop
+puzzleworld2,672,Confused Snow Doll,59,477,3430,Tef Runestone,665,0.150376,drop
+puzzleworld2,672,Confused Snow Doll,59,477,880,Explosive Gem,125000,0.000800,drop
+puzzleworld2,672,Confused Snow Doll,59,477,881,Lustrious Gem,142857,0.000700,drop
+puzzleworld2,672,Confused Snow Doll,59,477,885,Refining Gem,200000,0.000500,drop
+puzzleworld2,672,Confused Snow Doll,59,477,4247,Crystalline Feather,1000,,quest
+puzzleworld2,725,Demonic Snowman,61,274,3824,Demonic Giant Blade,152,0.657895,drop
+puzzleworld2,725,Demonic Snowman,61,274,3455,Ter Runestone,665,0.150376,drop
+puzzleworld2,725,Demonic Snowman,61,274,1706,Naiad Stone,100000,0.001000,drop
+puzzleworld2,725,Demonic Snowman,61,274,887,Spirit Gem,100000,0.001000,drop
+puzzleworld2,725,Demonic Snowman,61,274,878,Fiery Gem,125000,0.000800,drop
+puzzleworld2,725,Demonic Snowman,61,274,885,Refining Gem,125000,0.000800,drop
+puzzleworld2,725,Demonic Snowman,61,274,879,Furious Gem,142857,0.000700,drop
+puzzleworld2,725,Demonic Snowman,61,274,1003,Invocation Blueprint,1000000,0.000100,drop
+puzzleworld2,678,Snowman Warlord,65,1,3826,Necklace of Snowman Warlord,153,0.653595,drop
+puzzleworld2,678,Snowman Warlord,65,1,3457,Kal Runestone,1428,0.070028,drop
+puzzleworld2,678,Snowman Warlord,65,1,3458,Chest of Enigma,166,0.602410,drop
+puzzleworld2,678,Snowman Warlord,65,1,262,Fairy Box,200,0.500000,drop
+puzzleworld2,678,Snowman Warlord,65,1,860,Gem of the Wind,25000,0.004000,drop
+puzzleworld2,678,Snowman Warlord,65,1,861,Gem of Striking,25000,0.004000,drop
+puzzleworld2,678,Snowman Warlord,65,1,862,Gem of Colossus,25000,0.004000,drop
+puzzleworld2,678,Snowman Warlord,65,1,863,Gem of Rage,25000,0.004000,drop
+puzzleworld2,678,Snowman Warlord,65,1,1012,Gem of Soul,25000,0.004000,drop
+puzzleworld2,678,Snowman Warlord,65,1,885,Refining Gem,100,1.000000,drop
+puzzleworld2,726,Demonic Yeti,65,80,3825,Demonic Giant Stick,152,0.657895,drop
+puzzleworld2,726,Demonic Yeti,65,80,3456,Fa Runestone,665,0.150376,drop
+puzzleworld2,726,Demonic Yeti,65,80,882,Glowing Gem,20000,0.005000,drop
+puzzleworld2,726,Demonic Yeti,65,80,880,Explosive Gem,100000,0.001000,drop
+puzzleworld2,726,Demonic Yeti,65,80,881,Lustrious Gem,100000,0.001000,drop
+puzzleworld2,726,Demonic Yeti,65,80,883,Shining Gem,125000,0.000800,drop
+puzzleworld2,726,Demonic Yeti,65,80,885,Refining Gem,125000,0.000800,drop
+puzzleworld2,726,Demonic Yeti,65,80,1003,Invocation Blueprint,1000000,0.000100,drop
+jialebi,818,Soul Gathering Coffin,0,25,3445,Rotten Roots,153,0.653595,drop
+jialebi,818,Soul Gathering Coffin,0,25,1743,Kitty Bell,500,0.200000,drop
+jialebi,818,Soul Gathering Coffin,0,25,176,Torn Corpse Wrap,833,0.120048,drop
+jialebi,818,Soul Gathering Coffin,0,25,178,Intact Corpse Wrap,2000,0.050000,drop
+jialebi,818,Soul Gathering Coffin,0,25,3126,Ice Cream,5000,0.020000,drop
+jialebi,818,Soul Gathering Coffin,0,25,2386,Soul of Undead,500,0.200000,drop
+jialebi,818,Soul Gathering Coffin,0,25,2444,Heart of Davy Jones,300,,quest
+jialebi,207,Pine Tree,1,31,4543,Wood,1000,0.100000,drop
+jialebi,208,Crystal Ore,1,5,4546,Crystal Ore,1000,0.100000,drop
+jialebi,209,Crystal Ore,1,6,4546,Crystal Ore,1000,0.100000,drop
+jialebi,819,Bayside Wreckage,1,48,1643,Flaw Emerald,149,0.671141,drop
+jialebi,819,Bayside Wreckage,1,48,1503,Metal Funnel,500,0.200000,drop
+jialebi,819,Bayside Wreckage,1,48,153,Torn Navigation Map,400,0.250000,drop
+jialebi,819,Bayside Wreckage,1,48,1792,Blue Dye,833,0.120048,drop
+jialebi,819,Bayside Wreckage,1,48,1789,Yellow Dye,833,0.120048,drop
+jialebi,819,Bayside Wreckage,1,48,3121,Rainbow Fruit,500,0.200000,drop
+jialebi,819,Bayside Wreckage,1,48,3143,Revival Clover,500,0.200000,drop
+jialebi,819,Bayside Wreckage,1,48,3116,Elven Fruit,500,0.200000,drop
+jialebi,820,Bayside Wreckage,1,5,1643,Flaw Emerald,149,0.671141,drop
+jialebi,820,Bayside Wreckage,1,5,1787,Red Dye,500,0.200000,drop
+jialebi,820,Bayside Wreckage,1,5,885,Refining Gem,10000,0.010000,drop
+jialebi,820,Bayside Wreckage,1,5,881,Lustrious Gem,10000,0.010000,drop
+jialebi,820,Bayside Wreckage,1,5,879,Furious Gem,10000,0.010000,drop
+jialebi,820,Bayside Wreckage,1,5,883,Shining Gem,10000,0.010000,drop
+jialebi,820,Bayside Wreckage,1,5,880,Explosive Gem,10000,0.010000,drop
+jialebi,820,Bayside Wreckage,1,5,884,Shadow Gem,10000,0.010000,drop
+jialebi,462,Fish Swarm (Bountiful),2,22,4551,Fish Meat,800,0.125000,drop
+jialebi,462,Fish Swarm (Bountiful),2,22,1478,Sashimi,800,0.125000,drop
+jialebi,913,Shiny Coral Ship,4,7,1715,Conch,1000,0.100000,drop
+jialebi,923,Phoenix Prawn,6,3,4014,Phoenix Prawn,10000,0.010000,drop
+jialebi,894,Fir,7,4,3995,Fir Wood Log,10000,0.010000,drop
+jialebi,904,Fascinating Gem,7,8,40,Exquisite Rifle,1,0.000000,drop
+jialebi,904,Fascinating Gem,7,8,351,Rooroo Costume,0,0.000000,drop
+jialebi,904,Fascinating Gem,7,8,782,Kiss of the Cursed,10,0.000000,drop
+jialebi,924,Tiger Bone Fish,7,6,4015,Tiger Bone Fish,10000,0.010000,drop
+jialebi,895,Jade Sandal,8,16,3996,Maple Wood Log,100000,0.001000,drop
+jialebi,905,Diamond,8,8,4036,Diamond Eolith,100000,0.001000,drop
+jialebi,905,Diamond,8,8,2815,Chilling Icy Crystal,100000,0.001000,drop
+jialebi,914,Sharp Skeletar Ship,8,5,1625,Sharp Bone,100000,0.001000,drop
+jialebi,925,Pearlie Ratfish,8,3,4016,Pearlie Ratfish,100000,0.001000,drop
+jialebi,915,Sorceror Ship,10,7,1626,Magical Bone,100000,0.001000,drop
+jialebi,837,Cerebus,45,1,2436,Holy Bible,100,1.000000,drop
+jialebi,814,Skeletar Pirate Ship,60,56,2438,Gold Coin,263,0.380228,drop
+jialebi,814,Skeletar Pirate Ship,60,56,1787,Red Dye,250,0.400000,drop
+jialebi,814,Skeletar Pirate Ship,60,56,2413,Beer of Pirate,833,0.120048,drop
+jialebi,814,Skeletar Pirate Ship,60,56,1638,Perfect Ruby,2000,0.050000,drop
+jialebi,814,Skeletar Pirate Ship,60,56,3125,Stramonium Fruit Juice,5000,0.020000,drop
+jialebi,814,Skeletar Pirate Ship,60,56,2468,Myth Flamestone,500000,0.000200,drop
+jialebi,814,Skeletar Pirate Ship,60,56,2482,Pearl Soothstone,500000,0.000200,drop
+jialebi,814,Skeletar Pirate Ship,60,56,2462,Abrade Orestone,500000,0.000200,drop
+jialebi,814,Skeletar Pirate Ship,60,56,24,Chest of Cabal,500,,quest
+jialebi,814,Skeletar Pirate Ship,60,56,152,Robbery Permit,100,,quest
+jialebi,816,Spirit Ship,60,68,2438,Gold Coin,500,0.200000,drop
+jialebi,816,Spirit Ship,60,68,1787,Red Dye,250,0.400000,drop
+jialebi,816,Spirit Ship,60,68,2414,BBQ Meat of Pirate,833,0.120048,drop
+jialebi,816,Spirit Ship,60,68,1641,Perfect Sapphire,2000,0.050000,drop
+jialebi,816,Spirit Ship,60,68,3126,Ice Cream,5000,0.020000,drop
+jialebi,816,Spirit Ship,60,68,2474,Zest Jadestone,500000,0.000200,drop
+jialebi,816,Spirit Ship,60,68,2486,Oceanic Gutstone,500000,0.000200,drop
+jialebi,816,Spirit Ship,60,68,24,Chest of Cabal,1,,quest
+jialebi,816,Spirit Ship,60,68,162,,0,,quest
+jialebi,816,Spirit Ship,60,68,414,Kiss of Nic,100,,quest
+jialebi,808,Deathsoul Soldier,70,103,2410,Password CD,500,0.200000,drop
+jialebi,808,Deathsoul Soldier,70,103,2390,Tome Page 3,3333,0.030003,drop
+jialebi,808,Deathsoul Soldier,70,103,2411,Password DE,500,0.200000,drop
+jialebi,808,Deathsoul Soldier,70,103,2391,Tome Page 4,3333,0.030003,drop
+jialebi,808,Deathsoul Soldier,70,103,2386,Soul of Undead,500,0.200000,drop
+jialebi,808,Deathsoul Soldier,70,103,2473,Avow Blotstone,500000,0.000200,drop
+jialebi,808,Deathsoul Soldier,70,103,2487,Beastie Borestone,500000,0.000200,drop
+jialebi,808,Deathsoul Soldier,70,103,2464,Thaw Finestone,500000,0.000200,drop
+jialebi,812,Deathsoul Gunboat,70,51,2408,Password AB,500,0.200000,drop
+jialebi,812,Deathsoul Gunboat,70,51,1787,Red Dye,250,0.400000,drop
+jialebi,812,Deathsoul Gunboat,70,51,2388,Tome Page 1,3333,0.030003,drop
+jialebi,812,Deathsoul Gunboat,70,51,1638,Perfect Ruby,2000,0.050000,drop
+jialebi,812,Deathsoul Gunboat,70,51,3137,Tiamari Fruit,5000,0.020000,drop
+jialebi,812,Deathsoul Gunboat,70,51,2484,Spirit Orestone,500000,0.000200,drop
+jialebi,812,Deathsoul Gunboat,70,51,2472,Beastie Finestone,500000,0.000200,drop
+jialebi,812,Deathsoul Gunboat,70,51,2465,Oceanic Soulstone,500000,0.000200,drop
+jialebi,813,Deathsoul Speed Boat,70,24,2409,Password BC,500,0.200000,drop
+jialebi,813,Deathsoul Speed Boat,70,24,1626,Magical Bone,250,0.400000,drop
+jialebi,813,Deathsoul Speed Boat,70,24,2389,Tome Page 2,3333,0.030003,drop
+jialebi,813,Deathsoul Speed Boat,70,24,1638,Perfect Ruby,2000,0.050000,drop
+jialebi,813,Deathsoul Speed Boat,70,24,3122,Elven Fruit Juice,5000,0.020000,drop
+jialebi,813,Deathsoul Speed Boat,70,24,2478,Rainbow Soothstone,500000,0.000200,drop
+jialebi,813,Deathsoul Speed Boat,70,24,2476,Dark Soothstone,500000,0.000200,drop
+jialebi,813,Deathsoul Speed Boat,70,24,2461,Goddess Mudstone,500000,0.000200,drop
+jialebi,821,Hell Skeleton A,70,37,4362,Old Quiver,833,0.120048,drop
+jialebi,821,Hell Skeleton A,70,37,4449,Skeletal Ribs,1000,0.100000,drop
+jialebi,821,Hell Skeleton A,70,37,1655,Hypnotic Gas,1000,0.100000,drop
+jialebi,821,Hell Skeleton A,70,37,3391,Meteorite,100000,0.001000,drop
+jialebi,821,Hell Skeleton A,70,37,455,Strengthening Scroll,5000,0.020000,drop
+jialebi,821,Hell Skeleton A,70,37,2464,Thaw Finestone,1000000,0.000100,drop
+jialebi,821,Hell Skeleton A,70,37,2484,Spirit Orestone,1000000,0.000100,drop
+jialebi,821,Hell Skeleton A,70,37,1003,Invocation Blueprint,200000,0.000500,drop
+jialebi,822,Hell Skeleton B,70,31,4362,Old Quiver,833,0.120048,drop
+jialebi,822,Hell Skeleton B,70,31,4449,Skeletal Ribs,1000,0.100000,drop
+jialebi,822,Hell Skeleton B,70,31,1655,Hypnotic Gas,1000,0.100000,drop
+jialebi,822,Hell Skeleton B,70,31,3391,Meteorite,100000,0.001000,drop
+jialebi,822,Hell Skeleton B,70,31,2468,Myth Flamestone,1000000,0.000100,drop
+jialebi,822,Hell Skeleton B,70,31,2477,Beastie Toothstone,1000000,0.000100,drop
+jialebi,823,Hell Mummy A,70,30,4782,Shroud,172,0.581395,drop
+jialebi,823,Hell Mummy A,70,30,4886,Skeleton Bone Fragment,370,0.270270,drop
+jialebi,823,Hell Mummy A,70,30,1657,Special Gas,1000,0.100000,drop
+jialebi,823,Hell Mummy A,70,30,2488,Bone of Mummy,20000,0.005000,drop
+jialebi,823,Hell Mummy A,70,30,455,Strengthening Scroll,5000,0.020000,drop
+jialebi,823,Hell Mummy A,70,30,2487,Beastie Borestone,1000000,0.000100,drop
+jialebi,823,Hell Mummy A,70,30,2483,Cadavar Orestone,1000000,0.000100,drop
+jialebi,823,Hell Mummy A,70,30,3085,Mask of Mummy King,1000,0.100000,drop
+jialebi,824,Hell Mummy B,70,20,4782,Shroud,172,0.581395,drop
+jialebi,824,Hell Mummy B,70,20,4886,Skeleton Bone Fragment,370,0.270270,drop
+jialebi,824,Hell Mummy B,70,20,1657,Special Gas,1000,0.100000,drop
+jialebi,824,Hell Mummy B,70,20,2488,Bone of Mummy,20000,0.005000,drop
+jialebi,824,Hell Mummy B,70,20,2466,Tear Soothstone,1000000,0.000100,drop
+jialebi,824,Hell Mummy B,70,20,2474,Zest Jadestone,1000000,0.000100,drop
+jialebi,824,Hell Mummy B,70,20,3085,Mask of Mummy King,1000,0.100000,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,2438,Gold Coin,500,0.200000,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,1638,Perfect Ruby,833,0.120048,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,2419,Pirate's Bone,833,0.120048,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,1792,Blue Dye,250,0.400000,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,3125,Stramonium Fruit Juice,5000,0.020000,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,2481,Crystal Zionstone,500000,0.000200,drop
+jialebi,797,Skeletar Pirate - Lala,75,96,2469,Hervo Bloodstone,500000,0.000200,drop
+jialebi,800,Auto Defense Weapon,75,21,4825,Shimmering Rock Fragment,3333,0.030003,drop
+jialebi,800,Auto Defense Weapon,75,21,1792,Blue Dye,333,0.300300,drop
+jialebi,800,Auto Defense Weapon,75,21,1503,Metal Funnel,333,0.300300,drop
+jialebi,800,Auto Defense Weapon,75,21,2393,Tome Page 6,3333,0.030003,drop
+jialebi,800,Auto Defense Weapon,75,21,3122,Elven Fruit Juice,5000,0.020000,drop
+jialebi,800,Auto Defense Weapon,75,21,1641,Perfect Sapphire,2000,0.050000,drop
+jialebi,800,Auto Defense Weapon,75,21,2470,Dim Jadestone,500000,0.000200,drop
+jialebi,800,Auto Defense Weapon,75,21,1003,Invocation Blueprint,100000,0.001000,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2438,Gold Coin,263,0.380228,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2844,Pass to Abaddon 4,20000,0.005000,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2419,Pirate's Bone,357,0.280112,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,1641,Perfect Sapphire,2000,0.050000,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,3125,Stramonium Fruit Juice,285,0.350877,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2467,Guise Veilstone,500000,0.000200,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2477,Beastie Toothstone,500000,0.000200,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2463,Demonic Orestone,500000,0.000200,drop
+jialebi,806,Skeletar Pirate - Kaka,75,131,2427,Bloodied Coin,100,,quest
+jialebi,815,Black Jewel,75,1,271,Angelic Dice,2000,0.050000,drop
+jialebi,815,Black Jewel,75,1,2540,Poseidon Clawstone,3333,0.030003,drop
+jialebi,815,Black Jewel,75,1,2541,Poseidon Pawstone,3333,0.030003,drop
+jialebi,815,Black Jewel,75,1,2548,Artemis Crownstone,3333,0.030003,drop
+jialebi,815,Black Jewel,75,1,268,Power of Wind,500,0.200000,drop
+jialebi,815,Black Jewel,75,1,24,Chest of Cabal,100,,quest
+jialebi,815,Black Jewel,75,1,292,Leather Armor,100,,quest
+jialebi,817,Deathsoul Officer,75,125,2412,Password EF,500,0.200000,drop
+jialebi,817,Deathsoul Officer,75,125,1626,Magical Bone,250,0.400000,drop
+jialebi,817,Deathsoul Officer,75,125,2392,Tome Page 5,3333,0.030003,drop
+jialebi,817,Deathsoul Officer,75,125,2844,Pass to Abaddon 4,10000,0.010000,drop
+jialebi,817,Deathsoul Officer,75,125,2386,Soul of Undead,250,0.400000,drop
+jialebi,817,Deathsoul Officer,75,125,2480,Goddess Tearstone,333333,0.000300,drop
+jialebi,817,Deathsoul Officer,75,125,2471,Searing Debstone,500000,0.000200,drop
+jialebi,817,Deathsoul Officer,75,125,1003,Invocation Blueprint,100000,0.001000,drop
+jialebi,817,Deathsoul Officer,75,125,23,Delusion Sword,8,,quest
+jialebi,817,Deathsoul Officer,75,125,842,Ami Kylin Boots,1,,quest
+jialebi,817,Deathsoul Officer,75,125,385,Otter Costume,0,,quest
+jialebi,825,Hell Corpse A,75,31,4779,Iron Shroud,144,0.694444,drop
+jialebi,825,Hell Corpse A,75,31,4883,Mummy Nail,627,0.159490,drop
+jialebi,825,Hell Corpse A,75,31,1657,Special Gas,1428,0.070028,drop
+jialebi,825,Hell Corpse A,75,31,2489,Soul of Corpse Soldier,20000,0.005000,drop
+jialebi,825,Hell Corpse A,75,31,455,Strengthening Scroll,5000,0.020000,drop
+jialebi,825,Hell Corpse A,75,31,2465,Oceanic Soulstone,1000000,0.000100,drop
+jialebi,825,Hell Corpse A,75,31,2469,Hervo Bloodstone,1000000,0.000100,drop
+jialebi,826,Hell Corpse B,75,30,4780,Steel Shroud,208,0.480769,drop
+jialebi,826,Hell Corpse B,75,30,4884,Mummy Hair,285,0.350877,drop
+jialebi,826,Hell Corpse B,75,30,1643,Flaw Emerald,3333,0.030003,drop
+jialebi,826,Hell Corpse B,75,30,2489,Soul of Corpse Soldier,20000,0.005000,drop
+jialebi,826,Hell Corpse B,75,30,2482,Pearl Soothstone,1000000,0.000100,drop
+jialebi,826,Hell Corpse B,75,30,2486,Oceanic Gutstone,1000000,0.000100,drop
+jialebi,799,Deathsoul Guard,80,72,2394,Tome Page 7,3333,0.030003,drop
+jialebi,799,Deathsoul Guard,80,72,2386,Soul of Undead,500,0.200000,drop
+jialebi,799,Deathsoul Guard,80,72,2395,Tome Page 8,3333,0.030003,drop
+jialebi,799,Deathsoul Guard,80,72,2844,Pass to Abaddon 4,16666,0.006000,drop
+jialebi,799,Deathsoul Guard,80,72,3126,Ice Cream,5000,0.020000,drop
+jialebi,799,Deathsoul Guard,80,72,2475,Worldstone,500000,0.000200,drop
+jialebi,799,Deathsoul Guard,80,72,2485,Sky Shadestone,500000,0.000200,drop
+jialebi,799,Deathsoul Guard,80,72,1003,Invocation Blueprint,100000,0.001000,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,2438,Gold Coin,263,0.380228,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,2844,Pass to Abaddon 4,20000,0.005000,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,2419,Pirate's Bone,250,0.400000,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,1641,Perfect Sapphire,2000,0.050000,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,3125,Stramonium Fruit Juice,285,0.350877,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,2479,Mirage Shadestone,333333,0.000300,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,2483,Cadavar Orestone,333333,0.000300,drop
+jialebi,809,Skeletar Pirate - Tutu,80,106,2466,Tear Soothstone,500000,0.000200,drop
+jialebi,827,Hell Pharaoh A,80,12,4784,Ancient Incantation,208,0.480769,drop
+jialebi,827,Hell Pharaoh A,80,12,4888,Staff of Kings,588,0.170068,drop
+jialebi,827,Hell Pharaoh A,80,12,3085,Mask of Mummy King,10000,0.010000,drop
+jialebi,827,Hell Pharaoh A,80,12,2490,Heart of Pharaoh,20000,0.005000,drop
+jialebi,827,Hell Pharaoh A,80,12,455,Strengthening Scroll,5000,0.020000,drop
+jialebi,827,Hell Pharaoh A,80,12,2476,Dark Soothstone,1000000,0.000100,drop
+jialebi,827,Hell Pharaoh A,80,12,879,Furious Gem,1000000,0.000100,drop
+jialebi,827,Hell Pharaoh A,80,12,3084,Sigil of Anubis,2000,0.050000,drop
+jialebi,828,Hell Pharaoh B,80,26,4784,Ancient Incantation,208,0.480769,drop
+jialebi,828,Hell Pharaoh B,80,26,4888,Staff of Kings,588,0.170068,drop
+jialebi,828,Hell Pharaoh B,80,26,3085,Mask of Mummy King,10000,0.010000,drop
+jialebi,828,Hell Pharaoh B,80,26,2490,Heart of Pharaoh,20000,0.005000,drop
+jialebi,828,Hell Pharaoh B,80,26,2471,Searing Debstone,1000000,0.000100,drop
+jialebi,828,Hell Pharaoh B,80,26,881,Lustrious Gem,1000000,0.000100,drop
+jialebi,828,Hell Pharaoh B,80,26,3084,Sigil of Anubis,2000,0.050000,drop
+jialebi,805,Barborosa,85,1,2428,Captain Gold Plate,100,1.000000,drop
+jialebi,805,Barborosa,85,1,271,Angelic Dice,2000,0.050000,drop
+jialebi,805,Barborosa,85,1,2531,Hephaestus Clawstone,3333,0.030003,drop
+jialebi,805,Barborosa,85,1,2535,Hermes Pawstone,3333,0.030003,drop
+jialebi,805,Barborosa,85,1,2544,Hestia Pawstone,3333,0.030003,drop
+jialebi,805,Barborosa,85,1,2546,Athena Clawstone,3333,0.030003,drop
+jialebi,805,Barborosa,85,1,267,Power of Flame,500,0.200000,drop
+jialebi,805,Barborosa,85,1,2428,Captain Gold Plate,100,,quest
+jialebi,807,Deathsoul Commander,85,1,271,Angelic Dice,2000,0.050000,drop
+jialebi,807,Deathsoul Commander,85,1,2532,Hephaestus Pawstone,3333,0.030003,drop
+jialebi,807,Deathsoul Commander,85,1,2537,Apollo Clawstone,3333,0.030003,drop
+jialebi,807,Deathsoul Commander,85,1,2543,Hestia Clawstone,3333,0.030003,drop
+jialebi,807,Deathsoul Commander,85,1,2547,Athena Pawstone,3333,0.030003,drop
+jialebi,807,Deathsoul Commander,85,1,269,Power of Thunder,500,0.200000,drop
+jialebi,807,Deathsoul Commander,85,1,23,Delusion Sword,100,,quest
+jialebi,807,Deathsoul Commander,85,1,872,Lv 1 Fog Coral,100,,quest
+jialebi,796,Prehistoric Giant Octopus,90,1,271,Angelic Dice,285,0.350877,drop
+jialebi,796,Prehistoric Giant Octopus,90,1,2534,Hermes Clawstone,2000,0.050000,drop
+jialebi,796,Prehistoric Giant Octopus,90,1,2538,Apollo Pawstone,2000,0.050000,drop
+jialebi,796,Prehistoric Giant Octopus,90,1,2540,Poseidon Clawstone,2000,0.050000,drop
+jialebi,796,Prehistoric Giant Octopus,90,1,2541,Poseidon Pawstone,2000,0.050000,drop
+jialebi,796,Prehistoric Giant Octopus,90,1,270,Power of Frost,200,0.500000,drop
+hell,827,Hell Pharaoh A,80,32,4784,Ancient Incantation,208,0.480769,drop
+hell,827,Hell Pharaoh A,80,32,4888,Staff of Kings,588,0.170068,drop
+hell,827,Hell Pharaoh A,80,32,3085,Mask of Mummy King,10000,0.010000,drop
+hell,827,Hell Pharaoh A,80,32,2490,Heart of Pharaoh,20000,0.005000,drop
+hell,827,Hell Pharaoh A,80,32,455,Strengthening Scroll,5000,0.020000,drop
+hell,827,Hell Pharaoh A,80,32,2476,Dark Soothstone,1000000,0.000100,drop
+hell,827,Hell Pharaoh A,80,32,879,Furious Gem,1000000,0.000100,drop
+hell,827,Hell Pharaoh A,80,32,3084,Sigil of Anubis,2000,0.050000,drop
+hell,828,Hell Pharaoh B,80,42,4784,Ancient Incantation,208,0.480769,drop
+hell,828,Hell Pharaoh B,80,42,4888,Staff of Kings,588,0.170068,drop
+hell,828,Hell Pharaoh B,80,42,3085,Mask of Mummy King,10000,0.010000,drop
+hell,828,Hell Pharaoh B,80,42,2490,Heart of Pharaoh,20000,0.005000,drop
+hell,828,Hell Pharaoh B,80,42,2471,Searing Debstone,1000000,0.000100,drop
+hell,828,Hell Pharaoh B,80,42,881,Lustrious Gem,1000000,0.000100,drop
+hell,828,Hell Pharaoh B,80,42,3084,Sigil of Anubis,2000,0.050000,drop
+hell2,813,Deathsoul Speed Boat,70,12,2409,Password BC,500,0.200000,drop
+hell2,813,Deathsoul Speed Boat,70,12,1626,Magical Bone,250,0.400000,drop
+hell2,813,Deathsoul Speed Boat,70,12,2389,Tome Page 2,3333,0.030003,drop
+hell2,813,Deathsoul Speed Boat,70,12,1638,Perfect Ruby,2000,0.050000,drop
+hell2,813,Deathsoul Speed Boat,70,12,3122,Elven Fruit Juice,5000,0.020000,drop
+hell2,813,Deathsoul Speed Boat,70,12,2478,Rainbow Soothstone,500000,0.000200,drop
+hell2,813,Deathsoul Speed Boat,70,12,2476,Dark Soothstone,500000,0.000200,drop
+hell2,813,Deathsoul Speed Boat,70,12,2461,Goddess Mudstone,500000,0.000200,drop
+hell5,989,Bloodwing Angel,100,29,4763,Corrupted Angel Halo,131,0.763359,drop
+hell5,989,Bloodwing Angel,100,29,2607,Expert Monster Covenant,3333,0.030003,drop
+hell5,989,Bloodwing Angel,100,29,1000,Blurry Blueprint,142,0.704225,drop
+hell5,989,Bloodwing Angel,100,29,1001,Encrypted Blueprint,500,0.200000,drop
+hell5,989,Bloodwing Angel,100,29,1002,Sealed Blueprint,10000,0.010000,drop
+hell5,989,Bloodwing Angel,100,29,1003,Invocation Blueprint,100000,0.001000,drop
+hell5,989,Bloodwing Angel,100,29,3143,Revival Clover,1428,0.070028,drop
+hell5,990,Black Devious Angel,100,22,4738,Broken Angel Halo,172,0.581395,drop
+hell5,990,Black Devious Angel,100,22,2607,Expert Monster Covenant,3333,0.030003,drop
+hell5,990,Black Devious Angel,100,22,1000,Blurry Blueprint,142,0.704225,drop
+hell5,990,Black Devious Angel,100,22,1001,Encrypted Blueprint,500,0.200000,drop
+hell5,990,Black Devious Angel,100,22,1002,Sealed Blueprint,10000,0.010000,drop
+hell5,990,Black Devious Angel,100,22,1003,Invocation Blueprint,100000,0.001000,drop
+hell5,990,Black Devious Angel,100,22,3143,Revival Clover,1428,0.070028,drop
+hell5,991,Death Squirty,100,9,4738,Broken Angel Halo,172,0.581395,drop
+hell5,991,Death Squirty,100,9,2607,Expert Monster Covenant,3333,0.030003,drop
+hell5,991,Death Squirty,100,9,1000,Blurry Blueprint,142,0.704225,drop
+hell5,991,Death Squirty,100,9,1001,Encrypted Blueprint,500,0.200000,drop
+hell5,991,Death Squirty,100,9,1002,Sealed Blueprint,10000,0.010000,drop
+hell5,991,Death Squirty,100,9,1003,Invocation Blueprint,100000,0.001000,drop
+hell5,991,Death Squirty,100,9,3143,Revival Clover,1428,0.070028,drop
+hell5,992,Death Squirdy,100,9,4763,Corrupted Angel Halo,131,0.763359,drop
+hell5,992,Death Squirdy,100,9,2607,Expert Monster Covenant,3333,0.030003,drop
+hell5,992,Death Squirdy,100,9,1000,Blurry Blueprint,142,0.704225,drop
+hell5,992,Death Squirdy,100,9,1001,Encrypted Blueprint,500,0.200000,drop
+hell5,992,Death Squirdy,100,9,1002,Sealed Blueprint,10000,0.010000,drop
+hell5,992,Death Squirdy,100,9,1003,Invocation Blueprint,100000,0.001000,drop
+hell5,992,Death Squirdy,100,9,3143,Revival Clover,1428,0.070028,drop
+leiting2,964,Berserk Tribesman,72,82,4736,Razor Tribal Knife,181,0.552486,drop
+leiting2,964,Berserk Tribesman,72,82,4840,Solid Tribal Shield,250,0.400000,drop
+leiting2,964,Berserk Tribesman,72,82,1632,Life Crystal,2500,0.040000,drop
+leiting2,964,Berserk Tribesman,72,82,230,Primal Tattoo,33333,0.003000,drop
+leiting2,964,Berserk Tribesman,72,82,304,Ceremonial Platemail,33333,0.003000,drop
+leiting2,964,Berserk Tribesman,72,82,2324,Illusion Fragment,2000,0.050000,drop
+leiting2,965,Thunder Lion,75,49,4783,Chimera Horn,200,0.500000,drop
+leiting2,965,Thunder Lion,75,49,4887,Scorpion Claw,250,0.400000,drop
+leiting2,965,Thunder Lion,75,49,1787,Red Dye,3333,0.030003,drop
+leiting2,965,Thunder Lion,75,49,4147,Spirit Beast Tattoo,33333,0.003000,drop
+leiting2,965,Thunder Lion,75,49,4149,Capricious Battle Armor,33333,0.003000,drop
+leiting2,965,Thunder Lion,75,49,2324,Illusion Fragment,2000,0.050000,drop
+leiting2,966,Evil Carcass,78,65,4722,Broken Katana,166,0.602410,drop
+leiting2,966,Evil Carcass,78,65,4826,Mark of Warrior Honor,333,0.300300,drop
+leiting2,966,Evil Carcass,78,65,1626,Magical Bone,833,0.120048,drop
+leiting2,966,Evil Carcass,78,65,1002,Sealed Blueprint,500,0.200000,drop
+leiting2,966,Evil Carcass,78,65,2324,Illusion Fragment,2,0.000000,drop
+leiting2,967,Warrior Phantom,80,1,4885,Royal Saber,250,0.400000,drop
+leiting2,967,Warrior Phantom,80,1,4781,Royal Emblem,222,0.450450,drop
+leiting2,967,Warrior Phantom,80,1,2325,Illusion Heart,200,0.500000,drop
+leiting2,967,Warrior Phantom,80,1,2324,Illusion Fragment,100,1.000000,drop
+leiting2,967,Warrior Phantom,80,1,262,Fairy Box,200,0.500000,drop
+leiting2,967,Warrior Phantom,80,1,2855,Eye of Death,3333,0.030003,drop
+leiting2,972,Devious Bat,83,41,4424,Demon Wings,1,0.000000,drop
+leiting2,972,Devious Bat,83,41,4509,Vampiric Fangs,424,0.235849,drop
+leiting2,972,Devious Bat,83,41,3121,Rainbow Fruit,6,0.000000,drop
+leiting2,972,Devious Bat,83,41,2324,Illusion Fragment,662,0.151057,drop
+leiting2,972,Devious Bat,83,41,1003,Invocation Blueprint,0,0.000000,drop
+leiting2,973,Pumpkin Death Warrior,85,51,4759,Ghastly Pumpkin Head,181,0.552486,drop
+leiting2,973,Pumpkin Death Warrior,85,51,4863,Extinguished Lantern,285,0.350877,drop
+leiting2,973,Pumpkin Death Warrior,85,51,1626,Magical Bone,666,0.150150,drop
+leiting2,973,Pumpkin Death Warrior,85,51,2324,Illusion Fragment,2000,0.050000,drop
+leiting2,973,Pumpkin Death Warrior,85,51,1003,Invocation Blueprint,66666,0.001500,drop
+shalan2,956,Killer Scorpion,72,33,4395,Deadly Poisonous Stinger,142,0.704225,drop
+shalan2,956,Killer Scorpion,72,33,4482,Scorpion Blood,333,0.300300,drop
+shalan2,956,Killer Scorpion,72,33,2324,Illusion Fragment,2000,0.050000,drop
+shalan2,956,Killer Scorpion,72,33,377,Protector Robe,50000,0.002000,drop
+shalan2,956,Killer Scorpion,72,33,393,Lucky Bunny Costume,50000,0.002000,drop
+shalan2,956,Killer Scorpion,72,33,394,Heavenly Vest,50000,0.002000,drop
+shalan2,956,Killer Scorpion,72,33,364,Lucky Otter Costume,50000,0.002000,drop
+shalan2,957,Sand Pirate,75,49,1698,Wind Mirror,166,0.602410,drop
+shalan2,957,Sand Pirate,75,49,4434,Torn Pouch,181,0.552486,drop
+shalan2,957,Sand Pirate,75,49,2324,Illusion Fragment,2000,0.050000,drop
+shalan2,957,Sand Pirate,75,49,4157,Robe of Melody,50000,0.002000,drop
+shalan2,957,Sand Pirate,75,49,4158,Arcane Bunny Costume,50000,0.002000,drop
+shalan2,957,Sand Pirate,75,49,4161,Robe of Vengence,50000,0.002000,drop
+shalan2,957,Sand Pirate,75,49,4162,Arcane Otter Costume,50000,0.002000,drop
+shalan2,958,Desert Lizard Warrior,78,23,1504,Damaged Lizardman Belt,200,0.500000,drop
+shalan2,958,Desert Lizard Warrior,78,23,1505,Damaged Lizardman Blade,250,0.400000,drop
+shalan2,958,Desert Lizard Warrior,78,23,2324,Illusion Fragment,200,0.500000,drop
+shalan2,958,Desert Lizard Warrior,78,23,1002,Sealed Blueprint,50,0.000000,drop
+shalan2,959,Phantom Knight,80,1,3453,Medal of the Invincible Knight,100,1.000000,drop
+shalan2,959,Phantom Knight,80,1,2324,Illusion Fragment,100,1.000000,drop
+shalan2,959,Phantom Knight,80,1,2325,Illusion Heart,200,0.500000,drop
+shalan2,959,Phantom Knight,80,1,262,Fairy Box,200,0.500000,drop
+shalan2,959,Phantom Knight,80,1,2854,Hair of Death,3333,0.030003,drop
+shalan2,968,Devious Cactus,83,20,4483,Cactus Thorn,1,0.000000,drop
+shalan2,968,Devious Cactus,83,20,4508,Cacus Tuber,422,0.236967,drop
+shalan2,968,Devious Cactus,83,20,2324,Illusion Fragment,2,0.000000,drop
+shalan2,968,Devious Cactus,83,20,1003,Invocation Blueprint,0,0.000000,drop
+shalan2,969,Horrifying Mummy,85,15,4724,Cursed Shroud,166,0.602410,drop
+shalan2,969,Horrifying Mummy,85,15,4828,Cursed Carcass,250,0.400000,drop
+shalan2,969,Horrifying Mummy,85,15,2324,Illusion Fragment,200,0.500000,drop
+shalan2,969,Horrifying Mummy,85,15,1003,Invocation Blueprint,66,0.000000,drop
+binglang2,960,Sacred Snow Doll,72,34,3822,Heart of Sorrow,142,0.704225,drop
+binglang2,960,Sacred Snow Doll,72,34,4492,Snowball,166,0.602410,drop
+binglang2,960,Sacred Snow Doll,72,34,3126,Ice Cream,3333,0.030003,drop
+binglang2,960,Sacred Snow Doll,72,34,317,Raptor Vest,20000,0.005000,drop
+binglang2,960,Sacred Snow Doll,72,34,2324,Illusion Fragment,2000,0.050000,drop
+binglang2,961,Great Polar Bear,75,15,4366,Solid Bear Paw,142,0.704225,drop
+binglang2,961,Great Polar Bear,75,15,4453,Great Bear Tooth,285,0.350877,drop
+binglang2,961,Great Polar Bear,75,15,1609,Beautiful Skin,500,0.200000,drop
+binglang2,961,Great Polar Bear,75,15,4151,Robe of Perception,200,0.500000,drop
+binglang2,961,Great Polar Bear,75,15,2324,Illusion Fragment,2,0.000000,drop
+binglang2,962,Ice Guard,78,15,1849,Cake,1000,0.100000,drop
+binglang2,962,Ice Guard,78,15,1643,Flaw Emerald,2500,0.040000,drop
+binglang2,962,Ice Guard,78,15,3147,Incitant,333,0.300300,drop
+binglang2,962,Ice Guard,78,15,1657,Special Gas,200,0.500000,drop
+binglang2,962,Ice Guard,78,15,1002,Sealed Blueprint,50000,0.002000,drop
+binglang2,962,Ice Guard,78,15,2324,Illusion Fragment,2000,0.050000,drop
+binglang2,963,Evil Ice Phantasm,80,1,262,Fairy Box,2,0.000000,drop
+binglang2,963,Evil Ice Phantasm,80,1,232,Fairy of Strength,1,0.000000,drop
+binglang2,963,Evil Ice Phantasm,80,1,423,Egg of Darkness,2,0.000000,drop
+binglang2,963,Evil Ice Phantasm,80,1,252,Novice Recover,3,0.000000,drop
+binglang2,963,Evil Ice Phantasm,80,1,856,Fiery Gem Voucher,333,0.300300,drop
+binglang2,970,Berserk Snowboar,83,10,4324,Spikey Spike,1,0.000000,drop
+binglang2,970,Berserk Snowboar,83,10,4462,Rugged Pig Trotter,533,0.187617,drop
+binglang2,970,Berserk Snowboar,83,10,2324,Illusion Fragment,332,0.301205,drop
+binglang2,970,Berserk Snowboar,83,10,1003,Invocation Blueprint,0,0.000000,drop
+binglang2,971,Snow Mistress,85,14,4351,Ice Crystal,142,0.704225,drop
+binglang2,971,Snow Mistress,85,14,4438,Perfect Snowflake,333,0.300300,drop
+binglang2,971,Snow Mistress,85,14,2324,Illusion Fragment,200,0.500000,drop
+binglang2,971,Snow Mistress,85,14,1003,Invocation Blueprint,66,0.000000,drop
+prisonisland,896,Crimson Ceiba,9,6,3997,Cherry Wood Log,100000,0.001000,drop
+prisonisland,906,Sorcery Ore,9,6,40,Exquisite Rifle,100,1.000000,drop
+prisonisland,906,Sorcery Ore,9,6,371,Follower Robe,0,0.000000,drop
+prisonisland,906,Sorcery Ore,9,6,674,Lv 70 Sharpshooter Chest,100,1.000000,drop
+prisonisland,897,Water Willow,10,4,3998,Walnut Wood Log,100000,0.001000,drop
+prisonisland,907,Oceania Meteorite,10,4,4038,Oceania Meteorite,100000,0.001000,drop
+prisonisland,907,Oceania Meteorite,10,4,4832,Black Crystal,100000,0.001000,drop
+DreamIsland,75,Mystic Shrub,1,17,4315,Green Grass,1,0.000000,drop
+DreamIsland,75,Mystic Shrub,1,17,4397,Root,515,0.194175,drop
+DreamIsland,75,Mystic Shrub,1,17,1573,Shriveled Leaf,263,0.380228,drop
+DreamIsland,75,Mystic Shrub,1,17,3116,Elven Fruit,334,0.299401,drop
+DreamIsland,75,Mystic Shrub,1,17,3129,Medicated Grass,2,0.000000,drop
+DreamIsland,185,Mystic Flower,4,12,4322,Sweet Smelling Flower,222,0.450450,drop
+DreamIsland,185,Mystic Flower,4,12,4401,Fresh Flower Petal,285,0.350877,drop
+DreamIsland,185,Mystic Flower,4,12,1579,Flower Bud,526,0.190114,drop
+DreamIsland,185,Mystic Flower,4,12,1574,Green Leaf,217,0.460829,drop
+DreamIsland,185,Mystic Flower,4,12,3130,Fancy Petal,909,0.110011,drop
+DreamIsland,185,Mystic Flower,4,12,641,Newbie Shoes,10000,0.010000,drop
