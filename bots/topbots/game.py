@@ -1,8 +1,8 @@
 """What a bot can see and do in the game: the interface every game connection provides.
 
-The simulator (sim.py) implements it today; the real Tales of Pirates connection
-(adapter_top.py) will implement the same methods from your server's packet definitions.
-The bots only use this interface, so they don't change when the real game arrives.
+The simulator (sim.py) implements the full interface. The live adapter (adapter_top.py)
+implements a source-backed first subset for the Mothanna DX9 build; unsupported actions
+fail closed until their packets and game data are mapped.
 """
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from typing import Protocol
 
 @dataclass
 class Entity:
-    """Anything a bot can see: another player, a monster or an item on the ground."""
+    """Anything a bot can see: another player, monster, item, or an unclassified live actor."""
     id: int
-    kind: str                      # "player", "monster" or "item"
+    kind: str                      # "player", "monster", "item" or "unknown"
     name: str
     x: float
     y: float
