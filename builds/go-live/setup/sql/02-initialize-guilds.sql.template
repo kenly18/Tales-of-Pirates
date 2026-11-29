@@ -1,0 +1,56 @@
+-- Safe, repeatable GameDB initialization for the GroupServer.
+-- Unlike the upstream [2]Guild.sql, this script never deletes existing guild rows.
+USE [GameDB];
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+IF ISNULL(CONVERT(sysname, SERVERPROPERTY('InstanceName')), N'') <> N'SQLEXPRESS'
+    THROW 51019, 'Run this script only on the Go-Live SQLEXPRESS instance.', 1;
+
+IF DB_NAME() <> N'GameDB'
+    THROW 51020, 'Run this script only in the Go-Live GameDB database.', 1;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    IF COL_LENGTH(N'dbo.guild', N'banklog') IS NULL
+        ALTER TABLE dbo.guild ADD banklog varchar(8000) NOT NULL
+            CONSTRAINT DF_guild_banklog DEFAULT ('');
+
+    DECLARE @guild_count int = (SELECT COUNT(*) FROM dbo.guild);
+
+    IF @guild_count = 0
+    BEGIN
+        DECLARE @guild_id int = 0;
+        WHILE @guild_id < 199
+        BEGIN
+            INSERT INTO dbo.guild (guild_id, guild_name)
+                VALUES (@guild_id, 'Pirate Guild ' + CONVERT(varchar(3), @guild_id));
+            SET @guild_id += 1;
+        END;
+    END
+    ELSE IF @guild_count <> 199
+        THROW 51021, 'Guild table contains a partial seed; no guild rows were changed.', 1;
+
+    IF (SELECT COUNT(*) FROM dbo.guild) <> 199
+        THROW 51022, 'Guild initialization did not produce the required 199 rows.', 1;
+
+    IF EXISTS (
+        SELECT expected.guild_id
+        FROM (SELECT TOP (199) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) - 1 AS guild_id
+              FROM sys.all_objects) AS expected
+        EXCEPT
+        SELECT guild_id FROM dbo.guild
+    )
+        THROW 51023, 'Guild rows do not contain the expected IDs 0 through 198.', 1;
+
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+
+SELECT (SELECT COUNT(*) FROM dbo.guild) AS InitializedGuildCount,
+       CASE WHEN COL_LENGTH(N'dbo.guild', N'banklog') IS NULL THEN 0 ELSE 1 END AS HasBanklog;
+
