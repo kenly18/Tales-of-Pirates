@@ -55,6 +55,7 @@ and anything that touches the running server.
 | Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | Patch 004 applies; local server/client text tables and runtime server table are updated, and the client `iteminfo.bin` was rebuilt (compiler exit 0). Next: start the local server/client and verify `/make 9000,1,0,0` and the item display. Vendor price and free-purchase checks remain open. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
 | Terrain reader (A1) (`bots/`) | Copilot | 2026-11-29 | Implemented in `c8a81b5`; source-format tests and the full 35-test bot suite pass. Next: owner-controlled live verification, then A2 pathfinding. |
+| Pathfinding (A2) (`bots/`) | Copilot | 2026-11-29 | Claimed; implement terrain-aware grid routing, bounded/smoothed waypoints, and focused movement tests. |
 | Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; A1 is implemented. Suggested next: A2 paths, A5 supervisor, B1 reaction times. Claim by ID. |
 
 ## Patch register
