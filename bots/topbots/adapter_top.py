@@ -1117,9 +1117,7 @@ class TopConnection:
 
     def walkable(self, x: float, y: float) -> bool:
         """Return whether the loaded terrain permits the block at this world position."""
-        if self.terrain is None:
-            return True
-        return self.terrain.walkable(x, y)
+        return self.terrain is not None and self.terrain.walkable(x, y)
 
     def area(self, x: float, y: float) -> int:
         """Return the source area's raw 16-bit attribute mask."""
@@ -1134,7 +1132,9 @@ class TopConnection:
 
     def move_to(self, x: float, y: float) -> bool:
         me = self.me()
-        if self.terrain is not None:
+        if self.resource_dir is not None:
+            if self.terrain is None:
+                return False
             route = self.terrain.find_path(me.x, me.y, x, y)
             if route is None:
                 return False

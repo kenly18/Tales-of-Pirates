@@ -153,6 +153,13 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertEqual(points[-1], (225, 225))
         self.assertLessEqual(len(points), 32)
 
+    def test_move_fails_closed_when_map_terrain_is_missing(self):
+        Path(self.tables, "garner", "garner.blk").unlink()
+        a = self.connect("lead")
+        self.assertIsNone(a.terrain)
+        self.assertFalse(a.move_to(225, 225))
+        self.assertFalse([e for e in self.gate.actions if e[1] == "move"])
+
     def test_attack_uses_default_skill(self):
         a = self.connect("lead")
         # Login returns once the map is entered; nearby actors arrive just after.

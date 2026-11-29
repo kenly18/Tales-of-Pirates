@@ -20,7 +20,7 @@ and `WpeProtection=1`.
   `ItemInfo.txt`; this keeps NPC actors unclassified even when their packet shape is
   similar to a monster.
 - Explicit basic attack (using the character's default skill from its skill bag),
-  direct two-point movement, end-action, ground-item pickup, city revive, and local say
+  terrain-aware movement, end-action, ground-item pickup, city revive, and local say
   chat packets.
 - SDK keep-alive frames: bare two-byte frames from the server are skipped, and the
   adapter sends its own when it has been quiet for two seconds.
@@ -60,6 +60,11 @@ and `WpeProtection=1`.
   obstacle bitmap and `<map>/<map>.atr` attribute/island records. The live adapter
   exposes `walkable()`, `area()`, and `area_info()`; `move_to()` refuses blocked or
   out-of-bounds targets instead of sending a move that the server will reject.
+- **Pathfinding (A2)**: live moves use bounded eight-neighbor A* on the 50-unit grid,
+  require land/bridge area attributes, prohibit diagonal corner cuts, then string-pull
+  and safely round corners. The move packet includes at most 32 points (`defMAX_POS_NUM`
+  in the pinned client); missing terrain, unreachable destinations, and paths that
+  exceed the cap are not sent.
 
 ## Source files used
 
@@ -96,8 +101,8 @@ and `WpeProtection=1`.
   same source (RSA/AES-GCM, strict packet counter, keep-alives, actor and team packets).
   The first real login is still the integration check.
 - `terrain.py` is format-verified against synthetic files and the pinned Mothanna Garner
-  `.blk`/`.atr` dimensions. It does not yet path around obstacles or verify the live
-  map against a running server.
+  `.blk`/`.atr` dimensions. A route was exercised against the pinned map data, but no
+  real-server movement session has been performed.
 - Fixed on 2026-11-29 after source review (see `LIVE-ADAPTER-REVIEW-2026-11-29.md`):
   missing see-type byte in `CMD_MC_CHABEGINSEE`, 10 instead of 5 item instance
   attributes, skill ID 0 for basic attacks, and keep-alive frames closing the reader.
@@ -113,8 +118,11 @@ and `WpeProtection=1`.
   (attack, defence, class limits) are not read from ItemInfo yet, so the live appraiser
   can't call an item an upgrade. Their `GameConnection` methods fail closed or return no
   data rather than guessing packets or game data.
-- Direct movement sends a straight two-point path and does not route around terrain;
-  A1's reader rejects obvious blocked targets but A2 pathfinding is still needed.
+- With no `--resource-dir`, movement retains the legacy direct two-point path because
+  terrain is unavailable. Supplying a resource directory enables A1/A2 and fails closed
+  when the current map's terrain files cannot be loaded.
+- POI detours and stop-short behavior are not implemented; those need route intent and a
+  live world catalog rather than invented map coordinates.
 - Item names are shown as `item#<ID>` until the server's item table is loaded.
 - Looting walks in a straight line to the drop, like following does.
 - Auto-hunt is a basic-attack loop only; it does not heal, revive, loot, or navigate.

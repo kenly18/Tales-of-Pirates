@@ -151,6 +151,47 @@ class TerrainMap:
                 return False
         return True
 
+    def _curve_waypoints(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Round safe route corners with short quadratic curves."""
+        curved = [points[0]]
+        for previous, corner, following in zip(points, points[1:], points[2:]):
+            incoming = (corner[0] - previous[0], corner[1] - previous[1])
+            outgoing = (following[0] - corner[0], following[1] - corner[1])
+            in_length, out_length = math.hypot(*incoming), math.hypot(*outgoing)
+            cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0]
+            if (in_length < BLOCK_UNIT_WIDTH or out_length < BLOCK_UNIT_WIDTH
+                    or abs(cross) < 1):
+                curved.append(corner)
+                continue
+            radius = min(BLOCK_UNIT_WIDTH * 0.25, in_length * 0.2, out_length * 0.2)
+            entry = (corner[0] - incoming[0] / in_length * radius,
+                     corner[1] - incoming[1] / in_length * radius)
+            exit = (corner[0] + outgoing[0] / out_length * radius,
+                    corner[1] + outgoing[1] / out_length * radius)
+            for step in (1, 2, 3):
+                t = step / 4
+                inverse = 1 - t
+                point = (round(inverse * inverse * entry[0] + 2 * inverse * t * corner[0]
+                               + t * t * exit[0]),
+                         round(inverse * inverse * entry[1] + 2 * inverse * t * corner[1]
+                               + t * t * exit[1]))
+                if point != curved[-1]:
+                    curved.append(point)
+        if points[-1] != curved[-1]:
+            curved.append(points[-1])
+
+        if len(curved) > MAX_MOVE_POINTS:
+            return points
+        for start, end in zip(curved, curved[1:]):
+            distance = math.hypot(end[0] - start[0], end[1] - start[1])
+            steps = max(1, math.ceil(distance / (BLOCK_UNIT_WIDTH / 4)))
+            for step in range(steps + 1):
+                t = step / steps
+                if not self.walkable(start[0] + (end[0] - start[0]) * t,
+                                     start[1] + (end[1] - start[1]) * t):
+                    return points
+        return curved
+
     def find_path(
         self,
         start_x: float,
@@ -251,7 +292,8 @@ class TerrainMap:
             points.append(endpoint)
         if len(points) > max_points:
             return None
-        return points
+        curved = self._curve_waypoints(points)
+        return curved if len(curved) <= max_points else points
 
     def area(self, x: float, y: float) -> int:
         area_x = int(x // AREA_UNIT_WIDTH)
