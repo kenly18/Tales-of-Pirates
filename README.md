@@ -2,7 +2,7 @@
 
 A private Tales of Pirates server for personal use, inside the owner's homelab, with about ten AI-steered bots that play like real players. Shared between the owner, Claude and ChatGPT.
 
-Nothing is built yet: the server waits until the homelab's AI and Kubernetes phases are done. This repository holds what's known so far and the bot software.
+A separate local Go-Live build is now compiled from the pinned Mothanna DX9 candidate, and the owner confirmed a successful local login before the latest vendor edits. The current vendor screens and a free purchase still need in-game verification. This Go-Live build remains separate from the deguix Corsairs Online and Alexxst candidates.
 
 ## Read this first
 
@@ -12,6 +12,7 @@ Nothing is built yet: the server waits until the homelab's AI and Kubernetes pha
 4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
 5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
 6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)**: pinned repositories, tracked file inventory, and clone instructions for all candidate sources.
+7. **[builds/go-live/README.md](builds/go-live/README.md)**: Claude handoff for the local Go-Live build, verified setup, current status, vendor data, and remaining checks.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
