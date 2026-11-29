@@ -4,6 +4,8 @@
 **Build:** Mothanna DX9, pinned at `35d9e8fd9e526e659d2249a2670e9b5b175fb448`  
 **Purpose:** A staged cap and content plan for the separate Go-Live build. This is a design/research document; it does not change the running server.
 
+For the itemized map drops, gem tiers/combining, and XP/drop-rate comparisons, see [DROPS-GEMS-AND-RATES.md](DROPS-GEMS-AND-RATES.md).
+
 ## Recommendation
 
 Launch with a hard level-45 cap and Forsaken City as the endgame maze. Raise the cap to 55 with Dark Swamp, then to 65 with Demonic World. Keep later increases behind content gates: 75, 85, 90, then 100. The Mothanna data supports most of that ladder, but it does **not** currently provide a complete 90–99 leveling route, and several named maps have empty spawn scripts. Fill those gaps before opening level 100.
