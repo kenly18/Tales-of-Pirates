@@ -9,6 +9,7 @@ Nothing is built yet: the server waits until the homelab's AI and Kubernetes pha
 1. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)**: the knowledge base. The game (classes, quests, systems), its versions and server families, how a server works (programs, ports, config files, databases, scripts), known backdoors and security holes, how it will run in the lab, what server builders recommend, troubleshooting, the bot design, and the roadmap.
 2. **[bots/README.md](bots/README.md)**: topbots, the bot project (Python 3.11+, standard library only). Run `python3 run_sim.py` in `bots/`; tests with `python3 -m unittest discover -s tests`.
 3. [knowledge/research-notes.md](knowledge/research-notes.md): the raw research notes behind the knowledge base.
+4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
