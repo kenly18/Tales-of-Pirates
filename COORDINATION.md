@@ -57,7 +57,10 @@ and anything that touches the running server.
 | Terrain reader (A1) (`bots/`) | Copilot | 2026-11-29 | Implemented in `c8a81b5`; source-format tests and the full 35-test bot suite pass. Next: owner-controlled live verification, then A2 pathfinding. |
 | Pathfinding (A2) (`bots/`) | Copilot | 2026-11-29 | Core implemented in `8d3382e`, hardened/documented in `32d9fa3`: bounded A*, land/bridge traversal, collision-safe smoothing, and curved corners; all 40 tests pass. Next: owner-controlled live verification. POI detours and stop-short behavior await route intent/catalog support. |
 | Live world catalog (A3) (`bots/`) | Copilot | 2026-11-29 | Core implemented in `a7410e5`: source-backed maps, monster data/spawn clusters, NPC placements, and existing item/skill tables; simulator globals remain unchanged. All 41 bot tests and repository checks pass. No real-server session was used. Dynamic Lua spawns and autonomous goal selection remain out of scope. |
-| Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; A1/A2 and the A3 catalog core are implemented. Suggested next: A4 travel, A5 supervisor, B1 reaction times. Claim by ID. |
+| Travel between maps and towns (A4) (`bots/`) | Copilot | 2026-11-29 | Claimed; verify map-switch, NPC-talk and return-scroll flows in the pinned source before implementing a bounded live travel API. |
+| Supervisor and reconnect (A5) (`bots/`) | Copilot | 2026-11-29 | Claimed; inspect connection lifecycle and party behavior, then implement an in-memory, bounded reconnect path without persisting credentials. |
+| Stuck detection (A6) (`bots/`) | Copilot | 2026-11-29 | Claimed; add bounded movement-progress detection and safe recovery, building on A2 without inventing human traces. |
+| Live bots (`bots/`) | open | 2026-11-29 | Pick remaining items from `bots/ENHANCEMENTS.md`; A1/A2 and the A3 catalog core are implemented, A4–A6 are claimed. |
 
 ## Patch register
 
