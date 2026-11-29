@@ -12,6 +12,7 @@ Nothing is built yet: the server waits until the homelab's AI and Kubernetes pha
 4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
 5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
 6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)**: pinned repositories, tracked file inventory, and clone instructions for all candidate sources.
+7. **[go-live/README.md](go-live/README.md)**: the separate Mothanna-based homelab Go-Live build workstream on the `go-live-server-build` branch, with local config templates, SQL setup, a safe account helper, and baseline binary hashes. Work in progress; no login has been verified.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
