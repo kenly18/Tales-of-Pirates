@@ -14,7 +14,8 @@ A separate local Go-Live build is now compiled from the pinned Mothanna DX9 cand
 5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
 6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)**: pinned repositories, tracked file inventory, and clone instructions for all candidate sources.
 7. **[builds/go-live/README.md](builds/go-live/README.md)**: Claude handoff for the local Go-Live build, verified setup, current status, vendor data, and remaining checks.
-8. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)**: source-backed Mothanna live connection scope, run instructions, and unverified limits.
+8. **[builds/go-live/PROGRESSION-PLAN.md](builds/go-live/PROGRESSION-PLAN.md)**: researched level caps from 45 to 100, supported map bands, reward themes, pacing ideas, and content gaps.
+9. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)**: source-backed Mothanna live connection scope, run instructions, and unverified limits.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
