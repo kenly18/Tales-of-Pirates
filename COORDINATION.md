@@ -56,6 +56,7 @@ and anything that touches the running server.
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
 | Terrain reader (A1) (`bots/`) | Copilot | 2026-11-29 | Implemented in `c8a81b5`; source-format tests and the full 35-test bot suite pass. Next: owner-controlled live verification, then A2 pathfinding. |
 | Pathfinding (A2) (`bots/`) | Copilot | 2026-11-29 | Core implemented in `8d3382e`, hardened/documented in `32d9fa3`: bounded A*, land/bridge traversal, collision-safe smoothing, and curved corners; all 40 tests pass. Next: owner-controlled live verification. POI detours and stop-short behavior await route intent/catalog support. |
+| Live world catalog (A3) (`bots/`) | Copilot | 2026-11-29 | Claimed; trace pinned spawn/NPC/table data and implement a source-backed catalog that keeps simulator data separate. |
 | Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; A1 is implemented and A2 core is implemented. Suggested next: A5 supervisor, B1 reaction times. Claim by ID. |
 
 ## Patch register
