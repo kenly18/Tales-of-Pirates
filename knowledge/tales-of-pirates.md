@@ -156,7 +156,7 @@ The two shallow clones checked out at those commits are in the current workspace
 
 ### Deguix source inspection notes (2026-11-29)
 
-The checked deguix package at `9ff336fa` includes source, prebuilt server/client folders, game resources, SQL scripts and translations. A complete local copy is saved in `outputs/deguix-corsairs-online-source/`; a build dissection is saved in `outputs/deguix-corsairs-build-dissection.md`.
+The checked deguix package at `9ff336fa` includes source, game resources, SQL scripts and translations, but no server executables or playable `client/system/Game.exe`. A complete local copy is saved in `outputs/deguix-corsairs-online-source/`; a build dissection is saved in `outputs/deguix-corsairs-build-dissection.md`.
 
 Important build and setup findings:
 
@@ -166,7 +166,7 @@ Important build and setup findings:
 - Sample SQL scripts/configs include shared example credentials and some GameServer configs use the `sa` account. Replace all defaults and use a least-privilege isolated database login before any launch.
 - Sample configs disagree on internal ports and SQL hosts; multiple GameServer configs reuse the same BaseID. Normalize ports/DB endpoints and give each GameServer a unique BaseID.
 - AccountServer and GroupServer sample listeners bind to `0.0.0.0`; restrict them to the isolated server interface/firewall.
-- `server/runall.bat` starts server executables and game clients, including a hard-coded auto-login example. Do not run it as-is; inspect and replace it with a controlled boot flow.
+- `server/runall.bat` attempts to start AccountServer, GroupServer, GateServer, and `GameServer.exe GameServer.cfg`; it does not start the client. This checked package has no server executables or singular `GameServer.cfg` (only `GameServer00.cfg` through `GameServer03.cfg`), so the supplied launcher cannot work as written. Review and repair the launch flow after a successful build.
 - No source was built, SQL was run, or executable launched during this review; these are static inspection findings, not a full security audit.
 
 **Do not conflate “Corsairs Online” with “CorsairsNet.”** The latter is the networking layer name in the alexxst project. Its release thread says that project began from Tales of Pirate 2022 DX9 and was substantially changed; it is not the deguix Corsairs Online codebase.
