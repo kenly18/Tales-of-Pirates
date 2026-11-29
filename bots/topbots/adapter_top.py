@@ -1,52 +1,829 @@
-"""The real Tales of Pirates connection. Not written yet, on purpose.
+"""Live connection for the Mothanna Tales of Pirate DX9 build.
 
-Everything else in topbots works against game.GameConnection. This class is where a
-bot will speak the game's actual network protocol to GateServer (TCP 1973), and none of
-it can be guessed safely: packet layouts differ between 1.3x, 2.x and source-built
-servers. With your files we fill it in from the source code, which defines every
-command. Client-to-server ones are named like CMD_CM_..., the naming seen in the
-2022 DX9 backdoor (CMD_CM_KITBAGTEMPlocks).
+The wire format here is taken from its matching client and GateServer source. This
+adapter is deliberately a small live bridge: it logs in, observes visible actors and
+ground items, and exposes a few source-backed actions. The simulator's made-up world
+data and its higher-level town/quest/economy automation are not used here.
 
-What we'll pull out of your source, in this order:
-
-  1. Framing: how a packet's length and command number are written on the wire.
-  2. Encryption: what GateServer.cfg's CommEncrypt = 1 does to the bytes, and any key
-     exchange. Test whether your client still connects with CommEncrypt = 0 on the
-     closed lab network; if it does, start there.
-  3. Login: every packet from "connect to 1973" to "standing in Argent City": account,
-     password (how the client hashes it), character list, choosing a character.
-  4. World updates: players and monsters appearing, moving, attacking, health, deaths;
-     items dropping; buffs and debuffs; party members; chat. These feed me(), nearby(),
-     party_members() and chat_since().
-  5. Actions: move, attack, skills, sit, pick up, use and equip items, drop, revive.
-  6. Towns: NPC shops (buy, sell), storage (deposit, withdraw), quest NPCs (take and
-     hand in the class quests), and the stall ("Set Stall"): open it, price items,
-     see other stalls, buy from one, and the message a seller gets for each sale.
-  7. People: party invite, accept, leave; the trade window (two-sided: both players
-     confirm), including gold; whisper, party and world chat.
-  8. Keep-alive: GateServer drops quiet connections (EnablePing), so we answer pings.
-
-Rules to read in the source, because the simulator only guesses them:
-  - the party size limit, and how experience and quest kills are shared in a party
-  - whether storage is shared by all characters on an account (then a bot can pass
-    items to its stall alt through storage instead of trading)
-  - whether a stall stays open when its character logs out (offline stalls are a mod)
-  - stat points and skill points per level, and how skills are learned (books, NPCs)
-
-And from the data tables in the server's resource folder:
-  - ItemInfo.txt: every item's name, type, level, class limits, price, stack size
-    (this replaces catalog.ITEMS, so the bots judge real items)
-  - SkillInfo.txt: each class's skills (this replaces catalog.SKILLS and KITS)
-  - CharacterInfo.txt: monsters, their levels and drops (this replaces MONSTERS)
-  - map coordinates of hunting areas, towns, NPCs and a good spot for stalls
+Live mode needs the optional ``cryptography`` package. See LIVE-ADAPTER-STATUS.md.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import math
+import os
+import queue
+import socket
+import struct
+import threading
+import time
+from dataclasses import dataclass
+
+from .game import Entity, Me
+
+
+VERSION = 32125
+GATE_PORT = 1973
+MAX_FRAME = 16 * 1024
+
+CM_SAY = 1
+CM_BEGIN_ACTION = 6
+CM_DIE_RETURN = 10
+CM_PING = 15
+CM_SEND_PRIVATE_KEY = 355
+CM_LOGIN = 431
+CM_BGNPLAY = 433
+
+MC_SAY = 501
+MC_CHABEGINSEE = 504
+MC_CHAENDSEE = 505
+MC_ITEMBEGINSEE = 506
+MC_ITEMENDSEE = 507
+MC_NOTIACTION = 508
+MC_SYNATTR = 509
+MC_PING = 515
+MC_ENTERMAP = 516
+MC_LOGIN = 931
+MC_BGNPLAY = 933
+MC_SEND_SERVER_PUBLIC_KEY = 943
+
+ACTION_MOVE = 1
+ACTION_SKILL = 2
+ACTION_SKILL_SRC = 3
+ACTION_ITEM_PICK = 8
+ACTION_LEAN = 15
+
+ATTR_LEVEL = 0
+ATTR_HP = 1
+ATTR_SP = 2
+ATTR_JOB = 4
+ATTR_GOLD = 8
+ATTR_XP = 15
+ATTR_XP_NEXT = 16
+ATTR_STR = 25
+ATTR_DEX = 26
+ATTR_AGI = 27
+ATTR_CON = 28
+ATTR_STA = 29
+ATTR_LUK = 30
+ATTR_MAX_HP = 31
+ATTR_MAX_SP = 32
+
+
+class ProtocolError(RuntimeError):
+    """The server sent a packet that does not match the selected DX9 protocol."""
+
+
+class _Reader:
+    def __init__(self, data: bytes):
+        self.data = data
+        self.pos = 0
+
+    def _read(self, size: int) -> bytes:
+        end = self.pos + size
+        if end > len(self.data):
+            raise ProtocolError(f"packet ended at byte {self.pos}, wanted {size} more")
+        value = self.data[self.pos:end]
+        self.pos = end
+        return value
+
+    def u8(self) -> int:
+        return self._read(1)[0]
+
+    def u16(self) -> int:
+        return struct.unpack(">H", self._read(2))[0]
+
+    def u32(self) -> int:
+        return struct.unpack(">I", self._read(4))[0]
+
+    def i32(self) -> int:
+        return struct.unpack(">i", self._read(4))[0]
+
+    def sequence(self) -> bytes:
+        return self._read(self.u16())
+
+    def string(self) -> str:
+        return self.sequence().split(b"\0", 1)[0].decode("cp1252", errors="replace")
+
+
+def _u16(value: int) -> bytes:
+    return struct.pack(">H", value & 0xFFFF)
+
+
+def _u32(value: int) -> bytes:
+    return struct.pack(">I", value & 0xFFFFFFFF)
+
+
+def _string(value: str) -> bytes:
+    raw = value.encode("cp1252", errors="replace") + b"\0"
+    if len(raw) > 0xFFFF:
+        raise ValueError("game strings are limited to 65534 bytes")
+    return _u16(len(raw)) + raw
+
+
+def _sequence(raw: bytes) -> bytes:
+    if len(raw) > 0xFFFF:
+        raise ValueError("game sequences are limited to 65535 bytes")
+    return _u16(len(raw)) + raw
+
+
+def _der_length(data: bytes, offset: int) -> tuple[int, int]:
+    first = data[offset]
+    offset += 1
+    if first < 0x80:
+        return first, offset
+    count = first & 0x7F
+    if count == 0 or count > 4 or offset + count > len(data):
+        raise ProtocolError("invalid DER length in server RSA key")
+    return int.from_bytes(data[offset:offset + count], "big"), offset + count
+
+
+def _rsa_public_key(der: bytes):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    try:
+        return serialization.load_der_public_key(der)
+    except ValueError:
+        # Crypto++ Save() may provide the PKCS#1 (n, e) sequence rather than SPKI.
+        if not der or der[0] != 0x30:
+            raise ProtocolError("server RSA key is not a supported DER public key")
+        outer_len, pos = _der_length(der, 1)
+        end = pos + outer_len
+        if end > len(der) or der[pos] != 0x02:
+            raise ProtocolError("server RSA key has an unexpected DER structure")
+        n_len, pos = _der_length(der, pos + 1)
+        n = int.from_bytes(der[pos:pos + n_len], "big")
+        pos += n_len
+        if pos >= end or der[pos] != 0x02:
+            raise ProtocolError("server RSA key is missing its exponent")
+        e_len, pos = _der_length(der, pos + 1)
+        e = int.from_bytes(der[pos:pos + e_len], "big")
+        return rsa.RSAPublicNumbers(e, n).public_key()
+
+
+def _read_actor_base(r: _Reader) -> dict:
+    actor = {
+        "character_id": r.u32(),
+        "id": r.u32(),
+        "comm_id": r.u32(),
+    }
+    r.string()  # communication name
+    r.u8()      # GM level
+    actor["handle"] = r.u32()
+    r.u8()      # control type
+    actor["name"] = r.string()
+    r.string()  # motto
+    r.u16()     # icon
+    r.u32()     # guild ID
+    r.string()  # guild name
+    r.string()  # guild motto
+    r.u32()     # guild permissions
+    r.string()  # stall name
+    r.u16()     # state
+    actor["x"] = r.i32()
+    actor["y"] = r.i32()
+    r.i32()     # sight radius
+    r.u16()     # angle
+    actor["leader_id"] = r.u32()
+    actor["is_player"] = bool(r.u8())
+    r.u8()      # side ID
+
+    r.u32()     # event entity ID
+    r.u8()      # event entity type
+    r.u16()     # event ID
+    r.string()  # event name
+
+    # Character look packet. The client protocol has 34 equipment positions and
+    # ten instance attributes. We only consume them so later fields stay aligned.
+    look_type = r.u8()
+    actor["model"] = r.u16()
+    is_boat = r.u8() == 1
+    if is_boat:
+        for _ in range(7):
+            r.u16()
+    else:
+        r.u16()  # hair
+        for _ in range(34):
+            item_id = r.u16()
+            r.u32()  # DB ID
+            r.u16()  # required level
+            if item_id == 0:
+                continue
+            if look_type == 1:  # enumSYN_LOOK_CHANGE
+                r.u16()
+                r.u16()
+                r.u8()
+                r.u8()
+                r.u32()
+                continue
+            r.u16()  # quantity
+            r.u16()
+            r.u16()
+            r.u16()
+            r.u16()
+            r.u8()   # forge level
+            r.u8()   # valid
+            r.u8()   # tradable
+            r.u32()  # expiration
+            if r.u8():
+                r.u32()  # forge parameter
+                r.u32()  # instance ID
+                if r.u8():
+                    for _ in range(10):
+                        r.u16()
+                        r.u16()
+    r.u8()  # PK state
+    for _ in range(4):
+        if r.u16():
+            r.u8()  # append-look valid
+    return actor
+
+
+def _read_skill_bag(r: _Reader) -> tuple[str, ...]:
+    r.u16()  # default skill
+    r.u8()   # sync type
+    count = r.u16()
+    if count > 512:
+        raise ProtocolError(f"implausible skill count: {count}")
+    skills = []
+    for _ in range(count):
+        skill_id = r.u16()
+        r.u8()  # state
+        r.u8()  # level
+        r.u16()  # SP cost
+        r.u16()  # endurance cost
+        r.u16()  # energy cost
+        r.u32()  # resume time
+        if r.u16() != 0:  # range type is not enumRANGE_TYPE_NONE
+            for _ in range(3):
+                r.u16()
+        skills.append(str(skill_id))
+    return tuple(skills)
+
+
+def _read_skill_state(r: _Reader) -> None:
+    r.u32()  # server clock
+    count = r.u8()
+    if count > 128:
+        raise ProtocolError(f"implausible skill-state count: {count}")
+    for _ in range(count):
+        r.u8()
+        r.u8()
+        r.u32()
+        r.u32()
+
+
+def _read_attrs(r: _Reader) -> dict[int, int]:
+    r.u8()  # sync type
+    count = r.u16()
+    if count > 256:
+        raise ProtocolError(f"implausible attribute count: {count}")
+    return {r.u8(): r.i32() for _ in range(count)}
+
+
+@dataclass
+class _Message:
+    command: int
+    payload: bytes
+
 
 class TopConnection:
-    """One bot (or its stall alt) logged in to your real server. Implements game.GameConnection."""
+    """A source-backed connection to one Mothanna DX9 character.
 
-    def __init__(self, host: str, port: int, account: str, password: str, character: str):
-        self.host, self.port = host, port
-        self.account, self.password, self.character = account, password, character
-        raise NotImplementedError("needs the packet definitions from your server's source code")
+    The town, storage, quest, party and named-skill methods deliberately fail closed
+    until their packet formats and data-table mappings are implemented.
+    """
+
+    def __init__(self, host: str, port: int, account: str, password: str,
+                 character: str, timeout: float = 15.0):
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
+        except ImportError as exc:
+            raise RuntimeError("Live mode needs the optional dependency in requirements-live.txt") from exc
+
+        self.host, self.port, self.account = host, int(port), account
+        self._socket = socket.create_connection((host, int(port)), timeout=timeout)
+        self._socket.settimeout(None)
+        self._incoming: queue.Queue[_Message | BaseException] = queue.Queue()
+        self._send_lock = threading.Lock()
+        self._stop = threading.Event()
+        self._aes_key: bytes | None = None
+        self._send_counter = 0
+        self._action_id = 1
+        self._entities: dict[int, Entity] = {}
+        self._handles: dict[int, int] = {}
+        self._actors: dict[int, dict] = {}
+        self._chat: list[tuple[float, str, str, str]] = []
+        self.protocol_errors: list[str] = []
+        self._started = time.monotonic()
+        self.map_name = ""
+        self.character_slots: list[dict] = []
+        self._skills: tuple[str, ...] = ()
+        self._attrs: dict[int, int] = {}
+        self._self_actor: dict | None = None
+        self._me: Me | None = None
+
+        self._reader = threading.Thread(target=self._receive_loop, name="top-live-reader", daemon=True)
+        self._reader.start()
+        try:
+            self._handshake(timeout)
+            self._login(password, character, timeout)
+        except BaseException:
+            self.close()
+            raise
+
+    def _receive_exactly(self, count: int) -> bytes:
+        data = bytearray()
+        while len(data) < count:
+            part = self._socket.recv(count - len(data))
+            if not part:
+                raise ConnectionError("server closed the connection")
+            data.extend(part)
+        return bytes(data)
+
+    def _receive_loop(self) -> None:
+        try:
+            while not self._stop.is_set():
+                head = self._receive_exactly(2)
+                frame_len = struct.unpack(">H", head)[0]
+                if frame_len < 4 or frame_len > MAX_FRAME:
+                    raise ProtocolError(f"invalid frame length {frame_len}")
+                body = self._receive_exactly(frame_len - 2)
+                if self._aes_key is not None:
+                    body = self._decrypt(body)
+                if len(body) < 2:
+                    raise ProtocolError("server packet is shorter than its command ID")
+                command = struct.unpack(">H", body[:2])[0]
+                self._incoming.put(_Message(command, body[2:]))
+        except BaseException as exc:
+            if not self._stop.is_set():
+                self._incoming.put(exc)
+
+    def _next_message(self, timeout: float) -> _Message:
+        try:
+            item = self._incoming.get(timeout=max(0.0, timeout))
+        except queue.Empty as exc:
+            raise TimeoutError("timed out waiting for the server") from exc
+        if isinstance(item, BaseException):
+            raise ConnectionError(f"server connection stopped: {item}") from item
+        return item
+
+    def _wait_for(self, command: int, timeout: float) -> bytes:
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"timed out waiting for server command {command}")
+            message = self._next_message(remaining)
+            if message.command == command:
+                return message.payload
+
+    def _handshake(self, timeout: float) -> None:
+        payload = self._wait_for(MC_SEND_SERVER_PUBLIC_KEY, timeout)
+        r = _Reader(payload)
+        declared_size = r.u16()
+        der_key = r.sequence()
+        if declared_size != len(der_key):
+            raise ProtocolError("server RSA key length fields do not match")
+
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import padding
+
+        public_key = _rsa_public_key(der_key)
+        aes_key = os.urandom(16)  # server uses AES::MIN_KEYLENGTH (AES-128)
+        encrypted_key = public_key.encrypt(
+            aes_key,
+            padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA1()),
+                         algorithm=hashes.SHA1(), label=None),
+        )
+        self._aes_key = aes_key
+        self._send(CM_SEND_PRIVATE_KEY, _string(base64.b64encode(encrypted_key).decode("ascii")),
+                   encrypt=False)
+
+    def _login(self, password: str, character: str, timeout: float) -> None:
+        password_hash = hashlib.blake2s(password.encode("cp1252", errors="replace")).hexdigest().upper()
+        login = (_string(self.account) + _string(password_hash) + _string("Unknown")
+                 + struct.pack(">HH", 911, VERSION))
+        self._send(CM_LOGIN, login)
+
+        r = _Reader(self._wait_for(MC_LOGIN, timeout))
+        status = r.u16()
+        if status:
+            detail = r.string() if r.pos < len(r.data) else ""
+            raise RuntimeError(f"server rejected login (code {status}) {detail}".strip())
+        max_slots = r.u8()
+        slot_count = r.u8()
+        if max_slots > 32 or slot_count > max_slots:
+            raise ProtocolError("character list has impossible slot counts")
+        slots: list[dict] = []
+        for _wire_index in range(slot_count):
+            if not r.u8():
+                continue
+            name = r.string()
+            job = r.string()
+            level = r.u16()
+            model = r.u16()
+            equipment = tuple(r.u16() for _ in range(34))
+            # The client filters empty DB slots before sending the selected list index.
+            slots.append({"index": len(slots), "name": name, "job": job, "level": level,
+                          "model": model, "equipment": equipment})
+        if r.pos < len(r.data):
+            r.u8()  # secondary-password flag
+        self.character_slots = slots
+
+        selected = next((entry for entry in slots
+                         if entry["name"].casefold() == character.casefold()), None)
+        if selected is None:
+            names = ", ".join(entry["name"] for entry in slots) or "(no characters)"
+            raise ValueError(f"character {character!r} was not found; available: {names}")
+        self._send(CM_BGNPLAY, bytes((selected["index"],)))
+
+        begin = _Reader(self._wait_for(MC_BGNPLAY, timeout))
+        begin_status = begin.u16()
+        if begin_status:
+            detail = begin.string() if begin.pos < len(begin.data) else ""
+            raise RuntimeError(f"server could not enter the character (code {begin_status}) {detail}".strip())
+        self._parse_enter_map(self._wait_for(MC_ENTERMAP, timeout))
+
+    def _parse_enter_map(self, payload: bytes) -> None:
+        r = _Reader(payload)
+        status = r.u16()
+        if status:
+            raise RuntimeError(f"server rejected map entry (code {status})")
+        r.u8()  # automatic lock
+        r.u8()  # kitbag lock
+        r.u8()  # map-entry type
+        r.u8()  # new character flag
+        self.map_name = r.string()
+        r.u8()  # can team
+        r.u32()  # IMPs
+        actor = _read_actor_base(r)
+        self._skills = _read_skill_bag(r)
+        _read_skill_state(r)
+        self._attrs = _read_attrs(r)
+        self._self_actor = actor
+        self._me = self._make_me()
+
+    def _decrypt(self, body: bytes) -> bytes:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+        if len(body) < 18 or body[-17] != 0:
+            raise ProtocolError("encrypted packet is missing its base64/IV separator")
+        encoded, iv = body[:-17], body[-16:]
+        try:
+            return AESGCM(self._aes_key).decrypt(iv, base64.b64decode(encoded, validate=True), None)
+        except Exception as exc:
+            raise ProtocolError("AES-GCM authentication failed") from exc
+
+    def _encrypt(self, body: bytes) -> bytes:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+        iv = os.urandom(16)
+        encrypted = AESGCM(self._aes_key).encrypt(iv, body, None)
+        return base64.b64encode(encrypted) + b"\0" + iv
+
+    def _send(self, command: int, payload: bytes = b"", *, encrypt: bool = True) -> None:
+        is_client_command = 0 < command <= 500 or 6000 <= command <= 6500
+        with self._send_lock:
+            if command in (CM_SEND_PRIVATE_KEY, 438):
+                self._send_counter = 0
+            body = struct.pack(">H", command)
+            if is_client_command:
+                body += _u32(self._send_counter)
+                self._send_counter += 1
+            body += payload
+            if encrypt and self._aes_key is not None:
+                body = self._encrypt(body)
+            frame_len = len(body) + 2
+            if frame_len > MAX_FRAME:
+                raise ValueError(f"packet length {frame_len} exceeds the server limit")
+            self._socket.sendall(struct.pack(">H", frame_len) + body)
+
+    def _read_event(self, r: _Reader) -> None:
+        r.u32()
+        r.u8()
+        r.u16()
+        r.string()
+
+    def _actor_from_packet(self, r: _Reader) -> tuple[dict, int, int]:
+        actor = _read_actor_base(r)
+        npc_type, npc_state = r.u8(), r.u8()
+        pose = r.u16()
+        if pose == 1:  # enumPoseLean
+            r.u8()
+            for _ in range(5):
+                r.u32()
+        elif pose == 2:  # enumPoseSeat
+            r.u16()
+            r.u16()
+        attrs = _read_attrs(r)
+        _read_skill_state(r)
+        return actor, npc_type, attrs
+
+    def _make_entity(self, actor: dict, attrs: dict[int, int], *, npc_type: int = 0) -> Entity:
+        actor_id = actor["id"]
+        self._handles[actor_id] = actor["handle"]
+        self._actors[actor_id] = actor
+        entity = Entity(
+            id=actor_id,
+            kind="player" if actor["is_player"] else "unknown",
+            name=actor["name"],
+            x=actor["x"], y=actor["y"],
+            level=attrs.get(ATTR_LEVEL, 0),
+            hp=attrs.get(ATTR_HP, 0), max_hp=attrs.get(ATTR_MAX_HP, 0),
+            target_id=None,
+            job=str(attrs.get(ATTR_JOB, "")),
+        )
+        # Kept separately because the common Entity model has no NPC classification.
+        setattr(entity, "npc_type", npc_type)
+        return entity
+
+    def _make_me(self) -> Me:
+        actor = self._self_actor or {}
+        a = self._attrs
+        stats = {name: a[key] for name, key in (("str", ATTR_STR), ("dex", ATTR_DEX),
+                 ("agi", ATTR_AGI), ("con", ATTR_CON), ("sta", ATTR_STA), ("luk", ATTR_LUK)) if key in a}
+        base = Entity(
+            id=actor.get("id", 0), kind="player", name=actor.get("name", self.account),
+            x=actor.get("x", 0), y=actor.get("y", 0),
+            level=a.get(ATTR_LEVEL, 0), hp=a.get(ATTR_HP, 0), max_hp=a.get(ATTR_MAX_HP, 0),
+            job=str(a.get(ATTR_JOB, "")),
+        )
+        return Me(
+            **base.__dict__, model=str(actor.get("model", "")),
+            sp=a.get(ATTR_SP, 0), max_sp=a.get(ATTR_MAX_SP, 0),
+            xp=a.get(ATTR_XP, 0), xp_next=max(1, a.get(ATTR_XP_NEXT, 1)),
+            gold=a.get(ATTR_GOLD, 0), bag={}, bag_size=0, equipment={}, stats=stats,
+            skills=self._skills, dead=a.get(ATTR_HP, 0) <= 0, in_town=False,
+            sitting=False, party_leader_id=None, quest=None,
+        )
+
+    def _update_attrs(self, actor_id: int, attrs: dict[int, int]) -> None:
+        if actor_id == getattr(self._me, "id", None):
+            self._attrs.update(attrs)
+            if self._self_actor is not None:
+                self._me = self._make_me()
+            return
+        entity = self._entities.get(actor_id)
+        if entity is None:
+            return
+        if ATTR_LEVEL in attrs:
+            entity.level = attrs[ATTR_LEVEL]
+        if ATTR_HP in attrs:
+            entity.hp = attrs[ATTR_HP]
+        if ATTR_MAX_HP in attrs:
+            entity.max_hp = attrs[ATTR_MAX_HP]
+        if ATTR_JOB in attrs:
+            entity.job = str(attrs[ATTR_JOB])
+
+    def _handle_packet(self, message: _Message) -> None:
+        command, payload = message.command, message.payload
+        r = _Reader(payload)
+        if command == MC_CHABEGINSEE:
+            actor, npc_type, attrs = self._actor_from_packet(r)
+            if actor["id"] != getattr(self._me, "id", None):
+                self._entities[actor["id"]] = self._make_entity(actor, attrs, npc_type=npc_type)
+        elif command == MC_CHAENDSEE:
+            r.u8()  # visibility change type
+            actor_id = r.u32()
+            self._entities.pop(actor_id, None)
+            self._actors.pop(actor_id, None)
+            self._handles.pop(actor_id, None)
+        elif command == MC_ITEMBEGINSEE:
+            world_id, handle, item_id = r.u32(), r.u32(), r.u32()
+            x, y = r.i32(), r.i32()
+            r.u16()  # angle
+            quantity = r.u16()
+            r.u8()   # appearance type
+            r.u32()  # source ID
+            self._read_event(r)
+            self._handles[world_id] = handle
+            self._entities[world_id] = Entity(world_id, "item", f"item#{item_id}", x, y, qty=quantity)
+        elif command == MC_ITEMENDSEE:
+            item_id = r.u32()
+            self._entities.pop(item_id, None)
+            self._handles.pop(item_id, None)
+        elif command == MC_SYNATTR:
+            actor_id = r.u32()
+            self._update_attrs(actor_id, _read_attrs(r))
+        elif command == MC_NOTIACTION:
+            actor_id = r.u32()
+            r.u32()  # action packet ID
+            action = r.u8()
+            if action == ACTION_MOVE:
+                state = r.u16()
+                if state != 0:
+                    r.u16()  # stop state
+                points = r.sequence()
+                if len(points) >= 8:
+                    x, y = struct.unpack_from("<ii", points, len(points) - 8)
+                    entity = self._entities.get(actor_id)
+                    if entity:
+                        entity.x, entity.y = x, y
+                    if actor_id == getattr(self._me, "id", None) and self._self_actor:
+                        self._self_actor["x"], self._self_actor["y"] = x, y
+                        self._me = self._make_me()
+            elif action == ACTION_SKILL_SRC:
+                r.u8()  # fight ID
+                r.u16()  # angle
+                state = r.u16()
+                if state != 0:
+                    r.u16()
+                r.u32()  # skill ID
+                r.u32()  # skill speed
+                target_type = r.u8()
+                target_id = None
+                if target_type == 1:
+                    target_id = r.u32()
+                    r.i32()
+                    r.i32()
+                elif target_type == 2:
+                    r.i32()
+                    r.i32()
+                r.u16()  # execution time
+                entity = self._entities.get(actor_id)
+                if entity:
+                    entity.target_id = target_id
+        elif command == MC_SAY:
+            actor_id = r.u32()
+            text = r.sequence().split(b"\0", 1)[0].decode("cp1252", errors="replace")
+            r.u32()  # color
+            actor = self._actors.get(actor_id)
+            name = actor["name"] if actor else str(actor_id)
+            self._chat.append((self.now(), "say", name, text))
+        elif command == MC_PING:
+            # The client echoes the five 32-bit fields in the server ping packet.
+            if len(payload) >= 20:
+                self._send(CM_PING, payload[:20])
+
+    def poll(self, timeout: float = 0.0) -> None:
+        """Process queued server updates; optionally wait up to ``timeout`` seconds."""
+        if timeout > 0:
+            try:
+                message = self._next_message(timeout)
+            except TimeoutError:
+                return
+            self._safe_handle(message)
+        while True:
+            try:
+                message = self._incoming.get_nowait()
+            except queue.Empty:
+                return
+            if isinstance(message, BaseException):
+                raise ConnectionError(f"server connection stopped: {message}") from message
+            self._safe_handle(message)
+
+    def _safe_handle(self, message: _Message) -> None:
+        try:
+            self._handle_packet(message)
+        except Exception as exc:
+            detail = f"command {message.command}: {exc}"
+            self.protocol_errors.append(detail)
+            del self.protocol_errors[:-20]
+
+    def _begin_action(self, action: int, data: bytes) -> None:
+        me = self.me()
+        payload = _u32(me.id) + _u32(self._action_id) + bytes((action,)) + data
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+
+    # ---------------- GameConnection: observation ----------------
+    def me(self) -> Me:
+        self.poll()
+        if self._me is None:
+            raise RuntimeError("character has not entered a map")
+        return self._me
+
+    def nearby(self, radius: float) -> list[Entity]:
+        me = self.me()
+        limit = float(radius)
+        return [entity for entity in self._entities.values()
+                if math.hypot(entity.x - me.x, entity.y - me.y) <= limit]
+
+    def party_members(self) -> list[Entity]:
+        self.poll()
+        return []  # team packet parsing is not implemented yet
+
+    def chat_since(self, t: float) -> list[tuple]:
+        self.poll()
+        return [entry for entry in self._chat if entry[0] > t]
+
+    def now(self) -> float:
+        return time.monotonic()
+
+    # ---------------- GameConnection: basic source-backed actions ----------------
+    def skill_ready(self, skill: str) -> bool:
+        return False  # skill names and cooldown tables are not mapped yet
+
+    def cast(self, skill: str, target_id: int) -> bool:
+        return False
+
+    def attack(self, target_id: int) -> None:
+        self.poll()
+        target = self._entities.get(int(target_id))
+        if target is None or target.kind in ("player", "item"):
+            raise ValueError("attack requires a currently visible non-player actor ID")
+        handle = self._handles.get(target.id)
+        if handle is None:
+            raise ValueError("target has no visible server handle")
+        me = self.me()
+        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(target.x), int(target.y))
+        data = (bytes((2, 0)) + _sequence(points) + _u32(0)
+                + _u32(target.id) + _u32(handle))
+        self._begin_action(ACTION_SKILL, data)
+
+    def move_to(self, x: float, y: float) -> None:
+        me = self.me()
+        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
+        self._begin_action(ACTION_MOVE, _sequence(points))
+
+    def sit(self) -> None:
+        return None  # pose state and map-safe resting are not exposed yet
+
+    def go_to_town(self) -> None:
+        return None  # no invented map coordinates or teleport requests
+
+    def revive(self) -> None:
+        self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY
+
+    def pick_up(self, item_id: int) -> None:
+        self.poll()
+        item = self._entities.get(int(item_id))
+        if item is None or item.kind != "item":
+            raise ValueError("pick_up requires a currently visible ground-item ID")
+        handle = self._handles.get(item.id)
+        if handle is None:
+            raise ValueError("item has no visible server handle")
+        self._begin_action(ACTION_ITEM_PICK, _u32(item.id) + _u32(handle))
+
+    def use_item(self, name: str) -> bool:
+        return False  # inventory grid and ItemInfo names are intentionally not guessed
+
+    def equip(self, name: str) -> bool:
+        return False
+
+    def drop(self, name: str, qty: int) -> bool:
+        return False
+
+    def give(self, name: str, qty: int, player_id: int) -> bool:
+        return False
+
+    def say(self, channel: str, text: str) -> None:
+        if channel != "say":
+            raise NotImplementedError("live adapter currently supports only local say chat")
+        self._send(CM_SAY, _sequence(text.encode("cp1252", errors="replace") + b"\0"))
+
+    # ---------------- GameConnection: town and social actions not implemented ----------------
+    def buy(self, name: str, qty: int) -> bool:
+        return False
+
+    def sell(self, name: str, qty: int) -> bool:
+        return False
+
+    def store(self, name: str, qty: int) -> bool:
+        return False
+
+    def withdraw(self, name: str, qty: int) -> bool:
+        return False
+
+    def storage(self) -> dict:
+        return {}
+
+    def accept_quest(self, job: str) -> bool:
+        return False
+
+    def complete_quest(self) -> bool:
+        return False
+
+    def invite(self, player_id: int) -> bool:
+        return False
+
+    def invites(self) -> list[int]:
+        return []
+
+    def accept_invite(self, inviter_id: int) -> bool:
+        return False
+
+    def leave_party(self) -> None:
+        return None
+
+    def close(self) -> None:
+        if self._stop.is_set():
+            return
+        self._stop.set()
+        try:
+            self._socket.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self._socket.close()
+        if threading.current_thread() is not self._reader:
+            self._reader.join(timeout=0.25)
+
+    def __enter__(self) -> "TopConnection":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()
+
