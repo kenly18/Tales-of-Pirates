@@ -8,6 +8,6 @@
 - **Argent vendors:** four apparel NPCs plus one Weapons Seller; 585 vendor rows, 529 distinct item IDs; 0 gold in the server text data. The server regenerated `ItemInfo.bin` from text at startup.
 - **Client price display:** `Client/scripts/table/iteminfo.txt` was updated, but the client `iteminfo.bin` hash did not change on the last restart. Client display and a purchase remain unverified.
 - **Missing visuals:** weapon apparel IDs 5080, 5081, and 5083 need client model/texture review.
-- **Direct monster gold:** added a source-level 1,000-gold reward to the lethal player's main character via `AddMoney`; teammates do not share it and no gold item is spawned. The `Release|Win32` GameServer build succeeded, and the patch applies to the clean pinned source. The active server/client still use the old executable; no restart was done while the client is open, so live solo/party kill checks remain pending.
+- **Direct monster gold:** patch 003 (corrected 2026-11-29: the first version's `IsMonster()` check is always false in this source, so it never paid) adds a source-level 1,000-gold reward to the lethal player's main character via `AddMoney`; teammates do not share it and no gold item is spawned. The earlier version built as `Release|Win32`; patch 003 applies to the clean pinned source and needs a rebuild. The active server/client still use the old executable; no restart was done while the client is open, so live solo/party kill checks remain pending.
 - **Secrets and runtime:** remain in ignored local files; none are included here.
 

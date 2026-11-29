@@ -46,7 +46,9 @@ Three weapon styles have unresolved client model/texture files in the reviewed c
 
 The Go-Live GameServer source now has an experimental **1,000-gold direct reward** for a player who lands the lethal hit on a monster. It calls the existing character `AddMoney` method, so the gold is credited to that player's main character; it does not create or drop a gold item. The event handler calls the killer first and then calls party members, so the `this == pCAtk` guard awards the bonus once to the actual attacker and does not split it with teammates. The shared monster-death path applies the same rule across maps.
 
-The source change is in `patches/002-direct-mob-kill-gold.patch`. I built the GameServer successfully as `Release|Win32` with the installed Visual Studio 2026 Build Tools, and `git apply --check` passes against the clean pinned Mothanna source. The rebuilt executable is in the source build output. **The running local server and client still use the prior executable; no restart or in-game kill test has been done.** I left them running because the client is open and the local restart helper force-stops its processes. Preserve the current session before installing this binary.
+> **Claude's review (2026-11-29):** the first version of this patch could never pay out. It tested `pCDead->IsMonster()`, but `Entity::IsMonster()` is not overridden anywhere in this source and always returns 0. Patch 003 replaces it: it recognises monsters by control type (`ATTR_CHATYPE == enumCHACTRL_MONS`, the same value `CharBoat.cpp` sets), so players, pets, NPCs, trees, ore and fishing spots pay nothing, and it skips the reward when it would take a character past 2,000,000,000 gold (the ceiling `CharStall.cpp` uses). The killer-only rule was right and is unchanged. Patch 003 applies cleanly to the pinned source but has **not been compiled yet**: rebuild the GameServer before the kill test, because the executable described below was built from the earlier version.
+
+The source change is in `patches/003-monster-kill-gold.patch`. I built the earlier version of the GameServer successfully as `Release|Win32` with the installed Visual Studio 2026 Build Tools, and `git apply --check` passes against the clean pinned Mothanna source. The rebuilt executable is in the source build output. **The running local server and client still use the prior executable; no restart or in-game kill test has been done.** I left them running because the client is open and the local restart helper force-stops its processes. Preserve the current session before installing this binary.
 
 After an orderly save and restart, verify: (1) a solo player gains exactly 1,000 gold after killing a monster; (2) when a party member lands the final hit, only that character gains the gold; and (3) no gold item appears from this bonus. Also check the existing gold cap before enabling this on a long-running server.
 
@@ -56,7 +58,8 @@ After an orderly save and restart, verify: (1) a solo player gains exactly 1,000
 - `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
-- `patches/002-direct-mob-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward, compiled but not yet live-tested.
+- `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
+- `patches/003-monster-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward; the corrected version is not yet compiled or live-tested.
 - `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
 - `STATUS.md`: current runtime and verification state.
 
@@ -73,7 +76,7 @@ The script modifies only the candidate submodule's text/source resources. It rem
 
 The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The working client `ServerSet.bin` was rebuilt from the single-loopback `serverset.txt` before the owner confirmed login. The overlay writes the text sources only: after applying it to a fresh checkout, regenerate the client `ServerSet.bin`. The client `iteminfo.txt` source was also changed, but its `iteminfo.bin` hash stayed unchanged after the last restart. Do not assume the client displays 0 gold yet: regenerate/check that table with the project's table compiler, then verify the price in-game. No purchase was made during the last session.
 
-To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above. Apply `patches/002-direct-mob-kill-gold.patch` from the same submodule root to include the direct kill reward experiment.
+To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above. Apply `patches/003-monster-kill-gold.patch` from the same submodule root to include the direct kill reward experiment.
 
 ## Security and files that stay local
 

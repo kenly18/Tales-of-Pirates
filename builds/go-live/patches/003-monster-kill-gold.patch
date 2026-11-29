@@ -1,0 +1,25 @@
+diff --git a/sources/Server/GameServer/src/Character.cpp b/sources/Server/GameServer/src/Character.cpp
+index 192f179..f2982a1 100644
+--- a/sources/Server/GameServer/src/Character.cpp
++++ b/sources/Server/GameServer/src/Character.cpp
+@@ -4846,6 +4846,20 @@ void CCharacter::AfterObjDie(CCharacter *pCAtk, CCharacter *pCDead)
+ {T_B
+ 	if (GetPlayer())
+ 	{
++		// Pay the lethal player character directly; party callbacks must not share this reward.
++		// Entity::IsMonster() is never overridden in this source (it always returns 0), so
++		// monsters are recognised by control type, as CharBoat.cpp sets it. Only ordinary
++		// monsters count: not players, pets, NPCs, trees, ore or fishing spots.
++		if (this == pCAtk && pCDead && !pCDead->IsPlayerCha()
++			&& pCDead->getAttr(ATTR_CHATYPE) == enumCHACTRL_MONS)
++		{
++			const DWORD dwReward = 1000;
++			const long lGoldCap = 2000000000;	// the same ceiling CharStall.cpp uses
++			CCharacter *pKiller = pCAtk->GetPlyMainCha();
++			if (pKiller && pKiller->GetPlayer() && pKiller->getAttr(ATTR_GD) <= lGoldCap - (long)dwReward)
++				pKiller->AddMoney("Monster kill reward", dwReward);
++		}
++
+ 		bool	bExecProc = true;
+ 		if (pCAtk != this)
+ 		{
