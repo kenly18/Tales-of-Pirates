@@ -8,6 +8,8 @@ The formats are read from the pinned source:
 """
 from __future__ import annotations
 
+import heapq
+import math
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +27,14 @@ AREA_BRIDGE = 0x0008
 AREA_NO_MONSTER = 0x0010
 AREA_MINE = 0x0020
 AREA_FIGHT_ASK = 0x0040
+MAX_MOVE_POINTS = 32
+MAX_PATH_EXPANSIONS = 250_000
+
+_NEIGHBORS = (
+    (-1, -1, math.sqrt(2)), (0, -1, 1.0), (1, -1, math.sqrt(2)),
+    (-1, 0, 1.0), (1, 0, 1.0),
+    (-1, 1, math.sqrt(2)), (0, 1, 1.0), (1, 1, math.sqrt(2)),
+)
 
 
 @dataclass(frozen=True)
@@ -98,11 +108,150 @@ class TerrainMap:
     def walkable(self, x: float, y: float) -> bool:
         block_x = int(x // BLOCK_UNIT_WIDTH)
         block_y = int(y // BLOCK_UNIT_HEIGHT)
-        if block_x < 0 or block_y < 0 or block_x >= self.width or block_y >= self.height:
-            return False
+        return self._path_cell_walkable(block_x, block_y)
+
+    def _cell_walkable(self, block_x: int, block_y: int) -> bool:
         byte_index = block_y * (self.width // 8) + block_x // 8
         mask = 1 << (7 - block_x % 8)
         return not bool(self._blocks[byte_index] & mask)
+
+    def _path_cell_walkable(self, block_x: int, block_y: int) -> bool:
+        if block_x < 0 or block_y < 0 or block_x >= self.width or block_y >= self.height:
+            return False
+        if not self._cell_walkable(block_x, block_y):
+            return False
+        x = block_x * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
+        y = block_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
+        return bool(self.area(x, y) & (AREA_LAND | AREA_BRIDGE))
+
+    def _line_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
+        """Supercover traversal: reject blocked cells, including diagonal corner cuts."""
+        x, y = start
+        end_x, end_y = end
+        dx, dy = end_x - x, end_y - y
+        nx, ny = abs(dx), abs(dy)
+        sx = 1 if dx > 0 else -1
+        sy = 1 if dy > 0 else -1
+        ix = iy = 0
+        if not self._path_cell_walkable(x, y):
+            return False
+        while ix < nx or iy < ny:
+            decision = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx
+            if decision == 0:
+                if (ix < nx and not self._path_cell_walkable(x + sx, y)
+                        or iy < ny and not self._path_cell_walkable(x, y + sy)):
+                    return False
+                x, y = x + sx, y + sy
+                ix, iy = ix + 1, iy + 1
+            elif decision < 0:
+                x, ix = x + sx, ix + 1
+            else:
+                y, iy = y + sy, iy + 1
+            if not self._path_cell_walkable(x, y):
+                return False
+        return True
+
+    def find_path(
+        self,
+        start_x: float,
+        start_y: float,
+        end_x: float,
+        end_y: float,
+        max_points: int = MAX_MOVE_POINTS,
+        max_expansions: int = MAX_PATH_EXPANSIONS,
+    ) -> list[tuple[int, int]] | None:
+        """Find a bounded, string-pulled route; return None if it cannot be sent safely.
+
+        Points include the current position and destination, matching the client
+        protocol's 32-position array. Diagonal A* steps cannot squeeze between blocks.
+        """
+        if max_points < 2 or max_expansions < 1:
+            raise ValueError("path limits must allow at least two points and one expansion")
+        if not self.walkable(start_x, start_y) or not self.walkable(end_x, end_y):
+            return None
+
+        start = (int(start_x // BLOCK_UNIT_WIDTH), int(start_y // BLOCK_UNIT_HEIGHT))
+        goal = (int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT))
+        if start == goal:
+            return [(int(start_x), int(start_y)), (int(end_x), int(end_y))]
+
+        def heuristic(cell: tuple[int, int]) -> float:
+            dx, dy = abs(goal[0] - cell[0]), abs(goal[1] - cell[1])
+            return max(dx, dy) + (math.sqrt(2) - 1) * min(dx, dy)
+
+        frontier = [(heuristic(start), 0.0, start)]
+        came_from: dict[tuple[int, int], tuple[int, int]] = {}
+        costs = {start: 0.0}
+        visited: set[tuple[int, int]] = set()
+        expansions = 0
+        while frontier and expansions < max_expansions:
+            _, cost, current = heapq.heappop(frontier)
+            if current in visited or cost != costs.get(current):
+                continue
+            if current == goal:
+                break
+            visited.add(current)
+            expansions += 1
+            for dx, dy, step_cost in _NEIGHBORS:
+                neighbor = (current[0] + dx, current[1] + dy)
+                nx, ny = neighbor
+                if not self._path_cell_walkable(nx, ny):
+                    continue
+                if dx and dy and (
+                    not self._path_cell_walkable(current[0] + dx, current[1])
+                    or not self._path_cell_walkable(current[0], current[1] + dy)
+                ):
+                    continue
+                next_cost = cost + step_cost
+                if next_cost >= costs.get(neighbor, math.inf):
+                    continue
+                costs[neighbor] = next_cost
+                came_from[neighbor] = current
+                heapq.heappush(frontier, (next_cost + heuristic(neighbor), next_cost, neighbor))
+        else:
+            return None
+
+        cells = [goal]
+        while cells[-1] != start:
+            previous = came_from.get(cells[-1])
+            if previous is None:
+                return None
+            cells.append(previous)
+        cells.reverse()
+
+        # String-pull to visible turning points while keeping every traversed cell safe.
+        pulled = [0]
+        current_index = 0
+        while current_index < len(cells) - 1:
+            next_index = len(cells) - 1
+            while next_index > current_index + 1 and not self._line_walkable(
+                cells[current_index], cells[next_index]
+            ):
+                next_index -= 1
+            pulled.append(next_index)
+            current_index = next_index
+
+        start_center = (start[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                        start[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+        points = [(int(start_x), int(start_y))]
+        if start_center != points[-1]:
+            points.append(start_center)
+        for index in pulled[1:-1]:
+            cell_x, cell_y = cells[index]
+            point = (cell_x * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                     cell_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+            if point != points[-1]:
+                points.append(point)
+        goal_center = (goal[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                       goal[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+        if goal_center != points[-1]:
+            points.append(goal_center)
+        endpoint = (int(end_x), int(end_y))
+        if endpoint != points[-1]:
+            points.append(endpoint)
+        if len(points) > max_points:
+            return None
+        return points
 
     def area(self, x: float, y: float) -> int:
         area_x = int(x // AREA_UNIT_WIDTH)

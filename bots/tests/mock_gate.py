@@ -416,7 +416,9 @@ class MockGate:
             pts = r.seq()
             x, y = struct.unpack_from("<ii", pts, len(pts) - 8)
             s.actor.x, s.actor.y = x, y
-            self.actions.append((s.actor.name, "move", x, y))
+            points = tuple(struct.unpack_from("<ii", pts, offset)
+                           for offset in range(0, len(pts), 8))
+            self.actions.append((s.actor.name, "move", x, y, points))
             note = u32(s.actor.world_id) + u32(0) + u8(1) + u16(0) + seq(pts)
             for p in self.players():
                 p.send(508, note)

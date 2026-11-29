@@ -32,6 +32,8 @@ class TerrainReaderTests(unittest.TestCase):
         area_width, area_height = 4, 3
         area = bytearray(8 + area_width * area_height * 3)
         struct.pack_into("<II", area, 0, area_width, area_height)
+        for offset in range(8, len(area), 3):
+            struct.pack_into("<H", area, offset, AREA_LAND)
         offset = (1 * area_width + 1) * 3 + 8
         struct.pack_into("<HB", area, offset, AREA_LAND | AREA_NOT_FIGHT, 7)
         (self.map_dir / "garner.atr").write_bytes(area)
@@ -57,6 +59,41 @@ class TerrainReaderTests(unittest.TestCase):
         self.assertTrue(info.has_monsters)
         self.assertEqual(self.terrain.area(150, 150), AREA_LAND | AREA_NOT_FIGHT)
         self.assertEqual(self.terrain.area(-1, 0), 0)
+
+    def test_astar_routes_around_obstacle_and_string_pulls_waypoints(self):
+        route = self.terrain.find_path(75, 175, 275, 175)
+        self.assertIsNotNone(route)
+        self.assertEqual(route[0], (75, 175))
+        self.assertEqual(route[-1], (275, 175))
+        self.assertGreater(len(route), 2)
+        for start, end in zip(route, route[1:]):
+            start_cell = (start[0] // 50, start[1] // 50)
+            end_cell = (end[0] // 50, end[1] // 50)
+            self.assertTrue(self.terrain._line_walkable(start_cell, end_cell))
+
+    def test_path_rejects_corner_cutting_and_unbounded_routes(self):
+        route = self.terrain.find_path(75, 175, 275, 175, max_points=2)
+        self.assertIsNone(route)
+        self.assertIsNone(self.terrain.find_path(75, 175, 275, 175, max_expansions=1))
+        self.assertIsNone(self.terrain.find_path(125, 175, 275, 175))
+
+    def test_land_paths_do_not_cross_sea_and_respect_diagonal_corners(self):
+        area = bytearray((self.map_dir / "garner.atr").read_bytes())
+        struct.pack_into("<H", area, 8 + (0 * self.terrain.area_width + 1) * 3, 0)
+        (self.map_dir / "garner.atr").write_bytes(area)
+        terrain = TerrainMap.load(self.root, "garner")
+        self.assertFalse(terrain.walkable(150, 25))
+
+        block = bytearray((self.map_dir / "garner.blk").read_bytes())
+        for x, y in ((2, 1), (1, 2)):
+            offset = 8 + y * (self.terrain.width // 8) + x // 8
+            block[offset] |= 1 << (7 - x % 8)
+        (self.map_dir / "garner.blk").write_bytes(block)
+        terrain = TerrainMap.load(self.root, "garner")
+        self.assertFalse(terrain._line_walkable((1, 1), (2, 2)))
+        route = terrain.find_path(75, 75, 125, 125)
+        self.assertIsNotNone(route)
+        self.assertGreater(len(route), 2)
 
     def test_terrain_reader_alias_is_available(self):
         alias = TerrainReader(

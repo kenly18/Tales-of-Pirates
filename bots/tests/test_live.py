@@ -40,6 +40,8 @@ def _tables() -> str:
     area_width, area_height = 32, 32
     area = bytearray(8 + area_width * area_height * 3)
     struct.pack_into("<II", area, 0, area_width, area_height)
+    for offset in range(8, len(area), 3):
+        struct.pack_into("<H", area, offset, 1)
     map_dir.joinpath("garner.atr").write_bytes(area)
     Path(d, "monsterlist.txt").write_text("//id\tname\n103\tForest Spirit\n", encoding="cp1252")
     Path(d, "npclist.txt").write_text("//id\tname\n1\tShipyard Keeper\n", encoding="cp1252")
@@ -138,6 +140,18 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertFalse(a.walkable(125, 175))
         self.assertFalse(a.move_to(125, 175))
         self.assertFalse([e for e in self.gate.actions if e[1] == "move"])
+
+    def test_move_sends_terrain_aware_smoothed_path(self):
+        a = self.connect("lead")
+        start = (a.me().x, a.me().y)
+        self.assertTrue(a.move_to(225, 225))
+        self.assertTrue(_until(lambda: any(e[0] == "Ayla" and e[1] == "move"
+                                           for e in self.gate.actions)))
+        action = next(e for e in self.gate.actions if e[0] == "Ayla" and e[1] == "move")
+        points = action[4]
+        self.assertEqual(points[0], start)
+        self.assertEqual(points[-1], (225, 225))
+        self.assertLessEqual(len(points), 32)
 
     def test_attack_uses_default_skill(self):
         a = self.connect("lead")

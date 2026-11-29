@@ -1134,9 +1134,13 @@ class TopConnection:
 
     def move_to(self, x: float, y: float) -> bool:
         me = self.me()
-        if self.terrain is not None and not self.terrain.walkable(x, y):
-            return False
-        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
+        if self.terrain is not None:
+            route = self.terrain.find_path(me.x, me.y, x, y)
+            if route is None:
+                return False
+            points = b"".join(struct.pack("<ii", px, py) for px, py in route)
+        else:
+            points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
         self._begin_action(ACTION_MOVE, _sequence(points))
         return True
 
