@@ -44,7 +44,7 @@ Three weapon styles have unresolved client model/texture files in the reviewed c
 
 ## Files in this handoff
 
-- `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, and sets the listed client/server text-table prices to 0. By default it targets the pinned Mothanna submodule; see the usage below.
+- `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, sets the listed client/server text-table prices to 0, and replaces the client server list with one localhost entry. By default it targets the pinned Mothanna submodule; see the usage below.
 - `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
@@ -60,9 +60,9 @@ git submodule update --init --recursive
 powershell -NoProfile -ExecutionPolicy Bypass -File builds/go-live/custom-apparel-vendors/apply-vendors.ps1
 ```
 
-The script modifies only the candidate submodule's text/source resources. If the submodule is at another location, pass `-CandidateRoot <path>`. To also sync a separate local runtime resource folder, pass `-RuntimeResourceRoot <path>`.
+The script modifies only the candidate submodule's text/source resources. It removes the upstream public gate entry from the client server-list text. If the submodule is at another location, pass `-CandidateRoot <path>`. To also sync a separate local runtime resource folder, pass `-RuntimeResourceRoot <path>`.
 
-The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The client `iteminfo.txt` source was also changed, but its `iteminfo.bin` hash stayed unchanged after the last restart. Do not assume the client displays 0 gold yet: regenerate/check the client item table with the project's table compiler, then verify the price in-game. No purchase was made during the last session.
+The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The working client `ServerSet.bin` was rebuilt from the single-loopback `serverset.txt` before the owner confirmed login. The overlay writes the text sources only: after applying it to a fresh checkout, regenerate the client `ServerSet.bin`. The client `iteminfo.txt` source was also changed, but its `iteminfo.bin` hash stayed unchanged after the last restart. Do not assume the client displays 0 gold yet: regenerate/check that table with the project's table compiler, then verify the price in-game. No purchase was made during the last session.
 
 To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above.
 
