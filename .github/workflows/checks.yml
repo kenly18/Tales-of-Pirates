@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4          # submodules are not fetched: only the pin is needed
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5          # submodules are not fetched: only the pin is needed
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Fetch the Mothanna history without file contents
@@ -42,8 +42,8 @@ jobs:
       run:
         working-directory: bots
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Install the live-adapter dependency
