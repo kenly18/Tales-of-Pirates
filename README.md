@@ -10,6 +10,7 @@ Nothing is built yet: the server waits until the homelab's AI and Kubernetes pha
 2. **[bots/README.md](bots/README.md)**: topbots, the bot project (Python 3.11+, standard library only). Run `python3 run_sim.py` in `bots/`; tests with `python3 -m unittest discover -s tests`.
 3. [knowledge/research-notes.md](knowledge/research-notes.md): the raw research notes behind the knowledge base.
 4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
+5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
