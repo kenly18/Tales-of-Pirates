@@ -1,0 +1,79 @@
+# Claude handoff: Tales of Pirates Go-Live build
+
+**Updated:** 2026-11-29  
+**Project repository:** private `kenly18/Tales-of-Pirates`  
+**Build base:** Mothanna DX9, pinned at `35d9e8fd9e526e659d2249a2670e9b5b175fb448`
+
+## Read this first
+
+This is the checkpoint for the separate local Go-Live server build. The original deguix, Alexxst, and Mothanna candidate sources remain distinct. The running Go-Live copy is based on Mothanna because it contained a playable client and server programs; it is not the deguix Corsairs Online source. The pinned source itself remains a submodule under `vendor/candidate-sources/`. This folder records the changes and setup without copying the multi-gigabyte client/server package into the project repository.
+
+## What has been completed
+
+- Built the complete Mothanna solution in `Release|x86` with the installed Visual Studio 2026 Build Tools. The local source copy includes compatibility edits for the modern MSVC resource compiler and a shared effects header; the focused patch is in `patches/001-v145-build-fixes.patch`, with the new header in `overlay/`.
+- Set up SQL Server 2022 Express on the Windows workstation using the `AccountServer` and `GameDB` databases, Mixed Mode, and separate `pko_account` and `pko_game` service logins scoped to their matching databases. The other SQL instance was left untouched. Guild initialization completed with 199 guild rows and the `banklog` table.
+- Started AccountServer, GateServer, GroupServer, and GameServer00. After the latest restart, all four processes were running, the expected ports (1971, 1973, 1975, 1978) listened only on `127.0.0.1`, and the internal services had loopback connections.
+- The owner confirmed a successful local login before the latest vendor restart. The client was relaunched after the restart, but the login screen and vendor interactions were not visually checked. The Windows desktop-control bridge denied access to the game window.
+- Added five Argent City NPCs around the fountain: Lance, Phyllis, Ami, Carsise, and **one** Weapons Seller. Apparel stock comes from the class-specific sections of the Mall catalog. All stock is free in the server item data; Mall crystal prices are unchanged.
+
+## Vendor design and exact stock
+
+| NPC | Items | Shop categories |
+|---|---:|---|
+| Lance | 99 | Equip 78, Other 21 |
+| Phyllis | 154 | Equip 120, Other 34 |
+| Ami | 136 | Equip 102, Other 34 |
+| Carsise | 81 | Equip 65, Other 16 |
+| Weapons Seller | 115 | Weapon 115 |
+
+There are 585 stock rows representing 529 distinct item IDs because some Mall items are listed for more than one character. Each shop category supports at most 120 items. Phyllis's Other category contains her 28 hair items plus the six body pieces beyond her Equip limit. The exact seller, category, item ID, name, and 0-gold price are in `custom-apparel-vendors/npc-stock.csv`.
+
+The five NPC records use serials 153–157 in Argent City:
+
+| Serial | NPC | Coordinates |
+|---:|---|---|
+| 153 | Lance's Apparel Seller | `224750,276600` |
+| 154 | Phyllis's Apparel Seller | `225050,276500` |
+| 155 | Ami's Apparel Seller | `225400,276650` |
+| 156 | Carsise's Apparel Seller | `225700,276900` |
+| 157 | Weapons Seller - All Weapons | `225800,277250` |
+
+Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
+
+## Files in this handoff
+
+- `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, and sets the listed client/server text-table prices to 0. By default it targets the pinned Mothanna submodule; see the usage below.
+- `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
+- `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
+- `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
+- `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
+- `STATUS.md`: current runtime and verification state.
+
+## Apply the apparel changes to a clean candidate checkout
+
+From a clone of this repository with submodules initialized, run:
+
+```powershell
+git submodule update --init --recursive
+powershell -NoProfile -ExecutionPolicy Bypass -File builds/go-live/custom-apparel-vendors/apply-vendors.ps1
+```
+
+The script modifies only the candidate submodule's text/source resources. If the submodule is at another location, pass `-CandidateRoot <path>`. To also sync a separate local runtime resource folder, pass `-RuntimeResourceRoot <path>`.
+
+The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The client `iteminfo.txt` source was also changed, but its `iteminfo.bin` hash stayed unchanged after the last restart. Do not assume the client displays 0 gold yet: regenerate/check the client item table with the project's table compiler, then verify the price in-game. No purchase was made during the last session.
+
+To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above.
+
+## Security and files that stay local
+
+This remains a private, local test server. The known 2022 DX9 remote-code issue was checked against the pinned Mothanna source and the flagged handler was absent, but the full security review is not complete. Keep the services bound to localhost and do not expose or move this build onto a public or homelab production network.
+
+Actual `.cfg` files, database passwords, the local test account credentials, database files, server/client executables, runtime folders, and live logs are intentionally excluded. Their templates are in `setup/`; the working machine stores secrets in ignored local files. Never put the local passwords or test-account password into this repository or the Claude handoff.
+
+## Next checks
+
+1. Inspect or regenerate the client `iteminfo.bin` so the client displays the free price.
+2. Sign in to the relaunched client and check the five vendors around the Argent fountain.
+3. Check one free purchase and verify that all four apparel sellers have the two intended categories and the weapons seller contains all 115 styles.
+4. Repair or remove the three weapon styles with missing model/texture assets, then continue the security review before any broader deployment.
+
