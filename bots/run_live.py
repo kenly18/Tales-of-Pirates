@@ -5,6 +5,8 @@ import argparse
 import getpass
 import math
 import sys
+import time
+from pathlib import Path
 
 from topbots.adapter_top import GATE_PORT, TopConnection
 
@@ -25,6 +27,38 @@ def show_world(connection: TopConnection, radius: float) -> None:
               f"  ({int(entity.x)}, {int(entity.y)})  {distance:.0f} units{health}")
 
 
+def auto_hunt(connection: TopConnection, radius: float) -> None:
+    """Repeat basic attacks against nearby actors identified by the server tables."""
+    print(f"Auto-hunt is active within {radius:.0f} world units. Press Ctrl+C to stop.")
+    next_attack = 0.0
+    last_status = 0.0
+    while True:
+        connection.poll(timeout=1.0)
+        me = connection.me()
+        now = time.monotonic()
+        if me.dead:
+            if now - last_status >= 10:
+                print(f"{me.name} is dead; auto-hunt is paused. Press Ctrl+C to disconnect.")
+                last_status = now
+            continue
+        if me.hp_pct() <= 35:
+            if now - last_status >= 10:
+                print(f"HP is at {me.hp_pct():.0f}%; auto-hunt is paused. Use a potion or stop the run.")
+                last_status = now
+            continue
+        targets = [entity for entity in connection.nearby(radius)
+                   if entity.kind == "monster" and entity.hp > 0 and entity.max_hp > 0
+                   and entity.level <= me.level + 5]
+        if targets and now >= next_attack:
+            target = min(targets, key=lambda e: math.hypot(e.x - me.x, e.y - me.y))
+            connection.attack(target.id)
+            print(f"Attacking {target.name} (ID {target.id}, Lv{target.level}).")
+            next_attack = now + 3.0
+        if now - last_status >= 15:
+            print(f"{me.name} HP {me.hp}/{me.max_hp}; {len(targets)} eligible monsters visible.")
+            last_status = now
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1", help="GateServer address (default: 127.0.0.1)")
@@ -35,12 +69,23 @@ def main() -> int:
                         help="world-coordinate radius for the visible-actor list")
     parser.add_argument("--timeout", type=float, default=15,
                         help="seconds to wait for each login step")
+    parser.add_argument("--resource-dir", type=Path,
+                        help="server GameServer/resource folder for real item and monster names")
+    parser.add_argument("--auto-hunt", action="store_true",
+                        help="repeat basic attacks against nearby known monsters; requires --resource-dir")
+    parser.add_argument("--hunt-radius", type=float, default=900,
+                        help="maximum hunt distance in world units (default: 900)")
     args = parser.parse_args()
+    if args.auto_hunt and args.resource_dir is None:
+        parser.error("--auto-hunt requires --resource-dir so NPCs are not mistaken for monsters")
+    if args.resource_dir is not None and not args.resource_dir.is_dir():
+        parser.error(f"resource directory does not exist: {args.resource_dir}")
 
     password = getpass.getpass("Game account password: ")
     try:
         connection = TopConnection(args.host, args.port, args.account, password,
-                                   args.character, timeout=args.timeout)
+                                   args.character, timeout=args.timeout,
+                                   resource_dir=args.resource_dir)
     except Exception as exc:
         print(f"Could not enter the game: {exc}", file=sys.stderr)
         return 1
@@ -48,8 +93,20 @@ def main() -> int:
         password = ""
 
     print(f"Connected as {connection.me().name} on {connection.map_name}.")
+    if args.auto_hunt:
+        try:
+            auto_hunt(connection, args.hunt_radius)
+        except KeyboardInterrupt:
+            print("\nStopping auto-hunt.")
+        except Exception as exc:
+            print(f"Auto-hunt stopped: {exc}", file=sys.stderr)
+            return 1
+        finally:
+            connection.close()
+        return 0
+
     print("Commands: list | attack <visible actor id> | move <x> <y> | say <text> | quit")
-    print("Attack is one explicit basic-attack request. Nearby non-player actors are labeled unknown until their types are mapped.")
+    print("Use --resource-dir to classify actors from this server's tables. Attack only a confirmed monster ID.")
     try:
         while True:
             connection.poll()
