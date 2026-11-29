@@ -51,6 +51,11 @@ and `WpeProtection=1`.
   try at 0 SP (`ItemMedKit` refuses). The GameServer's consumable throttle is one
   `static` timestamp for the whole server (`Cmd_UseExpendItem`), so a use within 200 ms of
   anyone else's is silently ignored; bots confirm the potion left the bag and retry.
+- **Reconnect supervision (A5)** (`run_party.py`): per-character credentials stay in
+  process memory only; each reconnect is serialized, delayed with a capped backoff, and
+  stopped after five failed attempts. A fresh login clears session-bound party state so
+  leaders re-invite and followers rejoin. Offline tests cover disconnect and re-formation;
+  no real-server reconnect was performed.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover
 if cryptography is not None:
     from mock_gate import (BOLT, DEFAULT_SKILL, HEAL, ITEMS, MONSTER_ID, NPC_ID, TEMPEST,
                            MockGate)  # noqa: E402
+    from run_party import MAX_RECONNECT_ATTEMPTS, _reconnect_delay  # noqa: E402
     from topbots.adapter_top import TopConnection  # noqa: E402
     from topbots.live_party import PartyMember, PartySettings  # noqa: E402
 
@@ -278,6 +279,35 @@ class LiveAdapterTests(unittest.TestCase):
                                also=lambda: (leader.tick(), follower.tick())))
         f1.leave_party()
         self.assertTrue(_until(lambda: f1.party_roster() == [] and lead.party_roster() == []))
+
+    def test_party_member_rebinds_after_disconnect_and_forms_party_again(self):
+        lead, follower = self.connect("lead"), self.connect("f1")
+        lead_bot = PartyMember(lead, leader="Ayla", members=["Bram"], log=lambda *_: None)
+        follower_bot = PartyMember(follower, leader="Ayla", log=lambda *_: None)
+        self.assertTrue(_until(lambda: lead.party_roster() == ["Ayla", "Bram"],
+                               also=lambda: (lead_bot.tick(), follower_bot.tick())))
+        old_session = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        old_session.drop("test disconnect")
+
+        def disconnected():
+            try:
+                lead.poll()
+            except ConnectionError:
+                return True
+            return False
+
+        self.assertTrue(_until(disconnected))
+        self.assertTrue(_until(lambda: not self.gate.team))
+        replacement = self.connect("lead")
+        lead_bot.replace_connection(replacement)
+        self.assertIsNone(lead_bot.state.target)
+        self.assertTrue(_until(lambda: replacement.party_roster() == ["Ayla", "Bram"],
+                               also=lambda: (lead_bot.tick(), follower_bot.tick())))
+
+    def test_reconnect_backoff_is_bounded_and_limited(self):
+        self.assertEqual(_reconnect_delay(1), 5)
+        self.assertEqual(_reconnect_delay(MAX_RECONNECT_ATTEMPTS), 60)
+        self.assertEqual(_reconnect_delay(MAX_RECONNECT_ATTEMPTS + 10), 60)
 
     # ---------------- the bag and looting ----------------
     def test_bag_is_read_at_login_including_a_ship_deed(self):

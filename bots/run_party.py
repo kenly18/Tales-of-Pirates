@@ -20,6 +20,14 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
 
 MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
+MAX_RECONNECT_ATTEMPTS = 5
+RECONNECT_DELAYS = (5, 10, 20, 40, 60)
+
+
+def _reconnect_delay(attempt: int) -> float:
+    if attempt < 1:
+        raise ValueError("reconnect attempt numbers start at 1")
+    return RECONNECT_DELAYS[min(attempt - 1, len(RECONNECT_DELAYS) - 1)]
 
 
 def load(path: Path) -> dict:
@@ -60,9 +68,22 @@ def main() -> int:
 
     shared = getpass.getpass("Password for all accounts: ") if args.same_password else None
     bots: list[PartyMember] = []
+    credentials: dict[str, tuple[str, str]] = {}
+    by_character: dict[str, PartyMember] = {}
+    reconnect_due: dict[str, float] = {}
+    reconnect_attempts: dict[str, int] = {}
+    next_login_at = 0.0
+
+    def schedule_disconnect(character: str, now: float) -> None:
+        bot = by_character[character]
+        bot.conn.close()
+        reconnect_due[character] = now + _reconnect_delay(reconnect_attempts.get(character, 0) + 1)
+        print(f"{character}: connection lost; reconnect scheduled", file=sys.stderr)
+
     try:
         for m in members:
-            pw = shared or getpass.getpass(f"Password for {m['account']}: ")
+            pw = shared if shared is not None else getpass.getpass(f"Password for {m['account']}: ")
+            credentials[m["character"]] = (m["account"], pw)
             try:
                 conn = TopConnection(host, port, m["account"], pw, m["character"], resource_dir=resource_dir)
             except Exception as exc:
@@ -71,24 +92,77 @@ def main() -> int:
             finally:
                 pw = ""
             others = [x["character"] for x in members]
-            bots.append(PartyMember(conn, leader=leader, members=others, settings=settings, kit=kit))
+            bot = PartyMember(conn, leader=leader, members=others, settings=settings, kit=kit)
+            bots.append(bot)
+            by_character[m["character"]] = bot
             print(f"{m['character']} is in {conn.map_name} at ({int(conn.me().x)}, {int(conn.me().y)})")
             time.sleep(1.0)          # keep logins apart; the GateServer counts commands per second
-        shared = None
+        shared = ""
 
         stop_at = time.monotonic() + args.minutes * 60 if args.minutes else None
         last_report = 0.0
         while stop_at is None or time.monotonic() < stop_at:
-            for b in bots:
+            now = time.monotonic()
+            fatal = False
+            for character, bot in by_character.items():
+                due = reconnect_due.get(character)
+                if due is None or now < due or now < next_login_at:
+                    continue
+                account, password = credentials[character]
+                try:
+                    conn = TopConnection(host, port, account, password, character,
+                                         resource_dir=resource_dir)
+                except (ConnectionError, OSError) as exc:
+                    attempts = reconnect_attempts.get(character, 0) + 1
+                    reconnect_attempts[character] = attempts
+                    if attempts >= MAX_RECONNECT_ATTEMPTS:
+                        print(f"{character}: reconnect limit reached ({type(exc).__name__})",
+                              file=sys.stderr)
+                        fatal = True
+                        break
+                    delay = _reconnect_delay(attempts + 1)
+                    reconnect_due[character] = now + delay
+                    next_login_at = now + 1.0
+                    print(f"{character}: reconnect failed ({type(exc).__name__}); retry in {delay}s",
+                          file=sys.stderr)
+                except Exception as exc:
+                    print(f"{character}: reconnect stopped ({type(exc).__name__}): {exc}",
+                          file=sys.stderr)
+                    fatal = True
+                    break
+                else:
+                    bot.replace_connection(conn)
+                    reconnect_due.pop(character, None)
+                    reconnect_attempts.pop(character, None)
+                    next_login_at = now + 1.0
+                    print(f"{character} reconnected in {conn.map_name}")
+                break
+            if fatal:
+                return 1
+
+            for character, b in by_character.items():
+                if character in reconnect_due:
+                    continue
                 try:
                     b.tick()
+                except (ConnectionError, OSError):
+                    if character not in reconnect_due:
+                        schedule_disconnect(character, now)
                 except (ValueError, RuntimeError) as exc:
-                    print(f"{b.conn.me().name}: {exc}", file=sys.stderr)
+                    print(f"{character}: {exc}", file=sys.stderr)
             if time.monotonic() - last_report >= 15:
                 last_report = time.monotonic()
-                for b in bots:
-                    me = b.conn.me()
-                    roster = ", ".join(b.conn.party_roster()) or "no party"
+                for character, b in by_character.items():
+                    if character in reconnect_due:
+                        print(f"  {character:12} reconnecting in "
+                              f"{max(0.0, reconnect_due[character] - time.monotonic()):.1f}s")
+                        continue
+                    try:
+                        me = b.conn.me()
+                        roster = ", ".join(b.conn.party_roster()) or "no party"
+                    except (ConnectionError, OSError):
+                        schedule_disconnect(character, time.monotonic())
+                        continue
                     bag = f"bag {me.slots_used()}/{me.bag_size}" if me.bag_known else "bag unknown"
                     print(f"  {me.name:12} {me.job:10} HP {me.hp}/{me.max_hp} SP {me.sp}/{me.max_sp}  {bag}"
                           f"  gold {me.gold}  party: {roster}  target: {b.state.target}")
@@ -106,6 +180,8 @@ def main() -> int:
     finally:
         for b in bots:
             b.conn.close()
+        credentials.clear()
+        shared = ""
     return 0
 
 

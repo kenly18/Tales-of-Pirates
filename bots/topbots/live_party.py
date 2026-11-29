@@ -86,11 +86,22 @@ class PartyMember:
         self.members = [m for m in (members or []) if m.casefold() != leader.casefold()]
         self.s = settings or PartySettings()
         self.log = log
+        self.kit = kit
         self.state = _State()
         table = getattr(conn, "items", None)
         self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
         self.fighter = (LiveFighter(conn, skills, restores, kit)
+                        if skills is not None and len(skills) and restores is not None else None)
+
+    def replace_connection(self, conn) -> None:
+        """Bind a fresh login and discard state tied to the previous world session."""
+        self.conn = conn
+        self.state = _State()
+        table = getattr(conn, "items", None)
+        self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
+        skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
+        self.fighter = (LiveFighter(conn, skills, restores, self.kit)
                         if skills is not None and len(skills) and restores is not None else None)
 
     @property
