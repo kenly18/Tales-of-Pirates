@@ -7,9 +7,12 @@ join you when you invite them; the AI on ai01 advises where it helps.
 
 Plain Python 3.11 or newer, standard library only: nothing to install.
 
-Today the bots play in a **simulator** of the game. Everything above the network
-layer is real and tested. Once we have your server files, `adapter_top.py` connects the
-same bots to the real game, and `catalog.py` gets rebuilt from your data tables.
+The bot decision system still runs in a **simulator** of the game. A separate,
+source-specific Mothanna DX9 live adapter now connects one character to the local
+GateServer for manual inspection and a small set of explicit actions. It is not yet
+wired into the autonomous `Player` loop, and no live protocol session has been verified.
+See [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md) for implemented features and
+limits. The simulator's `catalog.py` still needs to be rebuilt from the real data tables.
 
 ## Run it
 
@@ -21,6 +24,23 @@ python3 run_sim.py --minutes 180 --seed 4
 python3 run_sim.py --verbose             # also every decision: where each bot goes, and why
 python3 -m unittest discover -s tests    # the tests
 ```
+
+### Mothanna DX9 live connection (experimental)
+
+This is a separate manual connection tool for the local Mothanna DX9 server, not the
+simulated autonomous bot loop. From the `bots/` folder:
+
+```sh
+python -m pip install -r requirements-live.txt
+python run_live.py --account YOUR_ACCOUNT --character "Your Character"
+```
+
+The password is requested in a hidden prompt. The default endpoint is localhost on
+port 1973. Stop the normal game client for that account before connecting. The tool can
+list visible entities and send explicit basic attacks, movement, item pickup, revive,
+and local chat requests. Optional `--auto-hunt --resource-dir <server-resource-folder>`
+repeats basic attacks against table-matched monsters; it does not heal, loot, or route.
+The connection and gameplay have not yet been verified against the running server.
 
 With the AI, on ai01 (Ollama only listens on ai01 itself):
 
@@ -122,7 +142,10 @@ game it thinks in the background.
 | `topbots/society.py` | Parties, and who needs what (the demand behind prices). |
 | `topbots/brain.py` | The AI advisor and its checks. |
 | `topbots/config.py` | Reads `bots.toml` and refuses mistakes (a Carsise Cleric, a trait above 1). |
-| `topbots/adapter_top.py` | The real game connection: empty, with the checklist of what we'll take from your source. |
+| `topbots/adapter_top.py` | Source-backed Mothanna DX9 GateServer protocol bridge; unsupported actions fail closed. |
+| `run_live.py` | Manual live login, world view, and limited explicit actions. |
+| `requirements-live.txt` | Optional `cryptography` dependency for the live protocol layer. |
+| `LIVE-ADAPTER-STATUS.md` | Source references, run instructions, verification state, and unsupported features. |
 | `run_sim.py` | Runs it all, with a small script playing you. |
 
 ## Try these
@@ -137,4 +160,4 @@ Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
 
 ## What's still needed for the real game
 
-Your server's source code and data tables: the full list is in `adapter_top.py`.
+The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle skills, inventory parsing, potions, quests, party logic, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
