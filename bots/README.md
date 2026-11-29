@@ -148,6 +148,7 @@ game it thinks in the background.
 | `topbots/live_party.py` | Live party behaviour: invite, accept only the leader, follow, assist, fight with skills, drink, heal, loot. |
 | `topbots/live_items.py` | The server's `ItemInfo.txt`, job names, and the careful live appraiser. |
 | `topbots/live_kit.py` | Potions (`variable.lua`), class skills (`skillinfo.txt` + effect scripts) and the live fighter. |
+| `topbots/terrain.py` | Mothanna `.blk` obstacles and `.atr` area attributes; live blocked moves fail closed. |
 | `run_live.py` | Manual live login, world view, explicit actions and party commands. |
 | `run_party.py`, `party.example.toml` | Logs 2–5 bot accounts in and runs them as one party. |
 | `tests/mock_gate.py`, `tests/test_live.py` | Offline GateServer stand-in and live-adapter tests. |

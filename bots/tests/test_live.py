@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+import struct
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -28,6 +29,18 @@ ACCOUNTS = {"lead": ("pw-lead", "Ayla"), "f1": ("pw-f1", "Bram"), "f2": ("pw-f2"
 
 def _tables() -> str:
     d = tempfile.mkdtemp()
+    map_dir = Path(d, "garner")
+    map_dir.mkdir()
+    block_width, block_height = 4096, 32
+    block = bytearray(8 + (block_width // 8) * block_height)
+    struct.pack_into("<ii", block, 0, block_width, block_height)
+    block_y, block_x = 3, 2
+    block[8 + block_y * (block_width // 8) + block_x // 8] |= 1 << (7 - block_x % 8)
+    map_dir.joinpath("garner.blk").write_bytes(block)
+    area_width, area_height = 32, 32
+    area = bytearray(8 + area_width * area_height * 3)
+    struct.pack_into("<II", area, 0, area_width, area_height)
+    map_dir.joinpath("garner.atr").write_bytes(area)
     Path(d, "monsterlist.txt").write_text("//id\tname\n103\tForest Spirit\n", encoding="cp1252")
     Path(d, "npclist.txt").write_text("//id\tname\n1\tShipyard Keeper\n", encoding="cp1252")
     # The real column layout: 0 ID, 1 name, 10 type, 16 tradable, 17 pickable, 20 stack,
@@ -117,6 +130,14 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertEqual(a.protocol_errors, [])
         self.assertFalse([l for l in self.gate.log if l.startswith("drop")])
         self.assertGreater(sum(s.heartbeats_seen for s in self.gate.players()), 0)
+
+    def test_loaded_terrain_rejects_blocked_moves(self):
+        a = self.connect("lead")
+        self.assertIsNotNone(a.terrain)
+        self.assertTrue(a.walkable(100, 100))
+        self.assertFalse(a.walkable(125, 175))
+        self.assertFalse(a.move_to(125, 175))
+        self.assertFalse([e for e in self.gate.actions if e[1] == "move"])
 
     def test_attack_uses_default_skill(self):
         a = self.connect("lead")

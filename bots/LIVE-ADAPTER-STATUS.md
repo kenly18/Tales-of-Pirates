@@ -56,6 +56,10 @@ and `WpeProtection=1`.
 - **Refusals**: `CMD_MC_FAILEDACTION` is read; "no target" makes a bot drop a stale target.
 - An opt-in single-character auto-hunt loop that targets only table-matched monsters,
   pauses at low health, and limits target level and distance.
+- **Terrain reader (A1)**: `terrain.py` reads the pinned Mothanna `<map>/<map>.blk`
+  obstacle bitmap and `<map>/<map>.atr` attribute/island records. The live adapter
+  exposes `walkable()`, `area()`, and `area_info()`; `move_to()` refuses blocked or
+  out-of-bounds targets instead of sending a move that the server will reject.
 
 ## Source files used
 
@@ -91,6 +95,9 @@ and `WpeProtection=1`.
   adapter against `tests/mock_gate.py`, an offline GateServer stand-in built from the
   same source (RSA/AES-GCM, strict packet counter, keep-alives, actor and team packets).
   The first real login is still the integration check.
+- `terrain.py` is format-verified against synthetic files and the pinned Mothanna Garner
+  `.blk`/`.atr` dimensions. It does not yet path around obstacles or verify the live
+  map against a running server.
 - Fixed on 2026-11-29 after source review (see `LIVE-ADAPTER-REVIEW-2026-11-29.md`):
   missing see-type byte in `CMD_MC_CHABEGINSEE`, 10 instead of 5 item instance
   attributes, skill ID 0 for basic attacks, and keep-alive frames closing the reader.
@@ -106,7 +113,8 @@ and `WpeProtection=1`.
   (attack, defence, class limits) are not read from ItemInfo yet, so the live appraiser
   can't call an item an upgrade. Their `GameConnection` methods fail closed or return no
   data rather than guessing packets or game data.
-- Direct movement sends a straight two-point path and does not route around terrain.
+- Direct movement sends a straight two-point path and does not route around terrain;
+  A1's reader rejects obvious blocked targets but A2 pathfinding is still needed.
 - Item names are shown as `item#<ID>` until the server's item table is loaded.
 - Looting walks in a straight line to the drop, like following does.
 - Auto-hunt is a basic-attack loop only; it does not heal, revive, loot, or navigate.

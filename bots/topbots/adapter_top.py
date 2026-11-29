@@ -24,6 +24,7 @@ from pathlib import Path
 from .game import Entity, Me
 from .live_items import JOB_NAMES, ItemTable
 from .live_kit import RestoreTable, SkillTable
+from .terrain import TerrainMap
 
 
 VERSION = 32125
@@ -431,6 +432,8 @@ class TopConnection:
         self.items = ItemTable()
         self.skills = SkillTable()
         self.restores = RestoreTable()
+        self.resource_dir = Path(resource_dir) if resource_dir is not None else None
+        self.terrain: TerrainMap | None = None
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
@@ -625,6 +628,12 @@ class TopConnection:
         r.u8()  # map-entry type
         r.u8()  # new character flag
         self.map_name = r.string()
+        if self.resource_dir is not None:
+            try:
+                self.terrain = TerrainMap.load(self.resource_dir, self.map_name)
+            except (OSError, ValueError) as exc:
+                self.terrain = None
+                self.protocol_errors.append(f"terrain unavailable: {exc}")
         r.u8()  # can team
         r.u32()  # IMPs
         actor = _read_actor_base(r)
@@ -1106,10 +1115,30 @@ class TopConnection:
                 + _u32(target.id) + _u32(handle))
         self._begin_action(ACTION_SKILL, data)
 
-    def move_to(self, x: float, y: float) -> None:
+    def walkable(self, x: float, y: float) -> bool:
+        """Return whether the loaded terrain permits the block at this world position."""
+        if self.terrain is None:
+            return True
+        return self.terrain.walkable(x, y)
+
+    def area(self, x: float, y: float) -> int:
+        """Return the source area's raw 16-bit attribute mask."""
+        if self.terrain is None:
+            return 0
+        return self.terrain.area(x, y)
+
+    def area_info(self, x: float, y: float):
+        if self.terrain is None:
+            return None
+        return self.terrain.area_info(x, y)
+
+    def move_to(self, x: float, y: float) -> bool:
         me = self.me()
+        if self.terrain is not None and not self.terrain.walkable(x, y):
+            return False
         points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
         self._begin_action(ACTION_MOVE, _sequence(points))
+        return True
 
     def sit(self) -> None:
         return None  # pose state and map-safe resting are not exposed yet
