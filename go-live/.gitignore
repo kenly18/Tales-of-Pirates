@@ -1,0 +1,7 @@
+# Local runtime configs contain database credentials.
+*.cfg
+*.local.cfg
+*.local.sql
+.secrets/
+runtime-local/
+
