@@ -7,12 +7,13 @@ A separate local Go-Live build is now compiled from the pinned Mothanna DX9 cand
 ## Read this first
 
 1. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)**: the knowledge base. The game (classes, quests, systems), its versions and server families, how a server works (programs, ports, config files, databases, scripts), known backdoors and security holes, how it will run in the lab, what server builders recommend, troubleshooting, the bot design, and the roadmap.
-2. **[bots/README.md](bots/README.md)**: topbots, the bot project (Python 3.11+, standard library only). Run `python3 run_sim.py` in `bots/`; tests with `python3 -m unittest discover -s tests`.
+2. **[bots/README.md](bots/README.md)**: topbots simulator and the experimental Mothanna live adapter. The simulator uses Python 3.11+ standard library; live mode has an optional dependency and its own status page.
 3. [knowledge/research-notes.md](knowledge/research-notes.md): the raw research notes behind the knowledge base.
 4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
 5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
 6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)**: pinned repositories, tracked file inventory, and clone instructions for all candidate sources.
 7. **[builds/go-live/README.md](builds/go-live/README.md)**: Claude handoff for the local Go-Live build, verified setup, current status, vendor data, and remaining checks.
+8. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)**: source-backed Mothanna live connection scope, run instructions, and unverified limits.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
@@ -24,9 +25,10 @@ The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`;
 - **Pinned source candidates are available as submodules** under `vendor/candidate-sources/`; the parent repository stores exact commit pointers rather than copying multi-gigabyte source/data trees. Use `git clone --recurse-submodules` to fetch every tracked file at the reviewed commits. Review them before running anything.
 
 The candidate source inventory and clone steps are in [knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md). The Visual Studio configuration from Google Drive remains a separate referenced file.
+- Keep completed server and bot changes updated here so Claude sees the current checkpoint. Keep live configs, credentials, databases and runtime files local.
 - No real passwords. Every pack ships with a publicly known default database password: replace it.
 
 ## Open questions
 
 - Which "Corsair" file set the owner has (Corsairs Online, a "Corsair 1.38" pack, or the Russian "Corsarian" source), its version, and whether it includes source code.
-- From the source: party size, how experience is shared, whether storage is shared across an account, whether stalls stay open offline. The bots' `topbots/adapter_top.py` lists everything else needed to connect them to the real game.
+- From the source: party size, how experience is shared, whether storage is shared across an account, and whether stalls stay open offline. The bot live-adapter status page lists the protocol features still unverified or unimplemented.
