@@ -1,0 +1,12 @@
+runtime-local/
+*.cfg
+*.local
+*.local.*
+*.mdf
+*.ldf
+*.bak
+*.log
+*.exe
+*.dll
+*.bin
+
