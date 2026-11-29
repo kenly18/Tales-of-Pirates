@@ -27,7 +27,7 @@ These submodules fetch the upstream Git history and all files tracked at the pin
 
 ## Other supplied reference
 
-The [Google Drive file](https://drive.google.com/file/d/1GR8GdSNe-UocUNpkvChoHBaqZJaTcuuS/view) is labeled “VS config file” in both Alexxst and Mothanna READMEs. It is a Visual Studio setup configuration, not another server package. Its actual contents were not previewed here, so the link remains the source of that file.
+The [Google Drive file](https://drive.google.com/file/d/1GR8GdSNe-UocUNpkvChoHBaqZJaTcuuS/view) is labeled “VS config file” in both Alexxst and Mothanna READMEs. I downloaded and parsed it as a 3,774-byte Visual Studio configuration and committed a copy at [`setup/alexxst-vs2026.vsconfig`](../setup/alexxst-vs2026.vsconfig). SHA-256: `0EAD7A50F2ECBFCD8EA3714D88FB0FD57582E610005D14D6F9E37C0E2C7E9093`. This selects Visual Studio components; it is not an installer or a server package. It names .NET 6/7/8 runtimes and general C++ x86/x64 tools but does not explicitly name the .NET 10 SDK or v145 toolset, so check installed components against the Alexxst project before building.
 
 The [PKO Dev Alexxst thread](https://pkodev.com/threads/tales-of-pirate-2026-x64-dx9-by-alexxst-st.162/) describes Alexxst’s project as originally based on the 2022 DX9 source, with a rewritten `CorsairsNet` MessagePack networking layer and .NET account/gate/group services. `CorsairsNet` is a component name; it is distinct from deguix Corsairs Online.
 
