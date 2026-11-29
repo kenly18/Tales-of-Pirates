@@ -19,6 +19,19 @@ and `WpeProtection=1`.
 - Explicit basic attack, direct two-point movement, ground-item pickup, city revive,
   and local say chat packets.
 
+## Source files used
+
+- `server/GateServer/GateServer.cfg` — client version, port, encryption, RSA/AES, and
+  WPE settings.
+- `sources/Server/GateServer/src/ToClient.cpp` — public-key exchange, WPE counter
+  validation, and GateServer login flow.
+- `sources/Client/src/NetIF.cpp` — AES-GCM envelope and ping dispatch.
+- `sources/Client/src/ProCirculateCS.cpp` — password hash, character selection,
+  action payloads, and local chat.
+- `sources/Client/src/PacketCmd_SC.cpp` — server packet and character-data layouts.
+- `sources/Libraries/Server/sdk/src/Packet.cpp` — framing, scalar byte order, and
+  client command counters.
+
 ## Limits to keep in mind
 
 - No live connection or gameplay run has been performed. This adapter has only been
