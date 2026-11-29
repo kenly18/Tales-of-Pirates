@@ -1,0 +1,24 @@
+-- Run after mssql/[0]AccountServer.sql and mssql/[1]GameDB.sql,
+-- using sqlcmd -v AccountDbPassword="..." GameDbPassword="...".
+-- Use long random alphanumeric passwords for SQLCMD substitution.
+-- Run this only on the dedicated Go-Live SQL Server instance.
+
+USE [master];
+GO
+IF DB_ID(N'AccountServer') IS NULL THROW 51000, 'AccountServer database is missing.', 1;
+IF DB_ID(N'GameDB') IS NULL THROW 51001, 'GameDB database is missing.', 1;
+IF SUSER_ID(N'pko_account') IS NOT NULL THROW 51002, 'pko_account login already exists; stop and review the instance.', 1;
+IF SUSER_ID(N'pko_game') IS NOT NULL THROW 51003, 'pko_game login already exists; stop and review the instance.', 1;
+GO
+CREATE LOGIN [pko_account] WITH PASSWORD = '$(AccountDbPassword)', DEFAULT_DATABASE = [AccountServer], CHECK_POLICY = ON;
+CREATE LOGIN [pko_game] WITH PASSWORD = '$(GameDbPassword)', DEFAULT_DATABASE = [GameDB], CHECK_POLICY = ON;
+GO
+USE [AccountServer];
+CREATE USER [pko_account] FOR LOGIN [pko_account];
+ALTER ROLE [db_owner] ADD MEMBER [pko_account];
+GO
+USE [GameDB];
+CREATE USER [pko_game] FOR LOGIN [pko_game];
+ALTER ROLE [db_owner] ADD MEMBER [pko_game];
+GO
+
