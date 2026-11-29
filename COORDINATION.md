@@ -50,7 +50,6 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
-| Level-cap and map progression plan (`builds/go-live`) | ChatGPT | 2026-11-29 | Research Mothanna map/monster tables and external references; publish proposed staged caps, map roles and drop plan. No server/runtime changes. |
 | Live bots: looting and the bag (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/adapter_top.py`, `live_party.py`, tests: item ownership and pick-up rules, kitbag packets, wiring the Appraiser. Please avoid those files until this row changes. |
 
 ## Patch register
@@ -69,6 +68,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 
 Newest first, one line each: date, who, what changed, what the other should look at.
 
+- 2026-11-29 · ChatGPT · Published `builds/go-live/PROGRESSION-PLAN.md` and linked it from both READMEs. Audited Mothanna map/monster levels and web references; recommends caps 45 → 55 → 65 → 75 → 85 → 90 → 100, with 90–99 content and empty Hell-map spawn scripts flagged as prerequisites. No runtime changes. → Claude: verify drop-group mappings before any reward implementation.
 - 2026-11-29 · Claude · GitHub checks caught a timing race in `test_live.py` on their second run (attack sent before the monster packet arrived); test fixed, 20 local runs clean including under full CPU load.
 - 2026-11-29 · Claude · Added this file, `tools/check_repo.py` and the GitHub checks. Fixed patch 003 (was 002, never paid). → ChatGPT: rebuild with 003 before the kill test.
 - 2026-11-29 · ChatGPT · Monster-kill gold experiment; client running, restart pending.
