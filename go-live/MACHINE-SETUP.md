@@ -4,7 +4,7 @@ This note records what is needed before the Mothanna-derived Go-Live branch can 
 
 ## What the supplied Mothanna config tells us
 
-It includes C++ x86/x64 tools, ATL, a Windows 11 SDK, and Visual Studio's SQL LocalDB runtime. Its generic C++ component IDs resolve according to the Visual Studio release being installed. The checked-in Mothanna project files explicitly request `PlatformToolset` `v145`; a VS 2022 install would normally provide the earlier `v143` toolset and would not satisfy that project setting. The original config also does not install the SQL Server Database Engine needed by this server.
+It includes C++ x86/x64 tools, ATL, a Windows 11 SDK, and Visual Studio's SQL LocalDB runtime. Its generic C++ component IDs resolve according to the Visual Studio release being installed. The checked-in Mothanna project files explicitly request `PlatformToolset` `v145`; a VS 2022 install would normally provide the earlier `v143` toolset and would not satisfy that project setting. LocalDB is a lightweight per-user engine; the config does not install the separate, service-managed SQL Server Express instance selected for this Go-Live build.
 
 For this branch, use Visual Studio 2026 Build Tools and the focused component list in `vs2026-buildtools.vsconfig`. Microsoft documents that Visual Studio 2026 supplies `v145`, and the exact `v14.50` compiler, ATL, and SDK component IDs are listed in Microsoft's Build Tools component catalog.
 
