@@ -17,11 +17,16 @@ and `WpeProtection=1`.
 - Map entry fields, self position and attributes, visible actor and ground-item
   updates, local say chat, and the server ping reply.
 - Optional name mapping from this server's `monsterlist.txt`, `npclist.txt`, and
-  `ItemInfo.txt`; this keeps NPC actors unclassified even when their packet shape is
-  similar to a monster.
+  `ItemInfo.txt`; table-confirmed NPCs, monsters, and players are classified separately.
 - Explicit basic attack (using the character's default skill from its skill bag),
   terrain-aware movement, end-action, ground-item pickup, city revive, and local say
   chat packets.
+- **Travel (A4)**: `CMD_CM_REQUESTTALK` requests dialogue from a visible table-confirmed
+  NPC, and function selection is restricted to options actually received from that NPC.
+  Runtime `CMD_MC_ENTERMAP` packets refresh the map, terrain, self attributes and bag,
+  then clear stale map-local actors and handles. `go_to_town()` uses only Old Ticket
+  (ItemInfo ID 3141, type 36) to return to the recorded spawn; it does not infer a city
+  or invent a destination.
 - SDK keep-alive frames: bare two-byte frames from the server are skipped, and the
   adapter sends its own when it has been quiet for two seconds.
 - Party (GroupServer team) packets: invite by name, accept or refuse by inviter
@@ -76,6 +81,13 @@ and `WpeProtection=1`.
 - `sources/Client/src/ProCirculateCS.cpp` — password hash, character selection,
   action payloads, and local chat.
 - `sources/Client/src/PacketCmd_SC.cpp` — server packet and character-data layouts.
+- `sources/Client/src/PacketCmd_CS.cpp` (`CS_RequestTalk`, `CS_SelFunction`) and
+  `sources/Client/src/PacketCmd_SC.cpp` (`SC_TalkInfo`, `SC_FuncInfo`, `SC_EnterMap`) —
+  NPC dialogue, menu options and map entry.
+- `sources/Server/GameServer/src/CharacterPrl.cpp` and `NPC.cpp` — talk request routing
+  and NPC script dispatch; `Character.cpp` (`MoveCity`) — spawn/city map switching.
+- `server/GameServer/resource/script/calculate/ItemEffect.lua` (`Ticket`) and
+  `calculate/variable.lua` (`TicketSys.Ticket[3141]`) — Old Ticket use and return point.
 - `sources/Libraries/Server/sdk/src/Packet.cpp` — framing, scalar byte order, and
   client command counters.
 - `sources/Libraries/Server/sdk/src/Comm.cpp`, `Receiver.cpp` — keep-alive frames.
@@ -106,9 +118,8 @@ and `WpeProtection=1`.
 - Fixed on 2026-11-29 after source review (see `LIVE-ADAPTER-REVIEW-2026-11-29.md`):
   missing see-type byte in `CMD_MC_CHABEGINSEE`, 10 instead of 5 item instance
   attributes, skill ID 0 for basic attacks, and keep-alive frames closing the reader.
-- Visible non-player actors are labeled `unknown`; the current packet subset does not
-  distinguish monsters from NPCs. The command-line runner requires an explicit actor
-  ID before sending an attack.
+- Table-confirmed NPCs are labeled `npc`; other unclassified non-player actors remain
+  `unknown`. The command-line runner requires an explicit actor ID before sending an attack.
 - `LiveWorldCatalog` is loaded when a full resource directory is supplied. It reads map
   names, CharacterInfo monster levels/HP/drops, static `CreateCha` spawn calls, and NPC
   positions from each map's `<map>npc.txt` table. It exposes monster and area values in
@@ -132,6 +143,8 @@ and `WpeProtection=1`.
   when the current map's terrain files cannot be loaded.
 - POI detours and stop-short behavior are not implemented; those need route intent and a
   live world catalog rather than invented map coordinates.
+- NPC menus permit explicit, server-provided choices but do not yet plan multi-hop routes
+  between maps. Boat travel remains unimplemented; no real-server travel was performed.
 - Item names are shown as `item#<ID>` until the server's item table is loaded.
 - Looting walks in a straight line to the drop, like following does.
 - Auto-hunt is a basic-attack loop only; it does not heal, revive, loot, or navigate.

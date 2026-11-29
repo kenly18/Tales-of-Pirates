@@ -19,7 +19,8 @@ except ImportError:  # pragma: no cover
     cryptography = None
 
 if cryptography is not None:
-    from mock_gate import BOLT, DEFAULT_SKILL, HEAL, ITEMS, MONSTER_ID, TEMPEST, MockGate  # noqa: E402
+    from mock_gate import (BOLT, DEFAULT_SKILL, HEAL, ITEMS, MONSTER_ID, NPC_ID, TEMPEST,
+                           MockGate)  # noqa: E402
     from topbots.adapter_top import TopConnection  # noqa: E402
     from topbots.live_party import PartyMember, PartySettings  # noqa: E402
 
@@ -43,11 +44,15 @@ def _tables() -> str:
     for offset in range(8, len(area), 3):
         struct.pack_into("<H", area, offset, 1)
     map_dir.joinpath("garner.atr").write_bytes(area)
+    other_map = Path(d, "ascaron")
+    other_map.mkdir()
+    other_map.joinpath("ascaron.blk").write_bytes(block)
+    other_map.joinpath("ascaron.atr").write_bytes(area)
     Path(d, "monsterlist.txt").write_text("//id\tname\n103\tForest Spirit\n", encoding="cp1252")
     Path(d, "npclist.txt").write_text("//id\tname\n1\tShipyard Keeper\n", encoding="cp1252")
     # The real column layout: 0 ID, 1 name, 10 type, 16 tradable, 17 pickable, 20 stack,
     # 22 price, 24 level (see topbots/live_items.py). A '//' comment must be ignored.
-    prices = {1: 40, 1847: 20, 3141: 0, 4407: 15, 4999: 0, 5100: 1, 15: 900}
+    prices = {1: 40, 1847: 20, 3141: 0, 3142: 0, 4407: 15, 4999: 0, 5100: 1, 15: 900}
     rows = ["//ID\tName\tIcon ... the header line of the real file is a comment"]
     for item_id, (name, kind) in sorted({**ITEMS, 15: ("Fine Blade", 1)}.items()):
         f = [""] * 30
@@ -57,7 +62,8 @@ def _tables() -> str:
         rows.append("\t".join(f) + "   // trailing comment")
     Path(d, "ItemInfo.txt").write_text("\n".join(rows) + "\n", encoding="cp1252")
     Path(d, "mapinfo.txt").write_text(
-        "//ID\tFile\tName\t...\n1\tgarner\tAscaron\t1\t0,0\t0,0\t255,255,255\n",
+        "//ID\tFile\tName\t...\n1\tgarner\tAscaron\t1\t0,0\t0,0\t255,255,255\n"
+        "2\tascaron\tAscaron\t1\t0,0\t0,0\t255,255,255\n",
         encoding="cp1252")
     character = [""] * 62
     character[0], character[1], character[4] = str(MONSTER_ID), "Forest Spirit", "5"
@@ -178,6 +184,35 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertFalse(a.walkable(125, 175))
         self.assertFalse(a.move_to(125, 175))
         self.assertFalse([e for e in self.gate.actions if e[1] == "move"])
+
+    def test_npc_dialogue_selects_a_received_option_and_processes_map_switch(self):
+        a = self.connect("lead")
+        self.assertTrue(_until(lambda: any(e.id == NPC_ID and e.kind == "npc"
+                                           for e in a.nearby(5000))))
+        a.request_talk(NPC_ID)
+        self.assertTrue(_until(lambda: any(d.npc_id == NPC_ID and d.options for d in a.dialogues),
+                               also=a.poll))
+        menu = next(d for d in reversed(a.dialogues) if d.npc_id == NPC_ID and d.options)
+        self.assertEqual(menu.options, ("Travel to Ascaron", "Cancel"))
+        with self.assertRaises(ValueError):
+            a.select_talk_option(NPC_ID, menu.page, 2)
+        a.select_talk_option(NPC_ID, menu.page, 0)
+        self.assertTrue(_until(lambda: a.map_name == "ascaron", also=a.poll))
+        self.assertEqual(a.map_events[-1][1:], ("garner", "ascaron"))
+        self.assertIsNotNone(a.terrain)
+        self.assertFalse(any(e.kind == "npc" for e in a.nearby(5000)))
+
+    def test_old_ticket_returns_to_recorded_spawn_only_when_source_table_confirms_it(self):
+        a = self.connect("lead")
+        self.assertTrue(_until(lambda: a.me().bag_known, also=a.poll))
+        session = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        self.gate.give_item(session, 3, 3141)
+        self.assertTrue(_until(lambda: a.me().bag_ids.get(3141) == 1, also=a.poll))
+        a.go_to_town()
+        self.assertTrue(_until(lambda: a.map_name == "ascaron", also=a.poll))
+        self.assertEqual(a.map_events[-1][1:], ("garner", "ascaron"))
+        self.assertEqual(a.me().bag_ids.get(3141, 0), 0)
+        self.assertIn(("Ayla", "return", 3141), self.gate.actions)
 
     def test_move_sends_terrain_aware_smoothed_path(self):
         a = self.connect("lead")

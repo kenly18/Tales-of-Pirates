@@ -53,9 +53,16 @@ MC_TEAM = 519
 MC_FAILEDACTION = 520
 MC_PING = 515
 MC_ENTERMAP = 516
+MC_TALK_PAGE = 801
+MC_FUNC_PAGE = 802
+MC_CLOSE_TALK = 803
 MC_LOGIN = 931
 MC_BGNPLAY = 933
 MC_SEND_SERVER_PUBLIC_KEY = 943
+
+CM_REQUEST_TALK = 301
+CM_TALK_PAGE = 302
+CM_FUNC_ITEM = 303
 
 # GroupServer team (party) commands, forwarded by the GateServer (NetCommand.h).
 CP_TEAM_INVITE = 6001
@@ -111,6 +118,15 @@ ATTR_MAX_SP = 32
 
 class ProtocolError(RuntimeError):
     """The server sent a packet that does not match the selected DX9 protocol."""
+
+
+@dataclass(frozen=True)
+class NpcDialogue:
+    npc_id: int
+    page: int
+    text: str
+    options: tuple[str, ...] = ()
+    missions: tuple[tuple[str, int], ...] = ()
 
 
 class _Reader:
@@ -458,6 +474,9 @@ class TopConnection:
         self._handles: dict[int, int] = {}
         self._actors: dict[int, dict] = {}
         self._chat: list[tuple[float, str, str, str]] = []
+        self.dialogues: list[NpcDialogue] = []
+        self.closed_talks: list[int] = []
+        self.map_events: list[tuple[float, str, str]] = []
         self.protocol_errors: list[str] = []
         self._started = time.monotonic()
         self.map_name = ""
@@ -717,8 +736,14 @@ class TopConnection:
         self._actors[actor_id] = actor
         name_key = actor["name"].strip().casefold()
         kind = "player" if actor["is_player"] else "unknown"
-        if not actor["is_player"] and name_key in self._monster_names and name_key not in self._npc_names:
-            kind = "monster"
+        if not actor["is_player"]:
+            catalog_npcs = (self.world_catalog.npcs_for_map(self.map_name)
+                            if self.world_catalog is not None else ())
+            if name_key in self._npc_names or any(
+                    npc.name.strip().casefold() == name_key for npc in catalog_npcs):
+                kind = "npc"
+            elif name_key in self._monster_names:
+                kind = "monster"
         entity = Entity(
             id=actor_id,
             kind=kind,
@@ -782,7 +807,35 @@ class TopConnection:
     def _handle_packet(self, message: _Message) -> None:
         command, payload = message.command, message.payload
         r = _Reader(payload)
-        if command == MC_CHABEGINSEE:
+        if command == MC_ENTERMAP:
+            previous_map = self.map_name
+            self._parse_enter_map(payload)
+            if previous_map and previous_map != self.map_name:
+                self._entities.clear()
+                self._actors.clear()
+                self._handles.clear()
+                self.map_events.append((self.now(), previous_map, self.map_name))
+                del self.map_events[:-50]
+        elif command == MC_TALK_PAGE:
+            npc_id, page, text = r.u32(), r.u8(), r.string()
+            self.dialogues.append(NpcDialogue(npc_id, page, text))
+            del self.dialogues[:-50]
+        elif command == MC_FUNC_PAGE:
+            npc_id, page, text = r.u32(), r.u8(), r.string()
+            option_count = r.u8()
+            if option_count > 64:
+                raise ProtocolError(f"implausible NPC option count: {option_count}")
+            options = tuple(r.string() for _ in range(option_count))
+            mission_count = r.u8()
+            if mission_count > 64:
+                raise ProtocolError(f"implausible NPC mission count: {mission_count}")
+            missions = tuple((r.string(), r.u8()) for _ in range(mission_count))
+            self.dialogues.append(NpcDialogue(npc_id, page, text, options, missions))
+            del self.dialogues[:-50]
+        elif command == MC_CLOSE_TALK:
+            self.closed_talks.append(r.u32())
+            del self.closed_talks[:-50]
+        elif command == MC_CHABEGINSEE:
             actor, npc_type, attrs = self._actor_from_packet(r)
             if actor["id"] != getattr(self._me, "id", None):
                 self._entities[actor["id"]] = self._make_entity(actor, attrs, npc_type=npc_type)
@@ -1149,11 +1202,42 @@ class TopConnection:
         self._begin_action(ACTION_MOVE, _sequence(points))
         return True
 
+    def request_talk(self, npc_id: int, command: int = 0) -> None:
+        """Request a dialogue page from a currently visible, table-confirmed NPC."""
+        self.poll()
+        npc = self._entities.get(int(npc_id))
+        if npc is None or npc.kind != "npc":
+            raise ValueError("request_talk requires a currently visible NPC")
+        if not 0 <= command <= 0xFF:
+            raise ValueError("NPC dialogue command must fit in one byte")
+        self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_TALK_PAGE) + bytes((command,)))
+
+    def select_talk_option(self, npc_id: int, page: int, index: int) -> None:
+        """Select an option only if the server has supplied that page and option."""
+        self.poll()
+        npc = self._entities.get(int(npc_id))
+        if npc is None or npc.kind != "npc":
+            raise ValueError("select_talk_option requires a currently visible NPC")
+        if not 0 <= page <= 0xFF or not 0 <= index <= 0xFF:
+            raise ValueError("NPC page and option index must fit in one byte")
+        menu = next((d for d in reversed(self.dialogues)
+                     if d.npc_id == npc.id and d.page == page and d.options), None)
+        if menu is None or index >= len(menu.options):
+            raise ValueError("NPC option was not present in the received dialogue page")
+        self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_FUNC_ITEM) + bytes((page, index)))
+
+    def return_to_spawn(self) -> bool:
+        """Use the source-defined Old Ticket only when its item-table type is verified."""
+        ticket = self.items.get(3141)
+        if ticket is None or ticket.type != 36 or ticket.name.casefold() != "old ticket":
+            return False
+        return self.use_item(ticket.id)
+
     def sit(self) -> None:
         return None  # pose state and map-safe resting are not exposed yet
 
     def go_to_town(self) -> None:
-        return None  # no invented map coordinates or teleport requests
+        self.return_to_spawn()
 
     def revive(self) -> None:
         self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY
