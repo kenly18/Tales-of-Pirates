@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover
     cryptography = None
 
 if cryptography is not None:
-    from mock_gate import DEFAULT_SKILL, ITEMS, MONSTER_ID, MockGate  # noqa: E402
+    from mock_gate import BOLT, DEFAULT_SKILL, HEAL, ITEMS, MONSTER_ID, TEMPEST, MockGate  # noqa: E402
     from topbots.adapter_top import TopConnection  # noqa: E402
     from topbots.live_party import PartyMember, PartySettings  # noqa: E402
 
@@ -41,6 +41,33 @@ def _tables() -> str:
         f[20], f[22], f[24] = ("99" if kind in (31, 41) else "1"), str(prices[item_id]), "1"
         rows.append("\t".join(f) + "   // trailing comment")
     Path(d, "ItemInfo.txt").write_text("\n".join(rows) + "\n", encoding="cp1252")
+    # skillinfo.txt: 1 name, 3 classes, 9 active, 10 helpful, 15 apply point, 16 range,
+    # 17 target, 29 effect function (see topbots/live_kit.py).
+    skills = [(25, "Sword Attack", "0,10", 1, 0, 1, 100, 4, "0"),
+              (HEAL, "Heal", "5,10;13,10", 1, 1, 1, 1000, 5, "Skill_Xzy_End"),
+              (BOLT, "Spiritual Bolt", "5,10;13,10", 1, 0, 1, 800, 4, "Skill_Xlcz_End"),
+              (TEMPEST, "Tempest Boost", "5,10;13,10", 1, 1, 1, 800, 5, "Skill_Fzlz_End"),
+              (98, "Recover", "5,10;13,10", 1, 1, 1, 1000, 5, "Skill_Hfs_End"),
+              (62, "Sword Mastery", "1,10", 2, 1, 1, 0, 1, "0")]
+    lines = ["//ID\tSkill Name\t..."]
+    for sid, name, jobs, active, helpful, apply, reach, target, fn in skills:
+        f = [""] * 74
+        f[0], f[1], f[3], f[9], f[10], f[15], f[16], f[17], f[29] = (
+            str(sid), name, jobs, str(active), str(helpful), str(apply), str(reach), str(target), fn)
+        lines.append("\t".join(f))
+    Path(d, "skillinfo.txt").write_text("\n".join(lines) + "\n", encoding="cp1252")
+    calc = Path(d, "script", "calculate")
+    calc.mkdir(parents=True)
+    calc.joinpath("skilleffect.lua").write_text(
+        "function Skill_Xzy_End(ATKER, DEFER, sklv)\n  local hp = Hp_Endure_Dmg(DEFER, -100)\nend\n"
+        "function Skill_Xlcz_End(ATKER, DEFER, sklv)\n  Hp_Endure_Dmg(DEFER, 30)\nend\n"
+        "function Skill_Fzlz_End(ATKER, DEFER, sklv)\n  AddState(ATKER, DEFER, 24, sklv, 60)\nend\n"
+        "function Skill_Hfs_End(ATKER, DEFER, sklv)\n  RemoveState(DEFER, 5)\nend\n", encoding="cp1252")
+    calc.joinpath("variable.lua").write_text(
+        "Server.Restore.Life[1847] = {Amount = {HP = 20, SP = 0}, Percentage = {HP = 0, SP = 0}, "
+        "State = nil, StateLevel = nil, StateTime = nil, Cooldown = 1}  -- Health Potion\n"
+        "Server.Restore.Life[1848] = {Amount = {HP = 80, SP = 0}, Percentage = {HP = 0, SP = 0}, "
+        "State = nil, StateLevel = nil, StateTime = nil, Cooldown = 1}  -- Bread\n", encoding="cp1252")
     return d
 
 
@@ -117,7 +144,7 @@ class LiveAdapterTests(unittest.TestCase):
                                also=step))
         self.gate.monster.hp = 40          # long enough for the followers to join in
         self.assertTrue(_until(lambda: {"Bram", "Cass"} <= {a[0] for a in self.gate.actions
-                                                            if a[1] == "attack"}, also=step),
+                                                            if a[1] in ("attack", "cast")}, also=step),
                         self.gate.actions[-10:])
         self.assertFalse([l for l in self.gate.log if l.startswith(("drop", "skill", "bad target"))])
 
@@ -206,6 +233,82 @@ class LiveAdapterTests(unittest.TestCase):
         _until(lambda: False, seconds=1.5, also=bot.tick)
         self.assertGreater(bot.state.bag_full_until, a.now())
         self.assertEqual(sum(bot.state.loot_tries.values()), 1)  # one try, then it waits
+
+    # ---------------- potions and skills ----------------
+    def _party(self, quick=None):
+        lead, f1 = self.connect("lead"), self.connect("f1")
+        lines = []
+        s = quick or PartySettings(invite_every=1, move_every=0.2, attack_every=0.3, follow_distance=100)
+        bots = [PartyMember(c, leader="Ayla", members=["Bram"], settings=s, log=lines.append) for c in (lead, f1)]
+
+        def step():
+            for b in bots:
+                b.tick()
+        self.assertTrue(_until(lambda: len(lead.party_roster()) == 2, also=step))
+        return lead, f1, bots, lines, step
+
+    def test_skill_and_potion_tables_load(self):
+        a = self.connect("f1")
+        kinds = {k.name: k.kind for k in a.skills.skills.values()}
+        self.assertEqual((kinds["Heal"], kinds["Spiritual Bolt"], kinds["Tempest Boost"], kinds["Recover"]),
+                         ("heal", "damage", "buff", "other"))
+        self.assertFalse(a.skills.get(62).usable)                    # passive
+        self.assertEqual(a.restores.get(1847).hp, 20)
+        self.assertEqual(a.me().job, "Cleric")
+        self.assertEqual(sorted(a.skill_levels()), sorted([25, HEAL, BOLT, TEMPEST]))
+        self.assertTrue(a.skill_ready(HEAL) and a.skill_ready("Heal"))
+
+    def test_cleric_heals_a_hurt_party_member(self):
+        lead, f1, bots, lines, step = self._party()
+        lead_id = lead.me().id
+        bots[0].fighter = None                                       # keep the leader from drinking
+        self.gate.hurt("Ayla", 90)
+        self.assertTrue(_until(lambda: lead_id in f1.team_status(), also=step))  # CMD_MC_TEAM
+        self.assertTrue(_until(lambda: ("Bram", "cast", HEAL, lead_id) in self.gate.actions, also=step),
+                        lines[-6:])
+        self.assertTrue(_until(lambda: lead.me().hp >= 190, also=step))
+        self.assertTrue(any("heal Ayla with Heal" in l for l in lines))
+
+    def test_cleric_buffs_and_uses_skills_in_a_fight(self):
+        lead, f1, bots, lines, step = self._party()
+        self.gate.monster.hp = 40
+        self.assertTrue(_until(lambda: {(a[0], a[2]) for a in self.gate.actions if a[1] == "cast"}
+                               >= {("Bram", TEMPEST), ("Bram", BOLT)}, seconds=8, also=step),
+                        (self.gate.actions[-8:], lines[-8:]))
+        self.assertFalse([l for l in self.gate.log if l.startswith(("drop", "skill", "bad target"))])
+        casts = [a for a in self.gate.actions if a[0] == "Bram" and a[1] == "cast" and a[2] == TEMPEST]
+        self.assertLessEqual(len(casts), 2)                          # buffs are not spammed
+
+    def test_drinks_when_low_and_retries_after_the_server_throttle(self):
+        lead, f1, bots, lines, step = self._party()
+        bots[1].fighter.s.heal_pct = 0                           # no heals: test the potions alone
+        self.gate.hurt("Ayla", 60)
+        self.gate.hurt("Bram", 60)                                   # both drink in the same tick
+        self.assertTrue(_until(lambda: {a[0] for a in self.gate.actions if a[1] == "drink"} == {"Ayla", "Bram"},
+                               seconds=8, also=step), (self.gate.log[-6:], self.gate.actions[-6:]))
+        self.assertTrue(any("throttled" in l for l in self.gate.log))  # one was ignored, then retried
+        self.assertLess(lead.me().bag_ids.get(1847, 0), 5)
+
+    def test_no_potion_at_zero_sp(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", log=lambda *_: None)
+        sess = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        sess.actor.sp = 0
+        self.gate.hurt("Ayla", 40)
+        _until(lambda: False, seconds=1.0, also=bot.tick)
+        self.assertNotIn(("Ayla", "drink", 1847), self.gate.actions)
+        self.assertFalse(any("can't drink" in l for l in self.gate.log))  # it didn't even try
+
+    def test_a_stale_target_is_dropped_when_the_server_says_no_target(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(attack_every=0.2), log=lambda *_: None)
+        self.assertTrue(_until(lambda: any(e.id == MONSTER_ID for e in a.nearby(5000))))
+        self.gate.monster.hp = 0                      # dead on the server, but nobody was told
+        self.assertTrue(_until(lambda: MONSTER_ID in bot.state.gone, also=bot.tick))
+        self.assertIsNone(bot.state.target)
+        _until(lambda: False, seconds=0.5, also=bot.tick)
+        refusals = [l for l in self.gate.log if l.startswith("bad target")]
+        self.assertLessEqual(len(refusals), 2)        # it stopped asking
 
 
 if __name__ == "__main__":

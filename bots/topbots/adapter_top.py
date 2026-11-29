@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .game import Entity, Me
 from .live_items import JOB_NAMES, ItemTable
+from .live_kit import RestoreTable, SkillTable
 
 
 VERSION = 32125
@@ -45,6 +46,9 @@ MC_ITEMBEGINSEE = 506
 MC_ITEMENDSEE = 507
 MC_NOTIACTION = 508
 MC_SYNATTR = 509
+MC_SYNSKILLBAG = 510
+MC_TEAM = 519
+MC_FAILEDACTION = 520
 MC_PING = 515
 MC_ENTERMAP = 516
 MC_LOGIN = 931
@@ -69,6 +73,8 @@ INSTANCE_ATTR_COUNT = 5  # defITEM_INSTANCE_ATTR_NUM in ItemContent.h
 PICKUP_DISTANCE = 700    # defPICKUP_DISTANCE in CompCommand.h
 KITBAG_INIT = 0          # ESynKitbagType: enumSYN_KITBAG_INIT
 ITEM_APPEAR_MONSTER = 0  # EItemAppearType: enumITEM_APPE_MONS
+ACTION_FAILURES = {0: "actions forbidden now", 1: "still busy", 2: "bad path", 3: "can't move",
+                   4: "no such skill", 5: "no target", 6: "no such item", 7: "wrong caster"}  # EFailedActionReason
 ITEM_ERRORS = {          # EItemOptRet in CompCommand.h
     1: "no such item", 2: "bag full", 3: "can't be used", 4: "can't be picked up",
     7: "bag locked", 8: "too far", 11: "busy", 12: "protected for another player",
@@ -80,6 +86,7 @@ ACTION_SKILL = 2
 ACTION_SKILL_SRC = 3
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
+ACTION_ITEM_USE = 11
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
 
@@ -300,8 +307,11 @@ def _read_actor_base(r: _Reader) -> dict:
     return actor
 
 
-def _read_skill_bag(r: _Reader) -> tuple[int, tuple[str, ...]]:
-    """Return the default (basic-attack) skill number and the learned skill IDs."""
+def _read_skill_bag(r: _Reader, details: dict | None = None) -> tuple[int, tuple[str, ...]]:
+    """Return the default (basic-attack) skill number and the learned skill IDs.
+
+    ``details`` (if given) is filled with {skill ID: {"level", "sp", "resume"}}; resume
+    is the cooldown in milliseconds at the character's skill level."""
     default_skill = r.u16()  # m_sDefSkillNo: the skill the server runs for a basic attack
     r.u8()   # sync type
     count = r.u16()
@@ -311,11 +321,13 @@ def _read_skill_bag(r: _Reader) -> tuple[int, tuple[str, ...]]:
     for _ in range(count):
         skill_id = r.u16()
         r.u8()  # state
-        r.u8()  # level
-        r.u16()  # SP cost
+        level = r.u8()
+        sp_cost = r.u16()
         r.u16()  # endurance cost
         r.u16()  # energy cost
-        r.u32()  # resume time
+        resume = r.u32()
+        if details is not None:
+            details[skill_id] = {"level": level, "sp": sp_cost, "resume": resume}
         if r.u16() != 0:  # range type is not enumRANGE_TYPE_NONE
             for _ in range(3):
                 r.u16()
@@ -417,9 +429,13 @@ class TopConnection:
         self._npc_names: set[str] = set()
         self._item_names: dict[int, str] = {}
         self.items = ItemTable()
+        self.skills = SkillTable()
+        self.restores = RestoreTable()
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
+            self.skills = SkillTable.load(resource_dir)
+            self.restores = RestoreTable.load(resource_dir)
 
         self.host, self.port, self.account = host, int(port), account
         self._socket = socket.create_connection((host, int(port)), timeout=timeout)
@@ -440,6 +456,10 @@ class TopConnection:
         self.character_slots: list[dict] = []
         self._skills: tuple[str, ...] = ()
         self._default_skill = 0
+        self._skill_info: dict[int, dict] = {}
+        self._skill_ready_at: dict[int, float] = {}
+        self._team_status: dict[int, dict] = {}        # world ID -> hp, max_hp, sp, max_sp, level, at
+        self.action_failures: list[tuple[float, int, str]] = []   # (time, action type, reason)
         self._last_send = time.monotonic()
         self._acting = False
         self._my_last_swing: tuple[float, int | None] = (-1e9, None)
@@ -608,7 +628,7 @@ class TopConnection:
         r.u8()  # can team
         r.u32()  # IMPs
         actor = _read_actor_base(r)
-        self._default_skill, self._skills = _read_skill_bag(r)
+        self._default_skill, self._skills = _read_skill_bag(r, self._skill_info)
         _read_skill_state(r)
         self._attrs = _read_attrs(r)
         self._self_actor = actor
@@ -812,7 +832,7 @@ class TopConnection:
                 state = r.u16()
                 if state != 0:
                     r.u16()
-                r.u32()  # skill ID
+                skill_used = r.u32()
                 r.u32()  # skill speed
                 target_type = r.u8()
                 target_id = None
@@ -827,7 +847,7 @@ class TopConnection:
                 entity = self._entities.get(actor_id)
                 if entity:
                     entity.target_id = target_id
-                if actor_id == getattr(self._me, "id", None):
+                if actor_id == getattr(self._me, "id", None) and skill_used == self._default_skill:
                     self._my_last_swing = (self.now(), target_id)
         elif command == MC_SAY:
             actor_id = r.u32()
@@ -836,6 +856,28 @@ class TopConnection:
             actor = self._actors.get(actor_id)
             name = actor["name"] if actor else str(actor_id)
             self._chat.append((self.now(), "say", name, text))
+        elif command == MC_SYNSKILLBAG:
+            if r.u32() == getattr(self._me, "id", None):
+                default, skills = _read_skill_bag(r, self._skill_info)
+                if default:
+                    self._default_skill = default
+                self._skills = tuple(sorted(set(self._skills) | set(skills), key=int))
+                self._me = self._make_me()
+        elif command == MC_TEAM:
+            world_id = r.u32()
+            status = {"hp": r.i32(), "max_hp": r.i32(), "sp": r.i32(), "max_sp": r.i32(),
+                      "level": r.i32(), "at": self.now()}        # a look packet follows; not needed
+            self._team_status[world_id] = status
+            entity = self._entities.get(world_id)
+            if entity is not None:
+                entity.hp, entity.max_hp, entity.level = status["hp"], status["max_hp"], status["level"]
+        elif command == MC_FAILEDACTION:
+            if r.u32() == getattr(self._me, "id", None):
+                action, reason = r.u8(), r.u8()
+                self.action_failures.append((self.now(), action, ACTION_FAILURES.get(reason, f"reason {reason}")))
+                del self.action_failures[:-50]
+                if reason == 1:
+                    self._acting = True        # something is still running: end it before the next
         elif command == PC_TEAM_INVITE:
             name = r.string()
             inviter = r.u32()
@@ -991,11 +1033,59 @@ class TopConnection:
         return time.monotonic()
 
     # ---------------- GameConnection: basic source-backed actions ----------------
-    def skill_ready(self, skill: str) -> bool:
-        return False  # skill names and cooldown tables are not mapped yet
+    def skill_levels(self) -> dict[int, int]:
+        """Learned skills (ID -> level), from the character's own skill bag."""
+        self.poll()
+        return {i: d["level"] for i, d in self._skill_info.items() if d["level"] > 0}
 
-    def cast(self, skill: str, target_id: int) -> bool:
-        return False
+    def default_skill(self) -> int:
+        """The basic-attack skill the server runs for this character (m_sDefSkillNo)."""
+        return self._default_skill
+
+    def skill_cost(self, skill_id: int) -> int:
+        info = self._skill_info.get(int(skill_id))
+        return info["sp"] if info else 0
+
+    def _skill_id(self, skill) -> int | None:
+        if isinstance(skill, int) or (isinstance(skill, str) and skill.isdigit()):
+            return int(skill)
+        found = [k.id for k in self.skills.skills.values() if k.name.casefold() == str(skill).casefold()
+                 and k.id in self._skill_info]
+        return found[0] if found else None
+
+    def skill_ready(self, skill) -> bool:
+        """Learned, enough SP for its cost, and its cooldown (from the skill bag) is over."""
+        sid = self._skill_id(skill)
+        info = self._skill_info.get(sid) if sid is not None else None
+        if not info or info["level"] <= 0:
+            return False
+        me = self.me()
+        return me.sp >= info["sp"] and self.now() >= self._skill_ready_at.get(sid, 0)
+
+    def cast(self, skill, target_id: int | None = None) -> bool:
+        """Use a skill on a visible character (None: on myself). Same packet as an attack."""
+        sid = self._skill_id(skill)
+        if sid is None or not self.skill_ready(sid):
+            return False
+        me = self.me()
+        if target_id is None or target_id == me.id:
+            tx, ty, tid, handle = me.x, me.y, me.id, (self._self_actor or {}).get("handle", 0)
+        else:
+            target = self._entities.get(int(target_id))
+            handle = self._handles.get(int(target_id))
+            if target is None or target.kind == "item" or handle is None:
+                return False
+            tx, ty, tid = target.x, target.y, target.id
+        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(tx), int(ty))
+        self._begin_action(ACTION_SKILL, bytes((2, 0)) + _sequence(points) + _u32(sid) + _u32(tid) + _u32(handle))
+        resume = self._skill_info[sid]["resume"] / 1000
+        self._skill_ready_at[sid] = self.now() + max(1.0, resume)
+        return True
+
+    def team_status(self) -> dict[int, dict]:
+        """Party members' HP/SP/level from CMD_MC_TEAM, including members out of sight."""
+        self.poll()
+        return dict(self._team_status)
 
     def attack(self, target_id: int) -> None:
         self.poll()
@@ -1049,8 +1139,23 @@ class TopConnection:
         self._pending_pick = (item.id, self.now())
         return True
 
-    def use_item(self, name: str) -> bool:
-        return False  # inventory grid and ItemInfo names are intentionally not guessed
+    def use_item(self, item) -> bool:
+        """Use (drink, eat, read) the first bag slot holding this item ID or name."""
+        self.poll()
+        if isinstance(item, str) and not item.isdigit():
+            ids = [i for i, rec in self.items.items.items() if rec.name.casefold() == item.casefold()]
+        else:
+            ids = [int(item)]
+        grid = next((g for g, (i, n) in sorted(self._bag.items()) if i in ids and n > 0), None)
+        if grid is None:
+            return False
+        me = self.me()
+        # An item operation (enumACTION_ITEM_USE): grid, then -1 for "no target slot".
+        payload = (_u32(me.id) + _u32(self._action_id) + bytes((ACTION_ITEM_USE,))
+                   + _u16(grid) + _u16(0xFFFF))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        return True
 
     def equip(self, name: str) -> bool:
         return False

@@ -145,8 +145,9 @@ game it thinks in the background.
 | `topbots/brain.py` | The AI advisor and its checks. |
 | `topbots/config.py` | Reads `bots.toml` and refuses mistakes (a Carsise Cleric, a trait above 1). |
 | `topbots/adapter_top.py` | Source-backed Mothanna DX9 GateServer protocol bridge; unsupported actions fail closed. |
-| `topbots/live_party.py` | First live party behaviour: invite, accept only the leader, follow, assist, loot. |
+| `topbots/live_party.py` | Live party behaviour: invite, accept only the leader, follow, assist, fight with skills, drink, heal, loot. |
 | `topbots/live_items.py` | The server's `ItemInfo.txt`, job names, and the careful live appraiser. |
+| `topbots/live_kit.py` | Potions (`variable.lua`), class skills (`skillinfo.txt` + effect scripts) and the live fighter. |
 | `run_live.py` | Manual live login, world view, explicit actions and party commands. |
 | `run_party.py`, `party.example.toml` | Logs 2–5 bot accounts in and runs them as one party. |
 | `tests/mock_gate.py`, `tests/test_live.py` | Offline GateServer stand-in and live-adapter tests. |
@@ -167,4 +168,4 @@ Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
 
 ## What's still needed for the real game
 
-The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle skills, potions, quests, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
+The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle quests, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).

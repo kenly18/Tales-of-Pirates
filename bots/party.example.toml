@@ -24,3 +24,11 @@ follow_distance = 350
 hunt_radius = 900
 max_level_gap = 5
 hp_floor_pct = 35
+
+# Optional: potions and skills (percentages of max HP/SP; seconds)
+[kit]
+potion_hp_pct = 45
+potion_sp_pct = 15
+heal_pct = 60
+sp_reserve_pct = 35
+buff_every = 45

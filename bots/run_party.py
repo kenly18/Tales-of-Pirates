@@ -16,6 +16,7 @@ import tomllib
 from pathlib import Path
 
 from topbots.adapter_top import GATE_PORT, TopConnection
+from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
 
 MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
@@ -55,6 +56,7 @@ def main() -> int:
     if len(members) > MAX_IP_LOGIN:
         print(f"Note: the GateServer allows {MAX_IP_LOGIN} logins per IP address.", file=sys.stderr)
     settings = PartySettings(**cfg.get("settings", {}))
+    kit = KitSettings(**cfg.get("kit", {}))
 
     shared = getpass.getpass("Password for all accounts: ") if args.same_password else None
     bots: list[PartyMember] = []
@@ -69,7 +71,7 @@ def main() -> int:
             finally:
                 pw = ""
             others = [x["character"] for x in members]
-            bots.append(PartyMember(conn, leader=leader, members=others, settings=settings))
+            bots.append(PartyMember(conn, leader=leader, members=others, settings=settings, kit=kit))
             print(f"{m['character']} is in {conn.map_name} at ({int(conn.me().x)}, {int(conn.me().y)})")
             time.sleep(1.0)          # keep logins apart; the GateServer counts commands per second
         shared = None
@@ -88,8 +90,8 @@ def main() -> int:
                     me = b.conn.me()
                     roster = ", ".join(b.conn.party_roster()) or "no party"
                     bag = f"bag {me.slots_used()}/{me.bag_size}" if me.bag_known else "bag unknown"
-                    print(f"  {me.name:12} HP {me.hp}/{me.max_hp}  {bag}  gold {me.gold}  party: {roster}"
-                          f"  target: {b.state.target}")
+                    print(f"  {me.name:12} {me.job:10} HP {me.hp}/{me.max_hp} SP {me.sp}/{me.max_sp}  {bag}"
+                          f"  gold {me.gold}  party: {roster}  target: {b.state.target}")
                     for line in b.conn.team_events[-3:]:
                         print(f"      {line}")
                     b.conn.team_events.clear()

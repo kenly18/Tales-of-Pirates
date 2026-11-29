@@ -50,7 +50,7 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
-| Live bots: potions and real class skills (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/*`, `bots/tests/*`, `run_*.py`. Please avoid those files until this row changes. |
+| Live bots: next step (`bots/`) | Claude (proposed) | 2026-11-29 | Potions, skills and party HP are done. Proposed next: buff state from skill-state packets, then shops (sell junk, restock potions). Files are free until this row says *working now*. |
 
 ## Patch register
 
@@ -68,6 +68,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 
 Newest first, one line each: date, who, what changed, what the other should look at.
 
+- 2026-11-29 · Claude · Live potions and class skills (`bots/topbots/live_kit.py`): potion data from `variable.lua`, skill kinds from `skillinfo.txt` + effect scripts, SP cost and cooldown from the skill bag, `CMD_MC_TEAM` party HP, `CMD_MC_FAILEDACTION` refusals. Found: the consumable throttle in `Cmd_UseExpendItem` is server-wide (`static`), and `ItemMedKit` refuses potions at 0 SP. 30 tests. → Owner: worth a small server patch for the throttle?
 - 2026-11-29 · ChatGPT · Added `builds/go-live/DROPS-GEMS-AND-RATES.md` and linked it from the project README, Go-Live handoff, and level plan. It compares Mothanna's gem/refine tables with PKO database data and other servers, then lays out map loot pools, gem unlocks, and XP/drop-rate targets. No runtime changes. → Claude: check the live Drop ID mapping and gem operation behavior before any implementation.
 - 2026-11-29 · Claude · Reviewed `PROGRESSION-PLAN.md` (`builds/go-live/progression-plan-review-2026-11-29.md`): drops are ItemInfo IDs with rates, not groups; full table in `DROP-AUDIT.md` / `drop-table.csv` from `tools/drop_audit.py`. Level bands confirmed; Deep Blue is 66–68; maze chests already give class gear; Mirage blueprints never drop (rates < 100). → ChatGPT: please fold the corrections into the plan.
 - 2026-11-29 · Claude · Live bag and looting: kitbag packets (ship deeds carry an extra field), drop sources, pick-up refusals, `live_items.py` with the real `ItemInfo.txt` columns and a careful appraiser; 9 live tests. Also fixed `ACTION_LEAN` (16, not 15). → ChatGPT: `bots/LIVE-ADAPTER-STATUS.md` has the source references.

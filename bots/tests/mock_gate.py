@@ -36,6 +36,9 @@ MONSTER_ID, MONSTER_HANDLE = 0x50000001, 777
 ITEMS = {1: ("Short Sword", 1), 1847: ("Health Potion", 31), 3141: ("Ship Deed", 43),
          4407: ("Wolf Fang", 41), 4999: ("Pirate Crest", 42), 5100: ("Unpickable Rock", 41)}
 DROPS = [(4407, 3), (4999, 1)]          # what the monster drops when it dies
+HEAL, BOLT, TEMPEST = 97, 99, 101       # real skill IDs: Heal, Spiritual Bolt, Tempest Boost
+KITS = {"Bram": {HEAL: (1, 5, 2000), BOLT: (1, 5, 3000), TEMPEST: (1, 5, 30000)}}  # id: (level, SP, resume ms)
+RESTORE = {1847: 20, 1848: 80}          # Apple and Bread heal this much HP
 BAG_SIZE = 24
 PICKUP_DISTANCE = 700
 
@@ -88,7 +91,7 @@ def base(a: "Actor") -> bytes:
 
 
 def attrs(a: "Actor") -> bytes:
-    pairs = [(0, a.level), (1, a.hp), (2, 50), (4, 0), (31, a.max_hp), (32, 50), (8, 1000)]
+    pairs = [(0, a.level), (1, a.hp), (2, a.sp), (4, a.job), (31, a.max_hp), (32, 50), (8, 1000)]
     return u8(0) + u16(len(pairs)) + b"".join(u8(k) + i32(v) for k, v in pairs)
 
 
@@ -119,7 +122,9 @@ class Actor:
         self.chaid, self.world_id, self.handle, self.name = chaid, world_id, handle, name
         self.x, self.y, self.is_player, self.level = x, y, is_player, level
         self.hp = self.max_hp = hp
+        self.sp, self.job = 50, 0
         self.leader = 0
+        self.skills = {DEFAULT_SKILL: (1, 0, 0)}
         self.bag: dict[int, tuple[int, int]] = {0: (1847, 5), 1: (3141, 1), 2: (1, 1)} if is_player else {}
 
 
@@ -228,8 +233,12 @@ class Session(threading.Thread):
             self.send(933, u16(0))
             self.actor = g.join(self)
             a = self.actor
-            bag = (u16(DEFAULT_SKILL) + u8(0) + u16(1) + u16(DEFAULT_SKILL) + u8(1) + u8(1)
-                   + u16(0) + u16(0) + u16(0) + u32(0) + u16(0))
+            a.skills.update(KITS.get(a.name, {}))
+            if a.name in KITS:
+                a.job = 13                                  # Cleric
+            bag = u16(DEFAULT_SKILL) + u8(0) + u16(len(a.skills)) + b"".join(
+                u16(sid) + u8(1) + u8(lv) + u16(sp) + u16(0) + u16(0) + u32(resume) + u16(0)
+                for sid, (lv, sp, resume) in sorted(a.skills.items()))
             payload = (u16(0) + u8(0) + u8(0) + u8(0) + u8(0) + string("garner") + u8(1) + u32(0)
                        + base(a) + bag + skill_state() + attrs(a)
                        + kitbag(0, [(g, i, n) for g, (i, n) in sorted(a.bag.items())], BAG_SIZE)
@@ -413,31 +422,25 @@ class MockGate:
                 p.send(508, note)
         elif kind == 8:
             self.pickup(s, r.u32(), r.u32())
+        elif kind == 11:
+            self.use_item(s, r.u16(), struct.unpack(">h", r.take(2))[0])
         elif kind == 2:
             chmove, _fight = r.u8(), r.u8()
             if chmove == 2:
                 r.seq()
             skill, target, handle = r.u32(), r.u32(), r.u32()
             if skill != DEFAULT_SKILL:
-                self.log.append(f"skill inexistence: {skill}")
-                return
+                return self.cast(s, skill, target, handle)
             if target != self.monster.world_id or handle != self.monster.handle or self.monster.hp <= 0:
                 self.log.append(f"bad target {target}/{handle}")
-                return
+                return s.send(520, u32(s.actor.world_id) + u8(2) + u8(5))   # FAILEDACTION: no target
             self.actions.append((s.actor.name, "attack", target))
             # Tell everyone who is hitting what (enumACTION_SKILL_SRC, target type 1).
             note = (u32(s.actor.world_id) + u32(0) + u8(3) + u8(0) + u16(0) + u16(0) + u32(skill)
                     + u32(1000) + u8(1) + u32(target) + i32(self.monster.x) + i32(self.monster.y) + u16(0))
             for p in self.players():
                 p.send(508, note)
-            self.monster.hp -= 1
-            for p in self.players():
-                p.send(509, u32(self.monster.world_id) + u8(0) + u16(1) + u8(1) + i32(self.monster.hp))
-            if self.monster.hp <= 0:
-                for p in self.players():
-                    p.send(505, u8(0) + u32(self.monster.world_id))
-                self.log.append(f"monster defeated by {s.actor.name}")
-                self.drop_loot(s)
+            self.damage_monster(s)
 
     # ---- ground items (Cmd_PickupItem rules) ----
     def team_of(self, s: Session) -> set:
@@ -482,3 +485,75 @@ class MockGate:
                 p.send(507, u32(wid))
             s.send(508, u32(s.actor.world_id) + u32(0) + u8(6) + kitbag(3, [(grid, g["id"], have + g["n"])]))
             self.picks.append((s.actor.name, g["id"]))
+
+    # ---- skills, SP, party status and potions ----
+    def sync_hp(self, a: Actor):
+        """SYNATTR to the character itself, CMD_MC_TEAM to its party (Player.cpp)."""
+        owner = next((p for p in self.players() if p.actor is a), None)
+        if owner:
+            owner.send(509, u32(a.world_id) + u8(0) + u16(2) + u8(1) + i32(a.hp) + u8(2) + i32(a.sp))
+        for m in self.team:
+            if m.actor is not a and owner in self.team:
+                m.send(519, u32(a.world_id) + i32(a.hp) + i32(a.max_hp) + i32(a.sp) + i32(50)
+                       + i32(a.level) + b"\x00" * 8)
+
+    def damage_monster(self, s: Session):
+        """One hit; at 0 HP everyone gets the HP sync, the despawn and the drops."""
+        self.monster.hp -= 1
+        for p in self.players():
+            p.send(509, u32(self.monster.world_id) + u8(0) + u16(1) + u8(1) + i32(self.monster.hp))
+        if self.monster.hp <= 0:
+            for p in self.players():
+                p.send(505, u8(0) + u32(self.monster.world_id))
+            self.log.append(f"monster defeated by {s.actor.name}")
+            self.drop_loot(s)
+
+    def hurt(self, name: str, hp: int):
+        a = next(p.actor for p in self.players() if p.actor.name == name)
+        a.hp = hp
+        self.sync_hp(a)
+
+    def cast(self, s: Session, skill: int, target: int, handle: int):
+        me = s.actor
+        if skill not in me.skills:
+            return s.send(520, u32(me.world_id) + u8(2) + u8(4))        # FAILEDACTION: no such skill
+        _lv, cost, _resume = me.skills[skill]
+        if me.sp < cost:
+            return s.send(520, u32(me.world_id) + u8(2) + u8(0))
+        me.sp -= cost
+        if skill == HEAL:
+            t = next((p.actor for p in self.players() if p.actor.world_id == target), None)
+            if t is None:
+                return s.send(520, u32(me.world_id) + u8(2) + u8(5))
+            t.hp = min(t.max_hp, t.hp + 100)
+            self.sync_hp(t)
+        elif skill == BOLT and target == self.monster.world_id and self.monster.hp > 0:
+            self.damage_monster(s)
+        self.sync_hp(me)
+        self.actions.append((me.name, "cast", skill, target))
+
+    def use_item(self, s: Session, grid: int, target_grid: int):
+        now = time.monotonic()
+        # Cmd_UseExpendItem keeps one static timestamp for the whole server: a second use
+        # within 200 ms is silently treated as done.
+        if now - getattr(self, "_last_use", -1) < 0.2:
+            self.log.append(f"throttled use by {s.actor.name}")
+            return
+        self._last_use = now
+        a = s.actor
+        item, n = a.bag.get(grid, (0, 0))
+        if item not in RESTORE or target_grid != -1:
+            return self.fail(s, 3)
+        if a.hp <= 0 or a.sp <= 0:                      # ItemMedKit: UseItemFailed at 0 HP or SP
+            self.log.append(f"{a.name} can't drink at 0 SP")
+            return
+        a.hp = min(a.max_hp, a.hp + RESTORE[item])
+        if n > 1:
+            a.bag[grid] = (item, n - 1)
+            entry = (grid, item, n - 1)
+        else:
+            del a.bag[grid]
+            entry = (grid, 0, 0)
+        s.send(508, u32(a.world_id) + u32(0) + u8(6) + kitbag(9, [entry]))
+        self.sync_hp(a)
+        self.actions.append((a.name, "drink", item))

@@ -40,6 +40,20 @@ and `WpeProtection=1`.
 - **Live appraiser** (`live_items.py`): each new item gets a verdict from the real item
   table (keep, quest, use, sell, stall, store, later). It never says drop, keeps anything
   unknown, and keeps every quest item. Verdicts are logged only; nothing is sold yet.
+- **Potions** (`live_kit.py`): what each potion restores comes from
+  `Server.Restore.Life` in `script/calculate/variable.lua`. Bots drink below a set HP or
+  SP share, pick the potion that wastes least, respect each potion's cooldown, and never
+  try at 0 SP (`ItemMedKit` refuses). The GameServer's consumable throttle is one
+  `static` timestamp for the whole server (`Cmd_UseExpendItem`), so a use within 200 ms of
+  anyone else's is silently ignored; bots confirm the potion left the bag and retry.
+- **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
+  range and target type; heal, buff, debuff or damage is read from each skill's effect
+  function in the Lua scripts. SP cost and cooldown come from the character's own skill
+  bag (`CMD_MC_SYNSKILLBAG` keeps it current). Priorities follow the simulator: heal >
+  buff > debuff > damage skill > basic attack, with an SP reserve for healers. Only
+  skills aimed at one character are used; area skills, Recover and Revival are not yet.
+- **Party health**: `CMD_MC_TEAM` gives each member's HP, SP and level, even out of sight.
+- **Refusals**: `CMD_MC_FAILEDACTION` is read; "no target" makes a bot drop a stale target.
 - An opt-in single-character auto-hunt loop that targets only table-matched monsters,
   pauses at low health, and limits target level and distance.
 
@@ -63,6 +77,11 @@ and `WpeProtection=1`.
   (`WriteKitbag`), `CharacterCmd.cpp` (`Cmd_PickupItem`), `FightAble.cpp` (`ItemCount`),
   `Libraries/common/src/ItemRecord.cpp` and `include/TableData.h` (ItemInfo columns),
   `ItemRecord.h` (item types), `JobType.h` (job names) — bag, loot and the item table.
+- `GameServer/src/CharacterCmd.cpp` (`Cmd_UseExpendItem`), `Player.cpp` (`CMD_MC_TEAM`),
+  `Character.cpp` (`FailedActionNoti`), client `STAttack.cpp` and `NetProtocol.h`
+  (skill targets, `stNetUseItem`), `Libraries/common/include/SkillRecord.h` (`ESkillType`),
+  and the server's `skillinfo.txt`, `script/calculate/variable.lua`, `ItemEffect.lua` and
+  `skilleffect.lua` — potions and skills.
 - `sources/Client/src/NetPkChat.cpp`, `NetChat.cpp`, and
   `sources/Server/GroupServer/src/GroupServerAppTeam.cpp` — team packets and roster rules.
 
@@ -81,8 +100,9 @@ and `WpeProtection=1`.
 - The adapter is not yet wired into the autonomous `Player` bot loop. The simulator's
   `catalog.py` contains invented map coordinates, monster levels, and item data; the
   live runner does not consume those values.
-- Skill names, potions, equipment, safe navigation, quests, shops, storage, trades,
-  stalls, and the AI advisor are not wired to this live protocol layer. Gear stats
+- Equipment, safe navigation, quests, shops, storage, trades, stalls, and the AI
+  advisor are not wired to this live protocol layer. Buff upkeep is by timer: the
+  skill-state packets that say which buffs are active are not read yet. Gear stats
   (attack, defence, class limits) are not read from ItemInfo yet, so the live appraiser
   can't call an item an upgrade. Their `GameConnection` methods fail closed or return no
   data rather than guessing packets or game data.

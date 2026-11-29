@@ -13,8 +13,12 @@ What it does (the minimum for "a party that plays together"):
   item is judged by the live appraiser and logged (keep, use, sell, stall...); nothing is
   sold, dropped or equipped yet.
 
-Healing, buffs, potions and the economy from the simulator are not wired to the live
-protocol yet; this module is the bridge they will plug into.
+* with the server's tables loaded, everyone fights with their real kit: potions from the
+  bag when low (``live_kit``), then heal > buff > debuff > damage skill > basic attack,
+  and healers keep an SP reserve and heal party members they can see.
+
+Selling, stalls and the rest of the simulator's economy are not wired to the live
+protocol yet.
 """
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ import random
 from dataclasses import dataclass, field
 
 from .live_items import LiveAppraiser
+from .live_kit import KitSettings, LiveFighter
 
 
 @dataclass
@@ -56,6 +61,8 @@ class _State:
     last_pick: float = -1e9
     bag_full_until: float = -1e9
     seen_failures: int = 0
+    seen_action_failures: int = 0
+    gone: dict = field(default_factory=dict)         # target ID -> time the server said "no target"
     seen_bag_events: int = 0
 
 
@@ -73,7 +80,7 @@ class PartyMember:
     the list of names the leader should invite (only used when this bot is the leader)."""
 
     def __init__(self, conn, leader: str, members: list[str] | None = None,
-                 settings: PartySettings | None = None, log=print):
+                 settings: PartySettings | None = None, log=print, kit: KitSettings | None = None):
         self.conn = conn
         self.leader = leader
         self.members = [m for m in (members or []) if m.casefold() != leader.casefold()]
@@ -82,6 +89,9 @@ class PartyMember:
         self.state = _State()
         table = getattr(conn, "items", None)
         self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
+        skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
+        self.fighter = (LiveFighter(conn, skills, restores, kit)
+                        if skills is not None and len(skills) and restores is not None else None)
 
     @property
     def is_leader(self) -> bool:
@@ -102,6 +112,8 @@ class PartyMember:
             return
         st.died_at = None
         self._read_item_news(now)
+        if self._support(now):
+            return
         if self.is_leader:
             self._lead(now)
         else:
@@ -143,7 +155,7 @@ class PartyMember:
         # Assist: the leader's current target, as reported by its skill notifications.
         target = c.nearby(self.s.hunt_radius * 2)
         target = next((e for e in target if e.id == leader.target_id and e.kind != "player"
-                       and e.hp > 0), None)
+                       and e.hp > 0 and now - self.state.gone.get(e.id, -1e9) > 30), None)
         if target is not None and me.hp_pct() > self.s.hp_floor_pct:
             self._attack(target, now)
             return
@@ -166,16 +178,31 @@ class PartyMember:
         current = visible.get(self.state.target)
         if current is None or current.hp <= 0:
             candidates = [e for e in visible.values() if e.kind == "monster" and e.hp > 0
-                          and e.level <= me.level + self.s.max_level_gap]
+                          and e.level <= me.level + self.s.max_level_gap
+                          and now - self.state.gone.get(e.id, -1e9) > 30]
             if not candidates:
                 self.state.target = None
                 return
             current = min(candidates, key=lambda e: _dist(me, e))
         self._attack(current, now)
 
+    def _support(self, now: float) -> bool:
+        """Potions first, then heals for anyone in the party, in or out of a fight."""
+        f = self.fighter
+        if f is None:
+            return False
+        if f.drink_if_needed(now):
+            return True
+        if not f.is_healer():
+            return False
+        done = f.act(None, self.conn.party_members(), now)
+        if done:
+            self.log(f"{self.conn.me().name}: {done}")
+        return bool(done)
+
     def _in_fight(self) -> bool:
         target = next((e for e in self.conn.nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
-        return target is not None and target.hp > 0
+        return target is not None and target.hp > 0 and target.id not in self.state.gone
 
     # ---------------- loot ----------------
     def _read_item_news(self, now: float) -> None:
@@ -189,6 +216,12 @@ class PartyMember:
             elif item is not None and reason in _GIVE_UP:
                 st.loot_skip.add(item)
         st.seen_failures = len(failures)
+        refusals = getattr(c, "action_failures", [])
+        for _t, _action, reason in refusals[st.seen_action_failures:]:
+            if reason == "no target" and st.target is not None:
+                st.gone[st.target] = now          # our view was stale: stop chasing it
+                st.target = None
+        st.seen_action_failures = len(refusals)
         events = getattr(c, "bag_events", [])
         if st.seen_bag_events > len(events):
             st.seen_bag_events = 0                # the adapter trims its list
@@ -231,6 +264,13 @@ class PartyMember:
     def _attack(self, target, now: float) -> None:
         st = self.state
         st.fought[target.id] = now
+        if self.fighter is not None:
+            done = self.fighter.act(target, self.conn.party_members(), now)
+            if done:
+                self.log(f"{self.conn.me().name}: {done}")
+                # A skill ends the running attack; pick the basic attack up again in ~1 s.
+                st.target, st.last_attack = target.id, now - self.s.attack_every + 1.0
+                return
         if target.id == st.target and now - st.last_attack < self.s.attack_every:
             return
         swinging = getattr(self.conn, "swinging_at", None)
