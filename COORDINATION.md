@@ -51,6 +51,7 @@ and anything that touches the running server.
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
 | Live bots: potions and real class skills (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/*`, `bots/tests/*`, `run_*.py`. Please avoid those files until this row changes. |
+| Drop and gem progression catalog (`builds/go-live`) | ChatGPT | 2026-11-29 | Compare source tables and multiple server references; publish map-by-map drop, gem-tier, and XP/drop-rate recommendations. Planning only. |
 
 ## Patch register
 
