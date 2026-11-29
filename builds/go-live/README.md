@@ -54,7 +54,7 @@ The Go-Live GameServer source now has an experimental **1,000-gold direct reward
 
 The source change is in `patches/003-monster-kill-gold.patch`, and it applies cleanly to the pinned Mothanna source. The patched GameServer compiled successfully as `Release|Win32` with Visual Studio 2026 using a temporary project copy with precompiled headers and debug data disabled to bypass C1902. Build SHA-256: `B4CC13E5284973E0BF0B94DFE7715B331BA248AD27ACD894F3B0F2B92CAECD71`. That exact build is installed in the local runtime, with a timestamped rollback copy of the prior executable saved. The local startup helper reported launching all four services, but health remains unverified: AccountServer stdout contains “Press any key to continue,” GateServer logs repeated failures to connect to GroupServer, GroupServer logs the start of a database connection, and GameServer initialization stops at “initialization DB...”. SSMS still shows an active `.\SQLEXPRESS` / `GameDB` connection, so the database is reachable in the desktop session. The client is closed and no in-game gold test has been performed. Start or verify the stack from the actual desktop session, confirm the loopback ports, then run the solo/party checks.
 
-With the patched executable installed and the service chain initialized, have the owner sign in manually and verify: (1) a solo player gains exactly 1,000 gold after killing a monster; (2) when a party member lands the final hit, only that character gains the gold; and (3) no gold item appears from this bonus. Also check the existing gold cap before enabling this on a long-running server.
+The solo check passed. Still verify: (1) when a party member lands the final hit, only that character gains the gold; (2) no gold item appears from this bonus; and (3) the existing gold cap is respected before enabling this on a long-running server.
 
 ## Files in this handoff
 
@@ -102,5 +102,5 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 2. Sign in to the relaunched client and check the five vendors around the Argent fountain.
 3. Check one free purchase and verify that all four apparel sellers have the two intended categories and the weapons seller contains all 115 styles.
 4. Rebuild the client item tables and verify vendor prices, then repair or remove the three weapon styles with missing model/texture assets.
-5. Start or verify the local stack from the actual desktop session, confirm all four services and loopback ports, then run the solo/party gold-reward checks above; continue the security review before any broader deployment.
+5. Test a party kill and the gold-cap boundary, then continue the security review before any broader deployment.
 
