@@ -1,0 +1,20 @@
+diff --git a/sources/Server/GameServer/src/Character.cpp b/sources/Server/GameServer/src/Character.cpp
+index 192f179b..29e81ee5 100644
+--- a/sources/Server/GameServer/src/Character.cpp
++++ b/sources/Server/GameServer/src/Character.cpp
+@@ -4846,6 +4846,14 @@ void CCharacter::AfterObjDie(CCharacter *pCAtk, CCharacter *pCDead)
+ {T_B
+ 	if (GetPlayer())
+ 	{
++		// Pay the lethal player character directly; party callbacks must not share this reward.
++		if (this == pCAtk && pCDead && pCDead->IsMonster())
++		{
++			CCharacter *pKiller = pCAtk->GetPlyMainCha();
++			if (pKiller && pKiller->GetPlayer())
++				pKiller->AddMoney("Monster kill reward", 1000);
++		}
++
+ 		bool	bExecProc = true;
+ 		if (pCAtk != this)
+ 		{
+
