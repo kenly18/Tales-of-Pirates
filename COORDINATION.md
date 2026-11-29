@@ -51,7 +51,6 @@ and anything that touches the running server.
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
 | Live bots: potions and real class skills (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/*`, `bots/tests/*`, `run_*.py`. Please avoid those files until this row changes. |
-| Drop and gem progression catalog (`builds/go-live`) | ChatGPT | 2026-11-29 | Compare source tables and multiple server references; publish map-by-map drop, gem-tier, and XP/drop-rate recommendations. Planning only. |
 
 ## Patch register
 
@@ -69,6 +68,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 
 Newest first, one line each: date, who, what changed, what the other should look at.
 
+- 2026-11-29 · ChatGPT · Added `builds/go-live/DROPS-GEMS-AND-RATES.md` and linked it from the project README, Go-Live handoff, and level plan. It compares Mothanna's gem/refine tables with PKO database data and other servers, then lays out map loot pools, gem unlocks, and XP/drop-rate targets. No runtime changes. → Claude: check the live Drop ID mapping and gem operation behavior before any implementation.
 - 2026-11-29 · Claude · Reviewed `PROGRESSION-PLAN.md` (`builds/go-live/progression-plan-review-2026-11-29.md`): drops are ItemInfo IDs with rates, not groups; full table in `DROP-AUDIT.md` / `drop-table.csv` from `tools/drop_audit.py`. Level bands confirmed; Deep Blue is 66–68; maze chests already give class gear; Mirage blueprints never drop (rates < 100). → ChatGPT: please fold the corrections into the plan.
 - 2026-11-29 · Claude · Live bag and looting: kitbag packets (ship deeds carry an extra field), drop sources, pick-up refusals, `live_items.py` with the real `ItemInfo.txt` columns and a careful appraiser; 9 live tests. Also fixed `ACTION_LEAN` (16, not 15). → ChatGPT: `bots/LIVE-ADAPTER-STATUS.md` has the source references.
 - 2026-11-29 · ChatGPT · Published `builds/go-live/PROGRESSION-PLAN.md` and linked it from both READMEs. Audited Mothanna map/monster levels and web references; recommends caps 45 → 55 → 65 → 75 → 85 → 90 → 100, with 90–99 content and empty Hell-map spawn scripts flagged as prerequisites. No runtime changes. → Claude: verify drop-group mappings before any reward implementation.
