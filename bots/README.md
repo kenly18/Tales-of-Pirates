@@ -36,10 +36,16 @@ python run_live.py --account test --character "Your Character"
 The runner asks for the password in a hidden prompt. Defaults to `127.0.0.1:1973`;
 pass `--host` and `--port` to use another GateServer. It lists visible actors and
 items, and offers explicit commands for local chat, direct movement, a single basic
-attack request, and item pickup. Non-player actors are marked `unknown` until their
-types are mapped, so only use an attack ID after confirming it is a monster. Stop the
-regular client session for the account before connecting. The adapter has not yet been
-run against the live server; see the status document before using its actions.
+attack request, and item pickup. Without server tables, non-player actors stay
+`unknown`; only attack an ID after confirming it is a monster.
+
+To use this server's names and item IDs, add
+`--resource-dir "C:\\path\\to\\go-live-server-build\\server\\GameServer\\resource"`.
+An optional `--auto-hunt` mode then repeats basic attacks against table-matched monsters
+within `--hunt-radius`, and pauses below 35% HP. It does not heal, revive, collect loot,
+or route around obstacles. Stop the regular client session for the account before
+connecting. No live gameplay run has been performed; see the status document before
+using auto-hunt.
 
 With the AI, on ai01 (Ollama only listens on ai01 itself):
 
