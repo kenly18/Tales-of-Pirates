@@ -19,6 +19,7 @@ import struct
 import threading
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 from .game import Entity, Me
 
@@ -126,6 +127,35 @@ def _sequence(raw: bytes) -> bytes:
     if len(raw) > 0xFFFF:
         raise ValueError("game sequences are limited to 65535 bytes")
     return _u16(len(raw)) + raw
+
+
+def _load_live_tables(resource_dir: str | Path) -> tuple[set[str], set[str], dict[int, str]]:
+    """Load only names and item IDs needed for safe live actor classification."""
+    root = Path(resource_dir)
+    required = (root / "monsterlist.txt", root / "npclist.txt", root / "ItemInfo.txt")
+    missing = [path.name for path in required if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"resource folder is missing: {', '.join(missing)}")
+
+    def names(path: Path) -> set[str]:
+        result = set()
+        for line in path.read_text(encoding="cp1252", errors="replace").splitlines():
+            fields = line.split("\t")
+            if len(fields) > 1 and not fields[0].lstrip("/").casefold().startswith("id"):
+                name = fields[1].strip().casefold()
+                if name:
+                    result.add(name)
+        return result
+
+    item_names: dict[int, str] = {}
+    for line in (root / "ItemInfo.txt").read_text(encoding="cp1252", errors="replace").splitlines():
+        fields = line.split("\t")
+        if len(fields) > 1:
+            try:
+                item_names[int(fields[0].strip())] = fields[1].strip()
+            except ValueError:
+                continue
+    return names(required[0]), names(required[1]), item_names
 
 
 def _der_length(data: bytes, offset: int) -> tuple[int, int]:
@@ -297,11 +327,18 @@ class TopConnection:
     """
 
     def __init__(self, host: str, port: int, account: str, password: str,
-                 character: str, timeout: float = 15.0):
+                 character: str, timeout: float = 15.0,
+                 resource_dir: str | Path | None = None):
         try:
             from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
         except ImportError as exc:
             raise RuntimeError("Live mode needs the optional dependency in requirements-live.txt") from exc
+
+        self._monster_names: set[str] = set()
+        self._npc_names: set[str] = set()
+        self._item_names: dict[int, str] = {}
+        if resource_dir is not None:
+            self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
 
         self.host, self.port, self.account = host, int(port), account
         self._socket = socket.create_connection((host, int(port)), timeout=timeout)
@@ -526,9 +563,13 @@ class TopConnection:
         actor_id = actor["id"]
         self._handles[actor_id] = actor["handle"]
         self._actors[actor_id] = actor
+        name_key = actor["name"].strip().casefold()
+        kind = "player" if actor["is_player"] else "unknown"
+        if not actor["is_player"] and name_key in self._monster_names and name_key not in self._npc_names:
+            kind = "monster"
         entity = Entity(
             id=actor_id,
-            kind="player" if actor["is_player"] else "unknown",
+            kind=kind,
             name=actor["name"],
             x=actor["x"], y=actor["y"],
             level=attrs.get(ATTR_LEVEL, 0),
@@ -600,7 +641,8 @@ class TopConnection:
             r.u32()  # source ID
             self._read_event(r)
             self._handles[world_id] = handle
-            self._entities[world_id] = Entity(world_id, "item", f"item#{item_id}", x, y, qty=quantity)
+            name = self._item_names.get(item_id, f"item#{item_id}")
+            self._entities[world_id] = Entity(world_id, "item", name, x, y, qty=quantity)
         elif command == MC_ITEMENDSEE:
             item_id = r.u32()
             self._entities.pop(item_id, None)
