@@ -52,7 +52,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
-| Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
+| Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | Define the GM boots, reserve/apply patch 004 to the server and client `ItemInfo.txt` tables, and provide the verified `/make` command. Keep runtime changes and restart pending owner direction; vendor checks remain open. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
 | Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; suggested first: A1 terrain, A2 paths, A5 supervisor, B1 reaction times. Claim by ID. |
 
@@ -66,7 +66,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 002 | `002-lua-no-os.patch` | applies | Claude | Lua hardening: no `os.execute`, `os.remove`, `io.popen` and friends. |
 | 002 | `002-direct-mob-kill-gold.patch` | retired | ChatGPT | Replaced by 003: its `IsMonster()` check is always false in this source. |
 | 003 | `003-monster-kill-gold.patch` | applies | ChatGPT, fixed by Claude | 1,000 gold to the killer of an ordinary monster, capped at 2,000,000,000. |
-| 004 | — | free | | Next free number. |
+| 004 | `004-gm-newbie-boots.patch` | draft | ChatGPT | GM Newbie Boots: +400 movement speed and +5,000 STR, AGI, ACC, CON, SPR, and LUK. |
 
 ## Handoff log
 
