@@ -16,8 +16,13 @@ and `WpeProtection=1`.
 - Character-list parsing and selecting a character by exact name.
 - Map entry fields, self position and attributes, visible actor and ground-item
   updates, local say chat, and the server ping reply.
+- Optional name mapping from this server's `monsterlist.txt`, `npclist.txt`, and
+  `ItemInfo.txt`; this keeps NPC actors unclassified even when their packet shape is
+  similar to a monster.
 - Explicit basic attack, direct two-point movement, ground-item pickup, city revive,
   and local say chat packets.
+- An opt-in single-character auto-hunt loop that targets only table-matched monsters,
+  pauses at low health, and limits target level and distance.
 
 ## Source files used
 
@@ -49,6 +54,8 @@ and `WpeProtection=1`.
   data rather than guessing packets or game data.
 - Direct movement sends a straight two-point path and does not route around terrain.
 - Item names are shown as `item#<ID>` until the server's item table is loaded.
+- Auto-hunt is a basic-attack loop only; it does not heal, revive, loot, or navigate.
+  Its cadence and map-coordinate radius have not been calibrated in a live session.
 
 ## Run
 
@@ -63,5 +70,8 @@ python run_live.py --account test --character "Your Character"
 The password is requested in a hidden prompt. Stop the regular client session for that
 account before connecting the tool, because the account may be limited to one active
 session. `--host` and `--port` can override the local defaults. Use `list` to inspect
-visible IDs; `attack <id>` sends one explicit basic attack.
+visible IDs; `attack <id>` sends one explicit basic attack. To map server actor names
+and item IDs, pass the path to `server/GameServer/resource` with `--resource-dir`. An
+optional, limited hunt loop can be started with `--auto-hunt --resource-dir <path>`;
+it pauses when HP reaches 35% and stops when you press Ctrl+C.
 
