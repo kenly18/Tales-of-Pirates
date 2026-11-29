@@ -1,0 +1,52 @@
+# Runs on every push and pull request, so neither assistant can quietly break the other's work.
+# See COORDINATION.md for the rules these checks enforce.
+name: checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository:
+    name: Patches, register and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4          # submodules are not fetched: only the pin is needed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch the Mothanna history without file contents
+        # The patch check applies to a temporary index and downloads only the files it touches.
+        run: git clone --quiet --bare --filter=blob:none https://github.com/mothannakhzaleh/TalesOfPirateDX9.git "$RUNNER_TEMP/mothanna"
+      - name: Check numbering, register, secrets and the patch stack
+        run: python -I tools/check_repo.py --source "$RUNNER_TEMP/mothanna"
+
+  bots:
+    name: Bot tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    defaults:
+      run:
+        working-directory: bots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the live-adapter dependency
+        run: python -m pip install --quiet -r requirements-live.txt
+      - name: Simulator and live-adapter tests (offline mock GateServer)
+        run: python -m unittest discover -s tests -v

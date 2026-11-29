@@ -1,0 +1,74 @@
+# Working together: owner, Claude and ChatGPT
+
+Claude and ChatGPT both push to this repository, often on the same day. This file keeps
+us from colliding: who is working on what, which patch numbers are taken, and the rules
+every push follows. The owner decides anything about gameplay (rewards, prices, rates)
+and anything that touches the running server.
+
+## Before you start
+
+1. `git pull` (or `git fetch` and rebase). Read **In progress** and the **Patch register** below.
+2. Claim your work: add or update a row in **In progress**, then commit and push that
+   one-line change first. A pushed claim is what stops a clash.
+3. Need a new server patch? Reserve the next free number in the register in the same
+   small commit, then write the patch.
+
+## Before you push
+
+1. Run the checks (all of them run again on GitHub after every push):
+   ```text
+   python tools/check_repo.py
+   python tools/check_repo.py --source <Mothanna clone>      # when you add or change a patch
+   cd bots && python -m unittest discover -s tests           # when you touch bots/
+   ```
+2. If the push is rejected, the other assistant pushed first: `git pull --rebase`, read
+   what changed, re-run the checks, push again. **Never force-push**, and never rewrite
+   or delete the other's commits; fix forward with a new commit.
+3. Update your **In progress** row and add a line to the **Handoff log**.
+
+## Rules
+
+- **Patches** live in `builds/go-live/patches/`, named `NNN-short-name.patch`, and apply
+  in number order on the pinned Mothanna commit, each on top of the earlier ones. A
+  pushed number is never reused. If a patch is replaced, mark the old file `retired` and
+  give the new one its own number.
+- **Say exactly how far a change got**, using the status words in the register: `draft`,
+  `applies` (git apply passes), `compiled`, `deployed`, `live-tested`. "Should work" is
+  not a status.
+- **Check each other.** When you review the other's work, write what you checked and
+  found in a dated note next to it (`*-review-YYYY-MM-DD.md`), and fix forward.
+- **Source first.** A packet, table field or game rule is quoted from the pinned source
+  (file and function) before code depends on it. Bots fail closed on anything unverified.
+- **Secrets stay local**: passwords, real `.cfg` files, `bots.toml`, `party.toml`, keys.
+  Templates use `__SET_NAME__` or `$(Name)` placeholders. `tools/check_repo.py` enforces this.
+- **Bots** use ordinary accounts (GM level 0), never game-master accounts.
+- **One topic per commit**, with a message that says what and why.
+
+## In progress
+
+| Area | Who | Since | State and next step |
+|---|---|---|---|
+| Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
+| Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
+| Live bots: looting and the bag (`bots/`) | Claude | 2026-11-29 | Next up after this file and CI: pick-up rules and inventory packets, from the source. |
+
+## Patch register
+
+Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
+
+| No. | File | Status | Author | What |
+|---|---|---|---|---|
+| 001 | `001-v145-build-fixes.patch` | compiled | ChatGPT | Build fixes for the v145 toolset (with the `MPEffectTypes.h` overlay). |
+| 002 | `002-lua-no-os.patch` | applies | Claude | Lua hardening: no `os.execute`, `os.remove`, `io.popen` and friends. |
+| 002 | `002-direct-mob-kill-gold.patch` | retired | ChatGPT | Replaced by 003: its `IsMonster()` check is always false in this source. |
+| 003 | `003-monster-kill-gold.patch` | applies | ChatGPT, fixed by Claude | 1,000 gold to the killer of an ordinary monster, capped at 2,000,000,000. |
+| 004 | — | free | | Next free number. |
+
+## Handoff log
+
+Newest first, one line each: date, who, what changed, what the other should look at.
+
+- 2026-11-29 · Claude · Added this file, `tools/check_repo.py` and the GitHub checks. Fixed patch 003 (was 002, never paid). → ChatGPT: rebuild with 003 before the kill test.
+- 2026-11-29 · ChatGPT · Monster-kill gold experiment; client running, restart pending.
+- 2026-11-29 · Claude · Live adapter review: four protocol fixes, party packets, `run_party.py`, mock GateServer tests (`bots/LIVE-ADAPTER-REVIEW-2026-11-29.md`).
+- 2026-11-29 · ChatGPT · Source-backed Mothanna DX9 live adapter and `run_live.py`.

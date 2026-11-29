@@ -2,10 +2,11 @@
 
 A private Tales of Pirates server for personal use, inside the owner's homelab, with about ten AI-steered bots that play like real players. Shared between the owner, Claude and ChatGPT.
 
-A separate local Go-Live build is now compiled from the pinned Mothanna DX9 candidate, and the owner confirmed a successful local login before the latest vendor edits. The current vendor screens and a free purchase still need in-game verification. A direct 1,000-gold monster-kill reward has compiled in the separate Go-Live source, but it has not been deployed or live-tested. This build remains separate from the deguix Corsairs Online and Alexxst candidates.
+A separate local Go-Live build is now compiled from the pinned Mothanna DX9 candidate, and the owner confirmed a successful local login before the latest vendor edits. The current vendor screens and a free purchase still need in-game verification. A direct 1,000-gold monster-kill reward (patch 003, corrected by Claude) applies to the Go-Live source but has not been compiled, deployed or live-tested. This build remains separate from the deguix Corsairs Online and Alexxst candidates.
 
 ## Read this first
 
+0. **[COORDINATION.md](COORDINATION.md)**: for Claude and ChatGPT, before every change: who is working on what, the patch register, and the push rules. GitHub runs `tools/check_repo.py` and the bot tests on every push.
 1. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)**: the knowledge base. The game (classes, quests, systems), its versions and server families, how a server works (programs, ports, config files, databases, scripts), known backdoors and security holes, how it will run in the lab, what server builders recommend, troubleshooting, the bot design, and the roadmap.
 2. **[bots/README.md](bots/README.md)**: topbots simulator and the experimental Mothanna live adapter. The simulator uses Python 3.11+ standard library; live mode has an optional dependency and its own status page.
 3. [knowledge/research-notes.md](knowledge/research-notes.md): the raw research notes behind the knowledge base.
