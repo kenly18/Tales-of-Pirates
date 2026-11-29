@@ -2,7 +2,7 @@
 
 A private Tales of Pirates server for personal use, inside the owner's homelab, with about ten AI-steered bots that play like real players. Shared between the owner, Claude and ChatGPT.
 
-Nothing is built yet: the server waits until the homelab's AI and Kubernetes phases are done. This repository holds what's known so far and the bot software.
+This branch starts a separate offline Go-Live build using Mothanna DX9 as its baseline. The build is in progress: no database has been initialized and no client login has been verified. The main branch retains the candidate research and source inventory.
 
 ## Read this first
 
@@ -12,7 +12,7 @@ Nothing is built yet: the server waits until the homelab's AI and Kubernetes pha
 4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
 5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
 6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)**: pinned repositories, tracked file inventory, and clone instructions for all candidate sources.
-7. **[go-live/README.md](go-live/README.md)**: the separate Mothanna-based homelab Go-Live build workstream on the `go-live-server-build` branch, with local config templates, SQL setup, a safe account helper, and baseline binary hashes. Work in progress; no login has been verified.
+7. **[go-live/README.md](go-live/README.md)**: Go-Live workstream status, local config templates, SQL setup, account creation helper, and baseline binary hashes.
 
 The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
 
