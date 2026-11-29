@@ -1,0 +1,3 @@
+# Optional dependencies for the source-specific live GateServer adapter.
+cryptography>=41
+
