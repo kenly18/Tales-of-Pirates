@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .game import Entity, Me
 from .live_items import JOB_NAMES, ItemTable
+from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
 from .terrain import TerrainMap
 
@@ -432,6 +433,7 @@ class TopConnection:
         self.items = ItemTable()
         self.skills = SkillTable()
         self.restores = RestoreTable()
+        self.world_catalog: LiveWorldCatalog | None = None
         self.resource_dir = Path(resource_dir) if resource_dir is not None else None
         self.terrain: TerrainMap | None = None
         if resource_dir is not None:
@@ -439,6 +441,9 @@ class TopConnection:
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
             self.skills = SkillTable.load(resource_dir)
             self.restores = RestoreTable.load(resource_dir)
+            self.world_catalog = LiveWorldCatalog.load(
+                resource_dir, self.items, self.skills, self.restores
+            )
 
         self.host, self.port, self.account = host, int(port), account
         self._socket = socket.create_connection((host, int(port)), timeout=timeout)

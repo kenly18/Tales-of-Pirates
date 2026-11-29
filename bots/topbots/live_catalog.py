@@ -1,0 +1,347 @@
+"""Source-backed world catalog for the Mothanna DX9 live adapter.
+
+Monster placements are read from ``<map>/<map>monster_conf.lua`` and NPC
+placements from ``<map>/<map>npc.txt``. Character, item, skill, and map fields
+follow the pinned source's raw table readers. The live catalog exposes the
+simulator's ``MonsterType`` and ``(x, y, radius, monsters)`` area shapes without
+replacing the simulator's intentionally separate sample data.
+"""
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+from .catalog import MonsterType
+from .live_items import ItemTable
+from .live_kit import RestoreTable, SkillTable
+
+MONSTER_LOGIC_TYPE = 5
+NEVER_DROPS = {453}
+DEFAULT_CLUSTER_DISTANCE = 5_000
+SPAWN = re.compile(
+    r"\bCreateCha\s*\(\s*(\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*-?\d+\s*,\s*(-?\d+)\s*\)"
+)
+
+
+@dataclass(frozen=True)
+class LiveNpc:
+    id: int
+    name: str
+    kind: int
+    character_id: int
+    x: int
+    y: int
+    target_x: int
+    target_y: int
+    region: str
+    region_id: int
+    dialog_script: str
+    mission_script: str
+
+
+@dataclass(frozen=True)
+class LiveMonster:
+    id: int
+    name: str
+    level: int
+    hp: int
+    catalog_type: MonsterType
+
+
+@dataclass(frozen=True)
+class HuntingSpot:
+    key: str
+    map_key: str
+    map_name: str
+    monster_id: int
+    monster_name: str
+    level: int
+    x: int
+    y: int
+    radius: float
+    spawn_count: int
+    spawn_points: tuple[tuple[int, int], ...]
+
+
+def _read_rows(path: Path) -> list[list[str]]:
+    rows = []
+    for raw in path.read_text(encoding="cp1252", errors="replace").splitlines():
+        fields = raw.split("//", 1)[0].split("\t")
+        if fields and fields[0].strip().lstrip("-").isdigit():
+            rows.append(fields)
+    return rows
+
+
+def _integer(fields: list[str], index: int, default: int = 0) -> int:
+    try:
+        return int(fields[index].strip())
+    except (IndexError, ValueError):
+        return default
+
+
+def _integer_list(value: str) -> list[int]:
+    result = []
+    for part in value.split(","):
+        try:
+            result.append(int(part.strip()))
+        except ValueError:
+            continue
+    return result
+
+
+def _coordinate(value: str) -> tuple[int, int] | None:
+    values = value.split(",")
+    if len(values) != 2:
+        return None
+    try:
+        return int(values[0].strip()), int(values[1].strip())
+    except ValueError:
+        return None
+
+
+def _cluster_points(
+    points: list[tuple[int, int]],
+    max_distance: int,
+) -> list[tuple[tuple[int, int], ...]]:
+    """Return deterministic local clusters without transitive chains across a map."""
+    if not points:
+        return []
+    coords = sorted(set(points))
+    coord_index = {coord: index for index, coord in enumerate(coords)}
+    grid_size = max_distance
+    grid: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for index, (x, y) in enumerate(coords):
+        grid[(x // grid_size, y // grid_size)].append(index)
+
+    max_distance_sq = max_distance * max_distance
+    unassigned = set(range(len(coords)))
+    clusters = []
+    while unassigned:
+        seed = min(unassigned)
+        x, y = coords[seed]
+        cell_x, cell_y = x // grid_size, y // grid_size
+        nearby = []
+        for offset_x in (-1, 0, 1):
+            for offset_y in (-1, 0, 1):
+                nearby.extend(grid.get((cell_x + offset_x, cell_y + offset_y), ()))
+        members = tuple(
+            coords[index] for index in sorted(nearby)
+            if index in unassigned
+            and (coords[index][0] - x) ** 2 + (coords[index][1] - y) ** 2 <= max_distance_sq
+        )
+        unassigned.difference_update(coord_index[point] for point in members)
+        clusters.append(members)
+    return clusters
+
+
+class LiveWorldCatalog:
+    """Mothanna map/monster/NPC data plus the already-loaded live item/skill tables."""
+
+    def __init__(
+        self,
+        resource_dir: str | Path,
+        items: ItemTable,
+        skills: SkillTable,
+        restores: RestoreTable,
+        monsters: dict[str, MonsterType],
+        monster_ids: dict[str, int],
+        monsters_by_id: dict[int, LiveMonster],
+        maps: dict[str, str],
+        areas: dict[str, tuple[float, float, float, tuple[str, ...]]],
+        spots: dict[str, HuntingSpot],
+        spots_by_map: dict[str, tuple[HuntingSpot, ...]],
+        npcs_by_map: dict[str, tuple[LiveNpc, ...]],
+        warnings: tuple[str, ...],
+    ):
+        self.resource_dir = Path(resource_dir)
+        self.items = items
+        self.skills = skills
+        self.restores = restores
+        self.monsters = monsters
+        self.monster_ids = monster_ids
+        self.monsters_by_id = monsters_by_id
+        self.maps = maps
+        self.areas = areas
+        self.spots = spots
+        self.spots_by_map = spots_by_map
+        self.npcs_by_map = npcs_by_map
+        self.warnings = warnings
+
+    @classmethod
+    def load(
+        cls,
+        resource_dir: str | Path,
+        items: ItemTable | None = None,
+        skills: SkillTable | None = None,
+        restores: RestoreTable | None = None,
+        cluster_distance: int = DEFAULT_CLUSTER_DISTANCE,
+    ) -> "LiveWorldCatalog":
+        root = Path(resource_dir)
+        if cluster_distance <= 0:
+            raise ValueError("cluster_distance must be positive")
+        required = ("mapinfo.txt", "CharacterInfo.txt", "ItemInfo.txt", "skillinfo.txt")
+        missing = [name for name in required if not (root / name).is_file()]
+        if missing:
+            raise FileNotFoundError(f"resource folder is missing: {', '.join(missing)}")
+
+        maps: dict[str, str] = {}
+        for fields in _read_rows(root / "mapinfo.txt"):
+            if len(fields) >= 3:
+                map_key = fields[1].strip()
+                if map_key:
+                    maps[map_key] = fields[2].strip() or map_key
+        map_keys = {key.casefold(): key for key in maps}
+
+        item_table = items or ItemTable.load(root / "ItemInfo.txt")
+        skill_table = skills or SkillTable.load(root)
+        restore_table = restores or RestoreTable.load(root)
+        warnings: list[str] = []
+
+        character_rows: dict[int, dict] = {}
+        for fields in _read_rows(root / "CharacterInfo.txt"):
+            if len(fields) <= 61:
+                warnings.append(f"CharacterInfo row {_integer(fields, 0)} is missing required columns")
+                continue
+            char_id = _integer(fields, 0, -1)
+            if char_id < 0:
+                continue
+            character_rows[char_id] = {
+                "name": fields[1].strip() or f"character#{char_id}",
+                "logic_type": _integer(fields, 4),
+                "drop_ids": _integer_list(fields[46]),
+                "drop_rates": _integer_list(fields[47]),
+                "quest_ids": _integer_list(fields[51]),
+                "level": _integer(fields, 60),
+                "hp": _integer(fields, 61),
+            }
+
+        spawned: dict[str, Counter] = {}
+        spawn_points: dict[tuple[str, int], list[tuple[int, int]]] = defaultdict(list)
+        for path in sorted(root.glob("*/*monster_conf.lua")):
+            map_key = map_keys.get(path.parent.name.casefold(), path.parent.name)
+            counts: Counter = Counter()
+            for line_number, raw in enumerate(
+                path.read_text(encoding="cp1252", errors="replace").splitlines(), 1
+            ):
+                code = raw.split("--", 1)[0]
+                match = SPAWN.search(code)
+                if not match:
+                    continue
+                monster_id, x, y = map(int, match.group(1, 2, 3))
+                counts[monster_id] += 1
+                spawn_points[(map_key, monster_id)].append((x, y))
+            spawned[map_key] = counts
+
+        spawned_ids = {monster_id for counts in spawned.values() for monster_id in counts}
+        monster_labels: dict[int, str] = {}
+        for monster_id in sorted(spawned_ids):
+            row = character_rows.get(monster_id)
+            if row is None:
+                warnings.append(f"spawned character ID {monster_id} is absent from CharacterInfo.txt")
+                continue
+            if row["logic_type"] == MONSTER_LOGIC_TYPE:
+                monster_labels[monster_id] = row["name"]
+
+        label_counts = Counter(monster_labels.values())
+        monsters: dict[str, MonsterType] = {}
+        monster_ids: dict[str, int] = {}
+        monsters_by_id: dict[int, LiveMonster] = {}
+        item_names = {item_id: item.name for item_id, item in item_table.items.items()}
+        for monster_id, name in sorted(monster_labels.items()):
+            row = character_rows[monster_id]
+            label = f"{name} [#{monster_id}]" if label_counts[name] > 1 else name
+            if len(row["drop_ids"]) != len(row["drop_rates"]):
+                warnings.append(
+                    f"{monster_id} {name}: {len(row['drop_ids'])} drop IDs but "
+                    f"{len(row['drop_rates'])} drop rates"
+                )
+            drops = []
+            rates = row["drop_rates"]
+            if len(rates) > 15:
+                warnings.append(f"{monster_id} {name}: more than 15 drop rates; source drops nothing")
+                rates = []
+            for item_id, rate in zip(row["drop_ids"], rates):
+                if item_id <= 0 or item_id in NEVER_DROPS or rate < 100:
+                    continue
+                item_name = item_names.get(item_id)
+                if item_name is None:
+                    warnings.append(f"{monster_id} {name}: drop item {item_id} is absent from ItemInfo.txt")
+                    continue
+                drops.append((item_name, min(1.0, 100 / rate)))
+            monster_type = MonsterType(label, row["level"], row["level"], tuple(drops))
+            monsters[label] = monster_type
+            monster_ids[label] = monster_id
+            monsters_by_id[monster_id] = LiveMonster(
+                monster_id, name, row["level"], row["hp"], monster_type
+            )
+
+        areas: dict[str, tuple[float, float, float, tuple[str, ...]]] = {}
+        spots: dict[str, HuntingSpot] = {}
+        map_spots: dict[str, list[HuntingSpot]] = defaultdict(list)
+        for (map_key, monster_id), points in sorted(spawn_points.items()):
+            monster = monsters_by_id.get(monster_id)
+            if monster is None or monster.level <= 0:
+                continue
+            clusters = _cluster_points(points, cluster_distance)
+            weights = Counter(points)
+            for cluster_index, cluster in enumerate(clusters, 1):
+                cluster_count = sum(weights[point] for point in cluster)
+                mean_x = sum(x * weights[(x, y)] for x, y in cluster) / cluster_count
+                mean_y = sum(y * weights[(x, y)] for x, y in cluster) / cluster_count
+                # Choose a real spawn coordinate nearest the weighted center.
+                x, y = min(cluster, key=lambda p: ((p[0] - mean_x) ** 2 + (p[1] - mean_y) ** 2, p))
+                radius = max(math.hypot(px - x, py - y) for px, py in cluster)
+                map_name = maps.get(map_key, map_key)
+                key = f"{map_name} - {monster.catalog_type.name} #{cluster_index}"
+                spot = HuntingSpot(
+                    key=key, map_key=map_key, map_name=map_name, monster_id=monster_id,
+                    monster_name=monster.catalog_type.name, level=monster.level, x=x, y=y,
+                    radius=radius, spawn_count=cluster_count, spawn_points=cluster,
+                )
+                spots[key] = spot
+                map_spots[map_key].append(spot)
+                areas[key] = (float(x), float(y), radius, (monster.catalog_type.name,))
+
+        npcs_by_map: dict[str, tuple[LiveNpc, ...]] = {}
+        for path in sorted(root.glob("*/*npc.txt")):
+            map_key = map_keys.get(path.parent.name.casefold(), path.parent.name)
+            npcs = []
+            for fields in _read_rows(path):
+                if len(fields) < 13:
+                    warnings.append(f"{path.name}: NPC row {_integer(fields, 0)} has fewer than 13 columns")
+                    continue
+                start = _coordinate(fields[5])
+                target = _coordinate(fields[6])
+                if start is None or target is None:
+                    warnings.append(f"{path.name}: NPC row {_integer(fields, 0)} has invalid coordinates")
+                    continue
+                npcs.append(LiveNpc(
+                    id=_integer(fields, 0), name=fields[1].strip(),
+                    kind=_integer(fields, 2), character_id=_integer(fields, 3),
+                    x=start[0], y=start[1], target_x=target[0], target_y=target[1],
+                    region=fields[8].strip(), region_id=_integer(fields, 9),
+                    dialog_script=fields[11].strip(), mission_script=fields[12].strip(),
+                ))
+            npcs_by_map[map_key] = tuple(npcs)
+
+        return cls(
+            root, item_table, skill_table, restore_table, monsters, monster_ids,
+            monsters_by_id, maps, areas, spots,
+            {key: tuple(value) for key, value in map_spots.items()},
+            npcs_by_map, tuple(warnings),
+        )
+
+    def monster_name(self, monster_id: int) -> str | None:
+        monster = self.monsters_by_id.get(int(monster_id))
+        return monster.name if monster is not None else None
+
+    def spots_for_map(self, map_name: str) -> tuple[HuntingSpot, ...]:
+        key = next((name for name in self.spots_by_map if name.casefold() == map_name.casefold()), None)
+        return self.spots_by_map.get(key, ()) if key is not None else ()
+
+    def npcs_for_map(self, map_name: str) -> tuple[LiveNpc, ...]:
+        key = next((name for name in self.npcs_by_map if name.casefold() == map_name.casefold()), None)
+        return self.npcs_by_map.get(key, ()) if key is not None else ()

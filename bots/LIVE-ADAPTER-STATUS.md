@@ -109,9 +109,18 @@ and `WpeProtection=1`.
 - Visible non-player actors are labeled `unknown`; the current packet subset does not
   distinguish monsters from NPCs. The command-line runner requires an explicit actor
   ID before sending an attack.
-- The adapter is not yet wired into the autonomous `Player` bot loop. The simulator's
-  `catalog.py` contains invented map coordinates, monster levels, and item data; the
-  live runner does not consume those values.
+- `LiveWorldCatalog` is loaded when a full resource directory is supplied. It reads map
+  names, CharacterInfo monster levels/HP/drops, static `CreateCha` spawn calls, and NPC
+  positions from each map's `<map>npc.txt` table. It exposes monster and area values in
+  `catalog.py`'s existing shapes, plus map-specific spawn clusters, NPC records, and the
+  already-loaded live item/skill tables. It does not modify the simulator's invented
+  module-level data.
+- The catalog currently covers the pinned source's 41 maps, 122 spawned ordinary monster
+  types, 1,649 bounded map/monster clusters, and 454 NPC records. Drop-list inconsistencies and
+  unknown source references are retained as catalog diagnostics. Spawn calls generated
+  dynamically by Lua are not executed or inferred.
+- The adapter is not yet wired into the autonomous `Player` bot loop; the live runner
+  loads the catalog but does not yet use it to choose goals or targets.
 - Equipment, safe navigation, quests, shops, storage, trades, stalls, and the AI
   advisor are not wired to this live protocol layer. Buff upkeep is by timer: the
   skill-state packets that say which buffs are active are not read yet. Gear stats

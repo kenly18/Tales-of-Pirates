@@ -65,13 +65,15 @@ Sources are listed at the end.
 - **Simulator** (`topbots/sim.py`, `player.py`, `society.py`, `market.py`, `brain.py`):
   personalities, needs, spot memory, class changes, parties, appraisal, alt stalls,
   market prices, AI advice. All of it runs on invented world data.
-- **Live** (`adapter_top.py`, `live_party.py`, `live_items.py`, `live_kit.py`):
-  login, see, move (straight lines), attack, skills (heal, buff, debuff, damage),
+- **Live** (`adapter_top.py`, `live_party.py`, `live_items.py`, `live_kit.py`,
+  `live_catalog.py`): login, see, move (terrain-aware, smoothed paths), attack, skills
+  (heal, buff, debuff, damage),
   potions, party invite/accept/follow/assist, party HP, loot with the server's refusals,
   the bag, item verdicts (logged only). Tested against `tests/mock_gate.py`; not yet run
   on the real server.
-- **Data**: `ItemInfo.txt`, `skillinfo.txt`, `CharacterInfo.txt`, spawn scripts and
-  `variable.lua` are read; `tools/drop_audit.py` maps monsters and drops per map.
+- **Data**: `ItemInfo.txt`, `skillinfo.txt`, `CharacterInfo.txt`, spawn scripts,
+  per-map NPC placement tables and `variable.lua` are read; `live_catalog.py` exposes
+  source-backed maps/spots/NPCs to the adapter, and `tools/drop_audit.py` audits drops.
 
 ## 3. The backlog
 
@@ -81,7 +83,7 @@ Sources are listed at the end.
 |---|---|---|---|---|---|
 | A1 | **Terrain reader — done** (`c8a81b5`) | Straight-line moves walk into walls and water; nothing natural is possible without knowing the ground. | Implemented `topbots/terrain.py`: reads Mothanna `<map>/<map>.blk` obstacles and `.atr` attribute/island records, exposes `walkable(x, y)`, `area(x, y)`, and `area_info(x, y)`; live `move_to()` rejects blocked/out-of-bounds targets. Synthetic and pinned-Garner format tests pass. | M | — |
 | A2 | **Pathfinding with human-looking paths — core implemented** (`8d3382e`, `32d9fa3`) | Optimal A* paths are piecewise-straight with sharp turns, which reads as robotic; believable movement uses smoothed, slightly imperfect routes. | Implemented bounded A* on the block grid, land/bridge-aware traversal, no diagonal corner cuts, string-pulling and collision-checked quadratic corner rounding. Live packets stay within the source's 32-point limit and fail closed without a safe route. Follow-up: add POI detours and target stopping distance once route intent/catalog data exists; neither is guessed yet. | M | A1 |
-| A3 | **Live world catalog** | The simulator's maps, monsters and items are invented. | Build hunting spots from each map's `*monster_conf.lua` `CreateCha` points (clustered by monster and level), NPC locations from the NPC scripts, item and skill data from the tables already read. Feed `catalog.py`'s shape so the simulator and live share one world model. | M | — |
+| A3 | **Live world catalog — core implemented** | The simulator's maps, monsters and items are invented. | `topbots/live_catalog.py` reads mapinfo, CharacterInfo, ItemInfo, skillinfo, map `*monster_conf.lua` static `CreateCha` calls, and map `*npc.txt` placement records (NPC Lua files define behavior, not locations). It clusters ordinary monsters by map, ID/level and proximity, exposes the existing `MonsterType` and area tuple shapes without replacing simulator globals, and reuses the loaded live item/skill tables. The adapter loads it from `--resource-dir`; dynamic Lua-generated spawns and autonomous goal selection are not implemented. | M | — |
 | A4 | **Travel between maps and towns** | Players walk, take teleporters and sail; bots currently can't leave a map. | NPC teleport via `CMD_CM_REQUESTTALK`/`CMD_CM_TALKPAGE` (301/302) and the map-switch reply; town return via the scroll item (type 36, e.g. "Old Ticket") or the city revive. Verify each in the source first. | M | A3 |
 | A5 | **Supervisor and reconnect** | Real players drop and come back; a dropped bot should not stay gone or crash the party. | One process runs all bots; on a lost connection, back off and log in again, rejoin the party, resume the plan. Respect `MaxIpLogin` and the DDoS thresholds. | S | — |
 | A6 | **Stuck detection** | The BotPrize winner gave getting unstuck the highest priority and used human traces for it. | If position hasn't changed after a move, try a short random step, then a re-path, then a human trace (H2). | S | A2 |

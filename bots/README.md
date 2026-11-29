@@ -15,7 +15,8 @@ movement remains direct. It is not yet wired into the autonomous `Player` loop. 
 passes offline tests against a mock GateServer built from the same source, but no session
 against the real server has been verified yet.
 See [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md) for implemented features and
-limits. The simulator's `catalog.py` still needs to be rebuilt from the real data tables.
+limits. With a full Mothanna resource folder, the adapter also loads a source-backed world
+catalog; simulator defaults remain separate and unchanged.
 
 ## Run it
 

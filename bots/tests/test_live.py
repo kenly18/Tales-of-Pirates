@@ -56,6 +56,25 @@ def _tables() -> str:
         f[20], f[22], f[24] = ("99" if kind in (31, 41) else "1"), str(prices[item_id]), "1"
         rows.append("\t".join(f) + "   // trailing comment")
     Path(d, "ItemInfo.txt").write_text("\n".join(rows) + "\n", encoding="cp1252")
+    Path(d, "mapinfo.txt").write_text(
+        "//ID\tFile\tName\t...\n1\tgarner\tAscaron\t1\t0,0\t0,0\t255,255,255\n",
+        encoding="cp1252")
+    character = [""] * 62
+    character[0], character[1], character[4] = str(MONSTER_ID), "Forest Spirit", "5"
+    character[46], character[47] = "1", "100"
+    character[60], character[61] = "4", "80"
+    Path(d, "CharacterInfo.txt").write_text(
+        "//ID\tName\t...\n" + "\t".join(character) + "\n", encoding="cp1252")
+    map_dir.joinpath("garnermonster_conf.lua").write_text(
+        "-- CreateCha(%d, 99999, 99999, 0, 10)\n"
+        "ForestSpirit = CreateCha(%d, 100, 200, 0, 10)\n"
+        "ForestSpirit2 = CreateCha(%d, 4100, 200, 0, 10)\n"
+        "ForestSpirit3 = CreateCha(%d, 8100, 200, 0, 10)\n"
+        % (MONSTER_ID, MONSTER_ID, MONSTER_ID, MONSTER_ID), encoding="cp1252")
+    npc = ["0", "Shipyard Keeper", "1", "11", "7", "218700,277600",
+           "218700,277600", "180", "Argent City", "1", "0", "TeleportCity", "0"]
+    map_dir.joinpath("garnernpc.txt").write_text(
+        "//Serial\tNPC Name\t...\n" + "\t".join(npc) + "\n", encoding="cp1252")
     # skillinfo.txt: 1 name, 3 classes, 9 active, 10 helpful, 15 apply point, 16 range,
     # 17 target, 29 effect function (see topbots/live_kit.py).
     skills = [(25, "Sword Attack", "0,10", 1, 0, 1, 100, 4, "0"),
@@ -132,6 +151,25 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertEqual(a.protocol_errors, [])
         self.assertFalse([l for l in self.gate.log if l.startswith("drop")])
         self.assertGreater(sum(s.heartbeats_seen for s in self.gate.players()), 0)
+
+    def test_world_catalog_uses_source_spawns_and_npcs(self):
+        a = self.connect("lead")
+        world = a.world_catalog
+        self.assertIsNotNone(world)
+        self.assertIs(world.items, a.items)
+        self.assertIs(world.skills, a.skills)
+        self.assertEqual(world.maps["garner"], "Ascaron")
+        self.assertEqual(world.monster_name(MONSTER_ID), "Forest Spirit")
+        spots = world.spots_for_map("GARNER")
+        self.assertEqual(len(spots), 2)
+        spot = next(s for s in spots if s.spawn_count == 2)
+        self.assertEqual((spot.x, spot.y, spot.radius, spot.spawn_count), (100, 200, 4000.0, 2))
+        self.assertEqual((spot.level, spot.spawn_count), (4, 2))
+        self.assertEqual(world.areas[spot.key], (100.0, 200.0, 4000.0, ("Forest Spirit",)))
+        self.assertEqual(world.monsters["Forest Spirit"].drops, (("Short Sword", 1.0),))
+        npc = world.npcs_for_map("garner")[0]
+        self.assertEqual((npc.name, npc.x, npc.y, npc.dialog_script),
+                         ("Shipyard Keeper", 218700, 277600, "TeleportCity"))
 
     def test_loaded_terrain_rejects_blocked_moves(self):
         a = self.connect("lead")
