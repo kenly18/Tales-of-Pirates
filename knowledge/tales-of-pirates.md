@@ -553,6 +553,20 @@ The bot software exists, minus the one piece that needs your files. **topbots** 
 - [pkodev Proxy](https://github.com/pkodev/proxy): the open-source packet filter for GateServer.
 - [PKO-file-viewer](https://github.com/WeaponOwl/PKO-file-viewer): an open-source viewer for the game's model and table files.
 
+## PKO Dev references for Claude to verify
+
+- [PKO Dev home](https://pkodev.com/)
+- [Guides index](https://pkodev.com/forums/guides.3/)
+- [Binary server setup guide (2026)](https://pkodev.com/threads/tales-of-pirates-server-setup-guide-2026.13/)
+- [Full source server setup guide (2026)](https://pkodev.com/threads/tales-of-pirates-full-source-code-server-setup-2026.14/)
+- [Corsair Online source by NoWinFate](https://pkodev.com/threads/corsair-online-source-code-by-nowinfate.56/) — forum post; download link requires login.
+- [Tales of Pirate 2022 DX9 source thread](https://pkodev.com/threads/tales-of-pirate-2022-dx9.126/)
+- [2022 DX9 security advisory discussion, page 6](https://pkodev.com/threads/tales-of-pirate-2022-dx9.126/page-6)
+- [Tales of Pirate 2026 x64 DX9 by alexxst.st](https://pkodev.com/threads/tales-of-pirate-2026-x64-dx9-by-alexxst-st.162/) — distinct 2022-DX9-derived project; “CorsairsNet” is its network-layer name.
+- [PKO Admin tool](https://pkodev.com/threads/pko-admin.139/)
+- [Incomplete Autobattle guide](https://pkodev.com/threads/incomplete-autobattle.399/) — optional server-side behavior reference, not a bot client adapter.
+- [Security and integrity issues in common PKO/Tales of Pirates source](https://pkodev.com/threads/security-integrity-issues-in-the-common-pko-tales-of-pirates-source.241/)
+
 ## Sources
 
 - History: [Wikipedia: Tales of Pirates](https://en.wikipedia.org/wiki/Tales_of_Pirates); [MMOs.com: Pirate King Online](https://mmos.com/review/pirate-king-online).
