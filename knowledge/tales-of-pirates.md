@@ -154,6 +154,21 @@ These are two different codebases. Keep them separate when comparing any files t
 
 The two shallow clones checked out at those commits are in the current workspace under `work/candidate-sources/deguix-corsairs-online/` and `work/candidate-sources/alexxst-2026/`. These are reference checkouts; they do not establish which files the owner has selected for the homelab.
 
+### Deguix source inspection notes (2026-11-29)
+
+The checked deguix package at `9ff336fa` includes source, prebuilt server/client folders, game resources, SQL scripts and translations. A complete local copy is saved in `outputs/deguix-corsairs-online-source/`; a build dissection is saved in `outputs/deguix-corsairs-build-dissection.md`.
+
+Important build and setup findings:
+
+- The package README calls the server “Base 1.38”, while its sample GateServer config says `Version = 136`. Resolve which client/protocol version is intended before building or connecting.
+- The README calls for VS2003 for the client solution and VS2013 Update 5 for the server solution; it recommends SQL Server 2019. A successful build has not been verified.
+- `sql_scripts/build_db.bat` invokes SQLCMD as `sa`; its first SQL script drops databases named AccountServer/GameDB/TradeDB (case-insensitive SQL names) and the project logins. Use only against a disposable dedicated SQL instance after reviewing the full sequence.
+- Sample SQL scripts/configs include shared example credentials and some GameServer configs use the `sa` account. Replace all defaults and use a least-privilege isolated database login before any launch.
+- Sample configs disagree on internal ports and SQL hosts; multiple GameServer configs reuse the same BaseID. Normalize ports/DB endpoints and give each GameServer a unique BaseID.
+- AccountServer and GroupServer sample listeners bind to `0.0.0.0`; restrict them to the isolated server interface/firewall.
+- `server/runall.bat` starts server executables and game clients, including a hard-coded auto-login example. Do not run it as-is; inspect and replace it with a controlled boot flow.
+- No source was built, SQL was run, or executable launched during this review; these are static inspection findings, not a full security audit.
+
 **Do not conflate “Corsairs Online” with “CorsairsNet.”** The latter is the networking layer name in the alexxst project. Its release thread says that project began from Tales of Pirate 2022 DX9 and was substantially changed; it is not the deguix Corsairs Online codebase.
 
 Security notes: the PKO Dev advisory identifies a backdoor in the 2022 DX9 lineage. The advisory says the deguix public Corsairs Online source does not contain that specific handler. Since alexxst identifies 2022 DX9 as its base, review its actual checked-out code at the pinned commit before running it; lineage alone is not proof that the code at this commit contains the issue. Both repositories and any binaries/assets remain untrusted until inspected.
