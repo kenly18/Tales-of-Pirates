@@ -4,7 +4,7 @@ This tab is the project file for your Tales of Pirates server: a private copy of
 
 > **What this tab is:** A reference you'll read before you build, and the notes Claude reads at the start of every future conversation about this project. When you're ready, start with "read the Tales of Pirates tab", and the build guide gets written from here, in the same by-hand style as the other tabs.
 >
-> **What this tab isn't:** A download page. Claude doesn't look for, link to or fetch the server files or the game client. You bring them, from the guides you already know, and everything after that (checking them, building, fixing, the bots, the AI) you do together.
+> **How this project stores source files:** The project pins the reviewed upstream candidates as Git submodules under `vendor/candidate-sources/`; it does not copy their multi-gigabyte trees into the parent repository. Use `git clone --recurse-submodules` to fetch every tracked file at the recorded commits. The owner and Claude review hashes, databases, configs and binaries before any build or launch. The linked Visual Studio component configuration is separately saved under `setup/`.
 
 ## Ground rules for this project
 
