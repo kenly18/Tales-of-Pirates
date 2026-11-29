@@ -73,7 +73,7 @@ The script modifies only the candidate submodule's text/source resources. It rem
 
 The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The working client `ServerSet.bin` was rebuilt from the single-loopback `serverset.txt` before the owner confirmed login. The overlay writes the text sources only: after applying it to a fresh checkout, regenerate the client `ServerSet.bin`. The client `iteminfo.txt` source was also changed, but its `iteminfo.bin` hash stayed unchanged after the last restart. Do not assume the client displays 0 gold yet: regenerate/check that table with the project's table compiler, then verify the price in-game. No purchase was made during the last session.
 
-To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above.
+To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above. Apply `patches/002-direct-mob-kill-gold.patch` from the same submodule root to include the direct kill reward experiment.
 
 ## Security and files that stay local
 
