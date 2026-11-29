@@ -20,7 +20,9 @@ The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`;
 - Personal use only, inside the lab: no public server, no strangers, files never passed on.
 - Never on the internet: its own network (VLAN 70, GAME) with no internet access.
 - Server and client files are treated as hostile until checked: hashes, Defender, a lineage check for the known backdoors, Sysmon and Wazuh watching, snapshots.
-- **No server files, client files or download links in this repository.** The owner brings the files from guides he trusts.
+- **Pinned source candidates are available as submodules** under `vendor/candidate-sources/`; the parent repository stores exact commit pointers rather than copying multi-gigabyte source/data trees. Use `git clone --recurse-submodules` to fetch every tracked file at the reviewed commits. Review them before running anything.
+
+The candidate source inventory and clone steps are in [knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md). The Visual Studio configuration from Google Drive remains a separate referenced file.
 - No real passwords. Every pack ships with a publicly known default database password: replace it.
 
 ## Open questions
