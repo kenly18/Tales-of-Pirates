@@ -264,6 +264,28 @@ class LiveAdapterTests(unittest.TestCase):
                         self.gate.actions[-10:])
         self.assertFalse([l for l in self.gate.log if l.startswith(("drop", "skill", "bad target"))])
 
+    def test_move_refusal_backs_off_before_repathing(self):
+        lead, follower = self.connect("lead"), self.connect("f1")
+        quick = PartySettings(invite_every=0.1, move_every=60, follow_distance=10)
+        lead_bot = PartyMember(lead, leader="Ayla", members=["Bram"], settings=quick,
+                               log=lambda *_: None)
+        follower_bot = PartyMember(follower, leader="Ayla", settings=quick, log=lambda *_: None)
+        self.gate.fail_next_move = True
+
+        def step():
+            lead_bot.tick()
+            follower_bot.tick()
+
+        self.assertTrue(_until(lambda: any(reason == "bad path"
+                                           for _at, _action, reason in follower.action_failures),
+                               also=step), self.gate.log)
+        self.assertEqual(self.gate.move_requests.count("Bram"), 1)
+        self.assertEqual(follower_bot.state.move_refusals, 1)
+        self.assertGreater(follower_bot.state.move_retry_after, follower.now())
+        follower_bot.state.last_move = -1e9
+        follower_bot.tick()
+        self.assertEqual(self.gate.move_requests.count("Bram"), 1)
+
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")
         follower = PartyMember(f1, leader="Ayla", log=lambda *_: None)

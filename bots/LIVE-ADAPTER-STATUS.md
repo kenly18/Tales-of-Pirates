@@ -56,6 +56,11 @@ and `WpeProtection=1`.
   stopped after five failed attempts. A fresh login clears session-bound party state so
   leaders re-invite and followers rejoin. Offline tests cover disconnect and re-formation;
   no real-server reconnect was performed.
+- **Movement refusal recovery (A6)** (`live_party.py`): only a move action's server-reported
+  “bad path” or “can't move” failure triggers capped retry delays (2, 4, 8, 16, then 30
+  seconds); the next normal movement request is planned through A2. The move notification
+  carries the requested path rather than authoritative progress, so position-based stuck
+  detection, random recovery steps, and human traces remain unimplemented.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

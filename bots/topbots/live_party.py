@@ -26,6 +26,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from .adapter_top import ACTION_MOVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
 
@@ -62,6 +63,8 @@ class _State:
     bag_full_until: float = -1e9
     seen_failures: int = 0
     seen_action_failures: int = 0
+    move_refusals: int = 0
+    move_retry_after: float = 0.0
     gone: dict = field(default_factory=dict)         # target ID -> time the server said "no target"
     seen_bag_events: int = 0
 
@@ -69,6 +72,7 @@ class _State:
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
 _GIVE_UP = {"protected for another player", "can't be picked up", "wrong terrain",
             "no such item", "invalid item"}
+_MOVE_REFUSAL_BACKOFF = (2.0, 4.0, 8.0, 16.0, 30.0)
 
 
 def _dist(a, b) -> float:
@@ -174,7 +178,9 @@ class PartyMember:
             self.state.fought[leader.target_id] = now   # the leader's kills drop for the party too
         if self._loot(now):
             return
-        if _dist(me, leader) > self.s.follow_distance and now - self.state.last_move >= self.s.move_every:
+        if (_dist(me, leader) > self.s.follow_distance
+                and now - self.state.last_move >= self.s.move_every
+                and now >= self.state.move_retry_after):
             angle = random.uniform(0, 2 * math.pi)
             r = self.s.follow_distance * 0.4
             c.move_to(leader.x + r * math.cos(angle), leader.y + r * math.sin(angle))
@@ -228,8 +234,15 @@ class PartyMember:
                 st.loot_skip.add(item)
         st.seen_failures = len(failures)
         refusals = getattr(c, "action_failures", [])
-        for _t, _action, reason in refusals[st.seen_action_failures:]:
-            if reason == "no target" and st.target is not None:
+        if st.seen_action_failures > len(refusals):
+            st.seen_action_failures = 0
+        for _t, action, reason in refusals[st.seen_action_failures:]:
+            if action == ACTION_MOVE and reason in ("bad path", "can't move"):
+                st.move_refusals = min(st.move_refusals + 1, len(_MOVE_REFUSAL_BACKOFF))
+                delay = _MOVE_REFUSAL_BACKOFF[st.move_refusals - 1]
+                st.move_retry_after = now + delay
+                self.log(f"{c.me().name}: movement refused; retrying in {delay:.0f}s")
+            elif reason == "no target" and st.target is not None:
                 st.gone[st.target] = now          # our view was stale: stop chasing it
                 st.target = None
         st.seen_action_failures = len(refusals)
@@ -267,7 +280,7 @@ class PartyMember:
         st.last_pick = now
         if c.pick_up(item.id):
             st.loot_tries[item.id] = st.loot_tries.get(item.id, 0) + 1
-        elif now - st.last_move >= s.move_every:
+        elif now - st.last_move >= s.move_every and now >= st.move_retry_after:
             c.move_to(item.x, item.y)
             st.last_move = now
         return True

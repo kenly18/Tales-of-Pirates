@@ -309,6 +309,8 @@ class MockGate:
         self.lock = threading.RLock()
         self.log: list[str] = []
         self.actions: list[tuple] = []
+        self.move_requests: list[str] = []
+        self.fail_next_move = False
         self.pings = 0
         self.invites: dict[int, int] = {}          # invitee chaid -> inviter chaid
         self.team: list[Session] = []              # one party is enough here
@@ -452,6 +454,10 @@ class MockGate:
             return
         if kind == 1:
             pts = r.seq()
+            self.move_requests.append(s.actor.name)
+            if self.fail_next_move:
+                self.fail_next_move = False
+                return s.send(520, u32(s.actor.world_id) + u8(1) + u8(2))  # FAILEDACTION: bad path
             x, y = struct.unpack_from("<ii", pts, len(pts) - 8)
             s.actor.x, s.actor.y = x, y
             points = tuple(struct.unpack_from("<ii", pts, offset)
