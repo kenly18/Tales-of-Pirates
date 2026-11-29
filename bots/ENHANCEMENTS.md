@@ -189,13 +189,35 @@ Sources are listed at the end.
 | K3 | **Metrics** | Long runs need numbers. | Per-bot counters (kills, deaths, gold/hour, party time, chat lines) exported for the homelab monitoring. | S | — |
 | K4 | **Server-side helpers (patches)** | Some things are better fixed on the server. | Candidates: per-character consumable throttle (today one `static` for the whole server in `Cmd_UseExpendItem`); a script hook for monster gold scaled by level. Register patch numbers in `COORDINATION.md`. | S each | — |
 
+### L. Logs and the Llama manager (ai01)
+
+The owner's plan: the bots will eventually be managed by the Llama server (ai01). It
+reviews every bot's logs for errors and input delays, and the logs are uploaded to
+GitHub so the owner, Claude and ChatGPT can all keep reviewing them. These items make
+that possible and keep it safe. The rule from the simulator still holds: **the AI
+reviews and proposes; it never moves, fights or trades by itself**, and its proposals
+are checked before they change anything.
+
+| ID | Item | Why | How | Size | Needs |
+|---|---|---|---|---|---|
+| L1 | **One structured log format** | A reviewer (AI or person) needs the same fields from every bot. | JSON Lines, one event per line, with a `schema` version: UTC time, bot, session, map, position, event type (`decision`, `action`, `server_reply`, `refusal`, `protocol_error`, `chat`, `party`, `loot`, `death`, `login`, `logout`), and the reason for each decision ("heal Ayla: 38% HP"). Written by the adapter and the party code; no `print` parsing. | S | — |
+| L2 | **Input-delay telemetry** | "Input delay" has two causes that must not be confused: delay the bot *chose* (B1 reaction time) and delay it *suffered*. | Per action, log `decided_at`, the intended human delay, `sent_at`, and when the server answered (`MC_NOTIACTION` for the bot's own action, an attribute sync, or a refusal). Also log ping RTT (`CMD_MC_PING`), decision-loop lag (tick overruns), and send-queue depth. Then `sent − decided − intended` is real lag, and `answered − sent` is network plus server. | S | L1 |
+| L3 | **Server-side logs** | Some errors only show on the server (refused packets, WPE or DDoS kicks, Lua errors). | Collect selected GameServer/GateServer log lines for bot characters: disconnect reasons, `WPE detected`, `ddos suspected`, `lua_err`, skill and item refusals. Map them to the same event types. | M | L1 |
+| L4 | **Redaction before anything leaves the lab** | Logs uploaded to GitHub must not carry secrets or private data. | Passwords are never logged (they are prompt-only today). Drop IP addresses and MACs, replace account names with bot names, keep the owner's own chat out unless the owner turns it on. A redaction check (like `tools/check_repo.py`) fails the upload if anything slips through. | S | L1 |
+| L5 | **Upload pipeline and a separate logs repository** | GitHub blocks files over 100 MiB and recommends small repositories; raw logs from 10+ bots grow every day and would bloat this code repository. | A private `Tales-of-Pirates-logs` repository (or similar): a nightly job on the lab side rotates logs, writes a **daily rollup** per bot (errors, refusals, deaths, p50/p95 delays, activity mix), and commits the rollups plus compressed raw shards kept under a set size (for example 20 MB each) and a retention window (for example 30 days). Large archives go to GitHub Releases or lab storage, not into git history. | M | L1, L4 |
+| L6 | **The Llama reviewer on ai01** | The owner's goal: constant review across all bots. | Reads each day's rollups (not raw logs first: they won't fit a context window), compares with previous days, and writes a dated review note to the logs repository: new errors, rising delays per bot or per action, stuck or looping bots, unusual deaths, bot-like patterns (I1). It links to the raw lines it bases each claim on, so people can check it. | M | L5 |
+| L7 | **Proposals, not changes** | An AI that edits running bots can break them quietly. | The reviewer proposes fixes as a file in the logs repository (a settings change, a backlog item, a suspected bug with evidence). The owner, Claude or ChatGPT reviews and applies them through the normal coordination rules; the GitHub checks run first. Later, low-risk tuning (for example a potion threshold within a fixed range) can be auto-applied, with a log entry and an easy rollback. | S | L6 |
+| L8 | **Checks on the logs repository** | The same safety net as the code repository. | A GitHub Action on the logs repository validates the schema, re-runs the redaction check, and enforces file-size and retention limits. | S | L5 |
+| L9 | **Alerts** | Some problems shouldn't wait for the nightly review. | The supervisor (A5) raises an immediate alert to the owner for bursts of disconnects, protocol errors, or a bot stuck for minutes; the nightly review covers the rest. | S | A5, L1 |
+
 ## 4. A sensible order
 
+0. **Logs first** (everything else is easier to debug and review with them): L1, L2, L4.
 1. **Move and look natural:** A1, A2, A5, A6, B1, B7, J2, J3, J4.
 2. **A day in the life:** C1, C2, A3, A4, E1, E2, C3, B5.
 3. **Grow up:** D3, D2, D1, D4.
 4. **Be social:** F7, F6, F3, G1, F1, F2, F8, G3.
-5. **Measure and learn:** I1, I2, H1, H2, H3, F9.
+5. **Measure and learn:** I1, I2, H1, H2, H3, F9, and the Llama manager: L3, L5, L6, L7, L8, L9.
 6. **The rest of the world:** E3, C4, D5, D6, D7, D8, F4, F5, G4, G5, K1.
 
 ## 5. Sources
@@ -214,6 +236,7 @@ Research:
 - Norms: Achterbosch et al., "Ganking, corpse camping and ninja looting…", 2013; social norms in Everquest — https://dl.digra.org/index.php/dl/article/download/212/212
 - Believable movement: Recast/A* with smoothing — https://arxiv.org/html/2602.04130v1
 - Imitation learning for human-like play — https://arxiv.org/abs/2501.00078
+- GitHub size limits (100 MiB per file; keep repositories small; large files via LFS or Releases) — https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
 
 Game source (pinned Mothanna 35d9e8f): `Libraries/common/include/NetCommand.h` (all
 command numbers above), `CompCommand.h`, `SkillRecord.h`; GameServer `CharacterPrl.cpp`,
