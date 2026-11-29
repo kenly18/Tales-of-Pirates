@@ -1,0 +1,23 @@
+:On Error exit
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+DECLARE @AccountName nvarchar(16) = N'$(AccountName)';
+DECLARE @PasswordHash char(64) = '$(PasswordHash)';
+
+IF LEN(@PasswordHash) <> 64
+    THROW 51010, 'PasswordHash must be a 64-character BLAKE2s hex digest.', 1;
+IF EXISTS (SELECT 1 FROM [AccountServer].[dbo].[account_login] WHERE [name] = @AccountName)
+    THROW 51011, 'Account name already exists in AccountServer.', 1;
+IF EXISTS (SELECT 1 FROM [GameDB].[dbo].[account] WHERE [ato_nome] = @AccountName)
+    THROW 51012, 'Account name already exists in GameDB.', 1;
+
+BEGIN TRANSACTION;
+INSERT INTO [AccountServer].[dbo].[account_login] ([name], [password])
+    VALUES (@AccountName, @PasswordHash);
+INSERT INTO [GameDB].[dbo].[account] ([ato_id], [ato_nome], [jmes])
+    SELECT ISNULL(MAX([ato_id]) + 1, 1), @AccountName, 99
+    FROM [GameDB].[dbo].[account] WITH (TABLOCKX, HOLDLOCK);
+COMMIT TRANSACTION;
+PRINT 'Created the account in AccountServer and GameDB.';
+
