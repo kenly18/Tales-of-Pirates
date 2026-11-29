@@ -1,0 +1,54 @@
+# Mothanna DX9 live adapter status
+
+This is a first live-connection layer for the Mothanna Tales of Pirate DX9 source
+build in the user's Go-Live server checkout. It targets the source's GateServer
+configuration: client version `32125`, TCP port `1973`, `CommEncrypt=1`, `RSAAES=1`,
+and `WpeProtection=1`.
+
+## Implemented from the matching source
+
+- RSA public-key receipt and RSA-OAEP/SHA-1 exchange of a 16-byte AES key.
+- AES-GCM packet bodies, base64 encoding, the 16-byte IV suffix, and the unencrypted
+  two-byte packet-length header.
+- Client WPE counters, including the reset on `CMD_CM_SEND_PRIVATE_KEY`.
+- BLAKE2s-256 uppercase-hex password hashing and the version/platform fields used by
+  this client build. Credentials are prompted locally and are not written to files.
+- Character-list parsing and selecting a character by exact name.
+- Map entry fields, self position and attributes, visible actor and ground-item
+  updates, local say chat, and the server ping reply.
+- Explicit basic attack, direct two-point movement, ground-item pickup, city revive,
+  and local say chat packets.
+
+## Limits to keep in mind
+
+- No live connection or gameplay run has been performed. This adapter has only been
+  checked against the source packet definitions, so the first login should be treated
+  as a protocol integration check.
+- Visible non-player actors are labeled `unknown`; the current packet subset does not
+  distinguish monsters from NPCs. The command-line runner requires an explicit actor
+  ID before sending an attack.
+- The adapter is not yet wired into the autonomous `Player` bot loop. The simulator's
+  `catalog.py` contains invented map coordinates, monster levels, and item data; the
+  live runner does not consume those values.
+- Skill names, inventory grids, item names, potions, equipment, safe navigation,
+  party, quests, shops, storage, trades, stalls, and the AI advisor are not wired to
+  this live protocol layer. Their `GameConnection` methods fail closed or return no
+  data rather than guessing packets or game data.
+- Direct movement sends a straight two-point path and does not route around terrain.
+- Item names are shown as `item#<ID>` until the server's item table is loaded.
+
+## Run
+
+From the `bots` folder, install the optional dependency and start the local GateServer
+connection tool:
+
+```text
+python -m pip install -r requirements-live.txt
+python run_live.py --account test --character "Your Character"
+```
+
+The password is requested in a hidden prompt. Stop the regular client session for that
+account before connecting the tool, because the account may be limited to one active
+session. `--host` and `--port` can override the local defaults. Use `list` to inspect
+visible IDs; `attack <id>` sends one explicit basic attack.
+
