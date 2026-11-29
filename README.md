@@ -1,2 +1,26 @@
-# Tales-of-Pirates
-Tales of pirates
+# Tales of Pirates
+
+A private Tales of Pirates server for personal use, inside the owner's homelab, with about ten AI-steered bots that play like real players. Shared between the owner, Claude and ChatGPT.
+
+Nothing is built yet: the server waits until the homelab's AI and Kubernetes phases are done. This repository holds what's known so far and the bot software.
+
+## Read this first
+
+1. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)**: the knowledge base. The game (classes, quests, systems), its versions and server families, how a server works (programs, ports, config files, databases, scripts), known backdoors and security holes, how it will run in the lab, what server builders recommend, troubleshooting, the bot design, and the roadmap.
+2. **[bots/README.md](bots/README.md)**: topbots, the bot project (Python 3.11+, standard library only). Run `python3 run_sim.py` in `bots/`; tests with `python3 -m unittest discover -s tests`.
+3. [knowledge/research-notes.md](knowledge/research-notes.md): the raw research notes behind the knowledge base.
+
+The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
+
+## Ground rules
+
+- Personal use only, inside the lab: no public server, no strangers, files never passed on.
+- Never on the internet: its own network (VLAN 70, GAME) with no internet access.
+- Server and client files are treated as hostile until checked: hashes, Defender, a lineage check for the known backdoors, Sysmon and Wazuh watching, snapshots.
+- **No server files, client files or download links in this repository.** The owner brings the files from guides he trusts.
+- No real passwords. Every pack ships with a publicly known default database password: replace it.
+
+## Open questions
+
+- Which "Corsair" file set the owner has (Corsairs Online, a "Corsair 1.38" pack, or the Russian "Corsarian" source), its version, and whether it includes source code.
+- From the source: party size, how experience is shared, whether storage is shared across an account, whether stalls stay open offline. The bots' `topbots/adapter_top.py` lists everything else needed to connect them to the real game.

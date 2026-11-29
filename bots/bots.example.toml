@@ -1,0 +1,126 @@
+# Settings for the topbots players. Copy this file to bots.toml and change what you like;
+# run_sim.py reads bots.toml if it exists, otherwise this file.
+
+[brain]
+kind = "rules"                   # "rules" (no AI) or "ollama" (the model on ai01)
+url = "http://127.0.0.1:11434"   # Ollama only listens on ai01 itself, so run the bots there
+model = "llama3.2:3b"            # the model you pulled in the AI tab
+timeout_seconds = 90             # give up on one answer after this long; the bot uses its own rules
+plan_every_seconds = 180         # how often a bot may ask the AI where to hunt (game time)
+chat_share = 0.3                 # share of chat lines the AI rewrites in the bot's voice
+
+[game]
+max_party_size = 5               # not confirmed for Tales of Pirates: check your server's source
+
+[you]                            # you (in the simulator, a small script plays you)
+name = "You"
+model = "Lance"
+path = ["Swordsman", "Crusader"]
+
+# Ten bots. path is the class plan: first class at level 10, advanced class at 40, and
+# the character (model) must be able to take it. Personality, each from 0 to 1:
+#   caution      drinks earlier, rests more, carries more potions
+#   aggression   pulls more monsters, hunts higher-level areas
+#   sociability  looks for parties, chats more (below 0.3: plays alone)
+#   greed        walks further for loot, keeps more junk
+#   loyalty      0.5 or more: joins you when you invite it
+
+[[bot]]
+name = "Anchor"
+model = "Carsise"
+path = ["Swordsman", "Champion"]
+caution = 0.6
+aggression = 0.5
+sociability = 0.7
+greed = 0.3
+loyalty = 0.9
+
+[[bot]]
+name = "Gull"
+model = "Ami"
+path = ["Herbalist", "Cleric"]
+caution = 0.8
+aggression = 0.2
+sociability = 0.8
+greed = 0.4
+loyalty = 0.9
+
+[[bot]]
+name = "Eel"
+model = "Phyllis"
+path = ["Hunter", "Sharpshooter"]
+caution = 0.4
+aggression = 0.6
+sociability = 0.6
+greed = 0.7
+loyalty = 0.8
+
+[[bot]]
+name = "Bilge"
+model = "Carsise"
+path = ["Swordsman", "Champion"]
+caution = 0.5
+aggression = 0.7
+sociability = 0.7
+greed = 0.5
+loyalty = 0.2
+
+[[bot]]
+name = "Harpoon"
+model = "Phyllis"
+path = ["Herbalist", "Cleric"]
+caution = 0.7
+aggression = 0.3
+sociability = 0.9
+greed = 0.3
+loyalty = 0.3
+
+[[bot]]
+name = "Inkcap"
+model = "Phyllis"
+path = ["Herbalist", "Seal Master"]
+caution = 0.5
+aggression = 0.5
+sociability = 0.6
+greed = 0.6
+loyalty = 0.1
+
+[[bot]]
+name = "Cutlass"
+model = "Lance"
+path = ["Swordsman", "Crusader"]
+caution = 0.3
+aggression = 0.9
+sociability = 0.5
+greed = 0.5
+loyalty = 0.1
+
+[[bot]]
+name = "Driftwood"
+model = "Lance"
+path = ["Explorer", "Voyager"]
+caution = 0.5
+aggression = 0.5
+sociability = 0.4
+greed = 0.8
+loyalty = 0.2
+
+[[bot]]
+name = "Fathom"
+model = "Lance"
+path = ["Hunter", "Sharpshooter"]
+caution = 0.6
+aggression = 0.4
+sociability = 0.1
+greed = 0.5
+loyalty = 0.0
+
+[[bot]]
+name = "Jolly"
+model = "Ami"
+path = ["Explorer", "Voyager"]
+caution = 0.4
+aggression = 0.6
+sociability = 0.2
+greed = 0.9
+loyalty = 0.0
