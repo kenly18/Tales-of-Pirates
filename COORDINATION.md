@@ -50,6 +50,7 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
+| Level-cap and map progression plan (`builds/go-live`) | ChatGPT | 2026-11-29 | Research Mothanna map/monster tables and external references; publish proposed staged caps, map roles and drop plan. No server/runtime changes. |
 | Live bots: looting and the bag (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/adapter_top.py`, `live_party.py`, tests: item ownership and pick-up rules, kitbag packets, wiring the Appraiser. Please avoid those files until this row changes. |
 
 ## Patch register
