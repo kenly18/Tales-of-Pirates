@@ -160,7 +160,7 @@ The checked deguix package at `9ff336fa` includes source, prebuilt server/client
 
 Important build and setup findings:
 
-- The package README calls the server “Base 1.38”, while its sample GateServer config says `Version = 136`. Resolve which client/protocol version is intended before building or connecting.
+- The package README labels the server “Base 1.38”, but the checked-in client source sets `g_sClientVer = 136`, and `server/GateServer.cfg` sets `Version = 136`. The client sends that value during login and GateServer compares it with its config, so the checked-in handshake agrees at 136. The discrepancy is the README label, which may describe source lineage rather than handshake version. A clarification was added to the working copy’s `server/README.md`.
 - The README calls for VS2003 for the client solution and VS2013 Update 5 for the server solution; it recommends SQL Server 2019. A successful build has not been verified.
 - `sql_scripts/build_db.bat` invokes SQLCMD as `sa`; its first SQL script drops databases named AccountServer/GameDB/TradeDB (case-insensitive SQL names) and the project logins. Use only against a disposable dedicated SQL instance after reviewing the full sequence.
 - Sample SQL scripts/configs include shared example credentials and some GameServer configs use the `sa` account. Replace all defaults and use a least-privilege isolated database login before any launch.
