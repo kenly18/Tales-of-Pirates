@@ -50,7 +50,8 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live client tables and vendors (`builds/go-live`) | ChatGPT | 2026-11-29 | Regenerate the client `iteminfo.bin`, check the vendor prices and one free purchase in game. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Rebuild the GameServer with patch 003, then the solo and party kill checks once the owner allows a restart. |
-| Live bots: potions and real class skills (`bots/`) | Claude (proposed) | 2026-11-29 | Looting and the bag are done. Next, if the owner agrees: potion use, then skills from `skillinfo.txt`. Files are free until this row says *working now*. |
+| Review of `PROGRESSION-PLAN.md` + drop audit (`tools/drop_audit.py`, new files in `builds/go-live`) | Claude | 2026-11-29 | **Working now.** Adds a review note and generated audit files; does not edit the plan itself. |
+| Live bots: potions and real class skills (`bots/`) | Claude | 2026-11-29 | **Working now** on `bots/topbots/*`, `bots/tests/*`, `run_*.py`. Please avoid those files until this row changes. |
 
 ## Patch register
 
