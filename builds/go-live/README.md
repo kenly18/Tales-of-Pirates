@@ -12,6 +12,8 @@ This is the checkpoint for the separate local Go-Live server build. The original
 
 - Built the complete Mothanna solution in `Release|x86` with the installed Visual Studio 2026 Build Tools. The local source copy includes compatibility edits for the modern MSVC resource compiler and a shared effects header; the focused patch is in `patches/001-v145-build-fixes.patch`, with the new header in `overlay/`.
 - Set up SQL Server 2022 Express on the Windows workstation using the `AccountServer` and `GameDB` databases, Mixed Mode, and separate `pko_account` and `pko_game` service logins scoped to their matching databases. The other SQL instance was left untouched. Guild initialization completed with 199 guild rows and the `banklog` table.
+- Corrected the isolated Mothanna configs to match the included schemas and logins (`GameDB`, `pko_account`, and `pko_game`); the candidate defaults did not match those SQL scripts. The client server list was changed to the single localhost gate. The upstream fixed-password login script and default `admin` account script were not run; guilds were initialized with the safe, non-destructive template in `setup/sql/`.
+- Created a unique local test account and verified its records in both account databases. Its username and password remain only in an ignored workstation file and are deliberately absent from this repository.
 - Started AccountServer, GateServer, GroupServer, and GameServer00. After the latest restart, all four processes were running, the expected ports (1971, 1973, 1975, 1978) listened only on `127.0.0.1`, and the internal services had loopback connections.
 - The owner confirmed a successful local login before the latest vendor restart. The client was relaunched after the restart, but the login screen and vendor interactions were not visually checked. The Windows desktop-control bridge denied access to the game window.
 - Added five Argent City NPCs around the fountain: Lance, Phyllis, Ami, Carsise, and **one** Weapons Seller. Apparel stock comes from the class-specific sections of the Mall catalog. All stock is free in the server item data; Mall crystal prices are unchanged.
@@ -69,6 +71,14 @@ To reproduce the source build compatibility change, copy `overlay/sources/Engine
 This remains a private, local test server. The known 2022 DX9 remote-code issue was checked against the pinned Mothanna source and the flagged handler was absent, but the full security review is not complete. Keep the services bound to localhost and do not expose or move this build onto a public or homelab production network.
 
 Actual `.cfg` files, database passwords, the local test account credentials, database files, server/client executables, runtime folders, and live logs are intentionally excluded. Their templates are in `setup/`; the working machine stores secrets in ignored local files. Never put the local passwords or test-account password into this repository or the Claude handoff.
+
+## PKO Dev references used
+
+- [2022 DX9 setup reports and common SQL/login issues, page 5](https://pkodev.com/threads/tales-of-pirate-2022-dx9.126/page-5)
+- [2022 DX9 security advisory and guild initialization discussion, page 6](https://pkodev.com/threads/tales-of-pirate-2022-dx9.126/page-6)
+- [2022 DX9 SQL permissions and login troubleshooting, page 7](https://pkodev.com/threads/tales-of-pirate-2022-dx9.126/page-7)
+
+Use these PKO Dev discussions as references when a new source/build/runtime blocker appears; their setup reports may contain fixes for issues in this server family.
 
 ## Next checks
 
