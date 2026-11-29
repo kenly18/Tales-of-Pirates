@@ -54,7 +54,8 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | Patch 004 applies; local server/client text tables and runtime server table are updated, and the client `iteminfo.bin` was rebuilt (compiler exit 0). Next: start the local server/client and verify `/make 9000,1,0,0` and the item display. Vendor price and free-purchase checks remain open. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
-| Live bots (`bots/`) | open | 2026-11-29 | Pick items from `bots/ENHANCEMENTS.md`; suggested first: A1 terrain, A2 paths, A5 supervisor, B1 reaction times. Claim by ID. |
+| Live bots: A1 terrain + A2 paths (`bots/topbots/`, `bots/tests/`) | Claude | 2026-11-29 | **Working now** on a terrain reader (`.blk`/`.atr`) and human-looking pathfinding, wired into the adapter and party code. Please avoid `adapter_top.py`, `live_party.py` and `tests/` until this row changes. |
+| Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. |
 
 ## Patch register
 
