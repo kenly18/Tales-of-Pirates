@@ -1,6 +1,6 @@
 TALES OF PIRATES - GM COMMAND REFERENCE
 Pinned source: Mothanna DX9, 35d9e8fd9e526e659d2249a2670e9b5b175fb448
-Updated: 2026-11-29
+Updated: 2026-11-30
 
 SCOPE AND SAFETY
 This is an inventory of in-game commands found in the pinned source. It is not
@@ -151,6 +151,11 @@ SUPER COMMANDS (ALSO REQUIRE GM LV 99 + ALLOWED GM DAY + supercmd=1)
     Create an item. destination 1 puts it in your inventory; other values drop
     it on the ground. The source defaults to inventory and limits count to 100
     (out-of-range counts are changed to 10).
+    For gem level overrides, spawnType 101-109 sets gem levels 1-9. Example:
+    &make 863,1,109 creates a level 9 Gem of Rage (owner-tested). To make
+    another gem at level 9, replace 863 with that gem's ItemInfo ID. This
+    override does not change per-gem limits enforced by normal socketing or
+    combining.
   &attr attributeID,value[,worldID]
     Set a raw character attribute on yourself, or on the character identified
     by worldID. Can break characters or boats if misused.
