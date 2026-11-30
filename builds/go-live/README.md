@@ -138,3 +138,7 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 4. Check the custom apparel and weapon sellers, then confirm Marriam's Fairy shop and Senna's Mall categories display and charge 1 Gold; verify Peter's level/class gates.
 5. Verify the 1,000-gold party final-hit rule, no gold item drop, and gold cap before wider deployment.
 
+
+## Stackable items — 2026-11-30
+
+The Go-Live server/runtime/client tables set 108 rows to a stack cap of 99: all gem and refining-material types, all Gem Vouchers, the Corsairs egg items, the requested strengthening/equipment-forging materials, and Baby Black Dragon Mount (ID 9500). The client `iteminfo.bin` was rebuilt after the table edits. In-game stacking still needs a fresh server restart and client check. See [STACKING-REVIEW.md](STACKING-REVIEW.md) for the Deguix/Mothanna comparison, exact counts, items Deguix intentionally limits, and the repeatable update script.
