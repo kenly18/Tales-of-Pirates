@@ -60,25 +60,15 @@ These principles decide between designs when items conflict.
 
 Sources are listed at the end.
 
-## 2. Where we are (2026-11-29)
+## 2. Where we are (2026-11-30)
 
-- **Simulator** (`topbots/sim.py`, `player.py`, `society.py`, `market.py`, `brain.py`):
-  personalities, needs, spot memory, class changes, parties, appraisal, alt stalls,
-  market prices, AI advice. All of it runs on invented world data.
-- **Live** (`adapter_top.py`, `live_party.py`, `live_items.py`, `live_kit.py`,
-  `live_catalog.py`): login, see, move (terrain-aware, smoothed paths), attack, skills
-  (heal, buff, debuff, damage),
-  potions, party invite/accept/follow/assist, party HP, loot with the server's refusals,
-  the bag, item verdicts (logged only). Tested against `tests/mock_gate.py`; not yet run
-  on the real server.
-- **Data**: `ItemInfo.txt`, `skillinfo.txt`, `CharacterInfo.txt`, spawn scripts,
-  per-map NPC placement tables and `variable.lua` are read; `live_catalog.py` exposes
-  source-backed maps/spots/NPCs to the adapter, and `tools/drop_audit.py` audits drops.
+- **Simulator** (`topbots/sim.py`, `player.py`, `society.py`, `market.py`, `brain.py`): personalities, needs, spot memory, class changes, parties, appraisal, alt stalls, market prices, and AI advice on invented world data.
+- **Managed live world** (`run_world.py`, `live_character.py`, `mind.py`, `live_society.py`, `manager.py`): characters choose goals, hunt or rest, form and leave parties, and respond to validated manager intents. Rule 0 requires an active AI-manager lease for every live run.
+- **Live session check (2026-11-30):** all 20 test characters logged out through the client logout command and then logged back in without error 1104 after the local server restart. This confirms the session cleanup and relogin path only; it was not a full verification of movement, party formation, travel, shops, or long-session behavior.
+- **Open live observations:** several characters logged in at low HP and rested; learning and using the Newbie Strike book remains unverified. Claude's earlier GateServer log-growth report (755 MB in 40 minutes) was not reproduced by the brief follow-up; longer monitoring is still needed.
+- **Source-backed data** (`live_catalog.py`): reads `ItemInfo.txt`, `skillinfo.txt`, `CharacterInfo.txt`, static spawn scripts, per-map NPC placement tables, and `variable.lua`; dynamic Lua spawns are not inferred.
 
-**2026-11-30:** after the first live runs, `AGENCY-PLAN.md` sets the direction for the
-live bots: one mind per bot (shared with the simulator, K1), a society that forms and
-dissolves parties, and the Llama manager working through validated intents. It reorders
-the work below; read it first.
+[AGENCY-PLAN.md](AGENCY-PLAN.md) describes the body/mind/society/manager architecture and the optional Llama planner. The remaining feature backlog continues below; current operations and file navigation are summarized in [README.md](README.md) and [INDEX.md](INDEX.md).
 
 ## 3. The backlog
 
