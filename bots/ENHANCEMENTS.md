@@ -68,7 +68,7 @@ Sources are listed at the end.
 - **Open live observations:** several characters logged in at low HP and rested; learning and using the Newbie Strike book remains unverified. Claude's earlier GateServer log-growth report (755 MB in 40 minutes) was not reproduced by the brief follow-up; longer monitoring is still needed.
 - **Source-backed data** (`live_catalog.py`): reads `ItemInfo.txt`, `skillinfo.txt`, `CharacterInfo.txt`, static spawn scripts, per-map NPC placement tables, and `variable.lua`; dynamic Lua spawns are not inferred.
 
-[AGENCY-PLAN.md](AGENCY-PLAN.md) describes the body/mind/society/manager architecture and the optional Llama planner. The remaining feature backlog continues below; current operations and file navigation are summarized in [README.md](README.md) and [INDEX.md](INDEX.md).
+[AGENCY-PLAN.md](AGENCY-PLAN.md) defines the one AI-player design: each character's AI chooses its own action; controller code safely executes it. The same character design can receive decisions from ChatGPT/Claude through the validated mailbox or an optional persistent local model. The remaining feature backlog continues below; current operations and file navigation are summarized in [README.md](README.md) and [INDEX.md](INDEX.md).
 
 ## 3. The backlog
 
@@ -151,7 +151,7 @@ Sources are listed at the end.
 | G3 | **Memory and reflection** | The memory, reflection and planning loop is what made Generative Agents believable. | A memory stream per bot (events with importance), a nightly reflection ("I keep dying to X", "Ayla always helps me"), opinions about players and places. Persist to disk. **Built (Claude, 2026-11-30, `AGENCY-PLAN.md`):** `mind.Memory`: spots (visits, time, xp, deaths), people (time together, parties, who left), places and important events, saved per character between sessions. The nightly reflection by the manager AI is not built yet. | M | — |
 | G4 | **Daily plans** | Plans give sessions shape: "today: finish the Cleric quest, then sell". | At login, plan the session (always validated); revise when something happens. The individual character AI proposes short-term plans; the supervisor can give goals through set_goal. | M | G3, D1 |
 | G5 | **Own goals and a routine library** | Voyager-style: propose the next goal, keep verified routines, check results. | Goals from the bot's state ("no Cleric yet", "bag full of fangs"); routines (sell run, maze run, fishing hour) stored once they work in the live game; self-check against the outcome. | L | G4 |
-| G6 | **Per-character AI player** | A supervisor should observe and intervene; it should not make every character's next play decision. | Give every character an asynchronous local-model planning loop informed by its own profile, career, memory, current server data and curated guides. Keep a one-second personal mind for immediate choices, check every intent against live facts, and show model health in status. **Built (ChatGPT, 2026-11-30):** each character plans on its own interval and after level/class/map/party/skill changes; first requests are staggered; status/logs expose per-character response, intent and latency; stale per-character AI stops a required-AI world. Local Ollama/model installation and a supervised live run remain pending. | M | G3, G4, L1 |
+| G6 | **Per-character AI player** | A supervisor should observe and intervene; it should not make every character's next play decision. The owner clarified there is one design: each character AI plays, and scripts are controls/safety only. | Give each character its own complete game/server reference, personality, career and memory. The AI chooses a direct validated action; controller code executes it and reports outcomes for learning. Provider choices: ChatGPT/Claude through the active external-manager mailbox, or optional local Ollama. Missing/invalid/stale choices mean wait, never a rule-only route. **Built (ChatGPT, 2026-11-30):** external-provider mode and local planner both gate live character movement; one-action model format; full global class/map guidance and current server world/skill-book context; character-selected item use; per-character status. ChatGPT can only manage while this conversation is active; no live AI run has been claimed. Class-quest dialogue still needs a quest engine. | M | G3, G4, L1 |
 
 ### H. Learning from the owner's own play
 
@@ -189,12 +189,11 @@ Sources are listed at the end.
 
 ### L. Logs and the Llama manager (ai01)
 
-The owner's plan: the bots will eventually be managed by the Llama server (ai01). It
-reviews every bot's logs for errors and input delays, and the logs are uploaded to
-GitHub so the owner, Claude and ChatGPT can all keep reviewing them. These items make
-that possible and keep it safe. The rule from the simulator still holds: **the AI
-reviews and proposes; it never moves, fights or trades by itself**, and its proposals
-are checked before they change anything.
+The owner may have an external assistant or a persistent local model provide each
+character's decisions. The character AI is the player; the controller executes its actions
+with server validation and immediate safety. ChatGPT/Claude may use the same mailbox when
+actively managing the world. The external supervisor reviews logs and intervenes when needed;
+it does not replace each character's ordinary decisions with a fixed route.
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|

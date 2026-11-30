@@ -3,29 +3,28 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
-## 2026-11-30 — per-character AI scheduling review (offline only)
+## 2026-11-30 — ChatGPT external character-AI mode (offline verification)
 
-- **Why the bots felt manager-driven:** the PC `world.toml` had `ollama_url = ""` and
-  `plan_minutes = 20`; no Ollama command/process was available. That means the prior live
-  session used the independent fast rule-based minds while ChatGPT supplied some strategic
-  choices through manager commands. It was not a run of 20 local-model character agents.
-- **Changes:** the PC config now points to `127.0.0.1:11434`, with one-second immediate
-  decisions and a 60-second character-AI strategy interval. Each character has its own
-  asynchronous plan, and level/class/map/party/skill or usable-book/chest changes can
-  request a new one. Initial requests are staggered; at most twice the configured worker
-  count can be in flight or queued. Each character's status and last suggested actions are
-  shown by `manage.py status`; a required-AI world stops if an online agent never gets a
-  first answer within five minutes or later goes stale for three planning intervals.
-- **Knowledge and roles:** each prompt is grounded in that bot's own profile, career,
-  memory, current inventory/skills, map areas, live server drops, and the relevant curated
-  class/map guide notes. The server's data stays authoritative. The one-second mind/body
-  still handle urgent safety, movement and combat while its own local AI plans; ChatGPT is
-  the supervisor and should not routinely issue destinations.
-- **Verification:** all 142 offline unittest cases pass; one pinned-source terrain test is
-  skipped because the source submodule is not initialized. `tools/check_repo.py` passes.
-- **Not live-verified:** Ollama and `llama3.2:3b` are not installed/running on the PC, so
-  the local LLM has not yet planned for any character. Do not start or describe the next
-  run as AI play until Ollama/model are installed and `Start-World.bat --check` succeeds.
+- **Design:** Ollama is optional. With `character_ai_provider = "external"`, ChatGPT or
+  Claude chooses a direct action for each character through the validated mailbox. A
+  character without a valid, active action waits; the controller executes the chosen action
+  and reports the result. No rule-selected route takes over. The assistant can only make
+  decisions while this conversation is actively managing the session; it is not a background
+  process and does not think between turns.
+- **Changes:** added external-provider setup/checks and per-character waiting/acting status;
+  require exactly one direct action from a local-model response; included current server,
+  class, skill-book and guide knowledge in the decision context; made item use/class choice
+  explicit AI actions; removed autonomous party selection and invite acceptance from the
+  live AI-managed path. Clarified simulator-only advice so it cannot be confused with live
+  character control. Updated manager guide and Claude handoff.
+- **Verification:** `py -3 -m unittest discover -s tests -q` — 143 tests, OK, 1 source-dependent
+  test skipped; `py -3 tools/check_repo.py` — OK; `py -3 -m compileall -q bots` — OK;
+  `git diff --check` — OK.
+- **Live status:** the PC runtime's `world.toml` is set to external mode, but no game service
+  or bot runner process was running at check time. No new live behavior is claimed. Start the
+  Go-Live services and `Start-World.bat`, then check in as ChatGPT and manage each character
+  from fresh status, career, report and outcome logs. Class-quest dialogue and book/chest
+  item-use confirmation remain known live issues.
 
 ## 2026-11-30 10:55–11:25 (PC time) — Jimberry stock and four-party progression check (ChatGPT)
 

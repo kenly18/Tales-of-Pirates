@@ -97,11 +97,15 @@ def cmd_status(d: Path, a) -> int:
               f"{b.get('activity', '?'):9} [{party}]")
         ai = b.get("character_ai") or {}
         if ai.get("enabled"):
-            if ai.get("pending"):
+            if ai.get("provider") == "external":
+                health = "acting on AI choice" if ai.get("active_plan") else "waiting for AI choice"
+            elif ai.get("pending"):
                 health = "thinking" if ai.get("worker_running") else "queued"
             else:
                 health = ai.get("last_result", "waiting")
-            detail = f"AI {ai.get('model', '?')}: {health}"
+            engine = ("ChatGPT/Claude" if ai.get("provider") == "external"
+                      else ai.get("model", "?"))
+            detail = f"AI {engine}: {health}"
             plans = ai.get("last_plan") or []
             if plans:
                 last = plans[-1]

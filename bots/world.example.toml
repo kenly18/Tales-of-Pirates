@@ -20,14 +20,15 @@ profile = "evening"       # each character still gets its own days and hours
 always_on = true          # testing: everyone logs in now and stays until stopped
 
 [manager]
-# Each character has its own local-model planning loop. Keep the endpoint on localhost or
-# a trusted private network; do not expose Ollama to the public internet.
-ollama_url = "http://127.0.0.1:11434"
+# ChatGPT/Claude can play each character through the validated intent mailbox.
+# Set to "ollama" to have this runner call an installed local model instead.
+character_ai_provider = "external"
+ollama_url = ""
 model = "llama3.2:3b"
-require_character_ai = true # refuse a live run if the model is missing or unreachable
-plan_seconds = 60          # strategic review; key world changes also request a new plan
-planner_workers = 4        # cap concurrent local inference; tune from measured latency
-timeout = 45
+require_character_ai = true # no character moves without its own AI action
+plan_seconds = 60            # used only with character_ai_provider = "ollama"
+planner_workers = 4          # used only with character_ai_provider = "ollama"
+timeout = 45                 # used only with character_ai_provider = "ollama"
 
 [settings]
 hunt_radius = 900

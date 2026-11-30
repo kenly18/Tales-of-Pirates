@@ -34,6 +34,35 @@ PROJECT_STAGE = (
     "not proof that a server-side cap or portal gate is enforced."
 )
 
+GLOBAL_GAME_GUIDANCE = {
+    "authority_and_learning": (
+        "Use this Go-Live server's loaded resource tables as facts. Use observed experience, "
+        "deaths, inventory and party results to learn what works for this character. The "
+        "outside guides below describe other server versions and are advice, not this server's rules."
+    ),
+    "game_stats": (
+        "The five player-facing stats are STR, ACC (Accuracy), AGI, CON and SPR (Spirit). "
+        "The adapter's old internal names dex and sta mean ACC and SPR; they are not extra "
+        "stats. Never recommend ACC/dex for a Cleric. LUK is not a recommended spend."
+    ),
+    "class_paths": (
+        "Common paths: Lance can become Swordsman, Hunter or Explorer; Carsise, Swordsman; "
+        "Phyllis, Hunter, Herbalist, Explorer or Swordsman; Ami, Herbalist or Explorer. "
+        "Common second jobs: Swordsman to Crusader or Champion, Hunter to Sharpshooter, "
+        "Herbalist to Cleric or Seal Master, Explorer to Voyager. The live promotion tables "
+        "and this character's body type decide what is actually legal."
+    ),
+    "class_builds": CLASS_GUIDANCE,
+    "map_progression": MAP_GUIDANCE,
+    "owner_progression": PROJECT_STAGE,
+    "progression_rules": (
+        "Launch progression is capped at level 45 with Forsaken City as the upper target. "
+        "Dark Swamp and Demonic World are later phases, even if their test portals are open. "
+        "Use only maps and areas in the live server index; don't invent routes, drops, coordinates, "
+        "portal schedules, access rules or build ratios."
+    ),
+}
+
 
 def _map_note(map_name: object) -> str:
     name = str(map_name or "").casefold().replace("_", " ").replace("-", " ")
@@ -48,23 +77,19 @@ def _map_note(map_name: object) -> str:
     return "No external map advice matched; use only the live server's areas_here list."
 
 
-def planning_guide_context(job: object, map_name: object, level: object) -> dict[str, str]:
-    """Small per-character guide context for the Llama planner prompt."""
+def planning_guide_context(job: object, map_name: object, level: object) -> dict:
+    """Full curated class/map knowledge plus a compact current-character focus."""
     job_name = str(job or "Newbie")
     # Be tolerant of minor job-name formatting differences from resource tables.
     normalized = " ".join(job_name.casefold().replace("_", " ").split())
     match = next((name for name in CLASS_GUIDANCE if name.casefold() == normalized), None)
     class_note = CLASS_GUIDANCE.get(match or job_name, "Use the role shown by the live server; no build note is available for this job.")
-    return {
-        "level_context": f"Observed character level: {level}. External level bands are only rough guides.",
-        "class_build": class_note,
-        "map_tactics": _map_note(map_name),
-        "project_stage": PROJECT_STAGE,
-        "stat_and_safety_rules": (
-            "Build advice uses the five game-facing stats STR, ACC (Accuracy), AGI, CON, SPR (Spirit). "
-            "The protocol's internal fields call ACC 'dex' and SPR 'sta'; do not present those aliases as "
-            "separate build stats. LUK is not a recommended spend. Never recommend ACC/dex for a Cleric. "
-            "Do not invent stat ratios, coordinates, drops, portal schedules, or map areas."
-        ),
+    return GLOBAL_GAME_GUIDANCE | {
+        "current_character_focus": {
+            "job": job_name,
+            "observed_level": level,
+            "class_build": class_note,
+            "current_map_tactics": _map_note(map_name),
+        }
     }
 

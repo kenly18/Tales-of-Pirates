@@ -85,13 +85,16 @@ class MindTests(unittest.TestCase):
 
     def test_party_wishes_and_leaving(self):
         social = mind(social=0.95)
+        self.assertFalse(social.wants_party(sit(minutes_alone=30))[0])
+        social.add_intent(Intent(10, "seek_party", {}, "I want company", "character_ai", expires=1e9))
         self.assertTrue(social.wants_party(sit(minutes_alone=30))[0])
         loner = mind(social=0.05, achievement=0.2)
         self.assertFalse(loner.wants_party(sit(minutes_alone=30))[0])
         party = [Mate("Ayla", 12, 90, 300)]
+        social.add_intent(Intent(11, "leave_party", {}, "ready to go solo", "character_ai", expires=1e9))
         leave, why = social.wants_to_leave(sit(party=party, party_minutes=500))
         self.assertTrue(leave)
-        self.assertIn("min", why)
+        self.assertIn("ready to go solo", why)
 
     def test_memory_and_profile_survive_a_restart(self):
         p = Profile.for_name("Cato")
@@ -156,7 +159,7 @@ class LiveRunFixes(unittest.TestCase):
             m._spot_taste.update({far.key: 0.35, near.key: -0.35})
             self.assertGreater(m.score_spot(near, sit())[0], m.score_spot(far, sit())[0])
 
-    def test_nothing_free_to_hit_means_move_on_and_look_for_a_group(self):
+    def test_quiet_area_does_not_make_a_party_choice_for_the_character(self):
         m = mind(social=0.55, patience=0.24, achievement=0.2)
         spots = [SpotView("garner:seasnail:16", "Sea Snail", 8, 0, 0, distance=200, others_there=0),
                  SpotView("garner:bubbleclam:2", "Bubble Clam", 9, 1400, 0, distance=1400),
@@ -166,17 +169,21 @@ class LiveRunFixes(unittest.TestCase):
         d = m.decide(sit(now=200, spots=spots, current_spot="garner:seasnail:16",
                          spot_seconds=120, spot_quiet_seconds=60))
         self.assertNotEqual(d.spot, "garner:seasnail:16")
-        self.assertTrue(d.wants_party)
-        self.assertIn("taken", m.wants_party(sit(spot_quiet_seconds=60))[1])
+        self.assertFalse(d.wants_party)
+        self.assertFalse(m.wants_party(sit(spot_quiet_seconds=60))[0])
+        m.add_intent(Intent(7, "seek_party", {}, "everything here is taken", "character_ai", expires=1e9))
+        self.assertTrue(m.wants_party(sit(spot_quiet_seconds=60))[0])
 
     def test_a_level_3_is_not_scared_of_level_3_monsters(self):
         m = mind(aggression=0.1, caution=0.43)
         squirt = SpotView("garner:littlesquirt:44", "Little Squirt", 3, 0, 0, distance=1000)
         self.assertNotIn("too strong", m.score_spot(squirt, sit(level=3))[1])
 
-    def test_ordinary_players_want_a_group_within_minutes(self):
+    def test_party_choice_comes_from_the_character_ai_not_a_timer(self):
         m = mind(social=0.34, achievement=0.51)
         self.assertFalse(m.wants_party(sit(minutes_alone=2))[0])
+        self.assertFalse(m.wants_party(sit(minutes_alone=12))[0])
+        m.add_intent(Intent(8, "seek_party", {}, "party would help", "character_ai", expires=1e9))
         self.assertTrue(m.wants_party(sit(minutes_alone=12))[0])
         loner = mind(social=0.1, achievement=0.1)
         self.assertFalse(loner.wants_party(sit(minutes_alone=60))[0])

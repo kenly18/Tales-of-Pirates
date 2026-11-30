@@ -50,6 +50,41 @@ class SelfCare:
         self.done: list[str] = []               # what it has done, newest last
 
     # ------------------------------------------------------------------
+    def choose_item(self, item: int, now: float, busy: bool = False) -> str | None:
+        """Use one specific item chosen by the character AI, after checking server rules."""
+        if self.k is None or busy or self.pending is not None or now < self.next_at:
+            return None
+        try:
+            item = int(item)
+        except (TypeError, ValueError):
+            return None
+        c, me = self.conn, self.conn.me()
+        bag = dict(getattr(me, "bag_ids", None) or {})
+        if not getattr(me, "bag_known", True) or bag.get(item, 0) <= 0:
+            return None
+        job, level = c.job_id(), me.level
+        known = dict(c.skill_levels())
+        free = max(0, int(getattr(me, "bag_size", 0)) - int(me.slots_used()))
+        if item in self.k.chests:
+            ok, _ = self.k.chest_openable(item, job, level, free)
+            if not ok:
+                return None
+            return self._use("chest", item, self.k.chests[item].name, bag[item], None, now)
+        if item in self.k.books:
+            book = self.k.books[item]
+            ok, _ = self.k.book_usable(item, job, level, known)
+            if not ok:
+                return None
+            return self._use("book", item, book.name, bag[item], book.skill_id, now)
+        return None
+
+    def check_pending(self, now: float) -> str | None:
+        """Observe the result of the AI's last item choice; never select another item."""
+        if self.pending is None:
+            return None
+        return self._check(now)
+
+    # ------------------------------------------------------------------
     def step(self, now: float, busy: bool) -> str | None:
         """One action at most; returns what it did (for the console), or None."""
         if self.k is None:
@@ -93,6 +128,7 @@ class SelfCare:
             self._failed(item, name, "the bag didn't have it after all")
             return None
         self.pending = _Try(kind, item, name, count, skill, now)
+        self.next_at = now + self.rng.uniform(1.5, 4.0)
         return f"{'opening' if kind == 'chest' else 'reading'} {name}"
 
     def _check(self, now: float) -> str | None:
@@ -127,4 +163,6 @@ class SelfCare:
         names = self.k.item_names if self.k is not None else {}
         return {"done": self.done[-10:],
                 "waiting": {names.get(i, str(i)): why for i, why in self.waiting.items()},
+                "pending_confirmation": ({"kind": self.pending.kind, "item": self.pending.name}
+                                         if self.pending else None),
                 "gave_up": {names.get(i, str(i)): why for i, why in self.gave_up.items()}}

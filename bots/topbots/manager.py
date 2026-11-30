@@ -1,8 +1,9 @@
-"""Character-AI planning and the supervisor's validated intent mailbox.
+"""Character-AI actions and the validated intent mailbox.
 
-Each local-model agent reasons for its own character and writes that character's
-suggestions. ChatGPT, Claude or the owner can supervise through the same mailbox; none
-directly moves, fights or trades for a character. This module reads/writes:
+Each character has one AI player. It receives actions from an optional local model or
+from ChatGPT/Claude/Codex through this mailbox. The game controller sends the selected
+actions; it never substitutes a rule-selected route when that character has no active plan.
+This module reads/writes:
 
   state/<Bot>.json         now: level, HP, map, party, current decision and why, goals,
                            memory highlights, recent events (rewritten every few seconds)
@@ -10,11 +11,11 @@ directly moves, fights or trades for a character. This module reads/writes:
                            areas (with keys) on each map in use
   logs/<Bot>-YYYYMMDD.jsonl every decision with its reason, invites, party changes,
                            deaths, intents accepted or rejected (L1, one event per line)
-  intents/<Bot>.json       the manager's suggestions (see IntentBox for the format)
+  intents/<Bot>.json       the character AI's selected action (see IntentBox for the format)
   intents/<Bot>.ack.json   what happened to each one: accepted, or rejected and why
 
-Every intent is validated against the game data and the bot's situation before the bot's
-mind even sees it, and the mind still treats it as a wish (it won't walk into danger).
+Every action is validated against game data and the character's situation before the mind
+sees it; its survival safeguards can still refuse an unsafe action.
 Nothing here holds or logs a password.
 """
 from __future__ import annotations
@@ -35,7 +36,10 @@ from .game_knowledge import planning_guide_context
 from .mind import Intent
 
 VERBS = ("set_goal", "prefer_spot", "avoid_spot", "seek_party", "leave_party", "go_to_town",
-         "retreat", "say", "take_break", "choose_class")
+         "retreat", "say", "take_break", "choose_class", "use_item", "accept_invite")
+CHARACTER_AI_ACTIONS = ("prefer_spot", "seek_party", "leave_party", "go_to_town",
+                        "take_break", "choose_class", "use_item", "accept_invite")
+EXTERNAL_AI_SOURCES = {"chatgpt", "claude", "codex", "external_ai"}
 GOAL_KINDS = ("level", "explore", "social", "gold", "rest")
 MAX_MINUTES = 6 * 60
 SAY_EVERY = 60.0
@@ -99,6 +103,7 @@ class IntentBox:
         retreat      {}            (applied at once, even mid-fight)
         say          {"text": one short line}                (local chat, at most once a minute)
         take_break   {"minutes": 5-30}
+        use_item     {"item_id": server ID} (known, usable skill book or Newbie chest)
     """
 
     def __init__(self, directory: Path, character, log=print, events: EventLog | None = None):
@@ -151,9 +156,42 @@ class IntentBox:
                 continue
             self.last_seq = seq
             ok, why, intent = self.validate(raw, now)
-            self._ack(seq, "accepted" if ok else "rejected", why)
             if ok:
-                self.apply(intent, now)
+                if not self.apply(intent, now):
+                    ok, why = False, "the action became unavailable before it ran"
+            self._ack(seq, "accepted" if ok else "rejected", why)
+            if ok and intent.source.casefold() in EXTERNAL_AI_SOURCES:
+                row = {"verb": intent.verb, "args": intent.args, "reason": intent.reason,
+                       "source": intent.source, "status": "accepted"}
+                self.ch.character_ai_status = {
+                    **getattr(self.ch, "character_ai_status", {}),
+                    "enabled": True, "provider": "external", "pending": False,
+                    "last_result": "applied", "last_result_at": datetime.now(timezone.utc).isoformat(
+                        timespec="seconds"), "last_plan": [row],
+                }
+
+    def has_character_ai_action(self, now: float) -> bool:
+        """For ChatGPT/Claude control, don't fall back to a rule-selected activity."""
+        ch = self.ch
+        if ch.selfcare.pending is not None:
+            return True                         # wait for the server's item-use result
+        if now < getattr(ch.state, "afk_until", 0.0):
+            return True                         # the character chose a break
+        roster = ch.conn.party_roster()
+        for intent in ch.mind.active_intents(now):
+            if intent.source.casefold() not in EXTERNAL_AI_SOURCES:
+                continue
+            if intent.verb == "prefer_spot":
+                spot = intent.args.get("spot")
+                if spot and ch.mind.unreachable.get(spot, 0.0) <= now:
+                    return True
+            elif intent.verb == "go_to_town":
+                return True
+            elif intent.verb == "seek_party" and not roster:
+                return True
+            elif intent.verb == "leave_party" and roster:
+                return True
+        return False
 
     def validate(self, raw: dict, now: float) -> tuple[bool, str, Intent | None]:
         verb = raw.get("verb")
@@ -212,6 +250,51 @@ class IntentBox:
             if p.from_job not in (None, current) and p.from_job not in (ch.career.first_class,):
                 return False, f"{JOBS[job]} comes after {JOBS.get(p.from_job)}, not {JOBS.get(current)}", None
             args = {"class": JOBS[job], "job": job}
+        elif verb == "use_item":
+            k = getattr(ch, "knowledge", None)
+            if k is None:
+                return False, "this world runs without item knowledge", None
+            try:
+                item = int(args.get("item_id"))
+            except (TypeError, ValueError):
+                return False, "item_id must be a server item ID", None
+            bag = {int(item_id): int(count) for item_id, count in
+                   (getattr(ch.conn.me(), "bag_ids", None) or {}).items()}
+            if bag.get(item, 0) <= 0:
+                return False, f"item {item} is not in the character's inventory", None
+            if ch._in_fight():
+                return False, "in a fight; use the item after combat", None
+            if ch.selfcare.pending is not None:
+                return False, "waiting for the previous item-use result", None
+            if now < ch.selfcare.next_at:
+                return False, f"wait {ch.selfcare.next_at - now:.1f}s before another item use", None
+            me = ch.conn.me()
+            job = ch.conn.job_id() if hasattr(ch.conn, "job_id") else 0
+            if item in k.chests:
+                free = max(0, int(getattr(me, "bag_size", 0)) - int(me.slots_used()))
+                allowed, why = k.chest_openable(item, job, me.level, free)
+            elif item in k.books:
+                allowed, why = k.book_usable(item, job, me.level, ch.conn.skill_levels())
+            else:
+                return False, f"item {item} is not a known skill book or Newbie chest", None
+            if not allowed:
+                return False, why, None
+            args = {"item_id": item}
+        elif verb == "accept_invite":
+            if ch.conn.party_roster():
+                return False, "already in a party", None
+            if ch._in_fight():
+                return False, "in a fight; decide after combat", None
+            name = clean_line(args.get("name", ""), 32)
+            invite = next((invite_id for invite_id in ch.conn.invites()
+                           if (ch.conn.invite_from(invite_id) or "").casefold() == name.casefold()), None)
+            if invite is None or not name:
+                return False, f"no current invite from {name!r}", None
+            info = ch.society.member_info(name) if ch.society is not None else None
+            inviter_level = info.get("level") if info else None
+            if inviter_level is not None and abs(int(inviter_level) - int(ch.conn.me().level)) > 6:
+                return False, f"{name} is too far away in level", None
+            args = {"name": name, "invite_id": invite}
         elif verb == "take_break":
             try:
                 m = float(args.get("minutes", 10))
@@ -226,7 +309,7 @@ class IntentBox:
             args = {}
         return True, "ok", Intent(seq, verb, args, reason, source, expires)
 
-    def apply(self, intent: Intent, now: float) -> None:
+    def apply(self, intent: Intent, now: float) -> bool:
         ch = self.ch
         if intent.verb == "say":
             self.last_say = now
@@ -234,15 +317,21 @@ class IntentBox:
         elif intent.verb == "take_break":
             ch.state.afk_until = now + 60 * intent.args["minutes"]
             ch.state.afk_hp = ch.conn.me().hp
+        elif intent.verb == "use_item":
+            busy = ch._in_fight() or (ch.decision is not None and ch.decision.activity == "retreat")
+            if ch.selfcare.choose_item(intent.args["item_id"], now, busy) is None:
+                return False
+        elif intent.verb == "accept_invite":
+            ch.conn.accept_invite(intent.args["invite_id"])
         elif intent.verb == "choose_class":
             ch.career.set_class(intent.args["job"], intent.source, intent.reason)
-            ch.career.choose(ch.knowledge, ch.profile, ch._body(), random.Random(f"career:{ch.name}"))
             ch.next_career = now
         else:
             ch.mind.add_intent(intent)
         ch.next_think = now                         # reconsider straight away
         ch.mind.memory.note("intent", f"{intent.source} suggested {intent.verb}: {intent.reason}")
         self.log(f"{ch.name}: {intent.source} suggests {intent.verb} {intent.args or ''} ({intent.reason})")
+        return True
 
     def _ack(self, seq, status: str, why: str) -> None:
         self.acks[str(seq)] = {"status": status, "why": why,
@@ -259,6 +348,14 @@ def character_state(ch, now: float) -> dict:
     me = ch.conn.me()
     d = ch.decision
     mem = ch.mind.memory
+    invitations = []
+    for invite_id in (ch.conn.invites() if hasattr(ch.conn, "invites") else []):
+        name = ch.conn.invite_from(invite_id) or "" if hasattr(ch.conn, "invite_from") else ""
+        if not name:
+            continue
+        info = ch.society.member_info(name) if ch.society is not None else None
+        invitations.append({"name": name, "level": info.get("level") if info else None,
+                            "job": info.get("job") if info else None})
     best = sorted(((k, v.xp_per_min(), v.visits, len(v.deaths)) for k, v in mem.spots.items()),
                   key=lambda r: -r[1])[:5]
     friends = sorted(((n, round(p.liking(), 2)) for n, p in mem.people.items()), key=lambda r: -r[1])[:5]
@@ -269,6 +366,7 @@ def character_state(ch, now: float) -> dict:
         "sp_pct": round(100 * me.sp / me.max_sp) if me.max_sp else None, "gold": me.gold,
         "bag": f"{me.slots_used()}/{me.bag_size}" if getattr(me, "bag_known", False) else "unknown",
         "dead": me.dead, "party": ch.conn.party_roster(),
+        "pending_party_invites": invitations,
         "decision": {"activity": d.activity, "spot": d.spot, "reason": d.reason, "scores": d.scores,
                      "wants_party": d.wants_party} if d else None,
         "target": ch.state.target, "goals": ch.mind.goals(now),
@@ -326,6 +424,41 @@ def live_game_knowledge(ch, now: float, areas: list) -> dict:
             if allowed:
                 openable_chests.append(chest.name)
 
+    class_options = []
+    skill_book_roadmap = []
+    if knowledge is not None:
+        from .knowledge import JOBS
+        body = ch._body() if hasattr(ch, "_body") else 0
+        class_options = [{"class": JOBS.get(p.job, p.job), "job_id": p.job,
+                          "from_job": p.from_job, "minimum_level": p.min_level,
+                          "steps": list(p.steps)}
+                         for p in knowledge.classes_for(body, job_id)]
+        career = getattr(ch, "career", None)
+        future_jobs = {job_id}
+        if career is not None:
+            future_jobs.update(j for j in (career.first_class, career.second_class) if j is not None)
+            if career.first_class is None:
+                first_jobs = [p.job for p in knowledge.classes_for(body, job_id)]
+                future_jobs.update(first_jobs)
+                for first_job in first_jobs:
+                    future_jobs.update(p.job for p in knowledge.classes_for(body, first_job))
+            elif career.second_class is None:
+                future_jobs.update(p.job for p in knowledge.classes_for(body, career.first_class))
+        for future_job in sorted(future_jobs):
+            for book in knowledge.books_for(future_job):
+                skill = knowledge.skills.get(book.skill_id)
+                if skill is None or skills.get(skill.id, 0) > 0:
+                    continue
+                allowed, why = knowledge.book_usable(book.item_id, future_job, me.level, skills)
+                skill_book_roadmap.append({
+                    "class": JOBS.get(future_job, str(future_job)), "book": book.name,
+                    "skill": skill.name, "required_level": book.advised_level,
+                    "book_minimum": book.min_level, "book_maximum": book.max_level,
+                    "currently_readable": allowed, "why_not": "" if allowed else why,
+                    "skill_level_requirement": skill.level_demand,
+                    "prerequisites": list(skill.prereqs),
+                })
+
     try:
         sit = ch.situation(now)
         perceived = {s.key: s for s in sit.spots}
@@ -360,12 +493,39 @@ def live_game_knowledge(ch, now: float, areas: list) -> dict:
         a.get("distance") if a.get("distance") is not None else float("inf"),
         -(a.get("xp_per_minute_observed") or 0),
     ))
+    world_index = []
+    if catalog is not None:
+        cached = getattr(catalog, "_character_ai_world_index", None)
+        if cached is None:
+            monsters_by_map: dict[str, set[str]] = {}
+            map_levels: dict[str, list[int]] = {}
+            for map_key, spots in getattr(catalog, "spots_by_map", {}).items():
+                names = set()
+                levels = []
+                for spot in spots:
+                    names.add(str(spot.monster_name))
+                    levels.append(int(spot.level))
+                monsters_by_map[str(map_key)] = names
+                map_levels[str(map_key)] = levels
+            cached = [
+                {"map_key": map_key, "map_name": catalog.maps.get(map_key, map_key),
+                 "minimum_monster_level": min(map_levels[map_key]),
+                 "maximum_monster_level": max(map_levels[map_key]),
+                 "monster_types": len(monsters_by_map[map_key]),
+                 "monster_names": sorted(monsters_by_map[map_key])}
+                for map_key in sorted(map_levels) if map_levels[map_key]
+            ]
+            catalog._character_ai_world_index = cached
+        world_index = cached
     return {
         "authority": "live Go-Live server tables and this character's observations; guide notes are advisory",
+        "whole_server_world_index": world_index,
         "current_level": me.level,
         "current_job": me.job,
+        "legal_next_classes": class_options,
         "known_skills": sorted(knowledge.skills[sid].name if sid in knowledge.skills else str(sid)
                                 for sid, level in skills.items() if level > 0) if knowledge else [],
+        "skill_book_roadmap_from_server_tables": skill_book_roadmap,
         "inventory": inventory[:28],
         "books_ready_to_read": readable_books[:12],
         "books_blocked_by_server_rules": blocked_books[:12],
@@ -397,8 +557,9 @@ class StateWriter:
                 self.last_error = f"{ch.name}: {exc}"
                 continue
             ai = state.get("character_ai") or {}
-            ai_summary = {k: ai[k] for k in ("enabled", "model", "pending", "last_result",
+            ai_summary = {k: ai[k] for k in ("enabled", "provider", "model", "pending", "last_result",
                                                "last_result_at", "trigger", "error", "last_plan",
+                                               "active_plan", "plan_expires_in_seconds",
                                                "worker_running", "queued", "request_age_seconds",
                                                "request_seconds")
                           if k in ai}
@@ -423,23 +584,32 @@ class StateWriter:
             self.last_error = str(exc)
 
 
-PLANNER_SYSTEM = """You are this Tales of Pirates character's own AI player. You are not a remote
-operator waiting for ChatGPT or a human to tell you what to do. You have your own personality,
-career, recent experience, party relationships, and goals. Reassess the situation from the
-facts you receive and proactively suggest the most useful next high-level choice for this
-character. The fast body handles moment-to-moment combat, movement, healing, and safety while
-you plan; do not waste a plan repeating an action already working.
+PLANNER_SYSTEM = """You are the player of this Tales of Pirates character. You independently choose
+what this character does. Do not wait for ChatGPT, Claude, a human, or a fixed route script to
+choose your goals. Use the character's personality, complete game reference, live server
+tables, personal history, inventory, party and observed results. Learn from XP, deaths, crowding,
+failed travel and previous choices; keep an effective plan when it is working, and change it
+when the evidence says it is not.
 
-Choose at most two validated intents: set_goal, prefer_spot, avoid_spot, seek_party,
-leave_party, go_to_town, retreat, choose_class, take_break, or say. Only use keys from
-gameplay_knowledge.current_map_areas. Use live_table_drops, current career, inventory,
-books_ready_to_read, and observed XP/deaths to make specific decisions. Server tables and
-observations are facts; game_guide is qualitative advice from other server versions. Never
-invent map areas, items, drops, coordinates, portal schedules, or class rules. Respect the
-weakest party member's level and HP. Never recommend ACC/dexterity allocation for a Cleric.
-Respect the owner's 45-level launch phase; an open testing portal is not permission to advance.
-If no change is useful, return an empty intents list. JSON only:
-{"intents": [{"verb": ..., "args": {...}, "reason": "...", "minutes": 30}]}"""
+The game controller translates your chosen action into movement and combat inputs and applies
+immediate survival safeguards. It does not choose a replacement hunting route for you. Every
+response must choose exactly one direct action from: prefer_spot, seek_party, leave_party,
+accept_invite, go_to_town, take_break, choose_class, use_item. Immediate recovery and retreat are safety
+responses handled by the body. Do not return an empty action or extra actions. Use only live
+keys from gameplay_knowledge.current_map_areas and only item IDs listed as usable in the
+character's current inventory/knowledge. Prefer an action that changes what the character
+will do, based on its own situation and knowledge.
+
+Treat live server tables and observations as facts; game_guide and external guides are advice
+from other server versions. Never invent maps, areas, items, drops, coordinates, portal access,
+or class rules. Respect the weakest party member's level and HP. Never recommend ACC/dexterity
+allocation for a Cleric. Respect the owner's level-45 launch phase; an open test portal does not
+authorize advancing. If no single action can be justified, choose a safe actionable decision
+such as continuing at a known suitable area or going to town; never output a blank plan.
+
+Return JSON only in this exact shape:
+{"action": {"verb": "prefer_spot", "args": {"spot": "live-area-key"},
+ "reason": "brief evidence-based reason", "minutes": 10}}"""
 
 
 class LlamaPlanner:
@@ -464,6 +634,7 @@ class LlamaPlanner:
         self.last_request_at: dict[str, float] = {}
         self.session_started_at: dict[str, float] = {}
         self.last_success_by_character: dict[str, float] = {}
+        self.plan_expires: dict[str, float] = {}
         self.last_signature: dict[str, tuple] = {}
         self.count: dict[str, int] = {}
         self.last_success_at = time.monotonic()
@@ -475,6 +646,8 @@ class LlamaPlanner:
         conn, me = ch.conn, ch.conn.me()
         skills = conn.skill_levels() if hasattr(conn, "skill_levels") else {}
         party = tuple(sorted(n.casefold() for n in conn.party_roster()))
+        invites = tuple(sorted((conn.invite_from(i) or "").casefold()
+                               for i in conn.invites())) if hasattr(conn, "invites") else ()
         knowledge = getattr(ch, "knowledge", None)
         useful = []
         for item, count in (getattr(me, "bag_ids", None) or {}).items():
@@ -485,7 +658,7 @@ class LlamaPlanner:
             if knowledge is not None and (item in knowledge.books or item in knowledge.chests):
                 useful.append((item, count))
         job = conn.job_id() if hasattr(conn, "job_id") else me.job
-        return (str(conn.map_name), int(me.level), str(job), party,
+        return (str(conn.map_name), int(me.level), str(job), party, invites,
                 tuple(sorted((int(k), int(v)) for k, v in skills.items())), tuple(sorted(useful)))
 
     def stale_characters(self, names, now: float, started_at: float) -> list[str]:
@@ -511,6 +684,7 @@ class LlamaPlanner:
         self.pending_since.pop(name, None)
         self.session_started_at[name] = now
         self.last_success_by_character.pop(name, None)
+        self.plan_expires.pop(name, None)
         self.last_request_at.pop(name, None)
         self.last_signature.pop(name, None)
         self.next_at.pop(name, None)
@@ -522,9 +696,14 @@ class LlamaPlanner:
         self.pending_since.pop(name, None)
         self.session_started_at.pop(name, None)
         self.last_success_by_character.pop(name, None)
+        self.plan_expires.pop(name, None)
         self.last_request_at.pop(name, None)
         self.last_signature.pop(name, None)
         self.next_at.pop(name, None)
+
+    def has_plan(self, name: str, now: float) -> bool:
+        """Only let an agent act while its own latest validated plan is alive."""
+        return now < self.plan_expires.get(name, 0.0)
 
     def _first_delay(self, name: str) -> float:
         """Spread first plans across one interval so a full roster doesn't burst Ollama."""
@@ -554,7 +733,10 @@ class LlamaPlanner:
             self.next_at[name] = now + self.every * random.uniform(0.9, 1.1)
             try:
                 answer = fut.result()
-                entries = json.loads(answer).get("intents", [])[:2]
+                payload = json.loads(answer)
+                if not isinstance(payload, dict) or not isinstance(payload.get("action"), dict):
+                    raise ValueError("the character AI must return one action object")
+                entries = [payload["action"]]
             except Exception as exc:
                 self.last_error = str(exc)[:200]
                 ch.character_ai_status = {"enabled": True, "provider": "ollama", "model": self.ai.model,
@@ -567,19 +749,21 @@ class LlamaPlanner:
                                     error=self.last_error)
                 self.log(f"{name}: character AI plan failed ({exc})")
                 return
-            self.last_success_at = now
-            self.last_success_by_character[name] = now
             self.last_error = ""
             accepted = 0
             outcomes = []
             for raw in entries:
                 if not isinstance(raw, dict):
                     continue
+                if raw.get("verb") not in CHARACTER_AI_ACTIONS:
+                    outcomes.append({"verb": str(raw.get("verb", ""))[:32],
+                                     "status": "rejected",
+                                     "why": "not a direct character action"})
+                    continue
                 # The model's suggestions are numbered on their own, so they never use up the
                 # sequence numbers that the intents file (ChatGPT, the owner) relies on.
                 n = self.count[name] = self.count.get(name, 0) + 1
-                ok, why, intent = box.validate(dict(raw, seq=-n, source="llama"), now)
-                box._ack(f"llama-{n}", "accepted" if ok else "rejected", why)
+                ok, why, intent = box.validate(dict(raw, seq=-n, source="character_ai"), now)
                 outcome = {"verb": str(raw.get("verb", ""))[:32],
                            "reason": clean_line(raw.get("reason", ""), 120),
                            "status": "accepted" if ok else "rejected", "why": why}
@@ -587,16 +771,37 @@ class LlamaPlanner:
                     outcome["args"] = raw["args"]
                 outcomes.append(outcome)
                 if ok:
-                    box.apply(intent, now)
-                    accepted += 1
+                    if not box.apply(intent, now):
+                        ok, why = False, "the action became unavailable before it ran"
+                    else:
+                        # The character AI replaces only its own last action. Owner and
+                        # supervisor mailbox intents remain separate and are never erased.
+                        ch.mind.intents = [i for i in ch.mind.intents
+                                           if i.source != "character_ai" or i.seq == intent.seq]
+                        if raw["verb"] in ("use_item", "choose_class", "accept_invite"):
+                            # One-shot actions need a fresh character decision before play resumes.
+                            self.plan_expires[name] = now
+                            self.next_at[name] = now + 1.0
+                        else:
+                            self.plan_expires[name] = intent.expires
+                        accepted += 1
+                box._ack(f"llama-{n}", "accepted" if ok else "rejected", why)
+                outcome["status"] = "accepted" if ok else "rejected"
+                outcome["why"] = why
+            if accepted:
+                self.last_success_at = now
+                self.last_success_by_character[name] = now
+                self.last_error = ""
             if self.events is not None:
                 self.events.log(name, "character_ai_plan", model=self.ai.model,
                                 returned=len(entries), accepted=accepted, outcomes=outcomes,
                                 request_seconds=round(now - self.last_request_at.get(name, now), 1))
-            result = "applied" if accepted else "no_change" if not entries else "rejected"
+            result = "applied" if accepted else "rejected"
             ch.character_ai_status = {"enabled": True, "provider": "ollama", "model": self.ai.model,
                                       "interval_seconds": self.every, "pending": False,
                                       "last_result": result,
+                                      "active_plan": self.has_plan(name, now),
+                                      "plan_expires_in_seconds": max(0, round(self.plan_expires.get(name, 0) - now)),
                                       "last_result_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                       "intents_returned": len(entries), "intents_accepted": accepted,
                                       "last_plan": outcomes,
@@ -627,17 +832,19 @@ class LlamaPlanner:
         state = {"game_guide": guide, "gameplay_knowledge": live_game_knowledge(ch, now, areas), **state}
         state["areas_here"] = [{k: a[k] for k in ("key", "monster", "level")} for a in areas]
         user = json.dumps(state, default=str, separators=(",", ":"))
-        if len(user) > 6000:
+        # Preserve the full class/map reference and the server's world index. Large prompt
+        # sizes are intentional: each character should start with the game's knowledge.
+        if len(user) > 24000:
             state["recent"] = state.get("recent", [])[-3:]
             state["friends"] = state.get("friends", [])[:3]
             state["best_spots"] = state.get("best_spots", [])[:3]
             user = json.dumps(state, default=str, separators=(",", ":"))
-        if len(user) > 6000:
-            # Preserve current state, guide, and area keys; history is optional.
+        if len(user) > 24000:
+            # Keep global game knowledge and current live facts; trim only personal history.
             for key in ("recent", "friends", "best_spots", "intents"):
                 state.pop(key, None)
                 user = json.dumps(state, default=str, separators=(",", ":"))
-                if len(user) <= 6000:
+                if len(user) <= 24000:
                     break
         ch.character_ai_status = {"enabled": True, "provider": "ollama", "model": self.ai.model,
                                   "interval_seconds": self.every, "pending": True,

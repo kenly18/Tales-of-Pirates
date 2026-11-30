@@ -26,8 +26,7 @@ import time
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import load_career, save_career
-from .knowledge import JOBS
-from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
+from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
@@ -97,8 +96,6 @@ class LiveCharacter(PartyMember):
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
         self.career = load_career(data_dir, self.name)
-        if knowledge is not None:
-            self.career.choose(knowledge, profile, self._body(), random.Random(f"career:{self.name}"))
         self.next_career = 0.0
         self.death_times: list[float] = []
         self._event("login", profile=profile.summary(), traits=self._traits(),
@@ -154,11 +151,14 @@ class LiveCharacter(PartyMember):
 
     # ---------------- knowing yourself, and the career ----------------
     def _self_care(self, now: float) -> bool:
-        """Chests and skill books between fights; True if it did something this tick."""
+        """Check an AI-selected chest/book action; never choose an item autonomously."""
         busy = self._in_fight() or (self.decision is not None and self.decision.activity == "retreat")
-        done = self.selfcare.step(now, busy)
-        if done is None:
+        if busy:
             return False
+        waiting_for_result = self.selfcare.pending is not None
+        done = self.selfcare.check_pending(now)
+        if done is None:
+            return waiting_for_result
         self.log(f"{self.name}: {done}")
         self.state.busy_until = now + 1.0
         if done.startswith("learned"):
@@ -166,7 +166,8 @@ class LiveCharacter(PartyMember):
         return True
 
     def _check_career(self, now: float) -> None:
-        if self.knowledge is None or now < self.next_career:
+        if (self.knowledge is None or self.career.first_class is None
+                or now < self.next_career):
             return
         self.next_career = now + CAREER_EVERY
         c, me = self.conn, self.conn.me()
@@ -183,17 +184,8 @@ class LiveCharacter(PartyMember):
                                              deaths=self.death_times):
             self.log(f"{self.name}: struggling: {s['detail']}")
             self._event("struggle", what=s["kind"], detail=s["detail"])
-        # The plan gives the mind something to work toward: real xp, not just a comfy spot.
-        focus = self.career.focus()
-        target = next((st.level for st in self.career.steps if st.status != "done" and st.level > me.level),
-                      me.level + 1)
-        self.mind.add_intent(Intent(seq=-900, verb="set_goal", args={"kind": "level", "value": target},
-                                    reason=focus.title if focus else "keep levelling", source="career",
-                                    expires=now + 2 * CAREER_EVERY))
-        if focus is not None and focus.key == "class_quest" and job == 0:
-            want = JOBS.get(self.career.first_class, "")
-            self._line(now, f"lv {me.level}, want to go {want}", f"{want} soon I hope",
-                       f"anyone done the {want} quest?", every=900)
+        # Career status is observation for the character AI. It does not add a rule-driven
+        # goal or select the next activity; the AI receives the roadmap in its own context.
 
     def _line(self, now: float, *lines: str, every: float = 45) -> None:
         """Say something now and then, by how chatty this character is."""
@@ -297,7 +289,8 @@ class LiveCharacter(PartyMember):
 
     def _act(self, now: float) -> None:
         self._track_party(now)
-        self._handle_invites(now)
+        if not getattr(self, "character_ai_managed", False):
+            self._handle_invites(now)
         self._check_career(now)
         if self._self_care(now):
             return

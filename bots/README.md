@@ -24,21 +24,22 @@ python3 -m unittest discover -s tests    # the tests
 ### A world of characters with their own minds (the way forward)
 
 `run_world.py` replaces the fixed leader-and-followers party (see `AGENCY-PLAN.md`). Every
-character in `world.toml` has its own personality (achiever, socializer or explorer,
-careful or bold), memory, career, and local-model AI. Its fast mind re-evaluates every
-second, while its own Ollama advisor asynchronously proposes a new plan about once a
-minute using live server data and curated guides. It decides for itself what to do: hunt where it
-likes, rest, retreat when hurt, go to town, explore, or hang around. Characters that want
-company say "lfg" and invite people who fit; each one accepts or turns an invite down by
-its own mind. A party agrees on where to hunt by everyone's vote (safe for its weakest
-member), members cover whoever is attacked and don't steal other players' monsters, and
-each leaves when it has had enough. Nobody is told who leads.
+character in `world.toml` has its own personality, memory, career and AI player. That AI
+receives the full game guide and live server facts, then chooses a validated action for its
+character. ChatGPT/Claude can provide those choices through the active manager mailbox; an
+optional local Ollama model can provide them asynchronously. Without an active AI action,
+the character waits. There is no rule-only route fallback. The fast game controller handles
+movement, combat controls and immediate safety. The AI may choose to hunt, seek a party, go
+to town, take a break, choose a class path, use a listed skill book/chest, or accept a
+specific party invite. Party code coordinates invitations and group safety after those
+character choices. Nobody is told who leads.
 
 **Rule 0 (owner, 2026-11-30): a character without active AI management does not run.**
-The world lets characters play only while a supervisor AI holds an active check-in and
-the configured per-character Ollama model is ready. The live runner refuses to start
-when the model is disabled or missing. With no supervisor check-in, or when one runs out,
-every character says goodbye and logs off.
+The world lets characters play only while an AI manager holds an active check-in. Set
+`character_ai_provider = "external"` to let ChatGPT/Claude issue each character's action
+through the validated mailbox without Ollama. Set it to `"ollama"` for a persistent local
+model. In either mode, no character moves without its own valid AI action. With no manager
+check-in, or when one runs out, every character says goodbye and logs off.
 
 On the server machine, from `bots\`:
 
@@ -52,48 +53,47 @@ On the server machine, from `bots\`:
    doing and why. `Stop-World.bat` (or Ctrl+C) logs everyone out and saves their memories;
    `py manage.py checkout --by ChatGPT` does the same without stopping the runner.
 
-A check-in is a promise to actually manage. The manager reads `py manage.py status` (and
-`status --bot <Name>`) now and then, and steers a character that is stuck, bored, in
-danger or doing something no player would: `py manage.py tell Bot3Cleric prefer_spot
-spot=garner:bubbleclam:2 --by ChatGPT --reason "the Snails are crowded"`, then
-`py manage.py acks Bot3Cleric` to see whether she took it. Characters weigh a suggestion
-with their own reasons, and survival always comes first.
+A check-in is a promise to actually manage. In external mode, ChatGPT/Claude reads each
+character's `status --bot <Name>` and sends its next action through `manage.py tell`, for
+example `py manage.py tell Bot3Cleric prefer_spot spot=garner:bubbleclam:2 --by ChatGPT
+--reason "my memory shows better XP here"`. Check `py manage.py acks Bot3Cleric` for the
+server-side validation result. A character with no active choice waits; it does not select
+a route on its own.
 
 Everything a manager needs is under `bots\bot-data\` (git-ignored):
 
 - `state\<Name>.json` and `state\world.json`: what each character is doing and why, the
   parties and their plans, and the hunting areas (with keys) on each map.
 - `logs\<Name>-YYYYMMDD.jsonl`: every decision with its reason, invites, party changes, deaths.
-- `intents\<Name>.json`: suggestions from the manager AI, ChatGPT or you, for example
+- `intents\<Name>.json`: validated character actions from the active AI, for example
   `{"intents": [{"seq": 1, "verb": "prefer_spot", "args": {"spot": "garner:bubbleclam:3"},
   "reason": "quest drop", "source": "chatgpt", "minutes": 30}]}`. Each is checked first
-  (unknown areas, areas too strong for the weakest member, chat with commands and unknown
-  verbs are refused), and the answer goes to `intents\<Name>.ack.json`. Verbs: `set_goal`,
-  `prefer_spot`, `avoid_spot`, `seek_party`, `leave_party`, `go_to_town`, `retreat`, `say`,
-  `take_break` (details in `topbots/manager.py`).
+  (unknown areas, areas too strong for the weakest member, invalid books/chests, chat with
+  commands and unknown verbs are refused), and the answer goes to `intents\<Name>.ack.json`.
+  Character actions include `prefer_spot`, `seek_party`, `accept_invite`, `leave_party`,
+  `go_to_town`, `choose_class`, `use_item`, and `take_break` (details in `topbots/manager.py`).
 - `minds\<Name>.mind.json`: personality and memory, kept between sessions.
 
 - `manager.json`: the current check-in (who manages, until when). `manage.py` writes it.
 
-The local model must be available at [manager] ollama_url, and its exact name must match
-model. plan_seconds controls each character's asynchronous strategy review (60 seconds by
-default); meaningful level, class, map, party or learned-skill changes can request a fresh
-review sooner. think_every_seconds controls its fast one-second mind. The runner spreads
-initial plans across the interval, shows each bot's AI state and last suggestion in
-`manage.py status`, and logs out if any online character receives no first model response
-within five minutes or goes without its own response for three planning intervals.
-ChatGPT or Claude supervises and holds the check-in; each character AI makes that
-character's strategic choices, while its fast mind and body handle immediate play.
+External mode requires no Ollama: ChatGPT/Claude acts through the mailbox while this session
+is active. For unattended continuous play, configure the optional Ollama provider or an API
+bridge. The fast loop handles control packets and survival; it never substitutes a rule-based
+route when a character's own AI action is missing. This chat cannot run in the PC process or
+keep making decisions between assistant turns.
 
 #### What a character knows and where it is going
 
 `run_world.py` loads this server's own game data (`topbots/knowledge.py`): skills and
 their rules, the 72 skill books, the newbie chests, the class quests and the NPCs. With it:
 
-- **First minute, and after every level-up**, between fights, a character opens its newbie
-  chests and reads every skill book it can learn. The Lv 5 Newbie Chest holds the Newbie
-  Strike book, so Newbie Strike gets learned and used in fights.
-- **Every character has a career**: a class chosen by its personality among the ones its
+- **The character AI chooses item use**: its state lists the Newbie Chest and readable books,
+  and the controller confirms the server consumed the item or learned the skill. The Lv 5
+  Newbie Chest holds the Newbie Strike book, so the AI can choose to open it and learn it.
+- **The character AI chooses its class path** from the server's legal class options. Choosing
+  a path does not itself complete Peter's promotion quest; quest dialogue remains an open
+  capability and must not be reported complete without a server result.
+- **Every character has a career record**: a class chosen from the ones its
   body type may take, and the steps to get there and beyond (chests, class quest, skill
   books, level phases, second class). `py manage.py career <Name>` shows it; struggles
   (blocked steps, slow levelling, dying a lot) go to its log.
@@ -199,18 +199,18 @@ under the cheapest competing stall, cheaper the longer it sits; after an hour wi
 buyer and no demand, the shop takes it. Bots browse the stalls for missing quest items
 and gear upgrades and pay up to what those are worth to them. You can buy too.
 
-## The AI is an advisor, on a short leash
+## Simulator AI examples
 
-`brain.py` asks the model on ai01 three kinds of thing: where a bot or party should
+The simulator-only `brain.py` asks its model three kinds of thing: where a bot or party should
 hunt next, how to phrase a chat line in the bot's own voice, and your questions in
 party chat ("!ai where should I hunt?"). Every answer is checked: a hunting plan must
 name a real area that isn't far above the bot's level, and chat is cut to one short
 line with any leading `&` or `/` removed, so it can never become a game-master command.
-Anything else is ignored and the bot uses its own rules. The AI never moves, fights,
-trades or prices anything. In the simulator the world waits for the AI; with the real
-game it thinks in the background.
+This is the simulator's advisory behavior. The live `run_world.py` character AI is the
+player: its own validated action gates movement, with controller code executing the action
+and handling immediate survival.
 
-The optional Llama manager also gets a short class/map guide context from
+The live character AI receives the complete curated class/map/game guide from
 [`topbots/game_knowledge.py`](topbots/game_knowledge.py). The cited research notes are in
 [`knowledge/GAME-REFERENCE.md`](knowledge/GAME-REFERENCE.md). Live server area data and the
 owner's progression plan take priority over external guides. The guide context does not

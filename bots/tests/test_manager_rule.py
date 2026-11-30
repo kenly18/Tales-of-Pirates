@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE / "tests"))
 import manage  # noqa: E402
 from topbots.manager import (IntentBox, LlamaPlanner, ManagerLease, read_lease,
                              write_lease)  # noqa: E402
+from topbots.mind import Intent  # noqa: E402
 
 try:
     import cryptography  # noqa: F401
@@ -144,20 +145,23 @@ class CharacterPlannerTests(unittest.TestCase):
             model = "test-model"
 
             def chat(self, *_args):
-                return json.dumps({"intents": [{"verb": "prefer_spot",
-                    "args": {"spot": "garner:clams:1"}, "reason": "safer XP"}]})
+                return json.dumps({"action": {"verb": "prefer_spot",
+                    "args": {"spot": "garner:clams:1"}, "reason": "safer XP"}})
 
         level = [9]
         me = SimpleNamespace(level=9, job="Newbie", bag_ids={})
         conn = SimpleNamespace(map_name="garner", me=lambda: me, job_id=lambda: 0,
                                skill_levels=lambda: {}, party_roster=lambda: [])
-        character = SimpleNamespace(name="Ayla", conn=conn, knowledge=None, character_ai_status={})
+        character = SimpleNamespace(name="Ayla", conn=conn, knowledge=None, character_ai_status={},
+                                    mind=SimpleNamespace(intents=[]))
         areas = [{"key": "garner:clams:1", "monster": "Bubble Clam", "level": 8}]
         applied = []
         box = SimpleNamespace(
-            validate=lambda raw, _now: (True, "ok", raw),
+            validate=lambda raw, now: (True, "ok", Intent(
+                raw["seq"], raw["verb"], raw.get("args", {}), raw.get("reason", ""),
+                raw.get("source", "character_ai"), now + 600)),
             _ack=lambda *_args: None,
-            apply=lambda intent, _now: applied.append(intent),
+            apply=lambda intent, _now: (applied.append(intent) or True),
         )
         planner = LlamaPlanner(FakeOllama(), every_seconds=60, max_workers=1,
                                character_names=("Ayla",))
@@ -177,11 +181,14 @@ class CharacterPlannerTests(unittest.TestCase):
                 self.assertEqual(character.character_ai_status["last_result"], "applied")
                 self.assertEqual(character.character_ai_status["last_plan"][0]["reason"], "safer XP")
                 self.assertEqual(len(applied), 1)
+                self.assertTrue(planner.has_plan("Ayla", 101))
 
                 me.level = 10
                 planner.step(116, character, box, areas)       # level-up triggers new reasoning
                 self.assertEqual(character.character_ai_status["trigger"], "world_change")
                 self.assertIn("Ayla", planner.pending)
+                planner.mark_online("Ayla", 117)
+                self.assertFalse(planner.has_plan("Ayla", 117))
         finally:
             planner.close()
 
@@ -208,7 +215,8 @@ resource_dir = "{Path(_tables()).as_posix()}"
 data_dir = "data"
 
 [manager]
-require_character_ai = false  # this test covers the lease; the mock has no local model
+character_ai_provider = "external"  # this test covers the lease; no local model is needed
+require_character_ai = true
 
 [[bot]]
 account = "lead"

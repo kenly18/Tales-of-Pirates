@@ -1,17 +1,18 @@
-"""The AI side: advice the bots can take or leave, always with a fallback.
+"""Optional language-model helpers used by the offline simulator.
 
-The bots play fine on their own rules. The AI (the model on ai01, through Ollama) adds
-judgment where it helps, in three places:
+This legacy simulator adapter does not control live characters. Live character play is
+managed through per-character actions in ``topbots.manager``; the local Ollama planner is
+optional, and ChatGPT/Claude can use the validated external mailbox instead.
+
+The simulator's optional advisor can:
 
   plan      a party leader or a solo bot asks where to hunt next, given its level,
             its quest, its memory of each spot, and what it's seen go wrong
   chat      bots phrase their party and world chat in their own voice
   answer    you ask a question in party chat starting with "!ai"
 
-Every answer is checked before use. A plan must name a real area that isn't far
-above the bot's level; a chat line is cut to one short line with any leading command
-character removed (game-master commands start with &). Anything else is thrown away
-and the bot carries on with its own rules. The AI never moves, fights or trades.
+These checks apply only to the simulator's advisory behavior. They are not the live
+character-AI contract and must not be used as a live rule-only fallback.
 """
 from __future__ import annotations
 

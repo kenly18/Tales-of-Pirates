@@ -84,12 +84,19 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
     mgr = cfg.get("manager", {})
     ai_url = mgr.get("ollama_url", "").strip()
     ai_required = bool(mgr.get("require_character_ai", True))
-    if not ai_url:
+    ai_provider = str(mgr.get("character_ai_provider", "ollama")).strip().casefold()
+    if ai_provider in ("external", "chatgpt", "claude"):
+        print("  ok  external character AI selected; no Ollama is required. Characters wait for "
+              "their own validated action from the active AI manager.")
+    elif ai_provider != "ollama":
+        print(f"  FAIL unknown manager.character_ai_provider: {ai_provider!r}")
+        ok = False
+    elif not ai_url:
         if ai_required:
             print("  FAIL per-character AI is required, but manager.ollama_url is empty")
             ok = False
         else:
-            print("  WARN per-character AI is disabled; only the fast rule-based mind will run")
+            print("  WARN no character AI provider is configured; characters will stay stopped")
     else:
         try:
             names = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
@@ -163,13 +170,20 @@ def main() -> int:
     planner = None
     ai_url = mgr.get("ollama_url", "").strip()
     ai_required = bool(mgr.get("require_character_ai", True))
+    ai_provider = str(mgr.get("character_ai_provider", "ollama")).strip().casefold()
+    external_ai = ai_provider in ("external", "chatgpt", "claude")
     think_every = float(world.get("think_every_seconds", 1))
     if think_every <= 0:
         raise SystemExit("world.think_every_seconds must be positive")
-    if not ai_url:
+    if external_ai:
+        print("Character AI: external assistant; characters wait for their own validated action. "
+              f"Fast safety/body loop {think_every:.0f}s, manager review {society_every:.0f}s.")
+    elif ai_provider != "ollama":
+        raise SystemExit(f"unknown manager.character_ai_provider: {ai_provider!r}")
+    elif not ai_url:
         if ai_required:
             raise SystemExit("per-character AI is required; set [manager] ollama_url and install the configured model")
-        print("WARNING: per-character AI is disabled; only rule-based minds will run.")
+        print("WARNING: no character AI provider is configured; characters will stay stopped.")
     else:
         ollama = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
                         timeout=float(mgr.get("timeout", 45)))
@@ -237,6 +251,7 @@ def main() -> int:
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
         else:
             ch.replace_connection(conn)
+        ch.character_ai_managed = ai_required and (planner is not None or external_ai)
         if planner is not None:
             ch.character_ai_status = {
                 "enabled": True, "provider": "ollama", "model": planner.ai.model,
@@ -244,6 +259,12 @@ def main() -> int:
                 "last_result": "waiting", "last_plan": [],
             }
             planner.mark_online(name, time.monotonic())
+        elif external_ai:
+            ch.character_ai_status = {
+                "enabled": True, "provider": "external", "model": None,
+                "pending": False, "last_result": "waiting for character action",
+                "active_plan": False, "last_plan": [],
+            }
         ch.offline = False
         online.add(name)
         print(f"{name} ({ch.profile.summary()}) is in {conn.map_name}, level {conn.me().level}")
@@ -340,9 +361,27 @@ def main() -> int:
                 ch = chars[name]
                 try:
                     boxes[name].poll(now)
-                    ch.tick()
                     if planner is not None:
                         planner.step(now, ch, boxes[name], ch.areas())
+                        # A live character does not move under a fallback strategy while its
+                        # own AI is thinking, has failed, or has let its plan expire.
+                        if planner.has_plan(name, now):
+                            ch.tick()
+                    elif external_ai:
+                        # ChatGPT/Claude can operate the same characters through the validated
+                        # mailbox. A character waits in place until its own action arrives.
+                        active = boxes[name].has_character_ai_action(now)
+                        ch.character_ai_status = {
+                            **getattr(ch, "character_ai_status", {}),
+                            "enabled": True, "provider": "external", "active_plan": active,
+                            "last_result": (getattr(ch, "character_ai_status", {}).get("last_result")
+                                            if active else "waiting for character action"),
+                        }
+                        if active:
+                            ch.tick()
+                    else:
+                        # No player logic is permitted when no character-AI provider exists.
+                        pass
                 except (ConnectionError, OSError) as exc:
                     go_offline(name, f"connection lost: {exc}")
                     due[name] = now + _reconnect_delay(attempts.get(name, 0) + 1)

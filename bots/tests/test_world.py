@@ -27,7 +27,7 @@ if cryptography is not None:
     from topbots.adapter_top import TopConnection
     from topbots.live_character import LiveCharacter, hunting_areas
     from topbots.live_society import Society
-    from topbots.mind import Decision
+    from topbots.mind import Decision, Intent
     from topbots.manager import EventLog, IntentBox, StateWriter
 
 SPOTS = [SimpleNamespace(key="s1", map_name="garner", monster_id=103, monster_name="Forest Spirit",
@@ -104,26 +104,59 @@ class WorldTests(unittest.TestCase):
         return [r for r in rows if r["type"] == kind]
 
     def test_a_newbie_opens_the_chest_reads_newbie_strike_and_has_a_career(self):
-        """Owner, 2026-11-30: a player knows to learn Newbie Strike. Chest 436 -> book 6050
-        -> skill 475, the Go-Live scripts' shape (mock_gate.use_scripted)."""
+        """The character AI must choose chest/book use and a class path explicitly."""
         from topbots.knowledge import GameKnowledge
+        from topbots.knowledge import JOBS
         k = GameKnowledge.load(Path(__file__).parent / "fixtures" / "knowledge")
         ch = self.character("lead", knowledge=k, chattiness=0.0, social=0.0)
+        box = IntentBox(self.data / "intents", ch, log=lambda *_: None, events=self.events)
+        def choose(verb, args):
+            ok, why, intent = box.validate({"seq": 1, "verb": verb, "args": args,
+                                            "source": "character_ai", "reason": "test AI decision",
+                                            "minutes": 1}, time.monotonic())
+            self.assertTrue(ok, why)
+            self.assertTrue(box.apply(intent, time.monotonic()), why)
+
         self.gate.give_item(self.gate.by_name("Ayla"), 20, 436)
-        learned = self.run_world(20, until=lambda: ch.conn.skill_levels().get(475, 0) > 0)
+        self.run_world(1)  # refresh the inventory from the mock server before the AI decides
+        ch.state.target = None
+        choose("use_item", {"item_id": 436})
+        chest_opened = self.run_world(10, until=lambda: ch.conn.me().bag_ids.get(6050, 0) > 0)
+        self.assertTrue(chest_opened, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
+        self.run_world(4)  # respect the per-character item-use cooldown
+        ch.state.target = None
+        choose("use_item", {"item_id": 6050})
+        learned = self.run_world(10, until=lambda: ch.conn.skill_levels().get(475, 0) > 0)
         self.assertTrue(learned, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
         self.assertEqual([a[2] for a in self.gate.actions if a[1] == "use"], [436, 6050])
         self.run_world(5, until=lambda: bool(self.events_of("Ayla", "learned")))   # it checks, then logs
         self.assertTrue(self.events_of("Ayla", "opened") and self.events_of("Ayla", "learned"))
-        # The career saw it and moved on: the class quest is next (level 10 Newbie).
+        # The AI chooses from server-legal paths; quest completion is a separate capability.
+        legal = k.classes_for(ch._body(), 0)
+        self.assertTrue(legal)
+        choose("choose_class", {"class": JOBS[legal[0].job]})
         ch.next_career = 0
         self.run_world(1)
         steps = {s.key: s.status for s in ch.career.steps}
         self.assertEqual((steps["newbie_chest"], steps["newbie_strike"]), ("done", "done"))
         self.assertEqual(ch.career.focus().key, "class_quest")
-        self.assertIn(ch.career.first_class, (1, 2, 4, 5))
+        self.assertEqual(ch.career.first_class, legal[0].job)
         ch.save()
         self.assertTrue((self.data / "minds" / "Ayla.career.json").is_file())
+
+    def test_external_character_action_gates_play_and_bad_route_fails_closed(self):
+        ch = self.character("lead", chattiness=0.0, social=0.0)
+        box = IntentBox(self.data / "intents", ch, log=lambda *_: None, events=self.events)
+        now = time.monotonic()
+        self.assertFalse(box.has_character_ai_action(now))
+        raw = {"seq": 1, "verb": "prefer_spot", "args": {"spot": "garner:forestspirit:1"},
+               "source": "ChatGPT", "reason": "observed better nearby XP", "minutes": 5}
+        ok, why, intent = box.validate(raw, now)
+        self.assertTrue(ok, why)
+        self.assertTrue(box.apply(intent, now))
+        self.assertTrue(box.has_character_ai_action(now))
+        ch.mind.unreachable["garner:forestspirit:1"] = now + 60
+        self.assertFalse(box.has_character_ai_action(now))
 
     def test_areas_group_spawn_points_and_have_stable_keys(self):
         areas = hunting_areas(FakeCatalog(), "garner")
@@ -131,8 +164,9 @@ class WorldTests(unittest.TestCase):
 
     def test_characters_with_no_leader_form_a_party_and_fight_together(self):
         chars = [self.character(a, social=1.0, chattiness=0.0) for a in ("lead", "f1", "f2")]
-        for ch in chars:
-            ch.alone_since -= 3600                  # they've been on their own a while
+        for index, ch in enumerate(chars, 1):
+            ch.mind.add_intent(Intent(index, "seek_party", {}, "wants company", "character_ai",
+                                      expires=time.monotonic() + 600))
         formed = self.run_world(20, until=lambda: len(self.gate.team) >= 2)
         self.assertTrue(formed, self.gate.log[-15:])
         # Nobody was told who leads; whoever started the group holds the invite right.

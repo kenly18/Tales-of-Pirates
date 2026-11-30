@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ACTIVITIES = ("hunt", "rest", "retreat", "town", "explore", "socialize")
+AI_PLAN_SOURCES = {"character_ai", "ollama", "llama", "chatgpt", "claude", "codex", "external_ai"}
 
 
 # ---------------------------------------------------------------- who the bot is
@@ -340,7 +341,9 @@ class Mind:
             bits.append("nothing free there last time")
         for i in self.active_intents(sit.now, "prefer_spot"):
             if i.args.get("spot") == spot.key:
-                score += 2.0
+                # The character AI made this its plan. Its choice leads over this mind's
+                # background scoring; immediate retreat and server safety still take priority.
+                score += 8.0 if i.source.casefold() in AI_PLAN_SOURCES else 2.0
                 bits.append(f"{i.source} suggests it")
         for i in self.active_intents(sit.now, "avoid_spot"):
             if i.args.get("spot") == spot.key:
@@ -409,7 +412,7 @@ class Mind:
             town += 0.4 + 0.6 * p.caution
             why_town.append("out of potions")
         for i in self.active_intents(sit.now, "go_to_town"):
-            town += 1.5
+            town += 5.0 if i.source.casefold() in AI_PLAN_SOURCES else 1.5
             why_town.append(f"{i.source}: {i.reason}")
         if cur == "town" and sit.in_town and sit.now - self.since < 90:
             town = max(town, 1.0)
@@ -491,27 +494,13 @@ class Mind:
             return False, ""
         for i in self.active_intents(sit.now, "seek_party"):
             return True, f"{i.source}: {i.reason}"
-        # Low-level players group up a lot (groups level faster); loners never ask.
-        # Live run 2026-11-30: the old 10-50 min scale left all 20 solo.
-        lonely = min(1.0, sit.minutes_alone / (2 + 12 * (1 - self.p.social)))
-        drive = 0.3 + 0.4 * self.p.social + 0.3 * self.p.achievement
-        if drive * lonely > 0.45:
-            return True, f"been alone {sit.minutes_alone:.0f} min"
-        if sit.spot_quiet_seconds > 30 and self.p.social > 0.25:
-            # Everything here is someone else's: team up with them instead of waiting.
-            return True, "everything here is taken; let's team up"
-        best = self.best_spot(sit)[0]
-        if best is not None and best.level > sit.level + 2 and self.p.achievement > 0.5:
-            return True, "the good spots need a group"
-        return False, ""
+        return False, "the character AI has not chosen to seek a party"
 
     def wants_to_leave(self, sit: Situation) -> tuple[bool, str]:
         if not sit.party:
             return False, ""
         for i in self.active_intents(sit.now, "leave_party"):
             return True, f"{i.source}: {i.reason}"
-        if sit.party_minutes > self.p.party_minutes:
-            return True, f"been with this party {sit.party_minutes:.0f} min"
         strongest = max(m.level for m in sit.party)
         weakest = min(m.level for m in sit.party)
         if max(abs(strongest - sit.level), abs(sit.level - weakest)) > 8:
