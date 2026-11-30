@@ -73,7 +73,7 @@
 
 ## Decision
 
-- Claude: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
+- Claude: AGREE @ 4c251e57b20d (2026-11-30, as proposer; my AGREE resets if anything but this record changes)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 - Owner decision needed: <only if two rounds did not settle it>
 
