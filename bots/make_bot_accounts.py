@@ -22,6 +22,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import tomllib
+
 from run_party import load, load_secrets
 from topbots.adapter_top import password_digest
 
@@ -37,14 +39,17 @@ def valid_account(name: str) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("party_file", type=Path)
+    ap.add_argument("party_file", type=Path, help="a world.toml or party.toml")
     ap.add_argument("--apply", action="store_true", help="create the accounts (default: only list them)")
     ap.add_argument("--same-password", action="store_true", help="one password for every bot account")
     ap.add_argument("--secrets", type=Path, help="local passwords file (same as run_party.py --secrets)")
     ap.add_argument("--server", default=r".\SQLEXPRESS", help=r"SQL Server instance (default .\SQLEXPRESS)")
     args = ap.parse_args()
-    cfg = load(args.party_file)
-    accounts = [m["account"] for m in cfg["member"]]
+    raw = tomllib.loads(args.party_file.read_text(encoding="utf-8"))
+    if raw.get("bot"):                          # a world file (run_world.py): [[bot]] entries
+        accounts = [b["account"] for b in raw["bot"]]
+    else:                                       # a party file (run_party.py): [[member]] entries
+        accounts = [m["account"] for m in load(args.party_file)["member"]]
     bad = [a for a in accounts if not valid_account(a)]
     if bad:
         raise SystemExit(f"account names must be 1-16 letters or digits: {', '.join(bad)}")

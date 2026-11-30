@@ -1,0 +1,282 @@
+"""Run a world of characters with their own minds (AGENCY-PLAN.md).
+
+    python run_world.py world.toml --secrets bot-accounts.toml
+    python run_world.py world.toml --secrets bot-accounts.toml --minutes 120   # everyone now, 2 h
+    python run_world.py world.toml --check
+
+Every [[bot]] in the file is its own character: no leader, no fixed party. Each decides
+what to do (live_character + mind), finds or leaves parties through the society
+(live_society), and takes suggestions from the manager AI only through validated intents
+(manager). All of them run in this one process so they can meet each other.
+
+Files (under [world] data_dir, git-ignored):
+  minds/    each character's profile and memory, kept between sessions
+  state/    what the manager reads: one file per character and world.json
+  logs/     one JSON Lines decision log per character per day
+  intents/  where the manager (Llama, ChatGPT, the owner) writes suggestions
+
+Without --minutes and with schedule.always_on false, each character logs in and out on
+its own daily schedule (daily_life.PlaySchedule, seeded by its name).
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import sys
+import time
+import tomllib
+from datetime import datetime
+from pathlib import Path
+
+from run_party import (LOGIN_SPACING, _reconnect_delay, attempt_reconnect, load_secrets)
+from topbots.adapter_top import GATE_PORT, TopConnection, new_character_look
+from topbots.brain import Ollama
+from topbots.daily_life import PlaySchedule
+from topbots.live_character import LiveCharacter
+from topbots.live_kit import KitSettings
+from topbots.live_party import PartySettings
+from topbots.live_progress import ProgressSettings
+from topbots.live_society import Society
+from topbots.manager import EventLog, IntentBox, LlamaPlanner, StateWriter
+
+SAVE_EVERY = 300
+
+
+def load_world(path: Path) -> dict:
+    cfg = tomllib.loads(path.read_text(encoding="utf-8"))
+    bots = cfg.get("bot", [])
+    if not bots:
+        raise SystemExit("the world file needs at least one [[bot]] with account and character")
+    names = [b["character"] for b in bots]
+    if len({n.casefold() for n in names}) != len(names):
+        raise SystemExit("character names must be unique")
+    if len({b["account"].casefold() for b in bots}) != len(bots):
+        raise SystemExit("each bot needs its own account")
+    if any("password" in b for b in bots):
+        raise SystemExit("remove passwords from the world file; use --secrets or the prompt")
+    if any("leader" in k for k in cfg.get("party", {})):
+        raise SystemExit("there are no leaders in a world: parties form by themselves")
+    return cfg
+
+
+def check_world(cfg: dict, host: str, port: int, resource_dir: str) -> int:
+    import socket
+    ok = True
+    res = Path(resource_dir)
+    for name in ("ItemInfo.txt", "skillinfo.txt", "monsterlist.txt"):
+        found = res.is_dir() and any(p.name.casefold() == name.casefold() for p in res.iterdir())
+        print(f"  {'ok ' if found else 'MISSING'} {name}")
+        ok &= found
+    bots = cfg["bot"]
+    print(f"  ok  {len(bots)} characters: {', '.join(b['character'] for b in bots)}")
+    for b in bots:
+        try:
+            new_character_look(b["character"], b.get("body"), b.get("birth"))
+        except ValueError as exc:
+            print(f"  BAD {b['character']}: {exc}")
+            ok = False
+    try:
+        with socket.create_connection((host, port), timeout=5):
+            print(f"  ok  GateServer answers at {host}:{port}")
+    except OSError as exc:
+        print(f"  FAIL GateServer at {host}:{port}: {exc}")
+        ok = False
+    mgr = cfg.get("manager", {})
+    if mgr.get("ollama_url"):
+        print(f"  note: manager AI at {mgr['ollama_url']} ({mgr.get('model', 'llama3.2:3b')})")
+    else:
+        print("  note: no manager AI configured; characters run on their own minds, and suggestions "
+              "can still be written to the intents folder")
+    print("Ready." if ok else "Fix the items above first.")
+    return 0 if ok else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("world_file", type=Path)
+    ap.add_argument("--secrets", type=Path, help="local passwords file (git-ignored)")
+    ap.add_argument("--same-password", action="store_true")
+    ap.add_argument("--create-missing", action="store_true",
+                    help="create characters that don't exist yet and set a PIN where missing")
+    ap.add_argument("--minutes", type=float, default=0,
+                    help="everyone logs in now and stops after this long (0 = follow schedules)")
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args()
+
+    cfg = load_world(args.world_file)
+    server = cfg.get("server", {})
+    host, port = server.get("host", "127.0.0.1"), int(server.get("port", GATE_PORT))
+    resource_dir = server.get("resource_dir")
+    if not resource_dir or not Path(resource_dir).is_dir():
+        raise SystemExit("set [server] resource_dir to the GameServer resource folder")
+    if args.check:
+        return check_world(cfg, host, port, resource_dir)
+
+    world = cfg.get("world", {})
+    data_dir = (args.world_file.parent / world.get("data_dir", "bot-data")).resolve()
+    events = EventLog(data_dir / "logs")
+    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 5)))
+    society = Society(log=print, events=events)
+    settings = PartySettings(**cfg.get("settings", {}))
+    kit = KitSettings(**cfg.get("kit", {}))
+    progress = ProgressSettings(**cfg.get("progress", {}))
+    mgr = cfg.get("manager", {})
+    planner = None
+    if mgr.get("ollama_url"):
+        planner = LlamaPlanner(Ollama(mgr["ollama_url"], mgr.get("model", "llama3.2:3b"),
+                                      timeout=float(mgr.get("timeout", 120))),
+                               every_minutes=float(mgr.get("plan_minutes", 20)), events=events)
+    sched_cfg = cfg.get("schedule", {})
+    always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
+    bots_cfg = cfg["bot"]
+    names = [b["character"] for b in bots_cfg]
+    schedules = {b["character"]: PlaySchedule(profile=b.get("schedule", sched_cfg.get("profile", "evening")),
+                                              always_on=always_on, seed=b["character"]) for b in bots_cfg}
+
+    saved, saved_pin = load_secrets(args.secrets) if args.secrets else ({}, None)
+    needs_prompt = any(b["account"] not in saved for b in bots_cfg)
+    shared = getpass.getpass("Password for all accounts: ") if args.same_password and needs_prompt else None
+    credentials = {}
+    for b in bots_cfg:
+        pw = saved.get(b["account"])
+        if pw is None:
+            pw = shared if shared is not None else getpass.getpass(f"Password for {b['account']}: ")
+        credentials[b["character"]] = (b["account"], pw)
+    shared = ""
+    looks = ({b["character"]: new_character_look(b["character"], b.get("body"), b.get("birth"))
+              for b in bots_cfg} if args.create_missing else {})
+    asked: list[str] = []
+
+    def pin():
+        if saved_pin:
+            return saved_pin
+        if not asked:
+            first = getpass.getpass("Secondary password (PIN) for accounts that have none: ")
+            if getpass.getpass("Same PIN again: ") != first:
+                raise SystemExit("the PINs didn't match")
+            asked.append(first)
+        return asked[0]
+
+    chars: dict[str, LiveCharacter] = {}
+    boxes: dict[str, IntentBox] = {}
+    online: set[str] = set()
+    due: dict[str, float] = {}
+    attempts: dict[str, int] = {}
+    retired: set[str] = set()
+    next_login_at = 0.0
+
+    def connect(name: str):
+        account, password = credentials[name]
+        return TopConnection(host, port, account, password, name, resource_dir=resource_dir,
+                             create=looks.get(name), pin=pin if args.create_missing else None)
+
+    def bring_online(name: str, conn) -> None:
+        ch = chars.get(name)
+        if ch is None:
+            ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
+                                             data_dir=data_dir / "minds", society=society, events=events)
+            boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
+        else:
+            ch.replace_connection(conn)
+        ch.offline = False
+        online.add(name)
+        print(f"{name} ({ch.profile.summary()}) is in {conn.map_name}, level {conn.me().level}")
+
+    def go_offline(name: str, why: str, say_bye: bool = False) -> None:
+        ch = chars.get(name)
+        if ch is not None:
+            if say_bye:
+                ch.say_goodbye()
+            ch.save()
+            ch.offline = True
+            events.log(name, "logout", reason=why)
+            ch.conn.close()
+        online.discard(name)
+
+    print(f"World of {len(names)} characters; files in {data_dir}")
+    last_save = last_sched = last_report = time.monotonic()
+    stop_at = time.monotonic() + 60 * args.minutes if args.minutes else None
+    try:
+        while stop_at is None or time.monotonic() < stop_at:
+            now = time.monotonic()
+            if now - last_sched >= 20 or not (online or due):
+                last_sched = now
+                local = datetime.now().astimezone()
+                for name in names:
+                    if name in retired:
+                        continue
+                    wanted = schedules[name].active_at(local)
+                    if wanted and name not in online and name not in due:
+                        due[name] = now + len(due) * LOGIN_SPACING
+                    elif not wanted and name in online:
+                        go_offline(name, "session over", say_bye=True)
+                        print(f"{name} logged off (session over)")
+            for name in sorted(due, key=due.get):
+                if now < due[name] or now < next_login_at:
+                    break
+                try:
+                    result = attempt_reconnect(lambda: connect(name), attempts.get(name, 0))
+                except (ValueError, RuntimeError) as exc:
+                    result = ("give_up", str(exc))
+                next_login_at = time.monotonic() + LOGIN_SPACING
+                if result[0] == "ok":
+                    due.pop(name)
+                    attempts.pop(name, None)
+                    bring_online(name, result[1])
+                elif result[0] == "retry":
+                    attempts[name] = attempts.get(name, 0) + 1
+                    due[name] = now + result[1]
+                    print(f"{name}: login failed ({result[2]}); retry in {result[1]}s", file=sys.stderr)
+                else:
+                    due.pop(name, None)
+                    retired.add(name)
+                    print(f"{name}: stopped: {result[1]}", file=sys.stderr)
+                break
+            if retired and len(retired) == len(names):
+                print("Every character has stopped.", file=sys.stderr)
+                return 1
+
+            for name in sorted(online):
+                ch = chars[name]
+                try:
+                    boxes[name].poll(now)
+                    ch.tick()
+                    if planner is not None:
+                        planner.step(now, ch, boxes[name], ch.areas())
+                except (ConnectionError, OSError) as exc:
+                    go_offline(name, f"connection lost: {exc}")
+                    due[name] = now + _reconnect_delay(attempts.get(name, 0) + 1)
+                    print(f"{name}: connection lost; reconnecting", file=sys.stderr)
+                except (ValueError, RuntimeError) as exc:
+                    print(f"{name}: {exc}", file=sys.stderr)
+            society.step(now)
+            states.write(now, [chars[n] for n in sorted(online)], society)
+            if now - last_save >= SAVE_EVERY:
+                last_save = now
+                for name in online:
+                    chars[name].save()
+            if online and now - last_report >= 30:
+                last_report = now
+                for name in sorted(online):
+                    ch = chars[name]
+                    try:
+                        me = ch.conn.me()
+                    except Exception:
+                        continue
+                    d = ch.decision.summary() if ch.decision else "starting"
+                    party = ", ".join(ch.conn.party_roster()) or "solo"
+                    print(f"  {name:12} lv{me.level:<3} HP {me.hp_pct():3.0f}%  [{party}]  {d}")
+                if states.errors:
+                    print(f"  (state files: {states.errors} write errors, last: {states.last_error})")
+            time.sleep(0.2)
+    except KeyboardInterrupt:
+        print("\nLogging everyone out.")
+    finally:
+        for name in list(online):
+            go_offline(name, "runner stopped", say_bye=True)
+        credentials.clear()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

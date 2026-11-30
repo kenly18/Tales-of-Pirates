@@ -4,3 +4,5 @@ bots/bots.toml
 bots/party.toml
 bots/bot-accounts.toml
 bots/accounts-created.txt
+bots/world.toml
+bots/bot-data/

@@ -1,0 +1,50 @@
+# A world of characters with their own minds (run_world.py). Copy to world.toml.
+# No passwords here: use --secrets bot-accounts.toml (git-ignored) or the prompt.
+# There is no leader and no fixed party: characters find each other, form parties for a
+# while, and leave them, each by its own personality (see AGENCY-PLAN.md).
+
+[server]
+host = "127.0.0.1"
+port = 1973
+# Go-Live build: <repo>/builds/go-live/runtime-local/GameServer/resource
+resource_dir = "C:/top/server/GameServer/resource"
+
+[world]
+data_dir = "bot-data"     # minds/, state/, logs/, intents/ (git-ignored)
+
+[schedule]
+profile = "evening"       # each character still gets its own days and hours
+always_on = true          # testing: everyone logs in now and stays until stopped
+
+[manager]
+# The Llama manager on ai01. Leave ollama_url empty to run without it; ChatGPT or you can
+# still write suggestions to bot-data/intents/<Name>.json (format in topbots/manager.py).
+ollama_url = ""
+model = "llama3.2:3b"
+plan_minutes = 20         # how often it reconsiders each character's goals
+
+[settings]
+hunt_radius = 900
+max_level_gap = 3
+
+# One [[bot]] per character. Personality comes from the name (and is then remembered);
+# body = "Lance" | "Carsise" | "Phyllis" | "Ami" is only used when creating a character.
+[[bot]]
+account = "bot01"
+character = "BotLeader"
+
+[[bot]]
+account = "bot02"
+character = "BotCleric"
+
+[[bot]]
+account = "bot03"
+character = "BotBlade"
+
+[[bot]]
+account = "bot04"
+character = "BotArrow"
+
+[[bot]]
+account = "bot05"
+character = "BotScout"

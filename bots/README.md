@@ -46,6 +46,43 @@ and local chat requests. Optional `--auto-hunt --resource-dir <server-resource-f
 repeats basic attacks against table-matched monsters; it does not heal, loot, or route.
 The connection and gameplay have not yet been verified against the running server.
 
+### A world of characters with their own minds (the way forward)
+
+`run_world.py` replaces the fixed leader-and-followers party (see `AGENCY-PLAN.md`). Every
+character in `world.toml` has its own personality (achiever, socializer or explorer,
+careful or bold), memory and goals, and decides for itself what to do: hunt where it
+likes, rest, retreat when hurt, go to town, explore, or hang around. Characters that want
+company say "lfg" and invite people who fit; each one accepts or turns an invite down by
+its own mind. A party agrees on where to hunt by everyone's vote (safe for its weakest
+member), members cover whoever is attacked and don't steal other players' monsters, and
+each leaves when it has had enough. Nobody is told who leads.
+
+On the server machine, from `bots\`:
+
+1. Copy `world.example.toml` to `world.toml` and set `resource_dir` (same as the party file).
+2. Double-click **`Start-World.bat`** (it uses `bot-accounts.toml` if present, like
+   `Start-Bots.bat`), or run `py run_world.py world.toml --secrets bot-accounts.toml`.
+3. Every 30 seconds the window shows each character's level, HP, party and what it is
+   doing and why. Ctrl+C logs everyone out and saves their memories.
+
+Everything a manager needs is under `bots\bot-data\` (git-ignored):
+
+- `state\<Name>.json` and `state\world.json`: what each character is doing and why, the
+  parties and their plans, and the hunting areas (with keys) on each map.
+- `logs\<Name>-YYYYMMDD.jsonl`: every decision with its reason, invites, party changes, deaths.
+- `intents\<Name>.json`: suggestions from the manager AI, ChatGPT or you, for example
+  `{"intents": [{"seq": 1, "verb": "prefer_spot", "args": {"spot": "garner:bubbleclam:3"},
+  "reason": "quest drop", "source": "chatgpt", "minutes": 30}]}`. Each is checked first
+  (unknown areas, areas too strong for the weakest member, chat with commands and unknown
+  verbs are refused), and the answer goes to `intents\<Name>.ack.json`. Verbs: `set_goal`,
+  `prefer_spot`, `avoid_spot`, `seek_party`, `leave_party`, `go_to_town`, `retreat`, `say`,
+  `take_break` (details in `topbots/manager.py`).
+- `minds\<Name>.mind.json`: personality and memory, kept between sessions.
+
+With `[manager] ollama_url` set, the Llama model on ai01 reads each character's state every
+`plan_minutes` and makes the same kind of suggestions, through the same checks. Without it,
+the characters play on their own minds.
+
 ### Testing a party of 5 bots on the local server
 
 Do this on the Windows machine that runs the Go-Live server, from the `bots\` folder.
