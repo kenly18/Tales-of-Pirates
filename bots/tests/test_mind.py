@@ -119,3 +119,64 @@ class MindTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveRunFixes(unittest.TestCase):
+    """What the first live run of the world (2026-11-30) showed."""
+
+    SNAILS = [SpotView(f"garner:seasnail:{i}", "Sea Snail", 8, 1000 * i, 0, distance=3000 + 500 * i)
+              for i in range(1, 7)]
+
+    def test_on_the_way_to_a_spot_it_does_not_keep_changing_its_mind(self):
+        for name in ("Ayla", "Bram", "Cleo", "Dov", "Eda"):
+            m = mind(name, achievement=0.5, immersion=0.6)
+            m.rng = random.Random(7)
+            picked = set()
+            for t in range(40):
+                d = m.decide(sit(now=100 + 6 * t, spots=list(self.SNAILS), current_spot=None))
+                picked.add(d.spot)
+            self.assertEqual(len(picked), 1, f"{name} kept switching: {picked}")
+
+    def test_a_spot_across_the_map_loses_to_a_near_one(self):
+        m = mind(immersion=0.6)
+        near = SpotView("garner:seasnail:near", "Sea Snail", 8, 0, 0, distance=4000)
+        far = SpotView("garner:seasnail:far", "Sea Snail", 8, 0, 0, distance=145000)
+        for _ in range(10):
+            m._spot_taste.clear()
+            m._spot_taste.update({far.key: 0.35, near.key: -0.35})
+            self.assertGreater(m.score_spot(near, sit())[0], m.score_spot(far, sit())[0])
+
+    def test_nothing_free_to_hit_means_move_on_and_look_for_a_group(self):
+        m = mind(social=0.55, patience=0.24, achievement=0.2)
+        spots = [SpotView("garner:seasnail:16", "Sea Snail", 8, 0, 0, distance=200, others_there=0),
+                 SpotView("garner:bubbleclam:2", "Bubble Clam", 9, 1400, 0, distance=1400),
+                 SpotView("garner:seasnail:3", "Sea Snail", 8, 9000, 0, distance=9000)]
+        d = m.decide(sit(spots=spots, current_spot="garner:seasnail:16", spot_seconds=20))
+        self.assertEqual(d.spot, "garner:seasnail:16")
+        d = m.decide(sit(now=200, spots=spots, current_spot="garner:seasnail:16",
+                         spot_seconds=120, spot_quiet_seconds=60))
+        self.assertNotEqual(d.spot, "garner:seasnail:16")
+        self.assertTrue(d.wants_party)
+        self.assertIn("taken", m.wants_party(sit(spot_quiet_seconds=60))[1])
+
+    def test_a_level_3_is_not_scared_of_level_3_monsters(self):
+        m = mind(aggression=0.1, caution=0.43)
+        squirt = SpotView("garner:littlesquirt:44", "Little Squirt", 3, 0, 0, distance=1000)
+        self.assertNotIn("too strong", m.score_spot(squirt, sit(level=3))[1])
+
+    def test_ordinary_players_want_a_group_within_minutes(self):
+        m = mind(social=0.34, achievement=0.51)
+        self.assertFalse(m.wants_party(sit(minutes_alone=2))[0])
+        self.assertTrue(m.wants_party(sit(minutes_alone=12))[0])
+        loner = mind(social=0.1, achievement=0.1)
+        self.assertFalse(loner.wants_party(sit(minutes_alone=60))[0])
+
+    def test_a_spot_it_could_not_walk_to_is_dropped_for_a_while(self):
+        m = mind()
+        spots = [SpotView("garner:seasnail:11", "Sea Snail", 8, 0, 0, distance=3000),
+                 SpotView("garner:seasnail:13", "Sea Snail", 8, 0, 0, distance=6000)]
+        m._spot_taste.update({"garner:seasnail:11": 0.3, "garner:seasnail:13": 0.0})
+        self.assertEqual(m.decide(sit(spots=spots)).spot, "garner:seasnail:11")
+        m.unreachable["garner:seasnail:11"] = 100 + 600
+        self.assertEqual(m.decide(sit(now=110, spots=spots)).spot, "garner:seasnail:13")
+        self.assertIn("can't find a way", m.score_spot(spots[0], sit(now=110))[1])

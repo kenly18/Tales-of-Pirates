@@ -3,6 +3,52 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 02:15–02:30 (PC time) — first live run of the world of characters (Claude)
+
+- **Setup:** the three party runners still running (party1, 2, 4; party3 had died) were
+  hidden background Python processes using the same accounts. Task Manager runs elevated, so
+  remote clicks were ignored; `Stop-Party-Bots.bat` (new) ends only Python processes whose
+  command line names `run_party` or `pilot`, and logs what it did to
+  `logs/stop-party-bots.txt`. Then `Start-World.bat`: `--check` passed, all 20 characters
+  logged in 2 s apart, each with its own profile ("easygoing explorer", "careful
+  socializer"...). Characters the old parties had left near death sat down to rest first.
+- **Worked:** own spot choice by level (Squirts at lv3-5, Snails and Clams at lv8-12),
+  looting, stat points, retreat and the emergency town trip (Bot3Leader and Bot2Blade both
+  dropped from 100% to ~10% in seconds, got out and rested), state files and JSONL logs.
+- **Problem 1, flip-flopping:** Bot2Cleric changed hunting spot 8 times in 3 minutes, once
+  to a Snail spot 145,000 units away. Inertia only counted once a bot had *arrived*, so on
+  the way every think re-picked among equal "new to me" Snail spots; the distance penalty
+  was capped at 0.4, smaller than a spot's personal taste (+-0.35). **Fix:** inertia also
+  for the spot being walked to; distance costs up to 2.5.
+- **Problem 2, standing around (owner: "Bot3Cleric just sitting here"):** about ten
+  level 8-12 bots chose the same two or three Snail/Clam areas; the etiquette rule (don't
+  hit a monster another player is fighting) left nothing free, and the "quiet spot, move on"
+  check only ran when some other spot already scored higher, so a favourite spot was waited
+  at forever (4+ minutes, 0 xp). **Fix:** a spot with nothing free for 45 s (less for
+  impatient bots) is marked crowded for 4-9 minutes (-1.2), crowds cost more, and a
+  sociable bot at such a spot wants a party ("everything here is taken; let's team up").
+- **Problem 3, stuck (owner: "Bot2Blade just standing here"):** Bot2Blade kept ordering a
+  move to a Snail spot 29,000 units away; the bounded path search gave no leg that made
+  progress, and nothing noticed. **Fix:** no closer for 40 s gives the trip up, the spot is
+  "can't find a way there" for 10 minutes (-2.5), and the bot re-thinks.
+- **Problem 4, no parties after 3+ minutes:** loneliness grew over 10-50 minutes, so all 20
+  stayed solo. **Fix:** 2-14 minutes, driven by social and achievement; real loners (social
+  ~0.1) still never ask, but accept invites sometimes.
+- **Small:** a lv3 called lv3 Squirts "too strong" (danger line now at least +1 level);
+  `Start-World.bat` looked for `bot-accounts.toml` before changing to its own folder.
+- **Restart without Ctrl+C:** `run_world.py` now logs everyone out and saves when
+  `bot-data/STOP` appears; `Stop-World.bat` (new) writes it and, if the world is still up
+  after 40 s (an older copy), ends the process. The world was restarted with the fixes at
+  02:29.
+- **Owner's point (02:30): they don't know their own kit.** Every new character starts with
+  the "Newbie Strike" skill book; any player reads it at once, because it kills mobs much
+  faster before the first class change. The minds never look at their bag or skill list, so
+  nobody learns it. This is a gap in the *AI*, not the body (`use_item` exists). Planned in
+  AGENCY-PLAN.md as "know yourself": learn skill books, use the best skill, equip upgrades,
+  and plan the class change.
+- **Still to look at:** several bots were disconnected at 07:22:27 UTC (WinError 10054,
+  closed by the server) and reconnected a minute later; cause not yet known.
+
 ## 2026-11-30 — ChatGPT-supervised live route pilot
 
 ### Purpose and boundaries

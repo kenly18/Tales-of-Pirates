@@ -262,6 +262,10 @@ class Mind:
         self.since: float = 0.0             # when the current activity started
         self._taste = random.Random(f"taste:{profile.name}")
         self._spot_taste: dict[str, float] = {}
+        # Spots where I stood around with nothing free to hit (others had it all):
+        # key -> until when I'd rather not go back. Not saved; crowds move on.
+        self.crowded: dict[str, float] = {}
+        self.unreachable: dict[str, float] = {}     # spots I couldn't walk to, until when
 
     # ---- intents (already validated by manager.IntentBox) ----
     def add_intent(self, intent: Intent) -> None:
@@ -300,7 +304,8 @@ class Mind:
         diff = spot.level - ref
         score = 1.0 - abs(diff - aim) / 6.0
         bits = [f"lv{spot.level} {spot.monster}"]
-        danger = 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak
+        # Never "too strong" at or one above my own level (a lv3 shied from lv3 Squirts).
+        danger = max(1.0, 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak)
         if diff > danger:
             score -= 3.0
             bits.append("too strong")
@@ -317,10 +322,18 @@ class Mind:
         if not mem or mem.visits == 0:
             score += 0.6 * p.immersion
             bits.append("new to me")
-        score -= min(1.0, spot.distance / 40000) * (0.6 - 0.3 * p.immersion)
+        # Walking is time not spent hunting: a spot across the map has to be much better.
+        # (The old cap of 0.4 let a +-0.35 taste send a bot 145,000 units away.)
+        score -= min(2.5, spot.distance / 30000 * (0.5 - 0.25 * p.immersion))
         if spot.others_there:
-            score -= 0.25 * spot.others_there * (1.2 - p.social)
+            score -= 0.3 * spot.others_there * (1.3 - p.social)
             bits.append(f"{spot.others_there} others")
+        if self.unreachable.get(spot.key, 0.0) > sit.now:
+            score -= 2.5
+            bits.append("can't find a way there")
+        if self.crowded.get(spot.key, 0.0) > sit.now:
+            score -= 1.2
+            bits.append("nothing free there last time")
         for i in self.active_intents(sit.now, "prefer_spot"):
             if i.args.get("spot") == spot.key:
                 score += 2.0
@@ -405,15 +418,23 @@ class Mind:
             target = next((s for s in sit.spots if s.key == sit.party_spot), None)
             hunt_spot, hunt_score, hunt_why = target, 1.0, "with my party"
         else:
+            heading = self.current.spot if cur == "hunt" and self.current else None
+            committed = sit.current_spot or heading
+            arrived = committed is not None and committed == sit.current_spot
+            # Standing at a spot where every monster is someone else's: give it up for a
+            # while. (Live run 2026-11-30: Bot3Cleric waited 4 minutes at a Snail spot
+            # shared with nine other bots, because it was still her favourite.)
+            if arrived and sit.spot_quiet_seconds > min(45.0, p.spot_patience * 0.4):
+                self.crowded[committed] = sit.now + 240 + 300 * p.patience
             hunt_spot, hunt_score, hunt_why = self.best_spot(sit)
-            here = next((s for s in sit.spots if s.key == sit.current_spot), None)
+            # Stick with the spot I'm at, or the one I'm already walking to. Live run
+            # 2026-11-30: with inertia only on arrival, a bot on its way re-picked among
+            # equal Snail spots every few seconds and never got anywhere.
+            here = next((s for s in sit.spots if s.key == committed), None)
             if here is not None and here is not hunt_spot:
                 here_score, here_why = self.score_spot(here, sit)
                 stay = here_score + 0.35                                   # inertia
-                if sit.spot_quiet_seconds > p.spot_patience * 0.4:
-                    stay -= 1.0
-                    here_why += ", quiet"
-                if sit.spot_seconds > 4 * p.spot_patience:
+                if arrived and sit.spot_seconds > 4 * p.spot_patience:
                     stay -= 0.5 * (1 - p.achievement)                      # bored of it
                 if stay >= hunt_score:
                     hunt_spot, hunt_score, hunt_why = here, stay, here_why
@@ -461,9 +482,15 @@ class Mind:
             return False, ""
         for i in self.active_intents(sit.now, "seek_party"):
             return True, f"{i.source}: {i.reason}"
-        lonely = min(1.0, sit.minutes_alone / (10 + 40 * (1 - self.p.social)))
-        if self.p.social * lonely > 0.35:
+        # Low-level players group up a lot (groups level faster); loners never ask.
+        # Live run 2026-11-30: the old 10-50 min scale left all 20 solo.
+        lonely = min(1.0, sit.minutes_alone / (2 + 12 * (1 - self.p.social)))
+        drive = 0.3 + 0.4 * self.p.social + 0.3 * self.p.achievement
+        if drive * lonely > 0.45:
             return True, f"been alone {sit.minutes_alone:.0f} min"
+        if sit.spot_quiet_seconds > 30 and self.p.social > 0.25:
+            # Everything here is someone else's: team up with them instead of waiting.
+            return True, "everything here is taken; let's team up"
         best = self.best_spot(sit)[0]
         if best is not None and best.level > sit.level + 2 and self.p.achievement > 0.5:
             return True, "the good spots need a group"

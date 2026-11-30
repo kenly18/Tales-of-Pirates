@@ -2,9 +2,9 @@
 rem Start the world of characters with their own minds. Double-click this file.
 rem Stop the bots with Ctrl+C (they log out properly), then answer Y.
 setlocal
+cd /d "%~dp0"
 set "SECRETS="
 if exist bot-accounts.toml set "SECRETS=--secrets bot-accounts.toml"
-cd /d "%~dp0"
 title Tales of Pirates world
 
 set "PY="
