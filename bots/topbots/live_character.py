@@ -30,6 +30,8 @@ from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_sel
 from .selfcare import SelfCare
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
+EMERGENCY_RETURN_RETRY = 60.0
+EMERGENCY_RETURN_MAX_ATTEMPTS = 2
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
 ARRIVED = 700             # "at the area" radius
@@ -118,6 +120,10 @@ class LiveCharacter(PartyMember):
         self.retreat_move_at = -1e9
         self.town_trip_at = -1e9
         self.town_until = -1e9
+        self.emergency_return_attempts = 0
+        self.emergency_return_until = -1e9
+        self.emergency_return_position: tuple[float, float] | None = None
+        self.emergency_return_map: str | None = None
         self.bag_full_town_done = False
         self.last_line_at = -1e9
         self.dead_noted = False
@@ -517,6 +523,8 @@ class LiveCharacter(PartyMember):
         """Get away from whatever is hitting me, toward my mates or the way I came."""
         me, st = self.conn.me(), self.state
         st.target = None
+        if self._continue_emergency_return(now, me):
+            return
         threats = self._threats(me) or [e for e in self._nearby(600) if e.kind == "monster" and e.hp > 0]
         if not threats:
             self.next_think = min(self.next_think, now + 1.0)
@@ -525,9 +533,14 @@ class LiveCharacter(PartyMember):
             return
         if me.hp_pct() < 12 and self._potions(me) == 0 and now - self.town_trip_at > 60:
             self.town_trip_at = now
-            self.conn.go_to_town()                   # last resort: the Old Ticket home
-            self._event("emergency_town", hp=round(me.hp_pct()))
-            return
+            if self.conn.go_to_town():
+                self.emergency_return_attempts = 1
+                self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
+                self.emergency_return_position = (me.x, me.y)
+                self.emergency_return_map = str(self.conn.map_name).casefold()
+                self._event("emergency_town", hp=round(me.hp_pct()), returned=True)
+                return
+            self._event("town_return_failed", map=str(self.conn.map_name), emergency=True)
         tx = sum(e.x for e in threats) / len(threats)
         ty = sum(e.y for e in threats) / len(threats)
         mates = [m for m in self.mates() if m.hp > 0]
@@ -550,6 +563,49 @@ class LiveCharacter(PartyMember):
         self.retreat_move_at = now
         st.busy_until = now + 1.5
 
+    def _at_town_spawn(self, me) -> bool:
+        current_map = str(self.conn.map_name).casefold()
+        if self.emergency_return_map and current_map != self.emergency_return_map:
+            return True
+        catalog = getattr(self.conn, "world_catalog", None)
+        point = getattr(catalog, "map_starts", {}).get(current_map)
+        return point is not None and math.hypot(me.x - point[0], me.y - point[1]) <= ARRIVED
+
+    def _continue_emergency_return(self, now: float, me) -> bool:
+        """Let an emergency town route run instead of overwriting it with a retreat step."""
+        if self.emergency_return_attempts <= 0:
+            return False
+        if self._at_town_spawn(me):
+            self.emergency_return_attempts = 0
+            self.emergency_return_position = None
+            self.emergency_return_map = None
+            self.town_until = max(self.town_until, now + 90.0)
+            self._event("emergency_town_arrived", position=[int(me.x), int(me.y)])
+            return True
+        current_position = (me.x, me.y)
+        if self.emergency_return_position is not None and math.hypot(
+                current_position[0] - self.emergency_return_position[0],
+                current_position[1] - self.emergency_return_position[1]) > 100:
+            self.emergency_return_position = current_position
+            self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
+            return True
+        if now < self.emergency_return_until:
+            return True
+        if self.emergency_return_attempts < EMERGENCY_RETURN_MAX_ATTEMPTS:
+            self.town_trip_at = now
+            if self.conn.go_to_town():
+                self.emergency_return_attempts += 1
+                self.emergency_return_position = current_position
+                self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
+                self._event("emergency_town_retry", attempt=self.emergency_return_attempts)
+                return True
+            self._event("town_return_failed", map=str(self.conn.map_name), emergency=True)
+        self._event("emergency_town_no_progress", attempts=self.emergency_return_attempts)
+        self.emergency_return_attempts = 0
+        self.emergency_return_position = None
+        self.emergency_return_map = None
+        return False
+
     def _do_town(self, now: float) -> None:
         if now < self.town_until:
             self._maybe_idle_emote(now)
@@ -558,11 +614,13 @@ class LiveCharacter(PartyMember):
             return
         me = self.conn.me()
         self.town_trip_at = now
-        self.conn.go_to_town()
+        returned = self.conn.go_to_town()
         self.town_until = now + 90
         if getattr(me, "bag_known", False) and me.bag_free() <= 1:
             self.bag_full_town_done = True
-        self._event("town", reason=self.decision.reason)
+        self._event("town", reason=self.decision.reason, return_started=bool(returned))
+        if not returned:
+            self._event("town_return_failed", map=str(self.conn.map_name))
         self._line(now, "brb town", "going to town", "back to town for a bit", every=60)
 
     def _do_explore(self, now: float) -> None:
