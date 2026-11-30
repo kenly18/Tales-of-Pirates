@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import json
+import os
 import sys
+import tempfile
 import time
 import tomllib
 from datetime import datetime
@@ -139,6 +142,197 @@ def schedule_changes(plan: dict, online: set[str], busy: set[str], leader: str) 
     return logins, logouts
 
 
+class OperatorControl:
+    """A narrow, file-based steering channel for a human/ChatGPT operator.
+
+    Orders can select only a waypoint already generated from this server's walkable,
+    level-appropriate monster spawn catalog. The bots still handle pathfinding, combat,
+    healing, looting, and party behavior themselves.
+    """
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.status_path = path.with_name(path.stem + ".status.json")
+        self.mtime_ns = -1
+        self.last_seq = -1
+        self.pending: dict | None = None
+        self.pending_logged = False
+        self.last_status = 0.0
+        self.last_status_error_at = 0.0
+        self.last_poll = 0.0
+
+    def poll(self, now: float, log=print) -> None:
+        if now < self.last_poll:
+            return
+        self.last_poll = now + 1.0
+        try:
+            stat = self.path.stat()
+        except FileNotFoundError:
+            return
+        if stat.st_mtime_ns == self.mtime_ns:
+            return
+        self.mtime_ns = stat.st_mtime_ns
+        try:
+            order = json.loads(self.path.read_text(encoding="utf-8"))
+            if not isinstance(order, dict):
+                raise ValueError("order must be a JSON object")
+            seq = int(order["seq"])
+            route_index = int(order["route_index"])
+            reason = str(order.get("reason", "operator direction"))[:160]
+            if seq <= self.last_seq:
+                return
+            self.last_seq = seq
+            self.pending = {"seq": seq, "route_index": route_index, "reason": reason,
+                            "map": str(order.get("map", ""))}
+            self.pending_logged = False
+            log(f"Operator order {seq} received: route spot {route_index + 1} ({reason})")
+        except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            log(f"Operator order ignored: {exc}")
+
+    def apply(self, bots: dict, online: set[str], leader: str, route: PartyHuntRoute,
+              settings: PartySettings, log=print) -> None:
+        order = self.pending
+        if order is None or leader not in bots or leader not in online:
+            return
+        bot = bots[leader]
+        me = bot.conn.me()
+        current_map = str(bot.conn.map_name)
+        if route.map_name.casefold() != current_map.casefold():
+            self._reject("party changed maps; a fresh status is required", log)
+            return
+        if order["map"] and order["map"].casefold() != current_map.casefold():
+            self._reject("orders cannot move a party between maps", log)
+            return
+        index = order["route_index"]
+        if not 0 <= index < len(route.points):
+            self._reject(f"route spot must be between 1 and {len(route.points)}", log)
+            return
+        point = route.points[index]
+        if not bot.conn.walkable(*point):
+            self._reject("the selected route spot is no longer walkable", log)
+            return
+        catalog = getattr(bot.conn, "world_catalog", None)
+        spots = catalog.spots_for_map(current_map) if catalog is not None else ()
+        nearby = sorted(spots, key=lambda spot: ((spot.x - point[0]) ** 2 + (spot.y - point[1]) ** 2))
+        if index > 0 and (not nearby or ((nearby[0].x - point[0]) ** 2 + (nearby[0].y - point[1]) ** 2) > 1):
+            self._reject("route spot no longer matches the server's spawn catalog", log)
+            return
+        if index > 0 and nearby[0].level > me.level + settings.max_level_gap:
+            self._reject("the selected spawn is too high level for the party leader", log)
+            return
+
+        # Never pull members out of an active fight. Keep one safe order queued until
+        # the current enemies are gone, then revalidate and apply it.
+        if not self.pending_logged:
+            log(f"Operator order {order['seq']} queued until the party is out of combat")
+            self.pending_logged = True
+        if any(bots[name]._in_fight() for name in online if name in bots):
+            return
+
+        route.index = index
+        route.spot_started_at = bot.conn.now()
+        route.quiet_since = None
+        for name in online:
+            member = bots.get(name)
+            if member is None:
+                continue
+            member.state.target = None
+            member.state.last_travel_order = -1e9
+            member.state.travel_position = None
+        log(f"Operator order {order['seq']} applied: {me.name} leads party to spot "
+            f"{index + 1}/{len(route.points)} at ({int(point[0])},{int(point[1])})")
+        self.pending = None
+        self.pending_logged = False
+
+    def publish(self, now: float, bots: dict, online: set[str], leader: str,
+                route: PartyHuntRoute, settings: PartySettings) -> None:
+        if now - self.last_status < 5 or leader not in bots or leader not in online:
+            return
+        self.last_status = now
+        leader_bot = bots[leader]
+        conn = leader_bot.conn
+        current_map = str(conn.map_name)
+        catalog = getattr(conn, "world_catalog", None)
+        spots = catalog.spots_for_map(current_map) if catalog is not None else ()
+        routes = []
+        for index, point in enumerate(route.points):
+            candidate = min(spots, key=lambda spot: ((spot.x - point[0]) ** 2 + (spot.y - point[1]) ** 2),
+                            default=None)
+            routes.append({
+                "index": index,
+                "x": int(point[0]),
+                "y": int(point[1]),
+                "monster": candidate.monster_name if candidate else "configured start",
+                "level": candidate.level if candidate else None,
+                "spawn_count": candidate.spawn_count if candidate else None,
+            })
+        members = []
+        for name in sorted(online):
+            member = bots.get(name)
+            if member is None:
+                continue
+            try:
+                me = member.conn.me()
+                members.append({
+                    "name": me.name,
+                    "job": me.job,
+                    "level": me.level,
+                    "hp": me.hp,
+                    "max_hp": me.max_hp,
+                    "sp": me.sp,
+                    "max_sp": me.max_sp,
+                    "x": int(me.x),
+                    "y": int(me.y),
+                    "bag_used": me.slots_used(),
+                    "bag_size": me.bag_size,
+                    "gold": me.gold,
+                    "target": member.state.target,
+                    "dead": bool(me.dead),
+                })
+            except (ConnectionError, OSError, ValueError):
+                continue
+        document = {
+            "leader": leader,
+            "map": current_map,
+            "current_route_index": route.index,
+            "current_spot_started_seconds_ago": (
+                max(0, int(conn.now() - route.spot_started_at)) if route.spot_started_at is not None else 0
+            ),
+            "route": routes,
+            "members": members,
+            "pending_order_seq": self.pending["seq"] if self.pending else None,
+            "order_file": str(self.path),
+            "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        temp_name = None
+        try:
+            self.status_path.parent.mkdir(parents=True, exist_ok=True)
+            fd, temp_name = tempfile.mkstemp(prefix=self.status_path.name + ".", suffix=".tmp",
+                                             dir=self.status_path.parent)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                json.dump(document, stream, indent=2)
+                stream.write("\n")
+            os.replace(temp_name, self.status_path)
+        except OSError as exc:
+            # A reader, sync client, or scanner can briefly hold the destination on
+            # Windows. Status is telemetry; a failed write must never stop the bots.
+            if now - self.last_status_error_at >= 60:
+                print(f"Operator status write failed; control loop continues: {exc}", file=sys.stderr)
+                self.last_status_error_at = now
+        finally:
+            if temp_name and os.path.exists(temp_name):
+                try:
+                    os.unlink(temp_name)
+                except OSError:
+                    pass
+
+    def _reject(self, reason: str, log=print) -> None:
+        seq = self.pending["seq"] if self.pending else "?"
+        log(f"Operator order {seq} rejected: {reason}")
+        self.pending = None
+        self.pending_logged = False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("party_file", type=Path)
@@ -153,6 +347,9 @@ def main() -> int:
     ap.add_argument("--minutes", type=float, default=0,
                     help="owner test session: everyone logs in now and stops after this long "
                          "(0 = follow the play schedule)")
+    ap.add_argument("--operator-file", type=Path,
+                    help="optional ChatGPT/human steering file; may select only a published "
+                         "same-map, walkable, level-appropriate spawn waypoint")
     args = ap.parse_args()
     cfg = load(args.party_file)
     server = cfg.get("server", {})
@@ -170,6 +367,7 @@ def main() -> int:
     kit = KitSettings(**cfg.get("kit", {}))
     progress = ProgressSettings(**cfg.get("progress", {}))
     hunt_route = PartyHuntRoute()
+    operator = OperatorControl(args.operator_file) if args.operator_file else None
     schedule_cfg = cfg.get("schedule", {})
     schedule = PlaySchedule(
         profile=schedule_cfg.get("profile", "evening"),
@@ -332,6 +530,10 @@ def main() -> int:
                 print("Every bot has stopped.", file=sys.stderr)
                 return 1
 
+            if operator is not None:
+                operator.poll(now)
+                operator.apply(bots, online, leader, hunt_route, settings)
+
             for character in sorted(online):
                 b = bots[character]
                 try:
@@ -340,6 +542,8 @@ def main() -> int:
                     schedule_disconnect(character, now)
                 except (ValueError, RuntimeError) as exc:
                     print(f"{character}: {exc}", file=sys.stderr)
+            if operator is not None:
+                operator.publish(time.monotonic(), bots, online, leader, hunt_route, settings)
             if online and time.monotonic() - last_report >= 15:
                 last_report = time.monotonic()
                 for character in sorted(reconnect_due):
