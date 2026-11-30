@@ -27,7 +27,12 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
 from topbots.live_progress import ProgressSettings
 
-MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
+MAX_IP_LOGIN = 100  # GateServer.cfg MaxIpLogin in the go-live setup (owner: raised from 5)
+# The GateServer's DoS check (ToClient::OnConnect, DDoSProtection = 1) counts connections
+# from one IP that arrive less than 1000 ms after the previous one; a few in a row put the
+# IP on a blacklist until the GateServer restarts, which would lock out the owner's client
+# too. Logins are therefore spaced well apart.
+LOGIN_SPACING = 2.0
 MAX_RECONNECT_ATTEMPTS = 5
 RECONNECT_DELAYS = (5, 10, 20, 40, 60)
 
@@ -98,8 +103,7 @@ def check_setup(cfg: dict, host: str, port: int, resource_dir: str) -> int:
             print(f"  BAD {m['character']}: names are 1-16 letters or digits")
             ok = False
     if len(members) >= MAX_IP_LOGIN:
-        print(f"  note: the GateServer allows {MAX_IP_LOGIN} logins per IP address; close the game "
-              f"client on this machine, or raise MaxIpLogin in GateServer.cfg")
+        print(f"  note: GateServer.cfg is expected to allow {MAX_IP_LOGIN} logins per IP address")
     try:
         with socket.create_connection((host, port), timeout=5):
             print(f"  ok  GateServer answers at {host}:{port}")
@@ -244,7 +248,7 @@ def main() -> int:
                     print(f"{character}: login failed ({result[2]}); retry in {result[1]}s", file=sys.stderr)
                 else:
                     retire(character, f"could not log in: {result[1]}")
-                time.sleep(1.0)      # keep logins apart; the GateServer counts commands per second
+                time.sleep(LOGIN_SPACING)   # see LOGIN_SPACING: the GateServer's DoS check
             if len(retired) == len(names):
                 print("No bot could log in.", file=sys.stderr)
                 return 1
@@ -266,7 +270,7 @@ def main() -> int:
                 for character in logouts:
                     log_out(character)
                 for i, character in enumerate(logins):
-                    reconnect_due[character] = now + i * 1.5    # through the login queue below
+                    reconnect_due[character] = now + i * LOGIN_SPACING   # through the login queue below
                 if not online and not reconnect_due:
                     nxt = schedule.next_session(local)
                     note = f"next session {nxt.start:%a %H:%M}" if nxt else "no session in the next week"
@@ -281,7 +285,7 @@ def main() -> int:
                     result = attempt_reconnect(lambda: connect(character), reconnect_attempts.get(character, 0))
                 except (ValueError, RuntimeError) as exc:
                     result = ("give_up", str(exc))
-                next_login_at = now + 1.0
+                next_login_at = time.monotonic() + LOGIN_SPACING
                 if result[0] == "ok":
                     reconnect_due.pop(character, None)
                     reconnect_attempts.pop(character, None)

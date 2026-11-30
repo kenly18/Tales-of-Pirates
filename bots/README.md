@@ -73,9 +73,13 @@ Without `--minutes`, the runner follows the `[schedule]` instead: bots log in an
 their own over the evening, so nothing may happen right away (it says when the next
 session starts).
 
-`GateServer.cfg` sets `MaxIpLogin = 5` (5 logins per IP address), so 5 bots may use them
-all. If your game client on the same machine is refused while they play, raise it to 6
-in your local `GateServer.cfg` and restart the GateServer, or watch from another machine.
+Logins per IP: the Go-Live `GateServer.cfg` now sets `MaxIpLogin = 100`, but the pinned
+GateServer source never reads that key, so the rebuilt GateServer has no per-IP cap anyway.
+What it does have is a DoS check (`DDoSProtection = 1`): several connections from one IP
+less than a second apart put that IP on a blacklist until the GateServer restarts, which
+locks out your game client too. The runner therefore waits 2 seconds between logins. If
+logins suddenly all fail and the GateServer window shows "DoS suspected", restart the
+GateServer.
 
 If a bot can't log in, the others carry on and the reason is printed, for example
 "code 1001: no such account", "code 1002: wrong password", "name not allowed" (the
