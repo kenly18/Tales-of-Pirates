@@ -35,7 +35,7 @@ index 5e09ae67..4347af04 100644
  
  function get_map_entry_pos_abandonedcity()
 -	return 1509,3666
-+	return 50,50
++	return 31175,31675
  end
  
  function init_entry(map)
@@ -118,7 +118,7 @@ index 200e61cf..133a0681 100644
  
  function get_map_entry_pos_darkswamp()
 -	return 2037,2779
-+	return 50,50
++	return 30425,34375
  end
  
  function init_entry(map)
