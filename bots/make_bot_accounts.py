@@ -1,0 +1,78 @@
+"""Create the bot accounts listed in a party file on the local Go-Live SQL Server.
+
+    python make_bot_accounts.py party.toml                    # show what would be created
+    python make_bot_accounts.py party.toml --apply            # create them (asks passwords)
+    python make_bot_accounts.py party.toml --apply --same-password
+
+Each account is created with GM level 0 (an ordinary player), using
+builds/go-live/setup/sql/05-create-bot-account.sql.template through `sqlcmd` with
+Windows sign-in (-E). Accounts that already exist are left unchanged. Passwords are
+asked with a hidden prompt; only their BLAKE2s hash (what the game client sends) goes to
+the database, and nothing is written to disk.
+
+Characters are not made here: the first `run_party.py --create-missing` run creates
+them in game, the same way the client does, and sets each account's secondary password.
+"""
+from __future__ import annotations
+
+import argparse
+import getpass
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from run_party import load
+from topbots.adapter_top import password_digest
+
+TEMPLATE = (Path(__file__).resolve().parent.parent / "builds" / "go-live" / "setup" / "sql"
+            / "05-create-bot-account.sql.template")
+
+
+def valid_account(name: str) -> bool:
+    return 1 <= len(name) <= 16 and name.isascii() and name.isalnum()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("party_file", type=Path)
+    ap.add_argument("--apply", action="store_true", help="create the accounts (default: only list them)")
+    ap.add_argument("--same-password", action="store_true", help="one password for every bot account")
+    ap.add_argument("--server", default=r".\SQLEXPRESS", help=r"SQL Server instance (default .\SQLEXPRESS)")
+    args = ap.parse_args()
+    cfg = load(args.party_file)
+    accounts = [m["account"] for m in cfg["member"]]
+    bad = [a for a in accounts if not valid_account(a)]
+    if bad:
+        raise SystemExit(f"account names must be 1-16 letters or digits: {', '.join(bad)}")
+    if len(set(a.casefold() for a in accounts)) != len(accounts):
+        raise SystemExit("each member needs its own account (one login per account)")
+    print(f"Bot accounts (GM level 0) on {args.server}: {', '.join(accounts)}")
+    if not args.apply:
+        print("Nothing changed. Run again with --apply to create them.")
+        return 0
+    sqlcmd = shutil.which("sqlcmd")
+    if sqlcmd is None:
+        raise SystemExit("sqlcmd was not found; install the SQL Server command-line tools or run "
+                         f"{TEMPLATE.name} from SQL Server Management Studio")
+    shared = getpass.getpass("Password for all bot accounts: ") if args.same_password else None
+    failures = 0
+    for account in accounts:
+        pw = shared if shared is not None else getpass.getpass(f"Password for {account}: ")
+        if not pw:
+            print(f"{account}: skipped (empty password)")
+            continue
+        digest = password_digest(pw)
+        pw = ""
+        result = subprocess.run([sqlcmd, "-S", args.server, "-E", "-b", "-i", str(TEMPLATE),
+                                 "-v", f"AccountName={account}", f"PasswordHash={digest}"],
+                                capture_output=True, text=True)
+        message = (result.stdout + result.stderr).strip().splitlines()
+        print(f"{account}: {message[-1] if message else 'done'}")
+        failures += result.returncode != 0
+    shared = ""
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
