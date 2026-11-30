@@ -361,13 +361,32 @@ class LiveAdapterTests(unittest.TestCase):
         with patch("topbots.live_party.random.random", return_value=0):
             self.assertIs(bot._choose_target([other, grudge], me), grudge)
 
-    def test_idle_emote_uses_source_verified_wave_action(self):
+    def test_idle_emote_uses_a_universal_pose_and_the_real_facing(self):
+        # B5 review fix: the first version only waved, and always sent angle 0, which
+        # snaps the character to face north on everyone's screen.
+        from topbots.adapter_top import UNIVERSAL_POSES, facing_toward
         conn = self.connect("lead")
         bot = PartyMember(conn, leader="Ayla")
+        me = conn.me()
+        conn.move_to(me.x + 300, me.y)                     # walk east
+        east = facing_toward(me.x, me.y, me.x + 300, me.y)
+        self.assertEqual(conn.facing(), east)
         bot.state.idle_emote_at = conn.now() - 1
         bot._maybe_idle_emote(conn.now())
-        self.assertTrue(_until(lambda: ("Ayla", "emote", 18, 0) in self.gate.actions),
+        self.assertTrue(_until(lambda: any(a[:2] == ("Ayla", "emote") and a[2] in UNIVERSAL_POSES
+                                           and a[3] == east for a in self.gate.actions)),
                         (self.gate.actions, self.gate.log))
+        with self.assertRaises(ValueError):
+            conn.emote(16)                                 # sitting needs a scene seat
+
+    def test_facing_matches_the_client_formula(self):
+        from topbots.adapter_top import facing_toward
+        # CCharacter::_GetTargetAngle: FixAngle(180 - degrees(atan2(dx, dy)))
+        self.assertEqual(facing_toward(0, 0, 0, 100), 180)
+        self.assertEqual(facing_toward(0, 0, 0, -100), 0)
+        self.assertEqual(facing_toward(0, 0, 100, 0), 90)
+        self.assertEqual(facing_toward(0, 0, -100, 0), 270)
+        self.assertIsNone(facing_toward(5, 5, 5, 5))
 
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")
@@ -485,19 +504,58 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertGreater(bot.state.bag_full_until, a.now())
         self.assertEqual(sum(bot.state.loot_tries.values()), 1)  # one try, then it waits
 
-    def test_full_bag_daily_routine_goes_to_town_and_pauses(self):
+    def test_full_bag_goes_to_town_once_and_keeps_playing(self):
+        # C3 review fix: a full bag used to freeze the bot and spend an Old Ticket on every
+        # check. Now it makes one trip per full-bag episode and keeps playing (no looting).
         a = self.connect("lead")
         bot = PartyMember(a, leader="Ayla", settings=PartySettings(
             routine_check_every=0.1, afk_every_min=3600, afk_every_max=7200,
             afk_min=300, afk_max=600), log=lambda *_: None)
-        sess = next(s for s in self.gate.players() if s.actor.name == "Ayla")
-        sess.actor.bag = {g: (1, 1) for g in range(24)}
+        trips = []
+        full = SimpleNamespace(name="Ayla", bag_known=True, bag_free=lambda: 0, hp=100, max_hp=100,
+                               dead=False, hp_pct=lambda: 100.0, x=0, y=0)
+        now = a.now()
+        with patch.object(a, "me", return_value=full), patch.object(a, "go_to_town", lambda: trips.append(1)):
+            for step in range(5):
+                bot.state.next_routine_at = now + step
+                self.assertFalse(bot._daily_routine(now + step))
+        self.assertEqual(trips, [1])
+        self.assertFalse(bot.state.routine_paused)
+
+    def test_an_unknown_bag_is_not_treated_as_full(self):
+        # Without ItemInfo.txt the bag reports 0 free slots; that must not send the bot to town.
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            afk_every_min=3600, afk_every_max=7200), log=lambda *_: None)
+        trips = []
+        unknown = SimpleNamespace(name="Ayla", bag_known=False, bag_free=lambda: 0, hp=100, max_hp=100,
+                                  dead=False, hp_pct=lambda: 100.0, x=0, y=0)
         now = a.now()
         bot.state.next_routine_at = now
-        with patch.object(a, "me", return_value=SimpleNamespace(
-                name="Ayla", bag_free=lambda: 0)):
-            self.assertTrue(bot._daily_routine(now))
-        self.assertTrue(bot.state.routine_paused)
+        with patch.object(a, "me", return_value=unknown), patch.object(a, "go_to_town", lambda: trips.append(1)):
+            self.assertFalse(bot._daily_routine(now))
+        self.assertEqual(trips, [])
+
+    def test_afk_waits_for_a_quiet_moment_and_ends_if_attacked(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            afk_every_min=1, afk_every_max=1, afk_min=600, afk_max=600, routine_check_every=3600,
+            chat_lines=False), log=lambda *_: None)
+        now = a.now()
+        bot.state.last_fight_at = now - 2                 # just fought: not a safe moment
+        bot.state.next_afk_at = now
+        self.assertFalse(bot._daily_routine(now))
+        self.assertEqual(bot.state.afk_until, 0)
+        self.assertGreater(bot.state.next_afk_at, now)
+        later = now + 60
+        bot.state.last_fight_at = now - 600
+        bot.state.next_afk_at = later
+        self.assertTrue(bot._daily_routine(later))        # quiet now: steps away
+        hurt = SimpleNamespace(name="Ayla", bag_known=True, bag_free=lambda: 5, hp=10, max_hp=100,
+                               dead=False, hp_pct=lambda: 10.0, x=0, y=0)
+        with patch.object(a, "me", return_value=hurt):
+            self.assertFalse(bot._daily_routine(later + 5))   # attacked while away: back
+        self.assertEqual(bot.state.afk_until, 0)
 
     def test_short_afk_break_is_bounded_and_pauses_actions(self):
         a = self.connect("lead")
@@ -601,6 +659,14 @@ class LiveAdapterTests(unittest.TestCase):
         # B1: the bot handles it on its next decision, after a human reaction delay.
         self.assertTrue(_until(lambda: follower_bot.state.move_refusals == 1, also=step))
         self.assertGreater(follower_bot.state.move_retry_after, follower.now())
+
+    def test_scheduled_runner_logs_the_leader_in_first_and_logs_finished_sessions_out(self):
+        import run_party
+        sess = object()
+        plan = {"Brin": sess, "Ayla": sess, "Cato": None, "Dax": sess}
+        logins, logouts = run_party.schedule_changes(plan, online={"Cato"}, busy={"Dax"}, leader="Ayla")
+        self.assertEqual(logins, ["Ayla", "Brin"])        # Dax is waiting on a reconnect already
+        self.assertEqual(logouts, ["Cato"])
 
     def test_reconnect_waits_while_the_old_session_is_still_online(self):
         import run_party

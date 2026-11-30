@@ -170,6 +170,32 @@ class TerrainMap:
                 return False
         return True
 
+    def _segment_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
+        """Every quarter cell along a straight world-space segment is walkable, and the
+        cells it crosses don't squeeze diagonally between two blocks."""
+        cell = lambda p: (int(p[0] // BLOCK_UNIT_WIDTH), int(p[1] // BLOCK_UNIT_HEIGHT))  # noqa: E731
+        if not self._line_walkable(cell(start), cell(end)):
+            return False
+        distance = math.hypot(end[0] - start[0], end[1] - start[1])
+        steps = max(1, math.ceil(distance / (BLOCK_UNIT_WIDTH / 4)))
+        return all(self.walkable(start[0] + (end[0] - start[0]) * i / steps,
+                                 start[1] + (end[1] - start[1]) * i / steps) for i in range(steps + 1))
+
+    def _smooth(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Drop waypoints that a straight walk can skip. Review fix (2026-11-29): routes
+        went from the exact start to its cell centre and from the last cell centre back
+        to the exact target, a small zig-zag at both ends that also left the character
+        facing backwards after the walk."""
+        out = [points[0]]
+        i = 0
+        while i < len(points) - 1:
+            j = len(points) - 1
+            while j > i + 1 and not self._segment_walkable(points[i], points[j]):
+                j -= 1
+            out.append(points[j])
+            i = j
+        return out
+
     def _curve_waypoints(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
         """Round safe route corners with short quadratic curves."""
         curved = [points[0]]
@@ -321,6 +347,7 @@ class TerrainMap:
         endpoint = (int(end_x), int(end_y))
         if endpoint != points[-1]:
             points.append(endpoint)
+        points = self._smooth(points)
         if len(points) > max_points:
             if not partial:
                 return None

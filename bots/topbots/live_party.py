@@ -26,7 +26,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .adapter_top import ACTION_MOVE, POSE_WAVE
+from .adapter_top import ACTION_MOVE, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
 
@@ -65,6 +65,21 @@ class PartySettings:
     afk_every_max: float = 5400
     afk_min: float = 300
     afk_max: float = 1200
+    # B1: each bot gets its own reaction speed around the settings above
+    per_bot_variation: bool = True
+    # B2: seconds before noticing a party member's HP has dropped
+    ally_notice_min: float = 0.3
+    ally_notice_max: float = 1.5
+    # B4: frustration ("tilt") after repeated deaths, and excitement after a valuable drop
+    tilt_deaths: int = 2
+    tilt_window: float = 1800
+    tilt_break_min: float = 600
+    tilt_break_max: float = 1200
+    excitement_worth: float = 1000    # appraiser worth (shop price, x2 for high gear) worth celebrating
+    # C2: AFK only when it is safe, and come back if attacked
+    afk_min_hp_pct: float = 60
+    afk_quiet_after_fight: float = 20
+    chat_lines: bool = True           # short local "brb" / "back" / "hi" / "bye" lines
 
     def __post_init__(self):
         if min(self.reaction_mu, self.reaction_sigma, self.reaction_tau) < 0:
@@ -78,6 +93,10 @@ class PartySettings:
         if (self.caution_after_death < 0 or self.caution_hp_bonus < 0
                 or self.idle_emote_min < 0 or self.idle_emote_max < self.idle_emote_min):
             raise ValueError("mood and idle-action settings must be non-negative and ordered")
+        if self.ally_notice_min < 0 or self.ally_notice_max < self.ally_notice_min:
+            raise ValueError("ally-notice delay range is invalid")
+        if self.tilt_deaths < 1 or self.tilt_break_max < self.tilt_break_min:
+            raise ValueError("tilt settings are invalid")
         if (self.routine_check_every <= 0 or self.afk_every_min <= 0
                 or self.afk_every_max < self.afk_every_min
                 or self.afk_min <= 0 or self.afk_max < self.afk_min):
@@ -118,6 +137,14 @@ class _State:
     next_afk_at: float = 0.0
     afk_until: float = 0.0
     routine_paused: bool = False
+    bag_full_since: float | None = None                  # C3: one town trip per full-bag episode
+    death_times: list = field(default_factory=list)      # B4
+    tilted_until: float = 0.0
+    last_excited: float = -1e9
+    ally_hurt_seen: dict = field(default_factory=dict)   # B2: ally ID -> time we notice it
+    last_fight_at: float = -1e9                           # C2
+    greeted: bool = False
+    afk_hp: int = 0
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -143,6 +170,7 @@ class PartyMember:
         self.log = log
         self.kit = kit
         self.state = _State()
+        self._profile = self._reaction_profile()
         table = getattr(conn, "items", None)
         self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
@@ -163,9 +191,24 @@ class PartyMember:
     def is_leader(self) -> bool:
         return self.conn.me().name.casefold() == self.leader.casefold()
 
+    def _reaction_profile(self) -> tuple[float, float, float]:
+        """B1: one reaction speed per bot, stable across sessions (seeded by its name).
+        With the defaults, mu is about 0.25-0.40 s and tau about 0.10-0.30 s, as in the
+        backlog; identical timing across bots would itself be a tell."""
+        mu, sigma, tau = self.s.reaction_mu, self.s.reaction_sigma, self.s.reaction_tau
+        if not self.s.per_bot_variation:
+            return mu, sigma, tau
+        try:
+            name = self.conn.me().name
+        except Exception:
+            name = ""
+        rng = random.Random(f"reaction:{name}")
+        return mu * rng.uniform(0.83, 1.33), sigma, tau * rng.uniform(0.67, 2.0)
+
     def _reaction_delay(self) -> float:
-        gaussian = random.gauss(self.s.reaction_mu, self.s.reaction_sigma)
-        tail = random.expovariate(1 / self.s.reaction_tau) if self.s.reaction_tau > 0 else 0
+        mu, sigma, tau = self._profile
+        gaussian = random.gauss(mu, sigma)
+        tail = random.expovariate(1 / tau) if tau > 0 else 0
         return max(0.05, gaussian + tail)
 
     def _timer_due(self, now: float, last: float, interval: float, key: str) -> bool:
@@ -209,11 +252,61 @@ class PartyMember:
             return
         if now < st.idle_emote_at or now < st.busy_until:
             return
+        self._emote(random.choice((POSE_WAVE, POSE_WAVE, POSE_DARE, POSE_JUMP)), now)
+        st.idle_emote_at = now + random.uniform(self.s.idle_emote_min, self.s.idle_emote_max)
+
+    def _emote(self, pose: int, now: float) -> None:
         emote = getattr(self.conn, "emote", None)
         if emote is not None:
-            emote(POSE_WAVE)
-            st.busy_until = now + 1.0
-        st.idle_emote_at = now + random.uniform(self.s.idle_emote_min, self.s.idle_emote_max)
+            emote(pose)
+            self.state.busy_until = now + 1.0
+
+    def _say(self, *lines: str) -> None:
+        """C2: a short local line, only when chat lines are enabled (never world chat)."""
+        say = getattr(self.conn, "say", None)
+        if self.s.chat_lines and say is not None and lines:
+            say("say", random.choice(lines))
+
+    def greet(self, now: float) -> None:
+        """C2: on arrival, once: wave, and maybe a short hello."""
+        if self.state.greeted:
+            return
+        self.state.greeted = True
+        self._emote(POSE_WAVE, now)
+        if random.random() < 0.6:
+            self._say("hi", "hey all", "yo", "hello", "evening")
+
+    def say_goodbye(self) -> None:
+        """C2: before a scheduled logout."""
+        try:
+            self._emote(POSE_WAVE, self.conn.now())
+            self._say("gtg", "bye all", "night", "cya", "off for today")
+        except (ConnectionError, OSError):
+            pass
+
+    def _safe_to_step_away(self, now: float) -> bool:
+        me = self.conn.me()
+        return (not self._in_fight() and now - self.state.last_fight_at >= self.s.afk_quiet_after_fight
+                and me.hp_pct() >= self.s.afk_min_hp_pct and not me.dead)
+
+    def _noticed_allies(self, now: float) -> list:
+        """B2: party members, but a fresh HP drop is only "seen" after a short delay."""
+        allies = self.conn.party_members()
+        heal_pct = self.fighter.s.heal_pct if self.fighter is not None else 60
+        seen, out = self.state.ally_hurt_seen, []
+        for a in allies:
+            hurt = a.max_hp and 100 * a.hp / a.max_hp < heal_pct
+            if not hurt:
+                seen.pop(a.id, None)
+                out.append(a)
+                continue
+            due = seen.setdefault(a.id, now + random.uniform(self.s.ally_notice_min, self.s.ally_notice_max))
+            if now >= due:
+                out.append(a)
+        live = {a.id for a in allies}
+        for gone in [i for i in seen if i not in live]:
+            del seen[gone]
+        return out
 
     def _daily_routine(self, now: float) -> bool:
         """Run source-verifiable bag/AFK checks; stop before unsupported economy actions."""
@@ -222,26 +315,44 @@ class PartyMember:
             st.next_routine_at = now + self.s.routine_check_every
         if now >= st.next_routine_at:
             me = c.me()
-            bag_free = getattr(me, "bag_free", 0)
-            bag_free = bag_free() if callable(bag_free) else bag_free
-            if bag_free <= 0:
-                st.routine_paused = True
-                c.go_to_town()
-                self.log(f"{me.name}: bag full; pausing before unsupported restock/sell routines")
-            else:
-                st.routine_paused = False
+            # C3: only a bag the server has actually described can be "full"; an unknown bag
+            # (no ItemInfo.txt) reports 0 free slots and must not send the bot to town.
+            full = bool(getattr(me, "bag_known", False)) and me.bag_free() <= 0
+            if full and st.bag_full_since is None and self._safe_to_step_away(now):
+                st.bag_full_since = now                   # finish any fight first; checked again later
+                c.go_to_town()                            # one trip per full-bag episode, never a ticket per check
+                self.log(f"{me.name}: bag full; going to town (selling is not wired yet, so it keeps "
+                         f"playing without looting)")
+            elif not full:
+                st.bag_full_since = None
+            st.routine_paused = False                     # a full bag never freezes the bot
             st.next_routine_at = now + self._jitter_interval(self.s.routine_check_every)
 
         if st.next_afk_at == 0:
             st.next_afk_at = now + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
         if st.afk_until and now < st.afk_until:
+            me = c.me()
+            if me.hp < st.afk_hp:
+                st.afk_until = 0.0                        # attacked while away: come back
+                self._say("wtf", "omg", "back back")
+                self.log(f"{me.name}: back early from AFK (attacked)")
+                return False
+            st.afk_hp = max(st.afk_hp, me.hp)             # regeneration while away is not an attack
             return True
+        if st.afk_until:
+            st.afk_until = 0.0
+            self._say("back", "re", "back, sorry", "ok back")
         if now >= st.next_afk_at:
+            if not self._safe_to_step_away(now):
+                st.next_afk_at = now + random.uniform(45, 120)   # C2: wait for a quiet moment
+                return False
             st.afk_until = now + random.uniform(self.s.afk_min, self.s.afk_max)
             st.next_afk_at = st.afk_until + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+            st.afk_hp = c.me().hp
+            self._say("brb", "brb 5", "afk a sec", "1 sec", "brb food")
             self.log(f"{c.me().name}: short AFK break")
             return True
-        return st.routine_paused
+        return False
 
     def _jitter_interval(self, interval: float) -> float:
         return max(1.0, interval * random.uniform(0.85, 1.15))
@@ -257,9 +368,12 @@ class PartyMember:
         if now < st.busy_until:
             delay *= self.s.busy_reaction_multiplier
         st.next_decision_at = now + min(5.0, max(0.05, delay))
+        if not st.greeted and not me.dead:
+            self.greet(now)
         if me.dead:
             if st.died_at is None:
                 st.died_at = now
+                st.death_times = [t for t in st.death_times if now - t <= self.s.tilt_window] + [now]
                 st.cautious_until = now + self.s.caution_after_death
                 if st.last_target_type:
                     st.grudge_type = st.last_target_type
@@ -269,6 +383,14 @@ class PartyMember:
                 c.revive()
                 st.died_at = None
                 st.timer_intervals.pop("revive", None)
+                if len(st.death_times) >= self.s.tilt_deaths:
+                    # B4: tilted. Revived in town anyway; sulk there for a while.
+                    st.tilted_until = now + random.uniform(self.s.tilt_break_min, self.s.tilt_break_max)
+                    st.afk_until, st.afk_hp = st.tilted_until, 0
+                    st.death_times.clear()
+                    self._emote(POSE_CRY, now)
+                    self._say("ugh", "this map hates me", "brb, need a break", "rip again")
+                    self.log(f"{me.name}: died {self.s.tilt_deaths} times; taking a break in town")
             return
         st.died_at = None
         self._read_item_news(now)
@@ -367,7 +489,7 @@ class PartyMember:
             return True
         if not f.is_healer():
             return False
-        done = f.act(None, self.conn.party_members(), now)
+        done = f.act(None, self._noticed_allies(now), now)
         if done:
             self.log(f"{self.conn.me().name}: {done}")
         return bool(done)
@@ -413,6 +535,12 @@ class PartyMember:
             verdict = self.appraiser.judge(item_id, c.me()) if self.appraiser else None
             note = f" -> {verdict.action}: {verdict.reason}" if verdict else ""
             self.log(f"{c.me().name}: got {change} x {name}{note}")
+            if (verdict is not None and verdict.worth >= self.s.excitement_worth
+                    and now - st.last_excited >= 600):
+                st.last_excited = now                     # B4: a real drop is worth a little joy
+                self._emote(POSE_JUMP, now)
+                if random.random() < 0.5:
+                    self._say("nice drop", "wow", "finally!", "ooh", "lucky")
         st.seen_bag_events = len(events)
 
     def _loot(self, now: float) -> bool:
@@ -455,10 +583,11 @@ class PartyMember:
     def _attack(self, target, now: float) -> None:
         st = self.state
         st.fought[target.id] = now
+        st.last_fight_at = now
         st.last_target_type, st.last_target_level = target.name, target.level
         st.seen_monster_types.add(target.name.casefold())
         if self.fighter is not None:
-            done = self.fighter.act(target, self.conn.party_members(), now)
+            done = self.fighter.act(target, self._noticed_allies(now), now)
             if done:
                 self.log(f"{self.conn.me().name}: {done}")
                 # A skill ends the running attack; pick the basic attack up again in ~1 s.

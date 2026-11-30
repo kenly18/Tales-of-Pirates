@@ -101,6 +101,17 @@ ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
 ACTION_FACE = 19
 POSE_WAVE = 18
+# CharacterAction.h marks poses 18-22 as usable by every character ("通用"):
+POSE_CRY, POSE_JUMP, POSE_ANGER, POSE_DARE = 19, 20, 21, 22
+UNIVERSAL_POSES = frozenset({POSE_WAVE, POSE_CRY, POSE_JUMP, POSE_ANGER, POSE_DARE})
+
+
+def facing_toward(from_x: float, from_y: float, to_x: float, to_y: float) -> int | None:
+    """Facing in degrees, as the client's CCharacter::_GetTargetAngle computes it."""
+    dx, dy = to_x - from_x, to_y - from_y
+    if dx == 0 and dy == 0:
+        return None
+    return int(180.0 - math.degrees(math.atan2(dx, dy))) % 360
 
 ATTR_LEVEL = 0
 ATTR_HP = 1
@@ -285,7 +296,7 @@ def _read_actor_base(r: _Reader) -> dict:
     actor["x"] = r.i32()
     actor["y"] = r.i32()
     r.i32()     # sight radius
-    r.u16()     # angle
+    actor["angle"] = r.u16()  # facing in degrees (the client's _nYaw)
     actor["leader_id"] = r.u32()
     actor["is_player"] = bool(r.u8())
     r.u8()      # side ID
@@ -500,6 +511,7 @@ class TopConnection:
         self.character_slots: list[dict] = []
         self._skills: tuple[str, ...] = ()
         self._default_skill = 0
+        self._facing = 0
         self._skill_info: dict[int, dict] = {}
         self._skill_ready_at: dict[int, float] = {}
         self._team_status: dict[int, dict] = {}        # world ID -> hp, max_hp, sp, max_sp, level, at
@@ -682,6 +694,7 @@ class TopConnection:
         _read_skill_state(r)
         self._attrs = _read_attrs(r)
         self._self_actor = actor
+        self._facing = int(actor.get("angle", 0)) % 360
         if len(self.items):
             try:
                 self._apply_kitbag(r, announce=False)
@@ -1161,6 +1174,7 @@ class TopConnection:
                 return False
             tx, ty, tid = target.x, target.y, target.id
         points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(tx), int(ty))
+        self.face_toward(tx, ty)
         self._begin_action(ACTION_SKILL, bytes((2, 0)) + _sequence(points) + _u32(sid) + _u32(tid) + _u32(handle))
         resume = self._skill_info[sid]["resume"] / 1000
         self._skill_ready_at[sid] = self.now() + max(1.0, resume)
@@ -1188,6 +1202,7 @@ class TopConnection:
         # default skill from its skill bag (CCharacter::m_sDefSkillNo).
         data = (bytes((2, 0)) + _sequence(points) + _u32(self._default_skill)
                 + _u32(target.id) + _u32(handle))
+        self.face_toward(target.x, target.y)
         self._begin_action(ACTION_SKILL, data)
 
     def walkable(self, x: float, y: float) -> bool:
@@ -1217,8 +1232,15 @@ class TopConnection:
             if route is None:
                 return False
             points = b"".join(struct.pack("<ii", px, py) for px, py in route)
+            if len(route) >= 2:
+                angle = facing_toward(*route[-2], *route[-1])
+                if angle is not None:
+                    self._facing = angle
         else:
             points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
+            angle = facing_toward(me.x, me.y, x, y)
+            if angle is not None:
+                self._facing = angle
         self._begin_action(ACTION_MOVE, _sequence(points))
         return True
 
@@ -1256,11 +1278,23 @@ class TopConnection:
     def sit(self) -> None:
         return None  # pose state and map-safe resting are not exposed yet
 
+    def facing(self) -> int:
+        """The bot's current facing in degrees: from the server at login, then updated
+        like the client does whenever the bot walks or turns to a target."""
+        return self._facing
+
+    def face_toward(self, x: float, y: float) -> None:
+        me = self.me()
+        angle = facing_toward(me.x, me.y, x, y)
+        if angle is not None:
+            self._facing = angle
+
     def emote(self, pose: int = POSE_WAVE) -> None:
-        """Send a source-defined face pose using CMD_CM_BEGINACTION."""
-        if pose != POSE_WAVE:
-            raise ValueError("only the source-verified wave pose is currently supported")
-        self._begin_action(ACTION_FACE, struct.pack(">hh", 0, pose))
+        """Send a universal face pose (18-22) with the current facing, as STPose.cpp does
+        (``face.sAngle = getYaw()``), so the character doesn't snap to face north."""
+        if pose not in UNIVERSAL_POSES:
+            raise ValueError("only the universal poses 18-22 are verified for every character")
+        self._begin_action(ACTION_FACE, struct.pack(">hh", self._facing, pose))
 
     def go_to_town(self) -> None:
         self.return_to_spawn()
