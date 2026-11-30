@@ -354,7 +354,8 @@ def main() -> int:
                         continue
                     bag = f"bag {me.slots_used()}/{me.bag_size}" if me.bag_known else "bag unknown"
                     print(f"  {me.name:12} {me.job:10} HP {me.hp}/{me.max_hp} SP {me.sp}/{me.max_sp}  {bag}"
-                          f"  gold {me.gold}  party: {roster}  target: {b.state.target}")
+                          f"  gold {me.gold}  party: {roster}  target: {b.state.target}"
+                          f"  at ({int(me.x)},{int(me.y)})")
                     for line in b.conn.team_events[-3:]:
                         print(f"      {line}")
                     b.conn.team_events.clear()
