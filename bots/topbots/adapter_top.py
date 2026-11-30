@@ -1610,8 +1610,10 @@ class TopConnection:
         points to ADD (it sums them against ATTR_AP, then adds them to the base stat);
         Copilot's version sent them as absolute totals, so asking for STR 30 tried to
         spend 30 points."""
-        names = {"str": ATTR_STR, "dex": ATTR_DEX, "agi": ATTR_AGI,
-                 "con": ATTR_CON, "sta": ATTR_STA, "luk": ATTR_LUK}
+        # Accept game-facing aliases in addition to the protocol's legacy names:
+        # Accuracy (ACC) is ATTR_DEX and Spirit (SPR) is ATTR_STA.
+        names = {"str": ATTR_STR, "acc": ATTR_DEX, "dex": ATTR_DEX, "agi": ATTR_AGI,
+                 "con": ATTR_CON, "spr": ATTR_STA, "sta": ATTR_STA, "luk": ATTR_LUK}
         changes = [(names[k], int(v)) for k, v in points.items() if k in names and int(v) > 0]
         if not changes or len(changes) > 6 or sum(v for _a, v in changes) > self.stat_points():
             return False
@@ -1781,4 +1783,5 @@ class TopConnection:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
+
 
