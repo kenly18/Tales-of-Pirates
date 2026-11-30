@@ -1,0 +1,57 @@
+# Live test log: bots against the local Go-Live server
+
+Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
+Newest first. (Started 2026-11-29 by Claude.)
+
+## 2026-11-29 22:26 — STILL OPEN: fix written for the "WPE detected" login, not yet passing tests
+
+- **Seen (22:22 and again 22:26, after a 1 s pause was added):** every bot:
+  `ConnectionError: server connection stopped: server closed the connection`. GateServer
+  console: `Packet CMD ID: 355` (key accepted), then
+  `WPE detected! Packet counter: 794188139, expected: 1, CMD:29773 - Player disconnected!`.
+  Disconnect code 268435454 (0xFFFFFFE, the WPE disconnect). Command 29773 = 0x744D = "tM":
+  the gate is reading the bot's base64 text, so the login was never decrypted.
+- **First guess (wrong):** a race between the gate's receive thread (decrypts) and its
+  processing thread (sets `handshakeDone`). A 1 s pause after the key (`HANDSHAKE_SETTLE`)
+  changed nothing on the live server. The pause is still in the code and harmless; remove
+  it once logins work if it isn't needed.
+- **Actual cause:** `ClientConnection::EncryptAES/DecryptAES` (GateServer.cpp) use AES-GCM
+  with a **12-byte tag** (`AuthenticatedEncryptionFilter(e, ..., false, 12)` and
+  `AuthenticatedDecryptionFilter(d, ..., DEFAULT_FLAGS, 12)`). Python's `AESGCM` always makes
+  16-byte tags, so the gate's tag check fails, `DecryptAES` returns false, and the packet is
+  processed as plain bytes. The mock gate used `AESGCM` too, so the tests couldn't see it.
+- **Fix written (branch `claude/live-login-fixes`):** `gcm_encrypt`/`gcm_decrypt` in
+  `topbots/adapter_top.py` use `Cipher(AES, GCM(iv))` with the tag cut to 12 bytes (16-byte
+  IV, base64 + `\0` + IV framing unchanged). `tests/mock_gate.py` has its own independent
+  12-byte-tag GCM, so a 16-byte tag now fails there as on the real gate.
+- **Not finished:** under pytest, 41 live tests fail at login ("server closed the
+  connection"), although the same login works when run by hand outside pytest (the two GCM
+  implementations were checked to agree). Not yet explained. Next step: print `gate.log`
+  inside `LiveAdapterTests.connect` under pytest to see why the mock drops the connection.
+  This version has **not** been copied to the owner's PC; the PC still has the 22:24 code
+  (session field + pause, 16-byte tag).
+
+## 2026-11-29 22:07 — every login timed out; the server's key was never read
+
+- **Seen:** `login failed (TimeoutError)` for all five bots. GateServer log: each connection
+  gets `Public RSA sent`, but no `Packet CMD ID: 355` follows; the bot disconnects after 15 s.
+- **Cause:** the gate's `ToClient` is an `RPCMGR`, so every dbc packet is
+  `[length u16][session u32][command u16 + data]` (`TcpCommApp::GetPktHead` = len_offset +
+  len_size + `RPCMGR::__ses_size`). Only the part after the session field is encrypted
+  (`Sender.cpp`/`Receiver.cpp` use `GetDataAddr()`). The adapter had no session field, so
+  it read the session bytes as the command and never saw command 943. The mock gate was
+  written from the same assumption, so the tests passed.
+- **Fix:** adapter frames are `[len][session 0][body]` in both directions; the mock gate
+  requires the same layout. Login timeouts now say which step timed out.
+- **Also found:** the fixed file did not reach the PC on the first copy (an earlier copy of
+  `adapter_top.py` was sent), so the next run still failed the same way. Every copy is now
+  checked by reading it back from the PC and comparing hashes.
+
+## 2026-11-29 22:07 — setup worked
+
+- `Start-Bots.bat` found Python 3.11, installed `cryptography`, and `--check` passed (game
+  files, names, GateServer on 127.0.0.1:1973). `make_bot_accounts.py` created bot01–bot05
+  (GM level 0) through `sqlcmd`.
+- The running GateServer is the rebuilt one (SHA-256 `04C3DF95…`), which never reads
+  `MaxIpLogin`. Its per-packet DoS check (`DDoSProtection = 1`: more than 40 non-action
+  commands in 2 s, or over 1 KB/s) is still worth keeping in mind for chatty bots.

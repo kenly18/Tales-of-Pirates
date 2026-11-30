@@ -26,6 +26,8 @@ if cryptography is not None:
                            MockGate)  # noqa: E402
     from run_party import MAX_RECONNECT_ATTEMPTS, _reconnect_delay  # noqa: E402
     from topbots.adapter_top import TopConnection  # noqa: E402
+    import topbots.adapter_top as _adapter  # noqa: E402
+    _adapter.HANDSHAKE_SETTLE = 0.1   # the mock gate needs 0.05 s; the real one about a second
     from topbots.game import Entity
     from topbots.live_party import PartyMember, PartySettings  # noqa: E402
 

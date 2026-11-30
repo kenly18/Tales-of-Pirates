@@ -35,6 +35,7 @@ MAX_FRAME = 16 * 1024
 # ToClient is an RPCMGR, a 4-byte session ID (RPCMGR::__ses_size). Review fix 2026-11-29:
 # the first live test timed out because the adapter read the session bytes as the command.
 SESSION_SIZE = 4
+HANDSHAKE_SETTLE = 1.0   # seconds between the key exchange and the login (see _handshake)
 FRAME_HEAD = 2 + SESSION_SIZE
 
 CM_SAY = 1
@@ -189,6 +190,28 @@ BIRTHPLACES = ("Argent City", "Shaitan City", "Icicle Castle")
 BODY_TYPES = {"lance": 1, "carsise": 2, "phyllis": 3, "ami": 4}
 HAIR_RANGES = {1: (2000, 8), 2: (2062, 8), 3: (2124, 8), 4: (2291, 4)}
 FACE_RANGE = (2554, 8)
+
+
+GCM_TAG_SIZE = 12   # ClientConnection::EncryptAES/DecryptAES: AuthenticatedEncryptionFilter(..., 12)
+
+
+def gcm_encrypt(key: bytes, iv: bytes, plaintext: bytes) -> bytes:
+    """AES-GCM as the gate does it: 16-byte IV, 12-byte tag appended to the ciphertext.
+    Python's AESGCM class only makes 16-byte tags, which the gate rejects (live test
+    2026-11-29: the login was left undecrypted and refused as "WPE detected")."""
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    enc = Cipher(algorithms.AES(key), modes.GCM(iv)).encryptor()
+    data = enc.update(plaintext) + enc.finalize()
+    return data + enc.tag[:GCM_TAG_SIZE]
+
+
+def gcm_decrypt(key: bytes, iv: bytes, data: bytes) -> bytes:
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    if len(data) < GCM_TAG_SIZE:
+        raise ValueError("ciphertext shorter than its tag")
+    body, tag = data[:-GCM_TAG_SIZE], data[-GCM_TAG_SIZE:]
+    dec = Cipher(algorithms.AES(key), modes.GCM(iv, tag, min_tag_length=GCM_TAG_SIZE)).decryptor()
+    return dec.update(body) + dec.finalize()
 
 
 def password_digest(password: str) -> str:
@@ -722,6 +745,12 @@ class TopConnection:
         self._aes_key = aes_key
         self._send(CM_SEND_PRIVATE_KEY, _string(base64.b64encode(encrypted_key).decode("ascii")),
                    encrypt=False)
+        # The gate decrypts on its receive thread but only switches encryption on when its
+        # processing thread handles this key (ToClient::OnProcessData sets handshakeDone).
+        # A login sent straight after arrives before that, is not decrypted, and is
+        # rejected as "WPE detected" (live test 2026-11-29). The real client never hits
+        # this because a person types the password first. The gate sends no reply, so wait.
+        time.sleep(HANDSHAKE_SETTLE)
 
     def _login(self, password: str, character: str, timeout: float,
                create: dict | None = None, pin=None) -> None:
@@ -842,22 +871,17 @@ class TopConnection:
         self._me = self._make_me()
 
     def _decrypt(self, body: bytes) -> bytes:
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
         if len(body) < 18 or body[-17] != 0:
             raise ProtocolError("encrypted packet is missing its base64/IV separator")
         encoded, iv = body[:-17], body[-16:]
         try:
-            return AESGCM(self._aes_key).decrypt(iv, base64.b64decode(encoded, validate=True), None)
+            return gcm_decrypt(self._aes_key, iv, base64.b64decode(encoded, validate=True))
         except Exception as exc:
             raise ProtocolError("AES-GCM authentication failed") from exc
 
     def _encrypt(self, body: bytes) -> bytes:
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
         iv = os.urandom(16)
-        encrypted = AESGCM(self._aes_key).encrypt(iv, body, None)
-        return base64.b64encode(encrypted) + b"\0" + iv
+        return base64.b64encode(gcm_encrypt(self._aes_key, iv, body)) + b"\0" + iv
 
     def _send(self, command: int, payload: bytes = b"", *, encrypt: bool = True) -> None:
         is_client_command = 0 < command <= 500 or 6000 <= command <= 6500
