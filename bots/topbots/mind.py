@@ -266,6 +266,7 @@ class Mind:
         # key -> until when I'd rather not go back. Not saved; crowds move on.
         self.crowded: dict[str, float] = {}
         self.unreachable: dict[str, float] = {}     # spots I couldn't walk to, until when
+        self.bored: dict[str, float] = {}           # spots I've had enough of for now
 
     # ---- intents (already validated by manager.IntentBox) ----
     def add_intent(self, intent: Intent) -> None:
@@ -331,6 +332,9 @@ class Mind:
         if self.unreachable.get(spot.key, 0.0) > sit.now:
             score -= 2.5
             bits.append("can't find a way there")
+        if self.bored.get(spot.key, 0.0) > sit.now:
+            score -= 0.4 + 0.6 * (1 - p.achievement)
+            bits.append("had enough of it for now")
         if self.crowded.get(spot.key, 0.0) > sit.now:
             score -= 1.2
             bits.append("nothing free there last time")
@@ -419,13 +423,19 @@ class Mind:
             hunt_spot, hunt_score, hunt_why = target, 1.0, "with my party"
         else:
             heading = self.current.spot if cur == "hunt" and self.current else None
-            committed = sit.current_spot or heading
+            # The spot I set out for wins over one I'm only passing through (live run:
+            # BotArrow walked past Squirts on the way to Snails and kept flipping).
+            committed = heading or sit.current_spot
             arrived = committed is not None and committed == sit.current_spot
             # Standing at a spot where every monster is someone else's: give it up for a
             # while. (Live run 2026-11-30: Bot3Cleric waited 4 minutes at a Snail spot
             # shared with nine other bots, because it was still her favourite.)
             if arrived and sit.spot_quiet_seconds > min(45.0, p.spot_patience * 0.4):
                 self.crowded[committed] = sit.now + 240 + 300 * p.patience
+            # Even a good spot gets old; players move around (owner, live run: "BotScout
+            # still camping the same spot"). Achievers stay longer and come back sooner.
+            if arrived and sit.spot_seconds > 2.5 * p.spot_patience:
+                self.bored[committed] = sit.now + 300 + 300 * (1 - p.achievement)
             hunt_spot, hunt_score, hunt_why = self.best_spot(sit)
             # Stick with the spot I'm at, or the one I'm already walking to. Live run
             # 2026-11-30: with inertia only on arrival, a bot on its way re-picked among
@@ -433,9 +443,8 @@ class Mind:
             here = next((s for s in sit.spots if s.key == committed), None)
             if here is not None and here is not hunt_spot:
                 here_score, here_why = self.score_spot(here, sit)
-                stay = here_score + 0.35                                   # inertia
-                if arrived and sit.spot_seconds > 4 * p.spot_patience:
-                    stay -= 0.5 * (1 - p.achievement)                      # bored of it
+                tired = max(self.bored.get(committed, 0.0), self.crowded.get(committed, 0.0)) > sit.now
+                stay = here_score + (0.0 if tired else 0.35)               # inertia
                 if stay >= hunt_score:
                     hunt_spot, hunt_score, hunt_why = here, stay, here_why
         if hunt_spot is not None:

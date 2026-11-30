@@ -346,6 +346,12 @@ class LiveCharacter(PartyMember):
             self.trip = [key, dist, now]
         elif dist < self.trip[1] - 150:
             self.trip[1], self.trip[2] = dist, now
+        if dist <= ARRIVED and now - self.trip[2] > 8:
+            # Close enough and not getting closer (the exact point may be rock or water):
+            # that's arrived, not stuck (live run: "stuck" 533 units from a spot).
+            st.travel_position = None
+            self.trip = None
+            return False
         if now - st.last_travel_order < self.s.travel_retry or now < st.move_retry_after:
             return True
         if st.travel_position is not None and math.hypot(
