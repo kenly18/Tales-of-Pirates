@@ -34,15 +34,31 @@ See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement sp
 
 There are 585 stock rows representing 529 distinct item IDs because some Mall items are listed for more than one character. Each shop category supports at most 120 items. Phyllis's Other category contains her 28 hair items plus the six body pieces beyond her Equip limit. The exact seller, category, item ID, name, and 0-gold price are in `custom-apparel-vendors/npc-stock.csv`.
 
-The five NPC records use serials 153–157 in Argent City:
+The five NPC records use serials 153–157 in Argent City, arranged left to right as Lance, Carsise, Phyllis, Ami, then Weapons Seller:
 
 | Serial | NPC | Coordinates |
 |---:|---|---|
-| 153 | Lance's Apparel Seller | `224750,276600` |
-| 154 | Phyllis's Apparel Seller | `225050,276500` |
-| 155 | Ami's Apparel Seller | `225400,276650` |
-| 156 | Carsise's Apparel Seller | `225700,276900` |
-| 157 | Weapons Seller - All Weapons | `225800,277250` |
+| 153 | Lance's Apparel Seller | `225600,275800` |
+| 156 | Carsise's Apparel Seller | `225700,275800` |
+| 154 | Phyllis's Apparel Seller | `225800,275800` |
+| 155 | Ami's Apparel Seller | `225900,275800` |
+| 157 | Weapons Seller - All Weapons | `226000,275800` |
+
+## Argent layout and map entries (Patch 006)
+
+The Argent static-object file `Client/map/garner.obj` no longer places the table at `(2265.40,2760.60)` or the three nearby Small Bench 01 objects at `(2265.40,2759.20)`, `(2266.50,2760.40)`, and `(2264.70,2761.80)`. These are the four object placements nearest the requested `(2265,2758)` point. Only their visual placement records were removed; terrain/collision files were left unchanged.
+
+Three first-floor portals now appear in Argent City:
+
+| Destination | Argent portal coordinates | First-floor spawn from `MapInfo.txt` |
+|---|---:|---:|
+| Forsaken City (`abandonedcity`) | `2299,2754` | `50,50` |
+| Dark Swamp (`darkswamp`) | `2299,2744` | `50,50` |
+| Demonic World (`puzzleworld`) | `2174,2804` | `1,1` |
+
+The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals now use an always-open schedule and allow entry at any time. The Abaddon-map cleanup scripts also no longer close their portals when an instance copy collapses, so those entries stay available for testing.
+
+Patch 006 contains the server/client source changes and applies after patches 001–005 on the pinned Mothanna commit. The repository checker passed all six patches in sequence. These resource changes have not yet been reloaded in GameServer or visually checked in the client; restart the local server and client before reviewing them in-game.
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
@@ -65,6 +81,7 @@ The solo check passed. Still verify: (1) when a party member lands the final hit
 - `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
 - `patches/003-monster-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward.
 - `patches/005-gm-boots-speed-and-permanent-make.patch`: ID 9000 +1500 movement speed in `sMSpdValu`, physical defense reset to 0, and zero-duration `/make` grants permanent.
+- `patches/006-argent-city-layout-and-open-portals.patch`: removes the Argent table and three seats, arranges the apparel vendors, moves the three first-floor portals, and opens scheduled map entries continuously for testing.
 - `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
 - `STATUS.md`: current runtime and verification state.
 
