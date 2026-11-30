@@ -52,7 +52,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
-| Go-Live Argent layout, vendors and map access (`builds/go-live`) | ChatGPT | 2026-11-29 | Patches 007–010 and the reviewed Copilot Mall-shop overlay are recorded. The five vendors now sit inside the screenshot's marked area; the local client ItemInfo binary was rebuilt and the server shop resources were updated. Restart all map groups and the client, then verify walkability, portals, 1-Gold shops, and Peter's promotion gates in game. |
+| Go-Live Argent layout, portals and NPC fixes (`builds/go-live`) | ChatGPT | 2026-11-30 | Patch 010 is being rebased to apply cleanly. Patch 011 is reserved for Forsaken/Dark Swamp portal visuals and Peter's dialogue page-range fix. Root cause found: `InitPage()` initializes pages 1–32, while Peter's current menu uses 80–121. Senna's stock matches all 30 Leveling/Forging/Tickets entries (8+9+13); verify both shops and promotions after restart. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | The solo 1,000-gold direct reward passed in game. Still verify party final-hit ownership, no gold item drop, and behavior at the gold cap. |
 | Terrain reader (A1) (`bots/`) | Copilot | 2026-11-29 | **Done, on `main`, reviewed by Claude** (`bots/A1-A6-REVIEW-2026-11-29.md`). Implemented in `c8a81b5`; source-format tests and the full 35-test bot suite pass. Next: owner-controlled live verification, then A2 pathfinding. |
 | Pathfinding (A2) (`bots/`) | Copilot | 2026-11-29 | **Done, on `main`, reviewed by Claude** (`bots/A1-A6-REVIEW-2026-11-29.md`). Core implemented in `8d3382e`, hardened/documented in `32d9fa3`: bounded A*, land/bridge traversal, collision-safe smoothing, and curved corners; all 40 tests pass. Next: owner-controlled live verification. POI detours and stop-short behavior await route intent/catalog support. |
@@ -82,6 +82,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 008 | `008-start-all-map-servers.patch` | applies | ChatGPT | Enable GameServer01–03 in the source launcher; the local startup helper generates local-credential configs and starts all four map groups, including Forsaken City, Dark Swamp, and Demonic World on GameServer03. |
 | 009 | `009-gm-boots-correct-mspd-field.patch` | applies | ChatGPT | Move ID 9000's +1500,1500 into the verified `+ MSPD Bonus` field (field 71) in client and server ItemInfo tables; HP Recovery (field 69) is 0. |
 | 010 | `010-argent-vendor-red-zone.patch` | applied locally | ChatGPT | Move Lance, Carsise, Phyllis, Ami, and the single Weapons Seller to `(2260,2758)` through `(2280,2758)` inside the owner's red marked area. |
+| 011 | `011-portal-visuals-and-npc-fixes.patch` | draft | ChatGPT | Match the Forsaken City and Dark Swamp portal effect to Demonic World; fix Peter's dialogue pages to fit the SDK's 1–32 page table and keep Senna's verified Mall stock registered. |
 
 ## Handoff log
 
