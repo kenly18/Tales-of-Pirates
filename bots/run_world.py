@@ -37,7 +37,7 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
-from topbots.manager import EventLog, IntentBox, LlamaPlanner, StateWriter
+from topbots.manager import EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter, read_lease
 
 SAVE_EVERY = 300
 
@@ -59,7 +59,11 @@ def load_world(path: Path) -> dict:
     return cfg
 
 
-def check_world(cfg: dict, host: str, port: int, resource_dir: str) -> int:
+def data_dir_for(cfg: dict, world_file: Path) -> Path:
+    return (Path(world_file).parent / cfg.get("world", {}).get("data_dir", "bot-data")).resolve()
+
+
+def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: Path) -> int:
     import socket
     ok = True
     res = Path(resource_dir)
@@ -81,12 +85,13 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str) -> int:
     except OSError as exc:
         print(f"  FAIL GateServer at {host}:{port}: {exc}")
         ok = False
-    mgr = cfg.get("manager", {})
-    if mgr.get("ollama_url"):
-        print(f"  note: manager AI at {mgr['ollama_url']} ({mgr.get('model', 'llama3.2:3b')})")
+    data_dir = data_dir_for(cfg, world_file)
+    managed, _, _, why = read_lease(data_dir / "manager.json")
+    if managed:
+        print(f"  ok  {why}")
     else:
-        print("  note: no manager AI configured; characters run on their own minds, and suggestions "
-              "can still be written to the intents folder")
+        print(f"  WAIT {why}. Rule 0: no AI manager, no bots. The world will wait, with nobody")
+        print("       logged in, until one checks in:  python manage.py checkin --by ChatGPT --hours 2")
     print("Ready." if ok else "Fix the items above first.")
     return 0 if ok else 1
 
@@ -110,10 +115,11 @@ def main() -> int:
     if not resource_dir or not Path(resource_dir).is_dir():
         raise SystemExit("set [server] resource_dir to the GameServer resource folder")
     if args.check:
-        return check_world(cfg, host, port, resource_dir)
+        return check_world(cfg, host, port, resource_dir, args.world_file)
 
     world = cfg.get("world", {})
-    data_dir = (args.world_file.parent / world.get("data_dir", "bot-data")).resolve()
+    data_dir = data_dir_for(cfg, args.world_file)
+    lease = ManagerLease(data_dir / "manager.json")
     events = EventLog(data_dir / "logs")
     states = StateWriter(data_dir / "state", every=float(world.get("state_every", 5)))
     society = Society(log=print, events=events)
@@ -201,9 +207,25 @@ def main() -> int:
     stop_file = data_dir / "STOP"
     stop_file.unlink(missing_ok=True)
     last_stop_check = 0.0
+    was_managed: bool | None = None
+    last_wait_note = -1e9
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
+            # Rule 0: nobody plays unless an AI manager has checked in (manage.py checkin).
+            managed = lease.check(now)
+            if managed != was_managed:
+                was_managed, last_sched = managed, -1e9
+                print(f"\n=== {lease.why} ===")
+                events.log("world", "manager", **lease.describe())
+            if not managed:
+                for name in sorted(online):
+                    go_offline(name, f"no AI manager ({lease.why})", say_bye=True)
+                    print(f"{name} logged off: no AI manager")
+                due.clear()
+                if now - last_wait_note >= 300:
+                    last_wait_note = now
+                    print(f"Waiting for an AI manager to check in ({lease.why}).")
             if now - last_stop_check >= 2:
                 last_stop_check = now
                 if stop_file.exists():
@@ -216,7 +238,7 @@ def main() -> int:
                 for name in names:
                     if name in retired:
                         continue
-                    wanted = schedules[name].active_at(local)
+                    wanted = managed and schedules[name].active_at(local)
                     if wanted and name not in online and name not in due:
                         due[name] = now + len(due) * LOGIN_SPACING
                     elif not wanted and name in online:

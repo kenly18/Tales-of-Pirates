@@ -108,6 +108,14 @@ class IntentBox:
         self.mtime = None
         self.last_seq = -1
         self.acks: dict[str, dict] = {}
+        # Remember what was already applied, so a restart doesn't apply it again.
+        try:
+            old = json.loads(self.ack_path.read_text(encoding="utf-8"))
+            if isinstance(old, dict):
+                self.acks = {k: v for k, v in old.items() if isinstance(v, dict)}
+                self.last_seq = max((int(k) for k in self.acks if k.lstrip("-").isdigit()), default=-1)
+        except (OSError, ValueError):
+            pass
         self.last_say = -1e9
         self.next_poll = 0.0
 
@@ -345,3 +353,86 @@ class LlamaPlanner:
         state["areas_here"] = [{k: a[k] for k in ("key", "monster", "level")} for a in areas]
         user = json.dumps(state, default=str)[:6000]
         self.pending[name] = self.pool.submit(self.ai.chat, PLANNER_SYSTEM, user, "json", 300, 0.4)
+
+
+# ---------------------------------------------------------------- the manager rule
+MAX_LEASE_HOURS = 12.0
+
+
+class ManagerLease:
+    """Rule 0 (owner, 2026-11-30): a bot that is not managed by an AI does not run.
+
+    An AI manager (Claude, ChatGPT, later the Llama on ai01) checks in by writing
+    `<data_dir>/manager.json` with `manage.py checkin`:
+
+        {"manager": "ChatGPT", "since": "2026-11-30T02:45:00-05:00",
+         "until": "2026-11-30T04:45:00-05:00", "note": "watching parties form"}
+
+    While `until` is in the future (and the lease is at most 12 hours long) characters may
+    play; when it runs out, or the file is removed or broken, they all log off until a
+    manager checks in again. The file is re-read every few seconds.
+    """
+
+    def __init__(self, path: Path, every: float = 5.0):
+        self.path = Path(path)
+        self.every = every
+        self.next_read = 0.0
+        self.ok = False
+        self.manager: str | None = None
+        self.until: datetime | None = None
+        self.why = "no AI manager has checked in"
+
+    def check(self, now: float, wall: datetime | None = None) -> bool:
+        if now < self.next_read:
+            return self.ok
+        self.next_read = now + self.every
+        self.ok, self.manager, self.until, self.why = read_lease(self.path, wall)
+        return self.ok
+
+    def describe(self) -> dict:
+        return {"ok": self.ok, "manager": self.manager,
+                "until": self.until.isoformat(timespec="seconds") if self.until else None,
+                "why": self.why}
+
+
+def read_lease(path: Path, wall: datetime | None = None):
+    """(ok, manager, until, why) for a manager.json file."""
+    wall = wall or datetime.now(timezone.utc).astimezone()
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return False, None, None, "no AI manager has checked in"
+    except (OSError, ValueError) as exc:
+        return False, None, None, f"manager.json unreadable: {exc}"
+    if not isinstance(data, dict):
+        return False, None, None, "manager.json is not an object"
+    who = str(data.get("manager") or "").strip()
+    if not who:
+        return False, None, None, "manager.json names no manager"
+    try:
+        since = datetime.fromisoformat(str(data["since"]))
+        until = datetime.fromisoformat(str(data["until"]))
+        if since.tzinfo is None or until.tzinfo is None:
+            raise ValueError("times need a UTC offset")
+    except (KeyError, ValueError) as exc:
+        return False, who, None, f"manager.json times: {exc}"
+    if (until - since).total_seconds() > MAX_LEASE_HOURS * 3600 + 60:
+        return False, who, until, f"a check-in lasts at most {MAX_LEASE_HOURS:.0f} hours"
+    if until <= wall:
+        return False, who, until, f"{who}'s check-in ran out at {until.isoformat(timespec='minutes')}"
+    return True, who, until, f"managed by {who} until {until.isoformat(timespec='minutes')}"
+
+
+def write_lease(path: Path, manager: str, hours: float, note: str = "",
+                wall: datetime | None = None) -> dict:
+    if not manager.strip():
+        raise ValueError("say who is managing")
+    if not 0 < hours <= MAX_LEASE_HOURS:
+        raise ValueError(f"hours must be between 0 and {MAX_LEASE_HOURS:.0f}")
+    from datetime import timedelta
+    wall = wall or datetime.now(timezone.utc).astimezone()
+    data = {"manager": manager.strip(), "since": wall.isoformat(timespec="seconds"),
+            "until": (wall + timedelta(hours=hours)).isoformat(timespec="seconds"),
+            "note": clean_line(note, 200) if note else ""}
+    _write_json(Path(path), data)
+    return data

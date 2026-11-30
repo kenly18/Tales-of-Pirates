@@ -1,8 +1,8 @@
 """Create the bot accounts listed in a party file on the local Go-Live SQL Server.
 
-    python make_bot_accounts.py party.toml                    # show what would be created
-    python make_bot_accounts.py party.toml --apply            # create them (asks passwords)
-    python make_bot_accounts.py party.toml --apply --same-password
+    python make_bot_accounts.py world.toml                    # show what would be created
+    python make_bot_accounts.py world.toml --apply            # create them (asks passwords)
+    python make_bot_accounts.py world.toml --apply --same-password
 
 Each account is created with GM level 0 (an ordinary player), using
 builds/go-live/setup/sql/05-create-bot-account.sql.template through `sqlcmd` with

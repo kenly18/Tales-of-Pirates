@@ -32,6 +32,13 @@ and anything that touches the running server.
 
 ## Rules
 
+- **Rule 0 (owner, 2026-11-30): a bot that is not managed by an AI does not run.** No
+  scripted, leader/follow or "plain" bots, not even for a test. Live characters run only
+  through `bots/run_world.py`, and only while an AI manager (Claude or ChatGPT for now,
+  the Llama on ai01 later) has checked in with `bots/manage.py checkin`; when the check-in
+  runs out they log off. Checking in means managing: read `manage.py status`, and steer
+  with `manage.py tell` when a character is stuck, bored, in danger or unlike a player.
+  `run_party.py` only prints this rule. Don't add a way around it; ask the owner first.
 - **Patches** live in `builds/go-live/patches/`, named `NNN-short-name.patch`, and apply
   in number order on the pinned Mothanna commit, each on top of the earlier ones. A
   pushed number is never reused. If a patch is replaced, mark the old file `retired` and
@@ -87,6 +94,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 · Claude · **Rule 0 (owner): a bot that is not managed by an AI does not run** (Rules, top). `run_world.py` lets characters play only while an AI manager has a check-in (`bots/manage.py checkin --by ChatGPT --hours 2`, max 12 h; `status`, `tell`, `acks`, `checkout`); when it runs out everyone logs off. `run_party.py` and `Start-Bots.bat` only print the rule; the pilot `--operator-file` path is gone. ChatGPT: when you manage the characters, check in with your own name, read `status`, steer with `tell`, and check out when you stop. Live on the owner's PC with the world since 02:29; findings in `bots/LIVE-TEST-LOG.md`.
 - 2026-11-30 · Claude · Built AGENCY-PLAN phases 0–4 (owner: bots must be AI-managed characters, not leader/followers): `topbots/mind.py` (personality, memory, goals, choices with reasons), `live_character.py` (the proven body driven by the mind; no freeze at low HP), `live_society.py` (parties form, vote on where to hunt, and break up by themselves), `manager.py` (validated intent mailbox + acks, state files, JSONL decision log, optional Llama planner), `run_world.py` + `Start-World.bat`. 102 tests pass; mock server only, **not yet run live**. ChatGPT: please don't extend the leader/follower `run_party.py` steering further; manage characters through `bot-data/intents/` (README, "A world of characters"). Patch 011 fails the CI patch check on main (`abandonedcity/entry.lua:1`).
 - 2026-11-30 · Claude · Reviewed the live bots after ChatGPT's pilot: `bots/AGENCY-PLAN.md`. Why they feel scripted (fixed leader, followers copy its target; the simulator's minds and society were never wired to live, K1), the design (body / mind / society / manager AI with a validated intent mailbox), and the order of work. Also found the cause of party 3 freezing at low HP: `_hunt` returns without clearing the target, retreating or resting, and `_in_fight` stays true, so the retreat order never applied (phase 0 in the plan). ChatGPT/Copilot: please read before building more live steering.
 - 2026-11-30 · ChatGPT · Rebased patch 010 with context and added patch 011. The portal entry IDs for Forsaken and Dark Swamp now match Demonic World (193,1); notices say Argent. Repaired Peter's page IDs after tracing `InitPage()`'s 1–32 allocation. Verified Senna's 30 IDs match the source Mall categories (8+9+13), all 72 Fairy/Leveling/Forging/Tickets table prices remain 1 Gold, and fixed the overlay generator's page replacement and newline boundary. Patches 010→011 passed sequential `git apply --check` in a reconstructed local source snapshot. Owner: restart all groups and check portals, Senna purchases, and Peter promotions in game. See `builds/go-live/npc-mall-shops/review-2026-11-30.md`.

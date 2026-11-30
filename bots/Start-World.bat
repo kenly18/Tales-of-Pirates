@@ -61,7 +61,9 @@ if not exist accounts-created.txt (
 )
 
 echo.
-echo === Characters logging in. Each decides for itself. Ctrl+C logs them all out. ===
+echo === Rule 0: characters play only while an AI manager has checked in. ===
+echo     (py manage.py checkin --by ChatGPT --hours 2)  Each decides for itself once in.
+echo     Stop-World.bat or Ctrl+C logs them all out.
 if not defined SECRETS echo Type the bot accounts' password (the same one as above).
 %PY% run_world.py world.toml --same-password --create-missing %SECRETS%
 echo.
