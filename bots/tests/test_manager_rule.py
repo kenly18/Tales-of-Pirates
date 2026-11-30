@@ -190,6 +190,8 @@ character = "Bram"
         self.assertEqual({r["bot"] for r in self.events("login")}, {"Ayla", "Bram"}, text)
         offs = [r for r in self.events("logout") if "no AI manager" in r.get("reason", "")]
         self.assertEqual({r["bot"] for r in offs}, {"Ayla", "Bram"}, text)
+        # They logged out the way the client does (CMD_CM_LOGOUT), not by dropping the line.
+        self.assertEqual(sorted(self.gate.logouts), ["f1", "lead"], text)
 
 
 if __name__ == "__main__":

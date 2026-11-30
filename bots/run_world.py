@@ -196,7 +196,11 @@ def main() -> int:
             ch.save()
             ch.offline = True
             events.log(name, "logout", reason=why)
-            ch.conn.close()
+            if say_bye:                     # a planned logout: the client's way, then a pause
+                ch.conn.logout()
+                time.sleep(1.0)             # one at a time, like players leaving (see logout())
+            else:
+                ch.conn.close()
         online.discard(name)
 
     print(f"World of {len(names)} characters; files in {data_dir}")

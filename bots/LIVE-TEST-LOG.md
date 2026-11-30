@@ -19,6 +19,14 @@ Newest first. (Started 2026-11-29 by Claude.)
 - **Fix:** read the code, and read a text detail only when the rest really is one. The
   mock now refuses like the real gate. The old parser fails the "still online" test against
   the real shape; the fixed one passes.
+- **Then: 1104 for all 20, for 12+ minutes.** The clean stop at 02:55 closed 20 sockets
+  within a second without the client's logout command. On a dropped socket the GateServer
+  (`ToClient::OnDisconnect` -> `CM_LOGOUT`) makes a *synchronous* call to the GroupServer;
+  the GroupServer log shows it still counting 17 players and "requested to kick" on each
+  new attempt, yet the sessions stay. (The hard kill at 02:28 did not leave ghosts.)
+  **Fix:** planned logouts now send CMD_CM_LOGOUT (432) like
+  `CProCirculate::Logout`, let the gate hang up, and go one character per second. The
+  ghost sessions already on the server need a server restart (owner's call).
 
 ## 2026-11-30 02:15–02:30 (PC time) — first live run of the world of characters (Claude)
 

@@ -57,6 +57,7 @@ CM_BOAT_LUANCH = 341
 CM_BOAT_SELECT = 343
 CM_SEND_PRIVATE_KEY = 355
 CM_LOGIN = 431
+CM_LOGOUT = 432            # CMD_CM_CHARBASE + 2 (NetCommand.h)
 CM_BGNPLAY = 433
 CM_NEWCHA = 435
 CM_CREATE_PASSWORD2 = 346
@@ -1765,6 +1766,25 @@ class TopConnection:
     def leave_party(self) -> None:
         if self._team:
             self._send(CP_TEAM_LEAVE)
+
+    def logout(self, wait: float = 3.0) -> None:
+        """Log out the way the client does, then close.
+
+        Client/src/ProCirculateCS.cpp `CProCirculate::Logout` sends CMD_CM_LOGOUT (and waits
+        up to 3 s); GateServer/src/ToClient.cpp handles it with `CM_LOGOUT` (which tells the
+        GroupServer and the GameServer) and then disconnects the client itself. Only
+        dropping the socket left 20 sessions "still online" (1104) for minutes in the live
+        run of 2026-11-30, so the world logs characters out with this, one at a time.
+        """
+        if self._stop.is_set():
+            return
+        try:
+            self._send(CM_LOGOUT)
+        except (OSError, ConnectionError):
+            self.close()
+            return
+        self._reader.join(timeout=wait)              # the gate hangs up once it's done
+        self.close()
 
     def close(self) -> None:
         if self._stop.is_set():
