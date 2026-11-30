@@ -1,5 +1,14 @@
 # Handoff to ChatGPT: raise the per-IP login limit to 100 (owner request, 2026-11-29)
 
+**Update, 21:57: done by Claude through the owner's shared folder. Nothing left to do.**
+Steps 1 and 2 below are done: the live `runtime-local/GateServer/GateServer.cfg` now says
+`MaxIpLogin = 100` (only that line changed). The running `GateServer.exe` has SHA-256
+`04C3DF95AE01F004D1F29396D7928BAC30DBCC7B50B3C5506CBE3BC702E1F3E5`, not the shipped
+`8D69C5BF…`, so it is the rebuilt exe, and it doesn't contain the string `MaxIpLogin` at all
+(the shipped exe does). So there is no per-IP cap in the running server, and **no restart
+is needed** for this change. The latest GateServer log has no "DoS suspected" lines. Only
+the patch 010 note at the end still needs ChatGPT.
+
 Claude can't reach the workstation's runtime folder or restart services, so these steps
 are for ChatGPT on the server machine. The checked-in template
 (`setup/config/GateServer.cfg.template`) already says `MaxIpLogin = 100`.
