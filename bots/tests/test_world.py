@@ -123,10 +123,14 @@ class WorldTests(unittest.TestCase):
         choose("use_item", {"item_id": 436})
         chest_opened = self.run_world(10, until=lambda: ch.conn.me().bag_ids.get(6050, 0) > 0)
         self.assertTrue(chest_opened, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
+        self.assertEqual(ch.conn.skill_levels().get(475, 0), 0,
+                         (self.gate.actions, self.gate.log[-20:], ch.selfcare.summary()))
         self.run_world(4)  # respect the per-character item-use cooldown
         ch.state.target = None
         choose("use_item", {"item_id": 6050})
-        learned = self.run_world(10, until=lambda: ch.conn.skill_levels().get(475, 0) > 0)
+        learned = self.run_world(10, until=lambda: ch.conn.skill_levels().get(475, 0) > 0
+                                 and any(a[1] == "use" and a[2] == 6050
+                                         for a in self.gate.actions))
         self.assertTrue(learned, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
         self.assertEqual([a[2] for a in self.gate.actions if a[1] == "use"], [436, 6050])
         self.run_world(5, until=lambda: bool(self.events_of("Ayla", "learned")))   # it checks, then logs
@@ -206,6 +210,24 @@ class WorldTests(unittest.TestCase):
         self.assertGreater(len(self.gate.move_requests), moves_before)   # it moved away
         self.assertIn("getting out", ch.decision.reason)
         self.assertTrue(self.events_of("Ayla", "decision")[-1]["activity"] == "retreat")
+
+    def test_emergency_town_route_is_not_overwritten_by_retreat_movement(self):
+        ch = self.character("lead", caution=0.5, social=0.0)
+        me = SimpleNamespace(x=1000, y=1000, hp_pct=lambda: 5, id=1)
+        threats = [SimpleNamespace(x=1200, y=1000, hp=100, kind="monster")]
+        with (patch.object(ch.conn, "me", return_value=me),
+              patch.object(ch, "_potions", return_value=0),
+              patch.object(ch, "_threats", return_value=threats),
+              patch.object(ch, "_at_town_spawn", return_value=False),
+              patch.object(ch.conn, "go_to_town", return_value=True) as go_home,
+              patch.object(ch.conn, "move_to") as retreat_move):
+            ch._do_retreat(100.0)
+            ch._do_retreat(101.0)
+            self.assertEqual(go_home.call_count, 1)
+            self.assertEqual(retreat_move.call_count, 0)
+            ch._do_retreat(161.0)
+            self.assertEqual(go_home.call_count, 2)
+            self.assertEqual(retreat_move.call_count, 0)
 
     def test_a_solo_character_leaves_another_players_monster_alone(self):
         ayla = self.character("lead", social=0.0)
