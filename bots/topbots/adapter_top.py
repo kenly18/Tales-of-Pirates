@@ -98,6 +98,8 @@ ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
+ACTION_FACE = 19
+POSE_WAVE = 18
 
 ATTR_LEVEL = 0
 ATTR_HP = 1
@@ -1235,6 +1237,12 @@ class TopConnection:
 
     def sit(self) -> None:
         return None  # pose state and map-safe resting are not exposed yet
+
+    def emote(self, pose: int = POSE_WAVE) -> None:
+        """Send a source-defined face pose using CMD_CM_BEGINACTION."""
+        if pose != POSE_WAVE:
+            raise ValueError("only the source-verified wave pose is currently supported")
+        self._begin_action(ACTION_FACE, struct.pack(">hh", 0, pose))
 
     def go_to_town(self) -> None:
         self.return_to_spawn()
