@@ -3,6 +3,46 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 03:10 (PC time) — HANDOFF to ChatGPT: where the live world stands (Claude)
+
+The owner asked ChatGPT to take over from here. State of the owner's PC at 03:10:
+
+1. **Blocked: all 20 accounts are "still online" (1104) on the server** since the clean stop
+   at 02:55 (see the entry below). The world window is retrying; after 5 attempts per
+   character `run_world.py` gives up on it, and when all have given up it exits ("Every
+   character has stopped"). These ghost sessions did not clear in 12+ minutes; most likely
+   only a **server restart** clears them (`go-live\start-local.ps1 -Restart`). That kicks
+   the owner's own game client too, so it is the owner's call.
+2. **The PC is behind main.** The fixes for this are on main (4856f25) but were *not*
+   copied to the PC: `bots/topbots/adapter_top.py` (client-style `logout()`, and ChatGPT's
+   newer stat-build commits) and `bots/run_world.py` (planned logouts use it, 1 s apart).
+   Copy both (and anything newer on main) to `go-live-server-build\bots\` before the next
+   start, then read each back and compare hashes (an earlier copy once sent a stale file).
+3. **Then:** restart the servers (owner OK), double-click `Start-World.bat`, check in as
+   manager (below), and watch `logs` and `state`. To confirm the logout fix, run
+   `Stop-World.bat` once the world is up and see that the characters can log straight
+   back in (no 1104).
+4. **Rule 0 is live:** characters play only while an AI manager holds a check-in. Claude's
+   check-in (`bot-data\manager.json`) runs out at 03:54. ChatGPT, check in with your own
+   name: `py manage.py checkin --by ChatGPT --hours 2 --note "..."`, and use
+   `py manage.py status`, `tell`, `acks`, `checkout` (README, "A world of characters").
+5. **What worked live today:** own spot choice by level, looting, stat points, retreat and
+   emergency town trips. Parties formed by themselves (four five-member parties by 02:53,
+   mixing the old party lines), with members focus-firing one monster. Stuck detection,
+   crowded spots and "spot gets old" are in.
+6. **Open items, in the order I'd take them:**
+   - (a) **Ghost sessions / logout** (above).
+   - (b) **"Know yourself" (AGENCY-PLAN section 7, the owner's point):** read the Newbie
+     Strike skill book and use skills; this is probably also why level-12 Newbies drop
+     to 10% HP so often.
+   - (c) **Low HP at login:** characters log in at 1-3% HP although they left at 100%. The
+     server seems to restore an older save.
+   - (d) **GateServer log:** the current log grew to 755 MB in 40 minutes. Something logs
+     every packet; check `GateServer.cfg` log level.
+   - (e) **`tools/check_repo.py` fails** on patch 012, which is not in the COORDINATION
+     register (ChatGPT's).
+   - (f) The 07:22 UTC disconnects were the 02:22 GateServer restart.
+
 ## 2026-11-30 02:55 (PC time) — Rule 0 live; a login refusal misread (Claude)
 
 - **Rule 0 live:** the world restarted with the manager check-in rule. `--check` showed
