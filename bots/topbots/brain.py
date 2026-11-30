@@ -71,6 +71,18 @@ class Ollama:
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             return json.loads(r.read())
 
+    def require_model(self) -> list[str]:
+        """Return installed model names, or raise when this agent cannot use its model."""
+        req = urllib.request.Request(self.url + "/api/tags")
+        with urllib.request.urlopen(req, timeout=min(self.timeout, 8.0)) as r:
+            payload = json.loads(r.read())
+        names = sorted({str(m.get("name") or m.get("model") or "")
+                        for m in payload.get("models", []) if isinstance(m, dict)})
+        if self.model not in names:
+            raise RuntimeError(f"Ollama is reachable, but model {self.model!r} is not installed; "
+                               f"available models: {', '.join(names) or '(none)'}")
+        return names
+
     def chat(self, system, user, schema=None, max_tokens=120, temperature=0.3) -> str:
         payload = {"model": self.model, "stream": False, "keep_alive": "30m",
                    "options": {"temperature": temperature, "num_predict": max_tokens},

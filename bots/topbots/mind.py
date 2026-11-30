@@ -521,8 +521,12 @@ class Mind:
     def accept_invite(self, sit: Situation, inviter: str, inviter_level: int | None) -> tuple[bool, str]:
         if sit.party:
             return False, "already in a party"
-        if self.current and self.current.activity in ("town", "retreat", "rest"):
+        if self.current and self.current.activity in ("town", "retreat"):
             return False, f"busy ({self.current.activity})"
+        if self.current and self.current.activity == "rest":
+            low = min(sit.hp_pct, sit.sp_pct if sit.sp_pct > 0 else 100)
+            if sit.threats or low < self.p.rested_at:
+                return False, f"recovering ({low:.0f}%); not ready to group yet"
         if inviter_level is not None and abs(inviter_level - sit.level) > 6:
             return False, "levels too far apart"
         liking = self.memory.person(inviter).liking()

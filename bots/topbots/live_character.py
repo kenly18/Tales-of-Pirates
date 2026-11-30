@@ -77,7 +77,7 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
 
 class LiveCharacter(PartyMember):
     def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
-                 data_dir=None, society=None, events=None, think_every=(3.0, 8.0), knowledge=None):
+                 data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None):
         super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
                          progress=progress, hunt_route=PartyHuntRoute())
         self.name = conn.me().name

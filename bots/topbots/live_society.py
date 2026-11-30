@@ -37,7 +37,7 @@ class PartyPlan:
 
 
 class Society:
-    def __init__(self, log=print, events=None, rng: random.Random | None = None, every=(10.0, 20.0)):
+    def __init__(self, log=print, events=None, rng: random.Random | None = None, every=(1.0, 1.0)):
         self.log = log
         self.events = events
         self.rng = rng or random.Random()
@@ -91,7 +91,7 @@ class Society:
         key = self.party_key(ch)
         return self.plans.get(key) if key else None
 
-    # ---------------- every 10-20 seconds ----------------
+    # ---------------- frequent shared-world review ----------------
     def step(self, now: float) -> None:
         if now < self.next_step:
             return
@@ -149,7 +149,13 @@ class Society:
             d = ch.decision
             if ch.conn.party_roster() or d is None or not d.wants_party:
                 return False
-            return d.activity in ("hunt", "explore", "socialize")
+            if d.activity in ("hunt", "explore", "socialize"):
+                return True
+            if d.activity == "rest":
+                sit = ch.situation(now)
+                low = min(sit.hp_pct, sit.sp_pct if sit.sp_pct > 0 else 100)
+                return not sit.threats and low >= ch.profile.rested_at
+            return False
 
         looking = [ch for ch in chars if solo_and_looking(ch)]
         if not looking:

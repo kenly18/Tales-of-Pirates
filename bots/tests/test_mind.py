@@ -7,7 +7,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
-from topbots.mind import (Intent, Mate, Memory, Mind, Profile, Situation, SpotView,  # noqa: E402
+from topbots.mind import (Decision, Intent, Mate, Memory, Mind, Profile, Situation, SpotView,  # noqa: E402
                           load_self, save_self)
 
 SPOTS = [SpotView("garner:snail", "Sea Snail", 8, 1000, 1000, distance=2000),
@@ -115,6 +115,16 @@ class MindTests(unittest.TestCase):
         busy = mind(social=1.0)
         busy.decide(sit(bag_free=0))
         self.assertEqual(busy.accept_invite(sit(), "Ayla", 12), (False, "busy (town)"))
+
+    def test_a_recovered_resting_character_can_join_a_party(self):
+        resting = mind(social=1.0)
+        resting.p.caution = 0.0
+        resting.current = Decision("rest", "recovering")
+        resting.memory.person("Ayla").seconds_together = 10000
+        self.assertTrue(resting.accept_invite(sit(hp_pct=90, sp_pct=90), "Ayla", 12)[0])
+        ok, why = resting.accept_invite(sit(hp_pct=60, sp_pct=60), "Ayla", 12)
+        self.assertFalse(ok)
+        self.assertIn("recovering", why)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,11 @@ One leader picks targets and everyone else follows. Regular players don't do tha
 document reviews why, and proposes how the live bots and the AI manager should work.
 It builds on `ENHANCEMENTS.md` (sections F, G, L) and the research summary there.
 
-## 1. What is running today, and why it feels scripted
+## 1. Why the first live runs felt scripted (historical baseline)
+
+This table describes the original leader/follower runner before the live mind and Society
+were connected. It is not the current `run_world.py` design; current behavior and remaining
+live blockers are recorded in sections 7 and 8 and in `LIVE-TEST-LOG.md`.
 
 | Layer | Today (live) | Effect |
 |---|---|---|
@@ -16,15 +20,13 @@ It builds on `ENHANCEMENTS.md` (sections F, G, L) and the research summary there
 | Personal life | Reaction times, AFK, tilt, emotes, schedules (B/C items) | Good texture, but layered on top of "follow the leader". |
 | Decisions with reasons | None logged; status is positions, HP and targets | A manager (AI or person) can't see *why* a bot does anything. |
 
-The important finding: **the "mind" already exists, but only in the simulator.**
+The important finding at the time: **the "mind" existed only in the simulator.**
 `player.py` has personalities (caution, aggression, sociability, greed, loyalty), memory
 of spots (exp/min, deaths), and a chooser that picks an activity (hunt, town, rest,
 follow, quest) with reasons. `society.py` forms parties by level and role, lets bots
-decline invites, and makes members leave when levels drift. `brain.py` lets the AI advise
-on where to hunt, with validation and a rules fallback. None of it is wired to the live
-game. The live code (`live_party.py`) was written separately as "the minimum for a party
-that plays together", and backlog item K1 (one shared brain for sim and live) was never
-done. That gap is the whole problem.
+decline invites, and makes members leave when levels drift. The later `run_world.py`
+implementation connects per-character minds and Society to live play; the current issue
+is making the individual local-model planner active and checking its choices in a live run.
 
 ### Live safety bug found in this review (ChatGPT's pilot, party 3 stuck at low HP)
 
@@ -37,16 +39,17 @@ with targets set. Fixed first (phase 0 below).
 ## 2. The design: four layers, each with one job
 
 ```
-  Manager AI (ai01, Llama)      minutes-hours   goals, daily plans, reflection, chat voice, log review
-        │  intents (validated)    ▲ decision log + memory summaries
-        ▼                         │
-  Society (rules, in-process)   ~15 s           looking for group, invites, parties that form and dissolve,
-        │                                       friends, etiquette, who is where
+  Supervisor AI (ChatGPT/Claude) 10-15 min      review group health and intervene only when needed
+        │ manager intents (validated) ▲ reports, logs, character memories
+        ▼                              │
+  Character AI (local Ollama)      ~60 s/bot +  important world changes prompt a fresh plan
+        │ validated intents                    goals, map choice, class path, party preference
         ▼
-  Mind (rules, one per bot)     ~3-10 s         "what do I want to do now and why": activity + reason
+  Fast mind (per character)       ~1 s         reassess needs, risk, progress and current plan
         │
         ▼
-  Body (rules, one per bot)     every tick      survive, fight, heal, loot, move, travel (exists today)
+  Body (per character)           every tick    combat, healing, movement, travel, item actions
+  Society (shared world)         ~1 s         party matching, party plans and nearby opportunities
 ```
 
 **Body** is what `live_party.py`, `live_kit.py` and `adapter_top.py` already do well:
@@ -54,8 +57,8 @@ potions, skills, healing, looting, pathing, reaction times. It is refactored int
 *capabilities* the mind calls (`fight_here`, `rest`, `retreat_to`, `travel_to`, `loot`,
 `stay_near(group)`, `go_to_town`, `emote`, `say`), not one hard-coded leader/follower loop.
 
-**Mind** (new `topbots/mind.py`, ported from `player.py` so sim and live share it, K1).
-Every bot decides for itself, every few seconds, from:
+**Fast mind** (`topbots/mind.py`) is each character's immediate local reasoning loop.
+Every bot re-evaluates its own state every second from:
 
 - *Motivation* (G1, Yee): achievement, social, immersion weights, plus style modifiers
   (caution, aggression, greed). Stable per bot, seeded from its name, saved to its profile.
@@ -97,12 +100,17 @@ whoever is attacked. Nobody trails one leader at a fixed distance. Friends (F3) 
 time spent together, and the owner is invited too (F8). Etiquette (F7): don't steal another
 player's monster, don't loot their drops.
 
-**Manager AI** (Llama on ai01) is the slow, thoughtful layer. It does what a language
-model is good at, and stays out of what it is bad at (fast, exact, safe control):
+**Character AI** is the individual player's thoughtful layer. Every character gets its
+own asynchronous local-model request at a configurable interval (60 seconds by default),
+and promptly after a meaningful change to its level, class, map, party or learned skills.
+Initial requests are spread across the interval to avoid a 20-character burst. Each agent
+uses its own personality, memory, career and current game facts. It does what a language
+model is good at, and stays out of exact packet control:
 
-1. **Daily plans and goals (G4/G5).** At login and every hour or so, per bot: "today:
-   reach level 15 and start the Herbalist quest; sell the conch fragments; party with Ayla
-   if she's on." Output is a short list of *intents*, never moves or clicks.
+1. **Own plans and goals (G4/G5).** Each character independently reconsiders its next
+   useful goal, class step, safe hunting area, party choice or break. It outputs a short
+   list of *intents*, never raw moves or clicks. The fast mind continues while model
+   inference runs, so a slow request does not freeze all characters.
 2. **Reflection (G3).** Nightly, from each bot's memory: "I keep dying at the Oyster spot",
    "BotCleric always heals me". These become opinions the mind uses.
 3. **Voice (F1/F2).** Turns the mind's draft lines ("LF party lv 12 Swordsman") into
@@ -110,10 +118,12 @@ model is good at, and stays out of what it is bad at (fast, exact, safe control)
 4. **Review and proposals (L6/L7).** Reads the daily decision logs and rollups, finds
    stuck bots, rising delays, repetitive patterns and bot-like statistics, and proposes
    setting changes as files for review.
-5. **Population director.** Keeps the world believable as a whole: not all 20 bots on
-   one map, a spread of activities and play times, a few new characters now and then.
+5. **Population director.** The shared Society layer keeps parties and activities spread
+   across current live areas; the supervisor reviews the whole population and can
+   intervene when the local agents get stuck.
 
-The ChatGPT operator file from the pilot becomes one client of the same intent mailbox.
+ChatGPT/Claude remain supervisors and can use the same validated intent mailbox, but they
+do not play each character's moment-to-moment decisions for it.
 
 ### The intent mailbox: how AI suggestions reach a bot safely
 
@@ -136,11 +146,12 @@ reason). If the AI is slow, down, or wrong, the bots keep playing on rules (the 
 `brain.Advisor` principle). The AI never moves, fights, trades or uses GM commands itself
 (ENHANCEMENTS J1/J2, L7).
 
-**Why not let the AI drive each action?** A small model on ai01 takes seconds per answer;
-20 bots needing a choice every few seconds would build a long queue, and one wrong answer could
-walk a bot into a level-40 mob or spam chat. Players also don't think about each click;
-they think about goals and react by habit. So: rules for reflexes and moment-to-moment
-choices, AI for goals, meaning and words.
+**Why not ask the language model about every packet?** A local model can take longer than
+one second to answer, and combat needs exact, quick responses. Each character therefore
+uses its own model-guided plans plus a one-second personal mind and an immediate body.
+Inference runs asynchronously; intents are validated against the live server and the
+weakest party member before they can influence movement. This makes character AI the
+player while keeping reflexes safe and responsive.
 
 ## 3. Use the simulator as the test bench
 
@@ -164,7 +175,7 @@ Then live runs confirm it, with the same numbers computed from the decision log.
 | 1. Decision log (L1) | JSON Lines per bot: every decision with its reason, every action, refusals, deaths, chat | The owner can read why each bot did what it did |
 | 2. Mind, solo | `mind.py` shared with the sim; profiles (motivation, memory) saved per bot; bots hunt, rest, move between spots and go to town on their own | 20 bots logged in, none in a fixed party, each with different choices and reasons |
 | 3. Society | Looking-for-group, invites, parties with a purpose that dissolve, loose party movement, friends, etiquette, owner invites | Parties form and break up during an evening; durations look human in the log |
-| 4. Manager AI | Intent mailbox and validator; Llama daily plans, reflection, chat voice; ChatGPT operator moved onto the mailbox | Bots follow plausible plans; an AI outage changes nothing but flavour |
+| 4. Character AI | Intent mailbox and validator; each character has an asynchronous local-model plan informed by server tables and guides; supervisor reviews the group | Every character produces its own validated plan; the fast loop continues without waiting for inference |
 | 5. Director and review | Population spread, nightly review with proposals, bot-likeness score | A weekly report shows numbers moving toward the human ranges |
 
 Blockers to plan around: town errands need NPC shops and storage (E1/E2) and map travel
@@ -174,7 +185,7 @@ more real choices, so they rise in priority.
 
 ## 5. What stays the same
 
-- Rules decide; the AI suggests. Everything it says is validated, with a fallback.
+- The character AI chooses its high-level goals; its fast mind and body carry them out safely. Every model response is validated before use.
 - Secrets stay local (`bot-accounts.toml`); logs uploaded to GitHub are redacted (L4).
 - GM level 0 accounts, never the picture check, never PK the owner (J1/J2).
 - Copilot builds, Claude verifies, review notes in `ENHANCEMENTS.md`, per the owner's process.
@@ -189,7 +200,7 @@ Built on branch `claude/minds` and merged after tests:
 | 1. Decision log | Done: `bot-data/logs/<Name>-YYYYMMDD.jsonl` (decisions with reasons and scores, invites, party changes, plans, deaths, intents). |
 | 2. Mind | Done: `topbots/mind.py` (profile, needs, memory, goals, activity choice); `topbots/live_character.py` (body driven by the mind). Not yet used by the simulator (K1). |
 | 3. Society | Done: `topbots/live_society.py` (looking for group, invites by fit and liking, a shared plan by everyone's vote, re-planning when quiet or stale, leaving by each member's mind); etiquette (don't take another player's monster). |
-| 4. Manager AI | Done: `topbots/manager.py` (intent mailbox with validation and acks, state files, Llama planner). Needs ai01 to try the planner for real. |
+| 4. Character AI | The validated intent mailbox and per-character local-model planner now use server-backed map/drop/book/chest facts and curated guides; the configured model is required, and each character's results are monitored separately. A local model installation and live session are still required for live confirmation. |
 | 5. Director and review | Not started. |
 
 Verified on the mock server only (tests/test_world.py, tests/test_mind.py), plus the
@@ -240,3 +251,37 @@ spots, party share, deaths and retreats per hour, levels, skills learned, strugg
   `exception.txt`; three other map groups stayed up in the latest run.
 - **(e) Live check.** Continue under Rule 0 and compare `manage.py report` before and after
   the item-use fix. Record successful `learned` events, not merely book receipts.
+
+## 8. Per-character AI and responsive loop — 2026-11-30
+
+The PC bot configuration had manager.ollama_url empty; Ollama was not installed or
+running. The last supervised run therefore used independent rule-based minds, while
+ChatGPT supplied some high-level choices through manager commands. That is why it felt
+like ChatGPT was playing the characters.
+
+The live design now treats the local model as each character's own AI player:
+
+- Each character re-evaluates its current decision every second. The shared Society layer
+  checks party matches and party plans every second. Manager state files refresh every
+  second so the supervisor sees recent conditions.
+- Each character gets a separate asynchronous local-model request about once a minute and
+  after an important progression or social change. Requests are staggered; inference never
+  blocks movement, combat, or another character's fast loop.
+  The model receives that character's profile, career, recent memory, current party and
+  decision, server-derived skills/books/chests, inventory, current-map areas, live-table
+  drops, nearby player counts, observed experience and deaths, and the relevant curated
+  guide notes.
+- Server tables and observations remain authoritative. Outside-server guides can advise
+  on class roles and map tactics but cannot add items, drops, maps, coordinates or access
+  rules. Returned intents are checked against the current server and character before use.
+- manager.require_character_ai = true makes startup fail if Ollama or the configured
+  model is missing. During play, each online character must also receive its own model
+  response; a bot with no first response within five minutes or no response for three
+  planning intervals is reported as stale and the world logs out. `manage.py status`
+  shows whether each character is waiting, queued, thinking, applied, unchanged, rejected,
+  or in error, along with the last suggested action.
+- The PC config points to the local Ollama endpoint, but Ollama and the configured model
+  are not installed/running there. No live AI run has been claimed for this change.
+- The language model does not make a request for every combat packet. Its per-character
+  strategy runs asynchronously; the fast one-second mind and immediate body handle
+  urgent actions while inference is pending.

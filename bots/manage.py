@@ -95,6 +95,22 @@ def cmd_status(d: Path, a) -> int:
         party = ", ".join(b.get("party") or []) or "solo"
         print(f"  {b['bot']:12} lv{b.get('level', '?'):<3} HP {b.get('hp_pct', '?'):>3}%  "
               f"{b.get('activity', '?'):9} [{party}]")
+        ai = b.get("character_ai") or {}
+        if ai.get("enabled"):
+            if ai.get("pending"):
+                health = "thinking" if ai.get("worker_running") else "queued"
+            else:
+                health = ai.get("last_result", "waiting")
+            detail = f"AI {ai.get('model', '?')}: {health}"
+            plans = ai.get("last_plan") or []
+            if plans:
+                last = plans[-1]
+                detail += f" — {last.get('verb', 'plan')}: {last.get('reason', '')}"
+            if ai.get("error"):
+                detail += f" — {ai['error']}"
+            print(f"    {detail}")
+        else:
+            print("    AI plan: not configured")
     for p in w.get("parties", []):
         print(f"  party {', '.join(p['members'])}: {p.get('spot')} for {p.get('minutes')} min")
     return 0

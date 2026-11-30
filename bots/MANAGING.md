@@ -12,8 +12,15 @@ Commands run from `go-live-server-build\bots\` on the server PC (`py` = Python 3
 3. Check in: `py manage.py checkin --by ChatGPT --hours 2 --note "what you're watching"`.
    Characters log in 2 s apart. Renew before `until`, or they all log off.
 
+The PC also needs the local Ollama service and the configured model in `world.toml`.
+The live runner now refuses to start if `require_character_ai = true` and that model is
+unavailable. This guard prevents a rule-only run from being mistaken for AI play.
+
 ## Every 10-15 minutes
 
+- The character AIs make their own plans; do not micromanage them with route commands.
+  Read the group health and only intervene when an agent is stuck, unsafe, or missing a
+  clear progression step.
 - `py manage.py status`: who's online, level, HP, activity, party.
 - `py manage.py report --hours 1`: per character, time hunting/resting, party share,
   spots, deaths per hour, levels, skills learned, struggles. This is how "plays like a
@@ -23,6 +30,19 @@ Commands run from `go-live-server-build\bots\` on the server PC (`py` = Python 3
   struggles.
 
 ## What to expect from the new model
+
+- Each character re-evaluates its immediate situation every second. Party matching and
+  status files also refresh every second. Its separate Ollama player receives its own
+  profile, memory, career, current server map/drop facts, usable books/chests, and relevant
+  guide notes asynchronously about once a minute and after a major level, class, map,
+  party or skill change. A model call does not pause combat or another character.
+- `py manage.py status` shows each character's AI as waiting, queued, thinking, applied,
+  unchanged, rejected or in error, plus the last suggested action. Use `py manage.py status
+  --bot <Name>` for the full character state. A live run is not AI-directed until each
+  character has received its own model response.
+- The runner refuses to keep a required-AI world running if any online character never
+  gets a first response within five minutes or goes without its own response for three
+  planning intervals. Check the named character's log and model status before restarting.
 
 - The intended Lv 5–10 flow is to open Newbie Chest 436 and learn Newbie Strike (book
   6050, skill 475). Confirm `opened` and `learned` events in

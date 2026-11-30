@@ -5,6 +5,7 @@ Run with:  python3 -m pytest -q tests/test_manager_rule.py   (from the bots fold
 import contextlib
 import io
 import json
+import secrets as token_secrets
 import sys
 import tempfile
 import threading
@@ -20,7 +21,8 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "tests"))
 
 import manage  # noqa: E402
-from topbots.manager import IntentBox, ManagerLease, read_lease, write_lease  # noqa: E402
+from topbots.manager import (IntentBox, LlamaPlanner, ManagerLease, read_lease,
+                             write_lease)  # noqa: E402
 
 try:
     import cryptography  # noqa: F401
@@ -120,6 +122,70 @@ class IntentMemoryTests(unittest.TestCase):
         self.assertEqual(len(applied), 1)
 
 
+class CharacterPlannerTests(unittest.TestCase):
+    def test_first_plans_are_spread_and_staleness_is_per_character(self):
+        planner = LlamaPlanner(SimpleNamespace(model="test"), every_seconds=60,
+                               max_workers=1, character_names=("Ayla", "Bram", "Cora"))
+        try:
+            self.assertEqual([planner._first_delay(n) for n in planner.character_names], [0, 20, 40])
+            self.assertEqual(planner.stale_characters(("Ayla", "Bram"), 299, 0), [])
+            planner.last_success_by_character["Ayla"] = 200
+            self.assertEqual(planner.stale_characters(("Ayla", "Bram"), 301, 0), ["Bram"])
+            self.assertEqual(planner.stale_characters(("Ayla",), 381, 0), ["Ayla"])
+            planner.mark_online("Bram", 1000)
+            self.assertEqual(planner.stale_characters(("Bram",), 1299, 0), [])
+        finally:
+            planner.close()
+
+    def test_plan_is_recorded_and_major_character_change_requests_a_new_one(self):
+        from topbots import manager as manager_module
+
+        class FakeOllama:
+            model = "test-model"
+
+            def chat(self, *_args):
+                return json.dumps({"intents": [{"verb": "prefer_spot",
+                    "args": {"spot": "garner:clams:1"}, "reason": "safer XP"}]})
+
+        level = [9]
+        me = SimpleNamespace(level=9, job="Newbie", bag_ids={})
+        conn = SimpleNamespace(map_name="garner", me=lambda: me, job_id=lambda: 0,
+                               skill_levels=lambda: {}, party_roster=lambda: [])
+        character = SimpleNamespace(name="Ayla", conn=conn, knowledge=None, character_ai_status={})
+        areas = [{"key": "garner:clams:1", "monster": "Bubble Clam", "level": 8}]
+        applied = []
+        box = SimpleNamespace(
+            validate=lambda raw, _now: (True, "ok", raw),
+            _ack=lambda *_args: None,
+            apply=lambda intent, _now: applied.append(intent),
+        )
+        planner = LlamaPlanner(FakeOllama(), every_seconds=60, max_workers=1,
+                               character_names=("Ayla",))
+        safe_state = {"bot": "Ayla", "job": "Newbie", "map": "garner", "level": 9}
+        try:
+            with patch.object(manager_module, "character_state", return_value=safe_state), \
+                    patch.object(manager_module, "planning_guide_context", return_value={}), \
+                    patch.object(manager_module, "live_game_knowledge", return_value={
+                        "current_map_areas": [{"key": "garner:clams:1"}]}):
+                planner.step(100, character, box, areas)       # initialize the stagger
+                planner.step(100.1, character, box, areas)     # request the first plan
+                deadline = time.monotonic() + 2
+                while not planner.pending["Ayla"].done() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                self.assertTrue(planner.pending["Ayla"].done())
+                planner.step(101, character, box, areas)       # consume the result
+                self.assertEqual(character.character_ai_status["last_result"], "applied")
+                self.assertEqual(character.character_ai_status["last_plan"][0]["reason"], "safer XP")
+                self.assertEqual(len(applied), 1)
+
+                me.level = 10
+                planner.step(116, character, box, areas)       # level-up triggers new reasoning
+                self.assertEqual(character.character_ai_status["trigger"], "world_change")
+                self.assertIn("Ayla", planner.pending)
+        finally:
+            planner.close()
+
+
 @unittest.skipIf(cryptography is None, "live tests need the cryptography package")
 class WorldObeysTheRule(unittest.TestCase):
     """run_world.py on the mock GateServer: nobody plays without a manager."""
@@ -127,7 +193,9 @@ class WorldObeysTheRule(unittest.TestCase):
     def setUp(self):
         from mock_gate import MockGate
         from test_live import ACCOUNTS, _tables
-        self.gate = MockGate(ACCOUNTS)
+        self.accounts = {name: (token_secrets.token_urlsafe(24), character)
+                         for name, (_old_password, character) in ACCOUNTS.items()}
+        self.gate = MockGate(self.accounts)
         self.dir = Path(tempfile.mkdtemp())
         self.world = self.dir / "world.toml"
         self.world.write_text(f"""
@@ -139,6 +207,9 @@ resource_dir = "{Path(_tables()).as_posix()}"
 [world]
 data_dir = "data"
 
+[manager]
+require_character_ai = false  # this test covers the lease; the mock has no local model
+
 [[bot]]
 account = "lead"
 character = "Ayla"
@@ -146,9 +217,10 @@ character = "Ayla"
 account = "f1"
 character = "Bram"
 """, encoding="utf-8")
-        secrets = self.dir / "secrets.toml"
-        secrets.write_text('[accounts]\nlead = "pw-lead"\nf1 = "pw-f1"\n', encoding="utf-8")
-        self.argv = ["run_world.py", str(self.world), "--secrets", str(secrets)]
+        account_secrets = self.dir / "secrets.toml"
+        entries = [f"{name} = {json.dumps(self.accounts[name][0])}" for name in ("lead", "f1")]
+        account_secrets.write_text("[accounts]\n" + "\n".join(entries) + "\n", encoding="utf-8")
+        self.argv = ["run_world.py", str(self.world), "--secrets", str(account_secrets)]
         self.data = self.dir / "data"
 
     def tearDown(self):

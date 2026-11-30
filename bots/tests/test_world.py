@@ -3,6 +3,7 @@
 Run with:  python3 -m pytest -q tests/test_world.py   (from the bots folder)
 """
 import json
+import secrets as token_secrets
 import sys
 import tempfile
 import time
@@ -26,6 +27,7 @@ if cryptography is not None:
     from topbots.adapter_top import TopConnection
     from topbots.live_character import LiveCharacter, hunting_areas
     from topbots.live_society import Society
+    from topbots.mind import Decision
     from topbots.manager import EventLog, IntentBox, StateWriter
 
 SPOTS = [SimpleNamespace(key="s1", map_name="garner", monster_id=103, monster_name="Forest Spirit",
@@ -59,7 +61,9 @@ class WorldTests(unittest.TestCase):
                         patch("topbots.live_party.random.expovariate", return_value=0.02)]
         for p in self.patches:
             p.start()
-        self.gate = MockGate(ACCOUNTS)
+        self.accounts = {name: (token_secrets.token_urlsafe(24), character)
+                         for name, (_old_password, character) in ACCOUNTS.items()}
+        self.gate = MockGate(self.accounts)
         self.tables = _tables()
         self.data = Path(tempfile.mkdtemp())
         self.events = EventLog(self.data / "logs")
@@ -74,7 +78,7 @@ class WorldTests(unittest.TestCase):
             p.stop()
 
     def character(self, account, knowledge=None, **traits):
-        pw, name = ACCOUNTS[account]
+        pw, name = self.accounts[account]
         conn = TopConnection("127.0.0.1", self.gate.port, account, pw, name, timeout=10,
                              resource_dir=self.tables)
         conn.world_catalog = FakeCatalog(getattr(conn, "world_catalog", None))
@@ -146,6 +150,15 @@ class WorldTests(unittest.TestCase):
         decisions = self.events_of(leader, "decision")
         self.assertTrue(decisions and all(d["reason"] for d in decisions))
 
+    def test_recovered_resting_characters_are_eligible_for_party_matching(self):
+        chars = [self.character(a, social=1.0, chattiness=0.0) for a in ("lead", "f1")]
+        for ch in chars:
+            ch.profile.caution = 0.0
+            ch.decision = Decision("rest", "recovered", wants_party=True)
+        self.society._match(time.monotonic(), chars)
+        sent = [r for c in ("Ayla", "Bram") for r in self.events_of(c, "invite_sent")]
+        self.assertTrue(sent, "healthy resting characters remained excluded from party matching")
+
     def test_a_badly_hurt_character_retreats_instead_of_freezing(self):
         ch = self.character("lead", caution=0.5, social=0.0)
         self.run_world(10, until=lambda: ch.state.target is not None)
@@ -209,7 +222,7 @@ class WorldTests(unittest.TestCase):
         world = json.loads((self.data / "state" / "world.json").read_text(encoding="utf-8"))
         self.assertEqual([a["key"] for a in world["areas"]["garner"]],
                          ["garner:forestspirit:1", "garner:wolfking:1"])
-        self.assertNotIn("pw-lead", json.dumps(state) + json.dumps(world))
+        self.assertNotIn(self.accounts["lead"][0], json.dumps(state) + json.dumps(world))
 
     def test_a_character_remembers_between_sessions(self):
         ch = self.character("lead", social=0.0)

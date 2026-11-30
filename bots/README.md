@@ -2,7 +2,7 @@
 
 This repository contains an offline Tales of Pirates simulator and a source-specific Mothanna DX9 live character system. The simulator uses Python 3.11+ standard library; the live GateServer adapter also needs the optional dependency in `requirements-live.txt`.
 
-The approved live runner is `run_world.py`: each character has its own mind, and an AI manager steers through a checked lease and validated intents. The owner’s Rule 0 prohibits bot play without that active management. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, or party scenario. Low HP at login remains under investigation.
+The approved live runner is `run_world.py`: each character has its own local-model AI planner, one-second mind, memory, and goals. The AI supervisor checks the world through a lease and intervenes only when needed. The owner’s Rule 0 prohibits live play without AI management. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, party scenario, or the local-model AI.
 
 Use [`INDEX.md`](INDEX.md) to find the right guide, code area, tests, and current evidence. [`COORDINATION.md`](../COORDINATION.md) records active work ownership.
 
@@ -25,17 +25,20 @@ python3 -m unittest discover -s tests    # the tests
 
 `run_world.py` replaces the fixed leader-and-followers party (see `AGENCY-PLAN.md`). Every
 character in `world.toml` has its own personality (achiever, socializer or explorer,
-careful or bold), memory and goals, and decides for itself what to do: hunt where it
+careful or bold), memory, career, and local-model AI. Its fast mind re-evaluates every
+second, while its own Ollama advisor asynchronously proposes a new plan about once a
+minute using live server data and curated guides. It decides for itself what to do: hunt where it
 likes, rest, retreat when hurt, go to town, explore, or hang around. Characters that want
 company say "lfg" and invite people who fit; each one accepts or turns an invite down by
 its own mind. A party agrees on where to hunt by everyone's vote (safe for its weakest
 member), members cover whoever is attacked and don't steal other players' monsters, and
 each leaves when it has had enough. Nobody is told who leads.
 
-**Rule 0 (owner, 2026-11-30): a bot that is not managed by an AI does not run.** The world
-lets characters play only while an AI manager has checked in (for now Claude or ChatGPT,
-later the Llama on ai01). With no check-in, or when one runs out, every character says
-goodbye and logs off, and `run_world.py` waits, logged out, for the next check-in.
+**Rule 0 (owner, 2026-11-30): a character without active AI management does not run.**
+The world lets characters play only while a supervisor AI holds an active check-in and
+the configured per-character Ollama model is ready. The live runner refuses to start
+when the model is disabled or missing. With no supervisor check-in, or when one runs out,
+every character says goodbye and logs off.
 
 On the server machine, from `bots\`:
 
@@ -72,9 +75,15 @@ Everything a manager needs is under `bots\bot-data\` (git-ignored):
 
 - `manager.json`: the current check-in (who manages, until when). `manage.py` writes it.
 
-With `[manager] ollama_url` set, the Llama model on ai01 reads each character's state every
-`plan_minutes` and makes the same kind of suggestions, through the same checks. It does not
-yet check in by itself, so until it does, Claude or ChatGPT holds the check-in.
+The local model must be available at [manager] ollama_url, and its exact name must match
+model. plan_seconds controls each character's asynchronous strategy review (60 seconds by
+default); meaningful level, class, map, party or learned-skill changes can request a fresh
+review sooner. think_every_seconds controls its fast one-second mind. The runner spreads
+initial plans across the interval, shows each bot's AI state and last suggestion in
+`manage.py status`, and logs out if any online character receives no first model response
+within five minutes or goes without its own response for three planning intervals.
+ChatGPT or Claude supervises and holds the check-in; each character AI makes that
+character's strategic choices, while its fast mind and body handle immediate play.
 
 #### What a character knows and where it is going
 

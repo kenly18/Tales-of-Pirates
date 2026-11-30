@@ -4,10 +4,11 @@
     python run_world.py world.toml --secrets bot-accounts.toml --minutes 120   # everyone now, 2 h
     python run_world.py world.toml --check
 
-Every [[bot]] in the file is its own character: no leader, no fixed party. Each decides
-what to do (live_character + mind), finds or leaves parties through the society
-(live_society), and takes suggestions from the manager AI only through validated intents
-(manager). All of them run in this one process so they can meet each other.
+Every [[bot]] in the file is its own character: no leader, no fixed party. Its local AI
+planner makes strategic choices from that character's own state and game knowledge;
+live_character + mind handle immediate reactions, and live_society coordinates parties.
+The supervisor can suggest a change only through the same validated intent mailbox.
+All characters run in this one process so they can meet each other.
 
 Files (under [world] data_dir, git-ignored):
   minds/    each character's profile and memory, kept between sessions
@@ -80,6 +81,25 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
         except ValueError as exc:
             print(f"  BAD {b['character']}: {exc}")
             ok = False
+    mgr = cfg.get("manager", {})
+    ai_url = mgr.get("ollama_url", "").strip()
+    ai_required = bool(mgr.get("require_character_ai", True))
+    if not ai_url:
+        if ai_required:
+            print("  FAIL per-character AI is required, but manager.ollama_url is empty")
+            ok = False
+        else:
+            print("  WARN per-character AI is disabled; only the fast rule-based mind will run")
+    else:
+        try:
+            names = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
+                           timeout=float(mgr.get("timeout", 45))).require_model()
+            print(f"  ok  character AI model {mgr.get('model', 'llama3.2:3b')} is ready "
+                  f"({len(names)} local model(s) available)")
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"  FAIL character AI model is not ready: {exc}")
+            if ai_required:
+                ok = False
     try:
         with socket.create_connection((host, port), timeout=5):
             print(f"  ok  GateServer answers at {host}:{port}")
@@ -131,17 +151,39 @@ def main() -> int:
         knowledge = None
         print(f"Game knowledge not loaded ({exc}); characters won't read books or follow a career")
     events = EventLog(data_dir / "logs")
-    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 5)))
-    society = Society(log=print, events=events)
+    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 1)))
+    society_every = float(world.get("society_every_seconds", 1))
+    if society_every <= 0:
+        raise SystemExit("world.society_every_seconds must be positive")
+    society = Society(log=print, events=events, every=(society_every, society_every))
     settings = PartySettings(**cfg.get("settings", {}))
     kit = KitSettings(**cfg.get("kit", {}))
     progress = ProgressSettings(**cfg.get("progress", {}))
     mgr = cfg.get("manager", {})
     planner = None
-    if mgr.get("ollama_url"):
-        planner = LlamaPlanner(Ollama(mgr["ollama_url"], mgr.get("model", "llama3.2:3b"),
-                                      timeout=float(mgr.get("timeout", 120))),
-                               every_minutes=float(mgr.get("plan_minutes", 20)), events=events)
+    ai_url = mgr.get("ollama_url", "").strip()
+    ai_required = bool(mgr.get("require_character_ai", True))
+    think_every = float(world.get("think_every_seconds", 1))
+    if think_every <= 0:
+        raise SystemExit("world.think_every_seconds must be positive")
+    if not ai_url:
+        if ai_required:
+            raise SystemExit("per-character AI is required; set [manager] ollama_url and install the configured model")
+        print("WARNING: per-character AI is disabled; only rule-based minds will run.")
+    else:
+        ollama = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
+                        timeout=float(mgr.get("timeout", 45)))
+        if ai_required:
+            try:
+                ollama.require_model()
+            except (OSError, ValueError, RuntimeError) as exc:
+                raise SystemExit(f"per-character AI is required but not ready: {exc}") from exc
+        plan_seconds = float(mgr.get("plan_seconds", float(mgr.get("plan_minutes", 1)) * 60))
+        planner = LlamaPlanner(ollama, every_seconds=plan_seconds,
+                               max_workers=int(mgr.get("planner_workers", 4)), events=events,
+                               character_names=[b["character"] for b in cfg["bot"]])
+        print(f"Character AI: {ollama.model}, each character plans about every {plan_seconds:.0f}s; "
+              f"fast mind/society review every {think_every:.0f}/{society_every:.0f}s.")
     sched_cfg = cfg.get("schedule", {})
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
@@ -191,16 +233,25 @@ def main() -> int:
         if ch is None:
             ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
                                              data_dir=data_dir / "minds", society=society, events=events,
-                                             knowledge=knowledge)
+                                             think_every=(think_every, think_every), knowledge=knowledge)
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
         else:
             ch.replace_connection(conn)
+        if planner is not None:
+            ch.character_ai_status = {
+                "enabled": True, "provider": "ollama", "model": planner.ai.model,
+                "interval_seconds": planner.every, "pending": False,
+                "last_result": "waiting", "last_plan": [],
+            }
+            planner.mark_online(name, time.monotonic())
         ch.offline = False
         online.add(name)
         print(f"{name} ({ch.profile.summary()}) is in {conn.map_name}, level {conn.me().level}")
 
     def go_offline(name: str, why: str, say_bye: bool = False) -> None:
         ch = chars.get(name)
+        if planner is not None:
+            planner.mark_offline(name)
         if ch is not None:
             if say_bye:
                 ch.say_goodbye()
@@ -216,6 +267,7 @@ def main() -> int:
 
     print(f"World of {len(names)} characters; files in {data_dir}")
     last_save = last_sched = last_report = time.monotonic()
+    world_started_at = last_save
     stop_at = time.monotonic() + 60 * args.minutes if args.minutes else None
     # Stop-World.bat (or anyone) drops this file to log everyone out cleanly; handy when
     # the console can't be given Ctrl+C. A leftover one from last time is cleared first.
@@ -297,6 +349,15 @@ def main() -> int:
                     print(f"{name}: connection lost; reconnecting", file=sys.stderr)
                 except (ValueError, RuntimeError) as exc:
                     print(f"{name}: {exc}", file=sys.stderr)
+            stale_ai = (planner.stale_characters(sorted(online), now, world_started_at)
+                        if planner is not None and ai_required else [])
+            if stale_ai:
+                why = planner.last_error or "these characters have no recent individual AI plan"
+                names_text = ", ".join(stale_ai)
+                print(f"Character AI is stale for {names_text} ({why}); logging the world out for safety.",
+                      file=sys.stderr)
+                events.log("world", "character_ai_unavailable", characters=stale_ai, error=why)
+                break
             society.step(now)
             states.write(now, [chars[n] for n in sorted(online)], society)
             if now - last_save >= SAVE_EVERY:
@@ -323,6 +384,8 @@ def main() -> int:
         for name in list(online):
             go_offline(name, "runner stopped", say_bye=True)
         credentials.clear()
+        if planner is not None:
+            planner.close()
     return 0
 
 

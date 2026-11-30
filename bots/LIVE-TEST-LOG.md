@@ -3,6 +3,30 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 — per-character AI scheduling review (offline only)
+
+- **Why the bots felt manager-driven:** the PC `world.toml` had `ollama_url = ""` and
+  `plan_minutes = 20`; no Ollama command/process was available. That means the prior live
+  session used the independent fast rule-based minds while ChatGPT supplied some strategic
+  choices through manager commands. It was not a run of 20 local-model character agents.
+- **Changes:** the PC config now points to `127.0.0.1:11434`, with one-second immediate
+  decisions and a 60-second character-AI strategy interval. Each character has its own
+  asynchronous plan, and level/class/map/party/skill or usable-book/chest changes can
+  request a new one. Initial requests are staggered; at most twice the configured worker
+  count can be in flight or queued. Each character's status and last suggested actions are
+  shown by `manage.py status`; a required-AI world stops if an online agent never gets a
+  first answer within five minutes or later goes stale for three planning intervals.
+- **Knowledge and roles:** each prompt is grounded in that bot's own profile, career,
+  memory, current inventory/skills, map areas, live server drops, and the relevant curated
+  class/map guide notes. The server's data stays authoritative. The one-second mind/body
+  still handle urgent safety, movement and combat while its own local AI plans; ChatGPT is
+  the supervisor and should not routinely issue destinations.
+- **Verification:** all 142 offline unittest cases pass; one pinned-source terrain test is
+  skipped because the source submodule is not initialized. `tools/check_repo.py` passes.
+- **Not live-verified:** Ollama and `llama3.2:3b` are not installed/running on the PC, so
+  the local LLM has not yet planned for any character. Do not start or describe the next
+  run as AI play until Ollama/model are installed and `Start-World.bat --check` succeeds.
+
 ## 2026-11-30 10:55–11:25 (PC time) — Jimberry stock and four-party progression check (ChatGPT)
 
 - **Server/source check:** Jimberry's `r_talk07()` now lists 107 items, including all 72 of the 72 skill-book IDs parsed from `variable.lua`; no skill-book IDs are missing. The item price table was not changed. Patch 015 records the 40 added IDs.
