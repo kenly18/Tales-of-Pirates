@@ -33,7 +33,7 @@ from .game_knowledge import planning_guide_context
 from .mind import Intent
 
 VERBS = ("set_goal", "prefer_spot", "avoid_spot", "seek_party", "leave_party", "go_to_town",
-         "retreat", "say", "take_break")
+         "retreat", "say", "take_break", "choose_class")
 GOAL_KINDS = ("level", "explore", "social", "gold", "rest")
 MAX_MINUTES = 6 * 60
 SAY_EVERY = 60.0
@@ -194,6 +194,22 @@ class IntentBox:
             if now - self.last_say < SAY_EVERY:
                 return False, "said something less than a minute ago", None
             args = {"text": text}
+        elif verb == "choose_class":
+            k = getattr(ch, "knowledge", None)
+            if k is None:
+                return False, "this world runs without game knowledge", None
+            from .knowledge import JOB_IDS, JOBS
+            job = JOB_IDS.get(str(args.get("class", "")).strip().casefold())
+            if job is None or job not in k.promotions:
+                return False, f"{args.get('class')!r} is not a class this server promotes to", None
+            body = ch._body()
+            p = k.promotions[job]
+            if p.bodies and body not in p.bodies:
+                return False, f"a {JOBS[job]} can't be a body type {body} here (allowed: {p.bodies})", None
+            current = ch.conn.job_id() if hasattr(ch.conn, "job_id") else 0
+            if p.from_job not in (None, current) and p.from_job not in (ch.career.first_class,):
+                return False, f"{JOBS[job]} comes after {JOBS.get(p.from_job)}, not {JOBS.get(current)}", None
+            args = {"class": JOBS[job], "job": job}
         elif verb == "take_break":
             try:
                 m = float(args.get("minutes", 10))
@@ -216,6 +232,10 @@ class IntentBox:
         elif intent.verb == "take_break":
             ch.state.afk_until = now + 60 * intent.args["minutes"]
             ch.state.afk_hp = ch.conn.me().hp
+        elif intent.verb == "choose_class":
+            ch.career.set_class(intent.args["job"], intent.source, intent.reason)
+            ch.career.choose(ch.knowledge, ch.profile, ch._body(), random.Random(f"career:{ch.name}"))
+            ch.next_career = now
         else:
             ch.mind.add_intent(intent)
         ch.next_think = now                         # reconsider straight away
@@ -256,6 +276,8 @@ def character_state(ch, now: float) -> dict:
         "best_spots": [{"spot": k, "xp_per_min": round(r), "visits": v, "deaths": dth} for k, r, v, dth in best],
         "friends": [{"name": n, "liking": lk} for n, lk in friends],
         "recent": mem.events[-10:],
+        "career": ch.career.summary() if getattr(ch, "knowledge", None) is not None else None,
+        "self_care": ch.selfcare.summary() if getattr(ch, "selfcare", None) is not None else None,
     }
 
 

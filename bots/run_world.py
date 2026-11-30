@@ -32,6 +32,7 @@ from run_party import (LOGIN_SPACING, _reconnect_delay, attempt_reconnect, load_
 from topbots.adapter_top import GATE_PORT, TopConnection, new_character_look
 from topbots.brain import Ollama
 from topbots.daily_life import PlaySchedule
+from topbots.knowledge import GameKnowledge
 from topbots.live_character import LiveCharacter
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
@@ -120,6 +121,15 @@ def main() -> int:
     world = cfg.get("world", {})
     data_dir = data_dir_for(cfg, args.world_file)
     lease = ManagerLease(data_dir / "manager.json")
+    # What the characters can know about the game: this server's skills, skill books, newbie
+    # chests and class quests (topbots/knowledge.py). Without it they still play, unknowing.
+    try:
+        knowledge = GameKnowledge.load(resource_dir)
+        print(f"Game knowledge: {len(knowledge.skills)} skills, {len(knowledge.books)} skill books, "
+              f"{len(knowledge.chests)} newbie chests, {len(knowledge.promotions)} class quests")
+    except (OSError, ValueError) as exc:
+        knowledge = None
+        print(f"Game knowledge not loaded ({exc}); characters won't read books or follow a career")
     events = EventLog(data_dir / "logs")
     states = StateWriter(data_dir / "state", every=float(world.get("state_every", 5)))
     society = Society(log=print, events=events)
@@ -180,7 +190,8 @@ def main() -> int:
         ch = chars.get(name)
         if ch is None:
             ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
-                                             data_dir=data_dir / "minds", society=society, events=events)
+                                             data_dir=data_dir / "minds", society=society, events=events,
+                                             knowledge=knowledge)
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
         else:
             ch.replace_connection(conn)
