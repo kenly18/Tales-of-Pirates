@@ -10,7 +10,7 @@ This is the checkpoint for the separate local Go-Live server build. The original
 
 See [PROGRESSION-PLAN.md](PROGRESSION-PLAN.md) for the researched level-45 launch cap, later unlocks through level 100, proposed map rewards, pacing, and the map-content gaps that must be filled before the final cap.
 See [DROPS-GEMS-AND-RATES.md](DROPS-GEMS-AND-RATES.md) for the larger map-by-map candidate drop catalog, the current gem systems/tables, and drop/XP-rate comparisons across other servers.
-See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement speed and +5,000 to all six stats), the corrected ItemInfo field, permanent grant behavior, and the GM summon command. Patch 005 corrects the earlier +400 value, which had been placed in physical defense. The client `iteminfo.bin` was rebuilt and the owner confirmed the saved boots equip; the live speed still needs a GameServer ItemInfo reload/restart and client restart.
+See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement speed and +5,000 to all six stats), permanent grant behavior, and the GM summon command. Patch 004 put +400 in the actual MSPD field. Patch 005 mistakenly put +1500 in HP Recovery; patch 009 moves it to MSPD in both ItemInfo text tables. The client table binary is rebuilt. The owner reports a newly summoned pair still showed +400, so the updated server table has not yet been confirmed live; restart the map servers and client before summoning again.
 
 ## What has been completed
 
@@ -18,8 +18,8 @@ See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement sp
 - Set up SQL Server 2022 Express on the Windows workstation using the `AccountServer` and `GameDB` databases, Mixed Mode, and separate `pko_account` and `pko_game` service logins scoped to their matching databases. The other SQL instance was left untouched. Guild initialization completed with 199 guild rows and the `banklog` table.
 - Corrected the isolated Mothanna configs to match the included schemas and logins (`GameDB`, `pko_account`, and `pko_game`); the candidate defaults did not match those SQL scripts. The client server list was changed to the single localhost gate. The upstream fixed-password login script and default `admin` account script were not run; guilds were initialized with the safe, non-destructive template in `setup/sql/`.
 - Created a unique local test account and verified its records in both account databases. Its username and password remain only in an ignored workstation file and are deliberately absent from this repository.
-- Started AccountServer, GateServer, GroupServer, and GameServer00. After the latest restart, all four processes were running, the expected ports (1971, 1973, 1975, 1978) listened only on `127.0.0.1`, and the internal services had loopback connections.
-- The owner confirmed a successful local login before the latest vendor restart. The client was relaunched after the restart, but the login screen and vendor interactions were not visually checked. The Windows desktop-control bridge denied access to the game window.
+- A previous local login through AccountServer, GateServer, GroupServer, and GameServer00 was confirmed on loopback. Patches 007–009 and the four-map-group launcher have not yet been rechecked in a live session; use the desktop launcher after the current table and map changes.
+- The owner confirmed a successful local login before these current resource changes. The updated vendor interactions, portals, walkability, and boot speed still need a live check after restarting all four GameServer groups and reopening the client.
 - Added five Argent City NPCs around the fountain: Lance, Phyllis, Ami, Carsise, and **one** Weapons Seller. Apparel stock comes from the class-specific sections of the Mall catalog. All stock is free in the server item data; Mall crystal prices are unchanged.
 
 ## Vendor design and exact stock
@@ -38,15 +38,15 @@ The five NPC records use serials 153–157 in Argent City, arranged left to righ
 
 | Serial | NPC | Coordinates |
 |---:|---|---|
-| 153 | Lance's Apparel Seller | `225600,275800` |
-| 156 | Carsise's Apparel Seller | `225700,275800` |
-| 154 | Phyllis's Apparel Seller | `225800,275800` |
-| 155 | Ami's Apparel Seller | `225900,275800` |
-| 157 | Weapons Seller - All Weapons | `226000,275800` |
+| 153 | Lance's Apparel Seller | `224000,275800` |
+| 156 | Carsise's Apparel Seller | `224400,275800` |
+| 154 | Phyllis's Apparel Seller | `224800,275800` |
+| 155 | Ami's Apparel Seller | `225200,275800` |
+| 157 | Weapons Seller - All Weapons | `225600,275800` |
 
 ## Argent layout and map entries (Patch 006)
 
-The Argent static-object file `Client/map/garner.obj` no longer places the table at `(2265.40,2760.60)` or the three nearby Small Bench 01 objects at `(2265.40,2759.20)`, `(2266.50,2760.40)`, and `(2264.70,2761.80)`. These are the four object placements nearest the requested `(2265,2758)` point. Only their visual placement records were removed; terrain/collision files were left unchanged.
+l=>l.replace("Only their visual placement records were removed; terrain/collision files were left unchanged.","Patch 007 also clears the 33 blocked client subcells and matching server obstacle cells beneath the removed furniture; those blocked cells are now open.")
 
 Three first-floor portals now appear in Argent City:
 
@@ -58,7 +58,7 @@ Three first-floor portals now appear in Argent City:
 
 The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals now use an always-open schedule and allow entry at any time. The Abaddon-map cleanup scripts also no longer close their portals when an instance copy collapses, so those entries stay available for testing.
 
-Patch 006 contains the server/client source changes and applies after patches 001–005 on the pinned Mothanna commit. The repository checker passed all six patches in sequence. These resource changes have not yet been reloaded in GameServer or visually checked in the client; restart the local server and client before reviewing them in-game.
+Patches 006–009 apply in order after patches 001–005 on the pinned Mothanna commit. The repository checker and pinned-source check pass all nine patches. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings and starts them by config. These current map, NPC, collision, and item changes have not yet been verified live. Restart the stack and client before reviewing them in game.
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
@@ -68,7 +68,7 @@ The Go-Live GameServer source now has an experimental **1,000-gold direct reward
 
 > **Claude's review (2026-11-29):** the first version of this patch could never pay out. It tested `pCDead->IsMonster()`, but `Entity::IsMonster()` is not overridden anywhere in this source and always returns 0. Patch 003 replaces it: it recognises monsters by control type (`ATTR_CHATYPE == enumCHACTRL_MONS`, the same value `CharBoat.cpp` sets), so players, pets, NPCs, trees, ore and fishing spots pay nothing, and it skips the reward when it would take a character past 2,000,000,000 gold (the ceiling `CharStall.cpp` uses). The killer-only rule is unchanged.
 
-The source change is in `patches/003-monster-kill-gold.patch`, and it applies cleanly to the pinned Mothanna source. The patched GameServer compiled successfully as `Release|Win32` with Visual Studio 2026 using a temporary project copy with precompiled headers and debug data disabled to bypass C1902. Build SHA-256: `B4CC13E5284973E0BF0B94DFE7715B331BA248AD27ACD894F3B0F2B92CAECD71`. That exact build is installed in the local runtime, with a timestamped rollback copy of the prior executable saved. The local startup helper reported launching all four services, but health remains unverified: AccountServer stdout contains “Press any key to continue,” GateServer logs repeated failures to connect to GroupServer, GroupServer logs the start of a database connection, and GameServer initialization stops at “initialization DB...”. SSMS still shows an active `.\SQLEXPRESS` / `GameDB` connection, so the database is reachable in the desktop session. The client is closed and no in-game gold test has been performed. Start or verify the stack from the actual desktop session, confirm the loopback ports, then run the solo/party checks.
+The source change is in `patches/003-monster-kill-gold.patch`, and it applies cleanly to the pinned Mothanna source. The patched GameServer compiled successfully as `Release|Win32` with Visual Studio 2026 using a temporary project copy with precompiled headers and debug data disabled to bypass C1902. Build SHA-256: `B4CC13E5284973E0BF0B94DFE7715B331BA248AD27ACD894F3B0F2B92CAECD71`. That exact build is installed in the local runtime, with a timestamped rollback copy of the prior executable saved. The owner later confirmed the solo test: killing a Mystic Shrub displayed the direct 1,000-gold reward and the inventory showed 1,000.
 
 The solo check passed. Still verify: (1) when a party member lands the final hit, only that character gains the gold; (2) no gold item appears from this bonus; and (3) the existing gold cap is respected before enabling this on a long-running server.
 
@@ -80,8 +80,11 @@ The solo check passed. Still verify: (1) when a party member lands the final hit
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
 - `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
 - `patches/003-monster-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward.
-- `patches/005-gm-boots-speed-and-permanent-make.patch`: ID 9000 +1500 movement speed in `sMSpdValu`, physical defense reset to 0, and zero-duration `/make` grants permanent.
-- `patches/006-argent-city-layout-and-open-portals.patch`: removes the Argent table and three seats, arranges the apparel vendors, moves the three first-floor portals, and opens scheduled map entries continuously for testing.
+- `patches/005-gm-boots-speed-and-permanent-make.patch`: permanent zero-duration `/make` behavior; its intended +1500 row was mistakenly written to HP Recovery and is corrected by patch 009.
+- `patches/006-argent-city-layout-and-open-portals.patch`: removes the Argent table and three seats, adds the three first-floor portals, and opens scheduled map entries continuously for testing.
+- `patches/007-argent-walkability-and-vendor-spacing.patch`: clears the 33 blocked cells left by the furniture and spaces the five vendors, with short callback names.
+- `patches/008-start-all-map-servers.patch` and `start-local.ps1`: enables the four GameServer map groups and starts them with safe local configs.
+- `patches/009-gm-boots-correct-mspd-field.patch`: moves ID 9000's +1500,1500 into the actual MSPD field in server and client ItemInfo.
 - `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
 - `STATUS.md`: current runtime and verification state.
 
@@ -96,7 +99,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File builds/go-live/custom-appare
 
 The script modifies only the candidate submodule's text/source resources. It removes the upstream public gate entry from the client server-list text. If the submodule is at another location, pass `-CandidateRoot <path>`. To also sync a separate local runtime resource folder, pass `-RuntimeResourceRoot <path>`.
 
-The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The working client `ServerSet.bin` was rebuilt from the single-loopback `serverset.txt` before the owner confirmed login. The overlay writes the text sources only: after applying it to a fresh checkout, regenerate the client `ServerSet.bin`. The client `iteminfo.txt` and `iteminfo.bin` are now rebuilt. The client vendor price display and a purchase remain unverified.
+The server loads item records from `GameServer/resource/ItemInfo.txt` when each GameServer starts. The corrected ID 9000 row is in the server and runtime text tables; the client `iteminfo.txt` and compiled `iteminfo.bin` are also rebuilt. Restart the server groups to load the server row, and close/reopen the client to load its binary. The client vendor price display and a purchase remain unverified.
 
 To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above. Apply `patches/003-monster-kill-gold.patch` from the same submodule root to include the direct kill reward experiment.
 
@@ -116,9 +119,9 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 
 ## Next checks
 
-1. Inspect or regenerate the client `iteminfo.bin` so the client displays the free price.
-2. Sign in to the relaunched client and check the five vendors around the Argent fountain.
-3. Check one free purchase and verify that all four apparel sellers have the two intended categories and the weapons seller contains all 115 styles.
-4. Rebuild the client item tables and verify vendor prices, then repair or remove the three weapon styles with missing model/texture assets.
-5. Test a party kill and the gold-cap boundary, then continue the security review before any broader deployment.
+1. In regular desktop PowerShell, run the local `start-local.ps1 -Restart` launcher so GameServer00–03 reload the current text tables and maps.
+2. Close and reopen Tales of Pirates from the desktop shortcut. Verify Argent walkability, the five vendors, and all three portals.
+3. As a GM, run `/make 9000,1,0,0` after the restart. A new pair should show +1500 movement speed; old copies do not prove the updated template loaded.
+4. Check a free vendor purchase and confirm each seller's categories and stock.
+5. Verify the 1,000-gold party final-hit rule, no gold item drop, and gold cap before wider deployment.
 

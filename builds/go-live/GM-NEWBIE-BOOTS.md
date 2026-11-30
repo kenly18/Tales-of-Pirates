@@ -2,7 +2,7 @@
 
 **Updated:** 2026-11-29  
 **Build base:** Mothanna DX9 at `35d9e8fd9e526e659d2249a2670e9b5b175fb448`  
-**Source change:** [`005-gm-boots-speed-and-permanent-make.patch`](patches/005-gm-boots-speed-and-permanent-make.patch), applied after patch 004
+**Source change:** [`009-gm-boots-correct-mspd-field.patch`](patches/009-gm-boots-correct-mspd-field.patch), applied after patches 001–008; the permanent grant fix remains in patch 005
 
 ## Item definition
 
@@ -34,10 +34,10 @@ The GM level restriction applies to the command. The item keeps the normal Newbi
 
 ## Local Go-Live state
 
-- Patch 005 applies after patches 001–004 on the pinned Mothanna commit. It moves the requested 1500 value into the actual movement-speed field and keeps physical defense at 0.
-- The same corrected row is in the local server runtime and client `ItemInfo.txt` files. The client table compiler rebuilt `iteminfo.bin`; its hash changed.
-- The earlier +400 value was placed in physical defense, which explains why the boots did not provide the requested speed. The six +5,000 stat bonuses remain unchanged.
-- The zero-duration `/make` bug is fixed in patch 005: the Lua handler now omits the expiration argument for zero, so the server uses permanent expiry value 0. Positive durations remain seconds.
-- The saved expiry fields on both ID 9000 copies were cleared, and the owner confirmed the boots equip. The live +1500 speed still needs GameServer ItemInfo reload/restart and a client restart; that effect has not yet been verified in game.
+- Patch 004 originally set +400,400 in the actual MSPD field (field index 71 / `sMSpdValu`).
+- Patch 005 intended to raise movement speed to +1500 but wrote the values into HP Recovery (field index 69 / `sHRecValu`), leaving the movement field at 0. Patch 009 moves +1500,1500 to MSPD in both server and client text tables; physical defense remains 0 and all six +5,000 stats are unchanged.
+- The local client `iteminfo.bin` has been rebuilt from the corrected text. The owner reported that a new summon still showed +400, which indicates the live GameServer had not loaded the corrected row yet. Restart the GameServer groups and client, then summon a new pair.
+- The zero-duration `/make` expiry bug is fixed in patch 005: the Lua handler omits the expiration argument for zero, so the server uses permanent expiry value 0. Positive durations remain seconds.
+- The saved expiry fields on both previously created ID 9000 copies were cleared, and the owner confirmed the boots equip. The +1500 live movement effect is not yet verified.
 
-Start the local server, log in with a GM level 99 character, unlock the inventory, and enter the command above in chat. Restart the client before checking the item if it was already open while the client table was rebuilt.
+Run the local `start-local.ps1 -Restart` launcher from regular desktop PowerShell. Then close and reopen the client, log in with a GM level 99 character, unlock the inventory, and run the command above. Existing boots may retain their old values; inspect a fresh pair.
