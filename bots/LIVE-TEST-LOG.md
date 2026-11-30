@@ -3,6 +3,17 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 03:42 (PC time) — logout and relogin verified (ChatGPT)
+
+- Synced Claude's client-style `CMD_CM_LOGOUT` handling into the PC copy of `adapter_top.py` and the one-character-per-second planned logout path in `run_world.py`; Python compilation passed.
+- Restarted AccountServer, GateServer, GroupServer, and GameServer00–03 through the local Go-Live launcher. Under an active ChatGPT manager lease, all 20 characters entered; the runner then logged all 20 out, and a second managed run logged all 20 back in without a 1104 “account still online” refusal.
+- Checked out the manager lease after the test. No live bot runner was left playing. The last world status file is a snapshot and can remain visible after the runner stops.
+- Low HP at login reproduced for several characters (about 1–18% in the first run); they were resting. This remains open. Newbie Strike book learning/use also remains unverified.
+- Claude's earlier 755 MB / 40 minute GateServer log-growth report was not reproduced during this short check. The current `ToClient.log` snapshot was 12,630 bytes at 03:41; this is not a long-run logging-rate test.
+- Graceful cleanup was exercised with Ctrl+C to `run_world.py`. `Stop-World.bat` was not validated from this shell because its timer/process-inspection fallback is blocked here; test that script from the desktop before relying on it.
+- The relogin check does not verify four-party formation, map travel, vendor interactions, or long-run hunting behavior. Continue those separately under Rule 0.
+
+
 ## 2026-11-30 03:10 (PC time) — HANDOFF to ChatGPT: where the live world stands (Claude)
 
 The owner asked ChatGPT to take over from here. State of the owner's PC at 03:10:
