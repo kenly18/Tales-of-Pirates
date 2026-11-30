@@ -1,88 +1,60 @@
 diff --git a/server/GameServer/resource/abandonedcity/entry.lua b/server/GameServer/resource/abandonedcity/entry.lua
-index 8c7b48e..33f0c82 100644
+index 8c7b48e..d337921 100644
 --- a/server/GameServer/resource/abandonedcity/entry.lua
 +++ b/server/GameServer/resource/abandonedcity/entry.lua
-@@ -1,12 +1,12 @@
+@@ -1,3 +1,3 @@
  function config_entry(entry) 
 -	SetMapEntryEntiID(entry, 2492,4)
 +	SetMapEntryEntiID(entry, 193, 1)
  end 
- 
- function after_create_entry(entry) 
-     local CopyMgr = GetMapEntryCopyObj(entry, 0) 
- 	SetMapEntryEventName(entry, "Forsaken City") 
+@@ -8,3 +8,3 @@ function after_create_entry(entry)
      map_name, posx, posy, tmap_name = GetMapEntryPosInfo(entry) 
 -    Notice("Announcement: The portal of Forsaken City has appeared on Shaitan City ["..posx..","..posy.."].")
 +    Notice("Announcement: The portal of Forsaken City has appeared on Argent City ["..posx..","..posy.."].")
  end
- 
- function after_destroy_entry_abandonedcity(entry)
-@@ -16,7 +16,7 @@ end
- 
- function after_player_login_abandonedcity(entry, player_name)
+@@ -18,3 +18,3 @@ function after_player_login_abandonedcity(entry, player_name)
      map_name, posx, posy, tmap_name = GetMapEntryPosInfo(entry)
 -    ChaNotice(player_name, "Announcement: The portal of Forsaken City has appeared on Shaitan City ["..posx..","..posy.."].") 
-+    ChaNotice(player_name, "Announcement: The portal of Forsaken City has appeared on Argent City ["..posx..","..posy.."].") 
++    ChaNotice(player_name, "Announcement: The portal of Forsaken City has appeared on Argent City ["..posx..","..posy.."].")
  end
- 
- function check_can_enter_abandonedcity(Player, CopyMgr)
 diff --git a/server/GameServer/resource/darkswamp/entry.lua b/server/GameServer/resource/darkswamp/entry.lua
-index 0a1c26f..fff5df2 100644
+index 0a1c26f..88ae05d 100644
 --- a/server/GameServer/resource/darkswamp/entry.lua
 +++ b/server/GameServer/resource/darkswamp/entry.lua
-@@ -1,12 +1,12 @@
+@@ -1,3 +1,3 @@
  function config_entry(entry) 
 -    SetMapEntryEntiID(entry, 2492,4)
 +    SetMapEntryEntiID(entry, 193, 1)
  end 
- 
- function after_create_entry(entry) 
-     local CopyMgr = GetMapEntryCopyObj(entry, 0)
- 	SetMapEntryEventName(entry, "Dark Swamp") 
+@@ -8,3 +8,3 @@ function after_create_entry(entry)
      map_name, posx, posy, tmap_name = GetMapEntryPosInfo(entry) 
 -	Notice("Announcement: The portal of Dark Swamp has appeared on Shaitan City ["..posx..","..posy.."].")
 +	Notice("Announcement: The portal of Dark Swamp has appeared on Argent City ["..posx..","..posy.."].")
  end
- 
- function after_destroy_entry_darkswamp(entry)
-@@ -16,7 +16,7 @@ end
- 
- function after_player_login_darkswamp(entry, player_name)
+@@ -18,3 +18,3 @@ function after_player_login_darkswamp(entry, player_name)
      map_name, posx, posy, tmap_name = GetMapEntryPosInfo(entry)
 -    ChaNotice(player_name, "Announcement: The portal of Dark Swamp has appeared on Shaitan City ["..posx..","..posy.."].") 
-+    ChaNotice(player_name, "Announcement: The portal of Dark Swamp has appeared on Argent City ["..posx..","..posy.."].") 
++    ChaNotice(player_name, "Announcement: The portal of Dark Swamp has appeared on Argent City ["..posx..","..posy.."].")
  end
- 
- function check_can_enter_darkswamp( Player, CopyMgr )
 diff --git a/server/GameServer/resource/puzzleworld/entry.lua b/server/GameServer/resource/puzzleworld/entry.lua
 index 417c8d8..e09a3c4 100644
 --- a/server/GameServer/resource/puzzleworld/entry.lua
 +++ b/server/GameServer/resource/puzzleworld/entry.lua
-@@ -6,7 +6,7 @@ function after_create_entry(entry)
-     local CopyMgr = GetMapEntryCopyObj(entry, 0)
-     SetMapEntryEventName(entry, "Demonic World")
+@@ -8,3 +8,3 @@ function after_create_entry(entry)
      map_name, posx, posy, tmap_name = GetMapEntryPosInfo(entry)
 -    Notice("Announcement: The portal of Demonic World has appeared on Ascaron [" .. posx .. "," .. posy .. "].")
 +    Notice("Announcement: The portal of Demonic World has appeared on Argent City [" .. posx .. "," .. posy .. "].")
  end
- 
- function after_destroy_entry_puzzleworld(entry)
-@@ -20,7 +20,7 @@ function after_player_login_puzzleworld(entry, player_name)
-     map_name, posx, posy, tmap_name = GetMapEntryPosInfo(entry)
-     ChaNotice(
+@@ -22,3 +22,3 @@ function after_player_login_puzzleworld(entry, player_name)
          player_name,
 -        "Announcement: The portal of Demonic World has appeared on Ascaron [" .. posx .. "," .. posy .. "]."
 +        "Announcement: The portal of Demonic World has appeared on Argent City [" .. posx .. "," .. posy .. "]."
      )
- end
- 
 diff --git a/server/GameServer/resource/script/MisScript/NpcScript01.lua b/server/GameServer/resource/script/MisScript/NpcScript01.lua
 index 8f2a4a6..a2cc8af 100644
 --- a/server/GameServer/resource/script/MisScript/NpcScript01.lua
 +++ b/server/GameServer/resource/script/MisScript/NpcScript01.lua
-@@ -67,6 +67,223 @@ end
- function r_talk86()
- 	
+@@ -69,2 +69,219 @@ function r_talk86()
  	Talk(1, "Peter: Hi, I am the Guard, Peter. I keep the streets of this city free of thugs. I am also incharge of training new Swordsman. Is there anything that matters?")
 +-- BEGIN GO-LIVE JOB UPGRADES
 +Text(1, "Job class upgrades", JumpPage, 2)
@@ -302,11 +274,7 @@ index 8f2a4a6..a2cc8af 100644
 +-- END GO-LIVE JOB UPGRADES
 +
  	Text(1, "Nothing, just passing by.", CloseTalk)
- 
- 	AddNpcMission(100)
-@@ -1259,6 +1476,53 @@ end
- ----------------------------------------------------------
- -----------------------------------------------------------���￪ʼP������
+@@ -1261,2 +1478,49 @@ end
  function r_talk09 ()
 +-- BEGIN GO-LIVE NPC MALL SHOP: Mirriam Fairy
 +Text(1, "Mirriam Fairy Item Mall goods (1 Gold)", BuyPage)
@@ -356,11 +324,7 @@ index 8f2a4a6..a2cc8af 100644
 +-- END GO-LIVE NPC MALL SHOP: Mirriam Fairy
 +
  	
- 	
- 	Talk(1, "Marriam: Hi, I am the Innkeeper. Want to stay for a few days? Or maybe a new hairstyle?")		
-@@ -5588,6 +5852,41 @@ end
- function BT_NewUser001()
- 
+@@ -5590,2 +5854,37 @@ function BT_NewUser001()
  	Talk(1, "Senna: Hi, I am the image consultant for Argent City. I am responsible for all newcomers and visitors. Look for me if there is something you do not understand.")
 +-- BEGIN GO-LIVE NPC MALL SHOP: Senna
 +Text(1, "Senna Item Mall goods (1 Gold)", BuyPage)
@@ -398,5 +362,3 @@ index 8f2a4a6..a2cc8af 100644
 +-- END GO-LIVE NPC MALL SHOP: Senna
 +
  	Text(1, "Star of Unity", JumpPage, 31)
- 	Text(1, "Regarding Argent City", JumpPage, 4)
- 	Text(1, "Regarding Classes and Attributes", JumpPage, 11)
