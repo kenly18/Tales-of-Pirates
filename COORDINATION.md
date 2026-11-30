@@ -53,7 +53,7 @@ and anything that touches the running server.
 | Area | Who | Since | State and next step |
 |---|---|---|---|
 | Review + completion of B1–B7 and C1–C5, then merge of A–C to `main` (`bots/`) | Claude | 2026-11-29 | **Working now** on branch `claude/review-a1-a6`: verifying Copilot's B and C work against the source, fixing and finishing what's open, notes into `bots/ENHANCEMENTS.md`, then merging into `main`. Copilot: please push new bot work to a fresh branch until this row changes. |
-| Go-Live Argent layout and map entries (`builds/go-live`) | ChatGPT | 2026-11-29 | Patch 006 is implemented locally and passes both repository checks, including the full pinned-source patch stack. The table and three seats are removed, vendors are in the requested order, the three Argent portals are placed, and all 16 scheduled entries are set to remain open. Next: reload GameServer and restart the client for in-game review. |
+| Go-Live Argent layout and walkability (`builds/go-live`) | ChatGPT | 2026-11-29 | **Working now** on Patch 007: inspect and clear the client/server walk-block cells left by the removed table and seats; move the Weapons Seller to 2256,2758 on the right and space the other four vendors evenly to its left. Preserve patch 006 and validate the complete stack. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
 | Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. |
 
@@ -70,6 +70,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 004 | `004-gm-newbie-boots.patch` | applies | ChatGPT | GM Newbie Boots ID 9000: +400 movement speed and +5,000 STR, AGI, ACC, CON, SPR, and LUK. |
 | 005 | `005-gm-boots-speed-and-permanent-make.patch` | applies | ChatGPT | Correct ID 9000 to +1500 movement speed in `sMSpdValu`, reset the mistaken `sPDef` bonus to 0, and make zero-duration `/make` grants permanent. |
 | 006 | `006-argent-city-layout-and-open-portals.patch` | applies | ChatGPT | Remove the table and three seats near 2265,2758; position the vendors at 2256–2260,2758; relocate the three Argent map entries and keep map-entry portals open 24/7 for testing. |
+| 007 | `007-argent-walkability-and-vendor-spacing.patch` | reserved | ChatGPT | Clear stale client/server walk-block cells left by the removed furniture and space the Argent vendor row with Weapons Seller at 2256,2758 on the right. |
 
 ## Handoff log
 
