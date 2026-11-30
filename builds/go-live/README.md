@@ -132,7 +132,7 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 
 ## Next checks
 
-1. In regular desktop PowerShell, run the local `start-local.ps1 -Restart` launcher so GameServer00–03 load the corrected resource files.
+1. Close and reopen the client, then verify that newly summoned or acquired gems, vouchers, and upgrade materials stack; existing piles may not merge automatically.
 2. Close and reopen Tales of Pirates from the desktop shortcut. Verify the five sellers appear at `(2255,2758)`, `(2258,2758)`, `(2261,2758)`, `(2264,2758)`, `(2267,2758)` in the requested order, and that Forsaken City arrivals appear beside the Seaport Commander at `(312,317)` and Dark Swamp arrivals land beside the southeast Seaport Commander at `(304,345)`.
 3. As a GM, run `/make 9000,1,0,0` after the restart. A new pair should show +1500 movement speed; old copies do not prove the updated template loaded.
 4. Check the custom apparel and weapon sellers, then confirm Marriam's Fairy shop and Senna's Mall categories display and charge 1 Gold; verify Peter's level/class gates.
@@ -141,4 +141,4 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 
 ## Stackable items — 2026-11-30
 
-The Go-Live server/runtime/client tables set 108 rows to a stack cap of 99: all gem and refining-material types, all Gem Vouchers, the Corsairs egg items, the requested strengthening/equipment-forging materials, and Baby Black Dragon Mount (ID 9500). The client `iteminfo.bin` was rebuilt after the table edits. In-game stacking still needs a fresh server restart and client check. See [STACKING-REVIEW.md](STACKING-REVIEW.md) for the Deguix/Mothanna comparison, exact counts, items Deguix intentionally limits, and the repeatable update script.
+The Go-Live server/runtime/client tables set 108 rows to a stack cap of 99: all gem and refining-material types, all Gem Vouchers, the Corsairs egg items, the requested strengthening/equipment-forging materials, and Baby Black Dragon Mount (ID 9500). The client `iteminfo.bin` was rebuilt after the table edits. The server was restarted at approximately 02:22 on 2026-11-30; close/reopen the client and verify newly summoned or acquired items. Existing piles may not merge automatically. See [STACKING-REVIEW.md](STACKING-REVIEW.md) for the Deguix/Mothanna comparison, exact counts, items Deguix intentionally limits, and the repeatable update script.
