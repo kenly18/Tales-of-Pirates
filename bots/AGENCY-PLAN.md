@@ -194,3 +194,21 @@ Built on branch `claude/minds` and merged after tests:
 
 Verified on the mock server only (tests/test_world.py, tests/test_mind.py), plus the
 minds' choices on the real Garner spawn data. **Not yet run on the live server.**
+
+## 7. Next: "know yourself" (owner, live run 2026-11-30)
+
+A real player's first minute: read the Newbie Strike skill book, put it on the bar, use it
+on every fight. The minds don't yet reason about their own character at all. To add, as
+goals and intents the mind weighs like everything else:
+
+1. **Skills:** read skill books in the bag the character can learn (Newbie Strike first);
+   use the strongest affordable skill in a fight, plain attacks when SP is low.
+2. **Gear:** equip anything better for its class and level; keep or sell the rest.
+3. **Class change:** at the level the game allows, want the job that fits the profile
+   (aggressive: Swordsman/Hunter; social and caring: Herbalist), and go do it.
+4. **Manager AI:** the state file shows skills, unused books and class-change readiness, so
+   the manager can see and suggest these too.
+
+This needs the item and skill tables (which items are skill books, which skill they teach,
+the job and level they need), read from the pinned client/server data like the catalog.
+

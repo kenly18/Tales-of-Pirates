@@ -196,9 +196,20 @@ def main() -> int:
     print(f"World of {len(names)} characters; files in {data_dir}")
     last_save = last_sched = last_report = time.monotonic()
     stop_at = time.monotonic() + 60 * args.minutes if args.minutes else None
+    # Stop-World.bat (or anyone) drops this file to log everyone out cleanly; handy when
+    # the console can't be given Ctrl+C. A leftover one from last time is cleared first.
+    stop_file = data_dir / "STOP"
+    stop_file.unlink(missing_ok=True)
+    last_stop_check = 0.0
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
+            if now - last_stop_check >= 2:
+                last_stop_check = now
+                if stop_file.exists():
+                    print("\nSTOP file found: logging everyone out.")
+                    stop_file.unlink(missing_ok=True)
+                    break
             if now - last_sched >= 20 or not (online or due):
                 last_sched = now
                 local = datetime.now().astimezone()

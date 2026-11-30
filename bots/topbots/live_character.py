@@ -29,6 +29,7 @@ from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_sel
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
 ARRIVED = 700             # "at the area" radius
+STUCK_AFTER = 40.0        # seconds without getting closer before a trip is given up
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
 
 
@@ -101,6 +102,7 @@ class LiveCharacter(PartyMember):
         self.area_since = now
         self.area_quiet_since: float | None = None
         self.area_xp_start = self.conn.me().xp
+        self.trip: list | None = None             # [point, closest distance, when it improved]
         self.last_tick_at = now
         self.retreat_move_at = -1e9
         self.town_trip_at = -1e9
@@ -334,9 +336,16 @@ class LiveCharacter(PartyMember):
     def _travel(self, point, now: float, label: str) -> bool:
         """Walk toward a point; True while still on the way."""
         me, st = self.conn.me(), self.state
-        if math.hypot(me.x - point[0], me.y - point[1]) <= ARRIVED * 0.6:
+        dist = math.hypot(me.x - point[0], me.y - point[1])
+        if dist <= ARRIVED * 0.6:
             st.travel_position = None
+            self.trip = None
             return False
+        key = (int(point[0]), int(point[1]))
+        if self.trip is None or self.trip[0] != key:
+            self.trip = [key, dist, now]
+        elif dist < self.trip[1] - 150:
+            self.trip[1], self.trip[2] = dist, now
         if now - st.last_travel_order < self.s.travel_retry or now < st.move_retry_after:
             return True
         if st.travel_position is not None and math.hypot(
@@ -358,6 +367,7 @@ class LiveCharacter(PartyMember):
         if self._loot(now):
             return
         if d.point is not None and not self._in_fight() and self._travel(d.point, now, f"hunt {d.spot}"):
+            self._give_up_if_stuck(now, d.spot)
             return
         target = self._pick_target(me, now)
         if target is None:
@@ -493,6 +503,22 @@ class LiveCharacter(PartyMember):
             return
         if d.point is None or not self._travel(d.point, now, f"explore {d.spot}"):
             self.next_think = now                    # arrived (or nowhere to go): think again
+        else:
+            self._give_up_if_stuck(now, d.spot)
+
+    def _give_up_if_stuck(self, now: float, spot: str | None) -> None:
+        """No closer for a while: there is no way there from here (live run 2026-11-30:
+        Bot2Blade stood still for minutes 'walking' to a Snail spot 29,000 units away)."""
+        if self.trip is None or now - self.trip[2] < STUCK_AFTER:
+            return
+        dist = int(self.trip[1])
+        self.trip = None
+        self.state.travel_position = None
+        if spot:
+            self.mind.unreachable[spot] = now + 600
+        self.log(f"{self.name}: can't find a way to {spot or 'there'} ({dist} away); trying something else")
+        self._event("stuck", spot=spot, distance=dist)
+        self.next_think = now
 
     def _do_socialize(self, now: float) -> None:
         self.state.target = None
