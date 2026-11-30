@@ -3,6 +3,16 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 19:55–20:31 UTC (14:55–15:31 PC time) — supervised external-AI run, stopped on owner request
+
+- **Setup:** external ChatGPT management; no Ollama. Twenty characters logged in. Four five-member parties were formed with explicit invite/accept actions.
+- **Observed play:** movement, attacks, Newbie Strike, item drops and several level-ups (levels reached 8–14) appeared in the logs. No death event was recorded during this sample. Initial party plans used Sea Snail, Bubble Clam and Oyster areas. Bubble Clam 5 became unavailable; two bots made progress after switching to Bubble Clam 6. The Bubble Clam 2 route still logged stuck for another group. At the final snapshot, two parties had no common hunting spot.
+- **Safety failure:** Bot3Cleric dropped from 26% to 3% HP near level-13 Oysters. Emergency return calls and later town actions reported return_started: true, but the character's coordinates did not change. The town action repeated every 120 seconds. Last snapshot still showed 3% HP; there was no death event in the available log.
+- **Stop state:** the runner output says it found the STOP file and is logging everyone out. manage.py status now says NOT MANAGED, and world.json stopped refreshing. The latest per-character log does not contain final logout events, so server-side logout completion is not confirmed.
+- **Code/test follow-up:** added a retry/no-progress guard for the emergency _do_retreat path so subsequent retreat ticks do not overwrite a long return route. It has focused offline coverage, but was not proven live. The observed repeated action was _do_town, so that path remains for review. The full suite produced one timing race because the mock server sent the learned-skill sync before recording its action; the test now waits for both signals. The two affected tests pass; the full suite has not been rerun.
+- **Claude review:** inspect town-return state in LiveCharacter._do_town, route progress/stuck handling for the two Bubble Clam areas, and the final logout sequence before another live session.
+
+
 ## 2026-11-30 — ChatGPT external character-AI mode (offline verification)
 
 - **Design:** Ollama is optional. With `character_ai_provider = "external"`, ChatGPT or
