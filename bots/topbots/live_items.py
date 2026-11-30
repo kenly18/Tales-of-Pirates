@@ -111,6 +111,11 @@ class ItemTable:
         item = self.items.get(item_id)
         return item.name if item else f"item#{item_id}"
 
+    def get_by_name(self, name: str):
+        needle = name.casefold()
+        return next((item for item in self.items.values()
+                     if item.name.casefold() == needle), None)
+
     def is_boat(self, item_id: int) -> bool | None:
         """True or False from the table; None when the item is not in it."""
         item = self.items.get(item_id)

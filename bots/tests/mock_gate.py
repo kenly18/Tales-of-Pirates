@@ -262,6 +262,12 @@ class Session(threading.Thread):
             g.action(self, r)
         elif cmd == 7:
             g.actions.append((self.actor.name, "end"))
+        elif cmd == 8:
+            count = r.u8()
+            values = [(r.u16(), r.u32()) for _ in range(count)]
+            g.actions.append((self.actor.name, "stats", tuple(values)))
+        elif cmd == 11:
+            g.actions.append((self.actor.name, "skill_up", r.u16(), r.u8()))
         elif cmd == 6001:
             g.team_invite(self, r.string())
         elif cmd == 6002:
@@ -283,6 +289,14 @@ class Session(threading.Thread):
                 page, index = r.u8(), r.u8()
                 if page == 0 and index == 0:
                     self.gate.switch_map(self, "ascaron")
+        elif cmd == 23:
+            g.actions.append((self.actor.name, "repair", r.u32(), r.u32(), r.u8(), r.u8()))
+        elif cmd == 325:
+            g.actions.append((self.actor.name, "mission_log"))
+        elif cmd in (80, 81):
+            g.actions.append((self.actor.name, "life_skill", cmd, r.u32(), r.u32()))
+        elif cmd in (338, 341, 343):
+            g.actions.append((self.actor.name, "boat", cmd))
 
 
 class Reader:

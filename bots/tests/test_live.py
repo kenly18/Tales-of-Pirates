@@ -369,6 +369,26 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertTrue(_until(lambda: ("Ayla", "emote", 18, 0) in self.gate.actions),
                         (self.gate.actions, self.gate.log))
 
+    def test_d_progress_packets_are_source_bounded(self):
+        a = self.connect("lead")
+        self.assertTrue(a.upgrade_skill(DEFAULT_SKILL))
+        self.assertTrue(a.reassign_stats({"str": 20, "luk": 5}))
+        a.request_mission_log()
+        a.repair_ask(123, 456, 1, 3)
+        a.life_skill_start(0, NPC_ID)
+        a.select_boat(NPC_ID, 0)
+        self.assertTrue(_until(lambda: all(any(e[1] == kind for e in self.gate.actions)
+                                           for kind in ("skill_up", "stats", "mission_log",
+                                                        "repair", "life_skill", "boat"))))
+        self.assertIn(("Ayla", "stats", ((25, 20), (30, 5))), self.gate.actions)
+        self.assertIn(("Ayla", "mission_log"), self.gate.actions)
+        self.assertIn(("Ayla", "repair", 123, 456, 1, 3), self.gate.actions)
+        self.assertIn(("Ayla", "life_skill", 80, 0, NPC_ID), self.gate.actions)
+        self.assertIn(("Ayla", "boat", 341), self.gate.actions)
+        self.assertFalse(a.reassign_stats({"unknown": 1}))
+        with self.assertRaises(ValueError):
+            a.life_skill_ask(9, NPC_ID, [])
+
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")
         follower = PartyMember(f1, leader="Ayla", log=lambda *_: None)

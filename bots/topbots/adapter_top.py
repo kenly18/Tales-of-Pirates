@@ -37,6 +37,18 @@ CM_BEGIN_ACTION = 6
 CM_END_ACTION = 7
 CM_DIE_RETURN = 10
 CM_PING = 15
+CM_SYNATTR = 8
+CM_SKILL_UPGRADE = 11
+CM_ITEM_REPAIR_ASK = 23
+CM_ITEM_REPAIR_ASR = 24
+CM_ITEM_FORGE_ASK = 25
+CM_ITEM_FORGE_ASR = 26
+CM_LIFESKILL_ASR = 80
+CM_LIFESKILL_ASK = 81
+CM_MISLOG = 325
+CM_CREATE_BOAT = 338
+CM_BOAT_LUANCH = 341
+CM_BOAT_SELECT = 343
 CM_SEND_PRIVATE_KEY = 355
 CM_LOGIN = 431
 CM_BGNPLAY = 433
@@ -169,6 +181,10 @@ def _u16(value: int) -> bytes:
 
 def _u32(value: int) -> bytes:
     return struct.pack(">I", value & 0xFFFFFFFF)
+
+
+def _i32(value: int) -> bytes:
+    return struct.pack(">i", int(value))
 
 
 def _string(value: str) -> bytes:
@@ -1288,7 +1304,90 @@ class TopConnection:
         return True
 
     def equip(self, name: str) -> bool:
-        return False
+        """Equip an in-bag weapon or armor item only within the source table level limit."""
+        table = getattr(self, "items", None)
+        if table is None:
+            return False
+        item = table.get_by_name(name) if hasattr(table, "get_by_name") else None
+        if item is None:
+            return False
+        if item.kind not in ("weapon", "armor"):
+            return False
+        if item.level > self.me().level:
+            return False
+        return self.use_item(item.id)
+
+    def upgrade_skill(self, skill_id: int) -> bool:
+        """Upgrade one learned skill by one grade; the pinned server also forces +1."""
+        skill_id = int(skill_id)
+        if skill_id not in self.skill_levels():
+            return False
+        self._send(CM_SKILL_UPGRADE, _u16(skill_id) + bytes((1,)))
+        return True
+
+    def reassign_stats(self, stats: dict[str, int]) -> bool:
+        """Reassign source attribute IDs with absolute values; no point count is guessed."""
+        names = {"str": ATTR_STR, "dex": ATTR_DEX, "agi": ATTR_AGI,
+                 "con": ATTR_CON, "sta": ATTR_STA, "luk": ATTR_LUK}
+        changes = [(names[name], int(value)) for name, value in stats.items() if name in names]
+        if not changes or len(changes) > 6 or any(value < 0 for _id, value in changes):
+            return False
+        payload = bytes((len(changes),))
+        payload += b"".join(_u16(attr_id) + _i32(value) for attr_id, value in changes)
+        self._send(CM_SYNATTR, payload)
+        return True
+
+    def request_mission_log(self) -> None:
+        self._send(CM_MISLOG, b"")
+
+    def repair_ask(self, repairman_id: int, repairman_handle: int,
+                   position_type: int, position_id: int) -> None:
+        if position_type not in (1, 2) or not 0 <= position_id <= 0xFF:
+            raise ValueError("repair position type/id is invalid")
+        self._send(CM_ITEM_REPAIR_ASK, _u32(repairman_id) + _u32(repairman_handle)
+                   + bytes((position_type, position_id)))
+
+    def life_skill_ask(self, life_skill_type: int, npc_id: int, grids: list[int],
+                       answer: int | None = None) -> None:
+        if life_skill_type not in range(4):
+            raise ValueError("life-skill type must be 0..3")
+        if len(grids) > 6 or any(not 0 <= grid <= 0xFF for grid in grids):
+            raise ValueError("life-skill grid list is invalid")
+        payload = _i32(life_skill_type) + _u32(npc_id)
+        payload += b"".join(_u16(grid) for grid in grids)
+        if life_skill_type in (2, 3) and answer is not None:
+            payload += _u16(answer)
+        command = CM_LIFESKILL_ASR if answer is not None else CM_LIFESKILL_ASK
+        self._send(command, payload)
+
+    def life_skill_start(self, life_skill_type: int, npc_id: int) -> None:
+        if life_skill_type not in range(4):
+            raise ValueError("life-skill type must be 0..3")
+        self._send(CM_LIFESKILL_ASR, _i32(life_skill_type) + _u32(npc_id))
+
+    def select_boat(self, npc_id: int, index: int) -> None:
+        if not 0 <= index <= 0xFF:
+            raise ValueError("boat index must fit in one byte")
+        self._send(CM_BOAT_LUANCH, _u32(npc_id) + bytes((index,)))
+
+    def use_item_on_grid(self, item: int | str, target_grid: int) -> bool:
+        """Use a bag item on another grid (for example a fairy feed item)."""
+        self.poll()
+        if isinstance(item, str):
+            ids = [i for i, rec in self.items.items.items() if rec.name.casefold() == item.casefold()]
+        else:
+            ids = [int(item)]
+        grid = next((g for g, (i, n) in sorted(self._bag.items()) if i in ids and n > 0), None)
+        if grid is None:
+            return False
+        if not -1 <= target_grid <= 0xFFFF:
+            return False
+        me = self.me()
+        payload = (_u32(me.id) + _u32(self._action_id) + bytes((ACTION_ITEM_USE,))
+                   + _u16(grid) + struct.pack(">h", target_grid))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        return True
 
     def drop(self, name: str, qty: int) -> bool:
         return False

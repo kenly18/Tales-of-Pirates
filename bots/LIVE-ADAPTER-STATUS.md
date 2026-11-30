@@ -80,6 +80,13 @@ and `WpeProtection=1`.
   never sent: the pinned source requires config and rejects dead, un-savable, or boat
   states. Anti-indulgence mode is deliberately never opt-in: bots do not send
   `CMD_CM_ANTIINDULGENCE`.
+- **D1–D8 progress APIs (partial, offline-tested)** (`adapter_top.py`): mission-log
+  request is available; learned skill upgrades send `CMD_CM_SKILLUPGRADE` 11, and explicit
+  stat reassignment sends `CMD_CM_SYNATTR` 8 with absolute STR/DEX/AGI/CON/STA/LUK values.
+  Gear equip is limited to source-table weapon/armor items at or below the character level.
+  Repair ask, life-skill ASK/ASR, boat launch selection, and targeted item use (fairy feed
+  grid) have bounded packet methods. Automatic quests, forge/gem rules, life-node loops,
+  sailing, maze/event runs, and fairy/Eudemon acquisition remain open.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill
