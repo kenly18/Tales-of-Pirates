@@ -5,6 +5,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 ## Current checkpoint
 
 - [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
+- [MANAGING.md](MANAGING.md) — **the manager's job**: start, check in, what to watch (`status`, `report`, `career`), when to step in, how to record a run.
 - [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the 20-character logout/relogin check.
 - [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) — source-backed protocol scope, verified behavior, and unsupported features.
 - [AGENCY-PLAN.md](AGENCY-PLAN.md) — live character, mind, society, manager, and optional Llama design.
@@ -13,7 +14,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 
 ## Operate the managed world
 
-Rule 0: live bot characters run only through `run_world.py` while a named AI manager holds an active lease. Start with `Start-World.bat`, check in through `manage.py`, read status, send intents when needed, and check out when finished. Follow the complete steps in [README.md](README.md).
+Rule 0: live bot characters run only through `run_world.py` while a named AI manager holds an active lease. Start with `Start-World.bat`, check in through `manage.py`, read status, send intents when needed, and check out when finished. Follow the complete steps in [README.md](README.md) and the manager's playbook in [MANAGING.md](MANAGING.md).
 
 - `world.example.toml` — safe world-settings template. `bot-accounts.toml` contains local secrets and stays ignored; do not copy credentials into GitHub.
 - `Start-World.bat` / `Stop-World.bat` — managed runner controls.
