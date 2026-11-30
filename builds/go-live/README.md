@@ -38,11 +38,17 @@ The five NPC records use serials 153–157 in Argent City, arranged left to righ
 
 | Serial | NPC | Coordinates |
 |---:|---|---|
-| 153 | Lance's Apparel Seller | `224000,275800` |
-| 156 | Carsise's Apparel Seller | `224400,275800` |
-| 154 | Phyllis's Apparel Seller | `224800,275800` |
-| 155 | Ami's Apparel Seller | `225200,275800` |
-| 157 | Weapons Seller - All Weapons | `225600,275800` |
+| 153 | Lance's Apparel Seller | `226000,275800` |
+| 156 | Carsise's Apparel Seller | `226500,275800` |
+| 154 | Phyllis's Apparel Seller | `227000,275800` |
+| 155 | Ami's Apparel Seller | `227500,275800` |
+| 157 | Weapons Seller - All Weapons | `228000,275800` |
+
+## Item Mall shops and Peter's class upgrades
+
+The reviewed Copilot overlay adds the source spelling **Marriam** (the Innkeeper called “Mirriam” in the request) with all **42 Fairy** Item Mall items. Newbie Guide Senna gets all **30 Leveling, Forging, and Tickets** items (8 + 9 + 13). The 72 distinct items in those categories are set to **1 Gold** in the client and server ItemInfo tables. Source review confirms the server uses each item's `lPrice` for NPC purchases. The overlay has been applied to the local Go-Live server/client files, copied into the runtime resources, and the client ItemInfo binary was rebuilt. Prices and purchases still need an in-game check after restarting the servers and client.
+
+Peter offers seven first-job choices at level 10 or higher and eleven second-job choices at level 40 or higher, with the matching current first-job class required for each second-job path. These choices set the profession directly and skip the original promotion quest items and fees. Verify the intended shortcut in game before wider use.
 
 ## Argent layout and map entries (Patch 006)
 
@@ -58,7 +64,7 @@ Three first-floor portals now appear in Argent City:
 
 The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals now use an always-open schedule and allow entry at any time. The Abaddon-map cleanup scripts also no longer close their portals when an instance copy collapses, so those entries stay available for testing.
 
-Patches 006–009 apply in order after patches 001–005 on the pinned Mothanna commit. The repository checker and pinned-source check pass all nine patches. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings and starts them by config. These current map, NPC, collision, and item changes have not yet been verified live. Restart the stack and client before reviewing them in game.
+Patches 006–009 were previously checked after patches 001–005 on the pinned Mothanna source. Patch 010 moves the five vendor records into the red marked zone after patch 009; a clean-source check for patch 010 remains pending. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings and starts them by config. These current map, NPC, collision, and item changes have not yet been verified live. Restart the stack and client before reviewing them in game.
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
@@ -76,6 +82,8 @@ The solo check passed. Still verify: (1) when a party member lands the final hit
 
 - `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, sets the listed client/server text-table prices to 0, and replaces the client server list with one localhost entry. By default it targets the pinned Mothanna submodule; see the usage below.
 - `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
+- `npc-mall-shops/apply-npc-mall-shops.ps1`: reproducible 1-Gold Fairy/Leveling/Forging/Tickets stock and Peter class-upgrade overlay.
+- `patches/010-argent-vendor-red-zone.patch`: moves the five apparel/weapon sellers into the coordinates marked in the owner's screenshot.
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
 - `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
@@ -122,6 +130,6 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 1. In regular desktop PowerShell, run the local `start-local.ps1 -Restart` launcher so GameServer00–03 reload the current text tables and maps.
 2. Close and reopen Tales of Pirates from the desktop shortcut. Verify Argent walkability, the five vendors, and all three portals.
 3. As a GM, run `/make 9000,1,0,0` after the restart. A new pair should show +1500 movement speed; old copies do not prove the updated template loaded.
-4. Check a free vendor purchase and confirm each seller's categories and stock.
+4. Check the custom apparel and weapon sellers, then confirm Marriam's Fairy shop and Senna's Mall categories display and charge 1 Gold; verify Peter's level/class gates.
 5. Verify the 1,000-gold party final-hit rule, no gold item drop, and gold cap before wider deployment.
 
