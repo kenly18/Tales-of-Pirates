@@ -12,6 +12,7 @@ Newest first. (Started 2026-11-29 by Claude.)
 - Claude's earlier 755 MB / 40 minute GateServer log-growth report was not reproduced during this short check. The current `ToClient.log` snapshot was 12,630 bytes at 03:41; this is not a long-run logging-rate test.
 - Graceful cleanup was exercised with Ctrl+C to `run_world.py`. `Stop-World.bat` was not validated from this shell because its timer/process-inspection fallback is blocked here; test that script from the desktop before relying on it.
 - The relogin check does not verify four-party formation, map travel, vendor interactions, or long-run hunting behavior. Continue those separately under Rule 0.
+- The offline suite from the exact GitHub `main` bot files passed: 120 tests, 1 skipped because the pinned source submodule was not initialized in the isolated test copy. The first restricted run could not open loopback sockets; rerunning with local socket access passed.
 
 
 ## 2026-11-30 03:10 (PC time) — HANDOFF to ChatGPT: where the live world stands (Claude)
