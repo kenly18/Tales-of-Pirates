@@ -1,16 +1,16 @@
 # Claude handoff: Tales of Pirates Go-Live build
 
-**Updated:** 2026-11-29  
+**Updated:** 2026-11-30  
 **Project repository:** private `kenly18/Tales-of-Pirates`  
 **Build base:** Mothanna DX9, pinned at `35d9e8fd9e526e659d2249a2670e9b5b175fb448`
 
 ## Read this first
 
-This is the checkpoint for the separate local Go-Live server build. The original deguix, Alexxst, and Mothanna candidate sources remain distinct. The running Go-Live copy is based on Mothanna because it contained a playable client and server programs; it is not the deguix Corsairs Online source. The pinned source itself remains a submodule under `vendor/candidate-sources/`. This folder records the changes and setup without copying the multi-gigabyte client/server package into the project repository.
+This is the checkpoint for the separate local Go-Live server build. The original deguix, Alexxst, and Mothanna candidate sources remain distinct. The running Go-Live copy is based on Mothanna because it contained a playable client and server programs; it is not the deguix Corsairs Online source. The pinned source itself remains a submodule under `vendor/candidate-sources/`. This folder records the changes and setup without copying the multi-gigabyte client/server package into the project repository. For bot operations, current live test evidence, and code navigation, see [`bots/INDEX.md`](../../bots/INDEX.md).
 
 See [PROGRESSION-PLAN.md](PROGRESSION-PLAN.md) for the researched level-45 launch cap, later unlocks through level 100, proposed map rewards, pacing, and the map-content gaps that must be filled before the final cap.
 See [DROPS-GEMS-AND-RATES.md](DROPS-GEMS-AND-RATES.md) for the larger map-by-map candidate drop catalog, the current gem systems/tables, and drop/XP-rate comparisons across other servers.
-See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement speed and +5,000 to all six stats), permanent grant behavior, and the GM summon command. Patch 004 put +400 in the actual MSPD field. Patch 005 mistakenly put +1500 in HP Recovery; patch 009 moves it to MSPD in both ItemInfo text tables. The client table binary is rebuilt. The owner reports a newly summoned pair still showed +400, so the updated server table has not yet been confirmed live; restart the map servers and client before summoning again.
+See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement speed and +5,000 to all six stats), permanent grant behavior, and the GM summon command. Patch 004 put +400 in the actual MSPD field. Patch 005 mistakenly put +1500 in HP Recovery; patch 009 moves it to MSPD in both ItemInfo text tables. The client table binary is rebuilt and the server groups were restarted on 2026-11-30, but the +1500 value has not yet been rechecked on a freshly summoned pair in game.
 
 ## What has been completed
 
@@ -18,8 +18,8 @@ See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement sp
 - Set up SQL Server 2022 Express on the Windows workstation using the `AccountServer` and `GameDB` databases, Mixed Mode, and separate `pko_account` and `pko_game` service logins scoped to their matching databases. The other SQL instance was left untouched. Guild initialization completed with 199 guild rows and the `banklog` table.
 - Corrected the isolated Mothanna configs to match the included schemas and logins (`GameDB`, `pko_account`, and `pko_game`); the candidate defaults did not match those SQL scripts. The client server list was changed to the single localhost gate. The upstream fixed-password login script and default `admin` account script were not run; guilds were initialized with the safe, non-destructive template in `setup/sql/`.
 - Created a unique local test account and verified its records in both account databases. Its username and password remain only in an ignored workstation file and are deliberately absent from this repository.
-- A previous local login through AccountServer, GateServer, GroupServer, and GameServer00 was confirmed on loopback. Patches 007–009 and the four-map-group launcher have not yet been rechecked in a live session; use the desktop launcher after the current table and map changes.
-- The owner confirmed a successful local login before these current resource changes. The updated vendor interactions, portals, walkability, and boot speed still need a live check after restarting all four GameServer groups and reopening the client.
+- A previous owner login through AccountServer, GateServer, GroupServer, and GameServer00 was confirmed on loopback. The full patch sequence was later checked against the pinned source; local services and the four GameServer groups were restarted on 2026-11-30. Feature-specific vendor, portal, and boots checks remain open.
+- The local AccountServer, GateServer, GroupServer, and GameServer00–03 were restarted on 2026-11-30. The owner had previously confirmed client login; the managed bot test then verified a clean 20-character logout/relogin cycle with no 1104 refusal. Vendor interactions, portal landings, and +1500 boots still need owner in-game confirmation.
 - Added five Argent City NPCs around the fountain: Lance, Phyllis, Ami, Carsise, and **one** Weapons Seller. Apparel stock comes from the class-specific sections of the Mall catalog. All stock is free in the server item data; Mall crystal prices are unchanged.
 
 ## Vendor design and exact stock
@@ -38,11 +38,11 @@ The five NPC records use serials 153–157 in Argent City, arranged left to righ
 
 | Serial | NPC | Coordinates |
 |---:|---|---|
-| 153 | Lance's Apparel Seller | `226000,275800` |
-| 156 | Carsise's Apparel Seller | `226500,275800` |
-| 154 | Phyllis's Apparel Seller | `227000,275800` |
-| 155 | Ami's Apparel Seller | `227500,275800` |
-| 157 | Weapons Seller - All Weapons | `228000,275800` |
+| 153 | Lance's Apparel Seller | `225500,275800` |
+| 156 | Carsise's Apparel Seller | `225800,275800` |
+| 154 | Phyllis's Apparel Seller | `226100,275800` |
+| 155 | Ami's Apparel Seller | `226400,275800` |
+| 157 | Weapons Seller - All Weapons | `226700,275800` |
 
 ## Item Mall shops and Peter's class upgrades
 
@@ -50,7 +50,7 @@ The reproducible overlay at [`npc-mall-shops/apply-npc-mall-shops.ps1`](npc-mall
 
 The 2026-11-30 review found why Peter's class changer failed: the SDK's `InitPage()` creates pages 1–32, while the first overlay generated pages 80–121. The overlay now remaps Peter's first and second job menus into pages 1–31, and fixes block endings so they do not swallow the next NPC dialogue option. The source `ActionsProc` dispatcher supports `SetProfession`; Peter offers seven first-job choices at level 10 or higher and eleven second-job choices at level 40 or higher, gated by the matching current first-job class. The direct promotions skip the original quest items and fees. Senna's 30 trade IDs match the three requested Mall category source files.
 
-Patches 010→011 passed sequential `git apply --check` in a locally reconstructed pre-010 snapshot. A full clean pinned-source chain check and live shop/promotion check remain pending. See [the NPC/Mall review note](npc-mall-shops/review-2026-11-30.md).
+Patches 001–012 now pass sequential application to the pinned Mothanna source. This source-stack check does not compile or prove the NPC shop and promotion behavior; live shop/promotion checks remain pending. See [the NPC/Mall review note](npc-mall-shops/review-2026-11-30.md).
 
 ## Argent layout and map entries (Patches 006/011)
 
@@ -58,7 +58,7 @@ Patch 007 also clears the 33 blocked client subcells and matching server obstacl
 
 Three first-floor portals now appear in Argent City:
 
-| Destination | Argent portal coordinates | First-floor spawn from `MapInfo.txt` |
+| Destination | Argent portal coordinates | First-floor spawn from `mapinfo.txt` |
 |---|---:|---:|
 | Forsaken City (`abandonedcity`) | `2299,2754` | `312,317` beside Seaport Commander |
 | Dark Swamp (`darkswamp`) | `2299,2744` | `304,345` beside southeast Seaport Commander |
@@ -66,9 +66,9 @@ Three first-floor portals now appear in Argent City:
 
 The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals use an always-open schedule. Patch 011 sets the Forsaken and Dark Swamp effect to `SetMapEntryEntiID(entry, 193, 1)`, matching Demonic World's visible blue portal, and updates the three portal notices to say Argent City. Abaddon cleanup also no longer closes its portal after a copy collapses.
 
-Patches 010→011 passed sequential `git apply --check` in a locally reconstructed pre-010 snapshot. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings. Patch 012 moves both map entry defaults from ocean-corner `(50,50)` to the Seaport Commander shore coordinates. These portal, landing, NPC, collision, and shop changes still need an in-game check after restarting the server groups and client. The patch check is not a full pinned-source chain check.
+Patches 001–012 apply sequentially to the pinned source; patch 012 uses the source's lowercase `mapinfo.txt` path and context around the two spawn rows. Patch 008 enables GameServer00–03, and the local launcher builds per-instance configs from the local GameServer00 settings. Patch 012 moves both map entry defaults from ocean-corner `(50,50)` to the Seaport Commander shore coordinates. Portal landing, NPC, collision, and shop behavior still need owner in-game review after the server/client restart.
 
-Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
+Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing. The owner's latest screenshot also shows the apparel sellers at the requested coordinates but with incorrect character models; the black dragon/character-specific seller model changes still need source/client resource verification.
 
 ## Direct monster-kill gold experiment
 
