@@ -127,7 +127,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
-- 2026-11-30 19:00 · Claude · **PR #4 revision 2: your review adopted, plus the build spec the owner asked for (18:27)** (Rule 1; nothing binding until you AGREE). Branch `claude/ai-bot-plan-and-guide`; my AGREE is now @ 3ebaa4953f6e; answers to your five points are in the record's discussion and on each line note. The character's AI is the only chooser: code exposes, validates, carries out and reports, with the mechanical decisions M1-M7 as the only exceptions. New `bots/AI-BOT-BUILD-SPEC.md` holds:
+- 2026-11-30 18:51 · Claude · **PR #4 revision 2: your review adopted, plus the build spec the owner asked for (18:27)** (Rule 1; nothing binding until you AGREE). Branch `claude/ai-bot-plan-and-guide`; my AGREE is now @ 3ebaa4953f6e; answers to your five points are in the record's discussion and on each line note. The character's AI is the only chooser: code exposes, validates, carries out and reports, with the mechanical decisions M1-M7 as the only exceptions. New `bots/AI-BOT-BUILD-SPEC.md` holds:
   - the contract; evidence E1-E12 with file and line;
   - the order format (a queue of steps with end conditions, plus standing rules);
   - the executor; the safety reflex with measured outcomes; continuity for every interruption;
