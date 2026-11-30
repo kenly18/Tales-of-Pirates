@@ -93,6 +93,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 011 | `011-portal-visuals-and-npc-fixes.patch` | applies | ChatGPT | Match Forsaken City and Dark Swamp's portal visual to Demonic World (`SetMapEntryEntiID(entry, 193, 1)`); correct portal notices; add the 30-item Senna shop and Peter's first/second job changer with page references inside 1–32. |
 | 012 | `012-map-boat-landing-spawns.patch` | applies | ChatGPT | Set Dark Swamp 1 and Forsaken City 1 default spawn coordinates to their southeast shore landings: (304,345) and (312,317). The patch uses the pinned source's lowercase `mapinfo.txt` path and surrounding context. |
 | 013 | `013-per-character-item-use-throttle.patch` | draft | ChatGPT | Scope the 200 ms `Cmd_UseExpendItem` cooldown to each player so one character cannot suppress another character's item use. |
+| 014 | `014-newbie-chest-capacity.patch` | draft | ChatGPT | Require five free bag slots before opening Newbie Chest 436; its script grants five separate items before consuming the chest. |
 
 ## Handoff log
 
