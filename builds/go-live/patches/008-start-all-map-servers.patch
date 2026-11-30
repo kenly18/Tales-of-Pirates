@@ -1,0 +1,16 @@
+diff --git a/server/Connect server.bat b/server/Connect server.bat
+index 96fa3143..c6bb2e70 100644
+--- a/server/Connect server.bat	
++++ b/server/Connect server.bat	
+@@ -9,6 +9,6 @@ START /MIN GroupServer.exe GroupServer.cfg
+ CD ..
+ CD GameServer
+ START /MIN GameServer.exe GameServer00.cfg
+-::START /MIN GameServer.exe GameServer01.cfg
+-::START /MIN GameServer.exe GameServer02.cfg
+-::START /MIN GameServer.exe GameServer03.cfg
+\ No newline at end of file
++START /MIN GameServer.exe GameServer01.cfg
++START /MIN GameServer.exe GameServer02.cfg
++START /MIN GameServer.exe GameServer03.cfg
+\ No newline at end of file
