@@ -559,6 +559,10 @@ class PartyMember:
                 self.log(f"{me.name}: {done}")
                 self.state.busy_until = now + 1.0
                 return
+        self._act(now)
+
+    def _act(self, now: float) -> None:
+        """The part of a tick that decides what to do; LiveCharacter replaces it."""
         if self.is_leader:
             self._lead(now)
         else:

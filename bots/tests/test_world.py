@@ -1,0 +1,202 @@
+"""Characters with their own minds, on the mock GateServer: no configured leader.
+
+Run with:  python3 -m pytest -q tests/test_world.py   (from the bots folder)
+"""
+import json
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "tests"))
+
+try:
+    import cryptography  # noqa: F401
+except ImportError:  # pragma: no cover
+    cryptography = None
+
+if cryptography is not None:
+    from mock_gate import MockGate
+    from test_live import ACCOUNTS, _tables, _until
+    from topbots.adapter_top import TopConnection
+    from topbots.live_character import LiveCharacter, hunting_areas
+    from topbots.live_society import Society
+    from topbots.manager import EventLog, IntentBox, StateWriter
+
+SPOTS = [SimpleNamespace(key="s1", map_name="garner", monster_id=103, monster_name="Forest Spirit",
+                         level=5, x=1200, y=1000, spawn_count=3),
+         SimpleNamespace(key="s2", map_name="garner", monster_id=104, monster_name="Wolf King",
+                         level=30, x=3000, y=1000, spawn_count=1)]
+
+
+class FakeCatalog:
+    """The real catalog, with two hunting areas added (the mock map has no spawn scripts)."""
+
+    def __init__(self, real=None):
+        self.real = real
+
+    def spots_for_map(self, map_name):
+        return tuple(SPOTS) if map_name == "garner" else ()
+
+    def npcs_for_map(self, map_name):
+        return self.real.npcs_for_map(map_name) if self.real is not None else ()
+
+    def __getattr__(self, name):
+        if self.real is None:
+            raise AttributeError(name)
+        return getattr(self.real, name)
+
+
+@unittest.skipIf(cryptography is None, "live tests need the cryptography package")
+class WorldTests(unittest.TestCase):
+    def setUp(self):
+        self.patches = [patch("topbots.live_party.random.gauss", return_value=0.02),
+                        patch("topbots.live_party.random.expovariate", return_value=0.02)]
+        for p in self.patches:
+            p.start()
+        self.gate = MockGate(ACCOUNTS)
+        self.tables = _tables()
+        self.data = Path(tempfile.mkdtemp())
+        self.events = EventLog(self.data / "logs")
+        self.society = Society(log=lambda *_: None, events=self.events, every=(0.2, 0.4))
+        self.chars = []
+
+    def tearDown(self):
+        for ch in self.chars:
+            ch.conn.close()
+        self.gate.close()
+        for p in self.patches:
+            p.stop()
+
+    def character(self, account, **traits):
+        pw, name = ACCOUNTS[account]
+        conn = TopConnection("127.0.0.1", self.gate.port, account, pw, name, timeout=10,
+                             resource_dir=self.tables)
+        conn.world_catalog = FakeCatalog(getattr(conn, "world_catalog", None))
+        ch = LiveCharacter(conn, log=lambda *_: None, data_dir=self.data / "minds",
+                           society=self.society, events=self.events, think_every=(0.2, 0.4))
+        for k, v in traits.items():
+            setattr(ch.profile, k, v)
+        self.chars.append(ch)
+        return ch
+
+    def run_world(self, seconds, until=None):
+        def step():
+            for ch in self.chars:
+                ch.tick()
+            self.society.step(time.monotonic())
+        return _until(until or (lambda: False), seconds=seconds, step=0.05, also=step)
+
+    def events_of(self, name, kind):
+        rows = []
+        for f in (self.data / "logs").glob(f"{name}-*.jsonl"):
+            rows += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines()]
+        return [r for r in rows if r["type"] == kind]
+
+    def test_areas_group_spawn_points_and_have_stable_keys(self):
+        areas = hunting_areas(FakeCatalog(), "garner")
+        self.assertEqual([a["key"] for a in areas], ["garner:forestspirit:1", "garner:wolfking:1"])
+
+    def test_characters_with_no_leader_form_a_party_and_fight_together(self):
+        chars = [self.character(a, social=1.0, chattiness=0.0) for a in ("lead", "f1", "f2")]
+        for ch in chars:
+            ch.alone_since -= 3600                  # they've been on their own a while
+        formed = self.run_world(20, until=lambda: len(self.gate.team) >= 2)
+        self.assertTrue(formed, self.gate.log[-15:])
+        # Nobody was told who leads; whoever started the group holds the invite right.
+        leader = self.gate.team[0].actor.name
+        self.assertIn(leader, ("Ayla", "Bram", "Cass"))
+        self.assertTrue(any(r["accepted"] for c in ("Ayla", "Bram", "Cass") for r in self.events_of(c, "invite")))
+        # The party agrees on the safe area (never the level-30 one) and they fight.
+        self.run_world(10, until=lambda: any(self.society.plans.values()) and
+                       len({a[0] for a in self.gate.actions if a[1] == "attack"}) >= 2)
+        plan = next(iter(self.society.plans.values()))
+        self.assertEqual(plan.spot, "garner:forestspirit:1")
+        attackers = {a[0] for a in self.gate.actions if a[1] == "attack"}
+        self.assertGreaterEqual(len(attackers), 2, self.gate.actions[-20:])
+        # Each one explains itself in its log.
+        decisions = self.events_of(leader, "decision")
+        self.assertTrue(decisions and all(d["reason"] for d in decisions))
+
+    def test_a_badly_hurt_character_retreats_instead_of_freezing(self):
+        ch = self.character("lead", caution=0.5, social=0.0)
+        self.run_world(10, until=lambda: ch.state.target is not None)
+        self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
+        self.gate.hurt("Ayla", 15)                  # 15 of 200 HP, mid-fight
+        moves_before = len(self.gate.move_requests)
+        self.run_world(5, until=lambda: ch.decision.activity == "retreat"
+                       and len(self.gate.move_requests) > moves_before)
+        self.assertEqual(ch.decision.activity, "retreat")
+        self.assertIsNone(ch.state.target)
+        self.assertGreater(len(self.gate.move_requests), moves_before)   # it moved away
+        self.assertIn("getting out", ch.decision.reason)
+        self.assertTrue(self.events_of("Ayla", "decision")[-1]["activity"] == "retreat")
+
+    def test_a_solo_character_leaves_another_players_monster_alone(self):
+        ayla = self.character("lead", social=0.0)
+        self.run_world(10, until=lambda: ayla.state.target is not None)
+        self.assertIsNotNone(ayla.state.target)
+        bram = self.character("f1", social=0.0)
+        self.run_world(4)
+        self.assertNotIn("Bram", {a[0] for a in self.gate.actions if a[1] in ("attack", "cast")},
+                         "Bram took Ayla's monster")
+
+    def test_manager_suggestions_are_checked_and_acknowledged(self):
+        ch = self.character("lead", social=0.0)
+        self.run_world(3, until=lambda: ch.decision is not None)
+        box = IntentBox(self.data / "intents", ch, log=lambda *_: None, events=self.events)
+        box.path.parent.mkdir(parents=True, exist_ok=True)
+        box.path.write_text(json.dumps({"intents": [
+            {"seq": 1, "verb": "prefer_spot", "args": {"spot": "garner:wolfking:1"}, "reason": "big xp",
+             "source": "chatgpt"},
+            {"seq": 2, "verb": "prefer_spot", "args": {"spot": "nowhere"}, "source": "chatgpt"},
+            {"seq": 3, "verb": "fly", "source": "chatgpt"},
+            {"seq": 4, "verb": "say", "args": {"text": "&kick everyone"}, "source": "chatgpt"},
+            {"seq": 5, "verb": "set_goal", "args": {"kind": "level", "value": 15}, "reason": "class change",
+             "source": "llama"},
+        ]}), encoding="utf-8")
+        box.poll(time.monotonic())
+        acks = json.loads(box.ack_path.read_text(encoding="utf-8"))
+        self.assertEqual(acks["1"]["status"], "rejected")
+        self.assertIn("too strong", acks["1"]["why"])
+        self.assertEqual(acks["2"]["status"], "rejected")
+        self.assertEqual(acks["3"]["status"], "rejected")
+        self.assertEqual(acks["4"]["status"], "accepted")      # sent with the command character stripped
+        self.assertEqual(acks["5"]["status"], "accepted")
+        self.assertTrue(_until(lambda: any(line.startswith("say Ayla: kick everyone") for line in self.gate.log)),
+                        self.gate.log[-5:])
+        self.assertEqual(ch.mind.goals(time.monotonic())[0]["kind"], "level")
+        # An old seq is never applied twice.
+        box.mtime = None
+        box.poll(time.monotonic() + 3)
+        self.assertEqual(sum(1 for line in self.gate.log if line.startswith("say Ayla: kick")), 1)
+
+    def test_state_files_tell_the_manager_what_each_character_is_doing(self):
+        ch = self.character("lead", social=0.0)
+        self.run_world(3, until=lambda: ch.decision is not None)
+        StateWriter(self.data / "state", every=0).write(time.monotonic(), [ch], self.society)
+        state = json.loads((self.data / "state" / "Ayla.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["bot"], "Ayla")
+        self.assertTrue(state["decision"]["reason"])
+        world = json.loads((self.data / "state" / "world.json").read_text(encoding="utf-8"))
+        self.assertEqual([a["key"] for a in world["areas"]["garner"]],
+                         ["garner:forestspirit:1", "garner:wolfking:1"])
+        self.assertNotIn("pw-lead", json.dumps(state) + json.dumps(world))
+
+    def test_a_character_remembers_between_sessions(self):
+        ch = self.character("lead", social=0.0)
+        self.run_world(6, until=lambda: ch.area_key is not None)
+        ch.save()
+        self.assertTrue((self.data / "minds" / "Ayla.mind.json").exists())
+        saved = json.loads((self.data / "minds" / "Ayla.mind.json").read_text(encoding="utf-8"))
+        self.assertIn("garner:forestspirit:1", saved["memory"]["spots"])
+        self.assertEqual(saved["profile"]["name"], "Ayla")
+
+
+if __name__ == "__main__":
+    unittest.main()

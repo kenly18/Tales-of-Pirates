@@ -178,3 +178,19 @@ more real choices, so they rise in priority.
 - Secrets stay local (`bot-accounts.toml`); logs uploaded to GitHub are redacted (L4).
 - GM level 0 accounts, never the picture check, never PK the owner (J1/J2).
 - Copilot builds, Claude verifies, review notes in `ENHANCEMENTS.md`, per the owner's process.
+
+## 6. Status (2026-11-30, Claude)
+
+Built on branch `claude/minds` and merged after tests:
+
+| Phase | State |
+|---|---|
+| 0. Safety | Done for the new characters: the body stops fighting exactly where the mind starts retreating (no gap, so no freeze), a retreat drops the target and walks away toward mates or away from the threats, an Old Ticket home as the last resort; danger is judged by the weakest member; Newbies count as weaker. |
+| 1. Decision log | Done: `bot-data/logs/<Name>-YYYYMMDD.jsonl` (decisions with reasons and scores, invites, party changes, plans, deaths, intents). |
+| 2. Mind | Done: `topbots/mind.py` (profile, needs, memory, goals, activity choice); `topbots/live_character.py` (body driven by the mind). Not yet used by the simulator (K1). |
+| 3. Society | Done: `topbots/live_society.py` (looking for group, invites by fit and liking, a shared plan by everyone's vote, re-planning when quiet or stale, leaving by each member's mind); etiquette (don't take another player's monster). |
+| 4. Manager AI | Done: `topbots/manager.py` (intent mailbox with validation and acks, state files, Llama planner). Needs ai01 to try the planner for real. |
+| 5. Director and review | Not started. |
+
+Verified on the mock server only (tests/test_world.py, tests/test_mind.py), plus the
+minds' choices on the real Garner spawn data. **Not yet run on the live server.**

@@ -1,0 +1,501 @@
+"""A live character with its own mind: no fixed leader, nobody just follows.
+
+This is the body + mind of AGENCY-PLAN.md. The body is the proven party code
+(`PartyMember`: reaction times, potions, healing, skills, looting, AFK, tilt, emotes,
+stat points); what it *does* each moment now comes from the character's own `Mind`:
+
+  hunt       at a hunting area the mind chose, or the one its party agreed on
+  rest       stand back and recover (out of a fight)
+  retreat    drop the target and get away from what's hitting it; never freeze
+  town       go back to town (bag full, no potions, or someone suggested it)
+  explore    walk to an area it has never seen
+  socialize  take it easy, emote, say something
+
+Inside a party everyone still decides for themselves: each picks its own targets near
+the party's area, covers whoever is being attacked, may help a mate's fight, rests when
+it needs to, and leaves when it has had enough. The society (live_society.py) handles
+looking for a group and the party's shared plan; the manager AI talks to the mind only
+through validated intents (manager.py).
+"""
+from __future__ import annotations
+
+import math
+import random
+import time
+
+from .adapter_top import POSE_WAVE
+from .live_party import PartyHuntRoute, PartyMember, _dist
+from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_self
+
+AREA_JOIN = 2500          # spawn points of one monster this close together form one area
+ARRIVED = 700             # "at the area" radius
+QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
+
+
+def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
+    """Group the catalog's spawn points into areas a player would name ("the clams")."""
+    if catalog is None:
+        return []
+    areas: list[dict] = []
+    for spot in catalog.spots_for_map(map_name):
+        if getattr(spot, "spawn_count", 1) < 1:
+            continue
+        if walkable is not None:
+            try:
+                if not walkable(spot.x, spot.y):
+                    continue
+            except (TypeError, ValueError):
+                continue
+        home = next((a for a in areas if a["monster"] == spot.monster_name
+                     and math.hypot(a["x"] - spot.x, a["y"] - spot.y) <= AREA_JOIN), None)
+        if home is None:
+            areas.append({"monster": spot.monster_name, "level": spot.level, "x": float(spot.x),
+                          "y": float(spot.y), "n": 1, "points": [(spot.x, spot.y)]})
+        else:
+            n = home["n"] + 1
+            home["x"] += (spot.x - home["x"]) / n
+            home["y"] += (spot.y - home["y"]) / n
+            home["n"] = n
+            home["points"].append((spot.x, spot.y))
+    out = []
+    counts: dict[str, int] = {}
+    for a in sorted(areas, key=lambda a: (a["monster"], a["x"], a["y"])):
+        slug = "".join(ch for ch in a["monster"].lower() if ch.isalnum()) or "monster"
+        counts[slug] = counts.get(slug, 0) + 1
+        # Stand on a real spawn point near the middle (the centroid may be a rock or the sea).
+        px, py = min(a["points"], key=lambda p: math.hypot(p[0] - a["x"], p[1] - a["y"]))
+        out.append({"key": f"{map_name}:{slug}:{counts[slug]}", "monster": a["monster"],
+                    "level": a["level"], "x": float(px), "y": float(py), "spawns": a["n"]})
+    return out
+
+
+class LiveCharacter(PartyMember):
+    def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
+                 data_dir=None, society=None, events=None, think_every=(3.0, 8.0)):
+        super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
+                         progress=progress, hunt_route=PartyHuntRoute())
+        self.name = conn.me().name
+        self.offline = False
+        self.data_dir = data_dir
+        profile, memory = load_self(self.name, data_dir)
+        self.profile = profile
+        self.mind = Mind(profile, memory, rng=random.Random(f"mind:{self.name}:{time.time()}"))
+        self.events = events
+        self.think_every = think_every
+        self.decision: Decision | None = None
+        self._reset_life()
+        self.society = society
+        if society is not None:
+            society.join(self)
+        self._event("login", profile=profile.summary(), traits=self._traits())
+
+    # ---------------- bookkeeping ----------------
+    def _reset_life(self) -> None:
+        now = self.conn.now()
+        self.next_think = 0.0
+        self.session_start = now
+        self.alone_since = now
+        self.party_since: float | None = None
+        self.party_names: frozenset = frozenset()
+        self.area_key: str | None = None
+        self.area_since = now
+        self.area_quiet_since: float | None = None
+        self.area_xp_start = self.conn.me().xp
+        self.last_tick_at = now
+        self.retreat_move_at = -1e9
+        self.town_trip_at = -1e9
+        self.town_until = -1e9
+        self.bag_full_town_done = False
+        self.last_line_at = -1e9
+        self.dead_noted = False
+        self._areas_cache: tuple[str, list] = ("", [])
+
+    def replace_connection(self, conn) -> None:
+        super().replace_connection(conn)
+        self._reset_life()
+        self._event("login", profile=self.profile.summary(), reconnect=True)
+
+    def _traits(self) -> dict:
+        p = self.profile
+        return {k: getattr(p, k) for k in ("achievement", "social", "immersion", "caution",
+                                            "aggression", "chattiness", "patience")}
+
+    def _event(self, kind: str, **fields) -> None:
+        if self.events is not None:
+            self.events.log(self.name, kind, **fields)
+
+    def save(self) -> None:
+        save_self(self.profile, self.mind.memory, self.data_dir)
+
+    def _line(self, now: float, *lines: str, every: float = 45) -> None:
+        """Say something now and then, by how chatty this character is."""
+        if now - self.last_line_at < every or random.random() > 0.3 + 0.7 * self.profile.chattiness:
+            return
+        self.last_line_at = now
+        self._say(*lines)
+
+    # ---------------- what the character perceives ----------------
+    def areas(self) -> list[dict]:
+        map_name = str(self.conn.map_name)
+        if self._areas_cache[0] != map_name:
+            catalog = getattr(self.conn, "world_catalog", None)
+            walkable = getattr(self.conn, "walkable", None)
+            if self.society is not None:
+                found = self.society.areas_for(map_name, catalog, walkable)
+            else:
+                found = hunting_areas(catalog, map_name, walkable)
+            self._areas_cache = (map_name, found)
+        return self._areas_cache[1]
+
+    def mates(self) -> list:
+        """Party members I can see (entities), from the server's party roster."""
+        return self.conn.party_members()
+
+    def _threats(self, me) -> list:
+        mine = {me.id} | {m.id for m in self.mates()}
+        return [e for e in self._nearby(self.s.hunt_radius * 1.5)
+                if e.kind == "monster" and e.hp > 0 and e.target_id in mine]
+
+    def _potions(self, me) -> int:
+        restores = getattr(self.conn, "restores", None)
+        bag = getattr(me, "bag_ids", None) or {}
+        if restores is None:
+            return 99                    # unknown: don't send the character to town for it
+        total = 0
+        for item_id, n in bag.items():
+            rec = restores.get(item_id) if hasattr(restores, "get") else None
+            if rec is not None and getattr(rec, "hp", 0) > 0:
+                total += n
+        return total
+
+    def situation(self, now: float) -> Situation:
+        me = self.conn.me()
+        roster = [n for n in self.conn.party_roster() if n.casefold() != me.name.casefold()]
+        seen = {e.name.casefold(): e for e in self.mates()}
+        party = []
+        for name in roster:
+            e = seen.get(name.casefold())
+            info = self.society.member_info(name) if self.society is not None else None
+            level = e.level if e is not None and e.level else (info["level"] if info else me.level)
+            hp = e.hp_pct() if e is not None and e.max_hp else (info["hp_pct"] if info else 100.0)
+            dist = _dist(me, e) if e is not None else 1e6
+            party.append(Mate(name, level, hp, dist, info["activity"] if info else ""))
+        others = [e for e in self._nearby(self.s.perception_radius) if e.kind == "player"
+                  and e.name.casefold() not in seen and e.name.casefold() != me.name.casefold()]
+        spots = []
+        for a in self.areas():
+            d = math.hypot(me.x - a["x"], me.y - a["y"])
+            crowd = sum(1 for o in others if math.hypot(o.x - a["x"], o.y - a["y"]) < 1200)
+            spots.append(SpotView(a["key"], a["monster"], a["level"], a["x"], a["y"], d, crowd))
+        plan = self.society.plan_for(self) if self.society is not None and roster else None
+        bag_free = me.bag_free() if getattr(me, "bag_known", False) else None
+        if bag_free is not None and bag_free <= 1 and (self.bag_full_town_done
+                                                       or self.state.bag_full_since is not None):
+            bag_free = None          # selling isn't wired yet: one town trip per full bag, then carry on
+        threats = self._threats(me)
+        return Situation(
+            now=now, wall=time.time(), name=me.name, level=me.level, job=me.job,
+            map_name=str(self.conn.map_name), hp_pct=me.hp_pct(),
+            sp_pct=100.0 * me.sp / me.max_sp if me.max_sp else 100.0,
+            potions=self._potions(me), bag_free=bag_free, gold=me.gold,
+            threats=len(threats), fighting=self._in_fight() or bool(threats), party=party,
+            party_spot=plan.spot if plan else None,
+            party_minutes=(now - self.party_since) / 60 if self.party_since else 0.0,
+            spots=spots, current_spot=self.area_key, spot_seconds=now - self.area_since,
+            spot_quiet_seconds=(now - self.area_quiet_since) if self.area_quiet_since else 0.0,
+            session_minutes=(now - self.session_start) / 60,
+            minutes_alone=(now - self.alone_since) / 60 if not roster else 0.0,
+            in_town=now < self.town_until, hp_floor=self._hp_floor(now))
+
+    # ---------------- one tick ----------------
+    def tick(self) -> None:
+        me = self.conn.me()
+        if me.dead and not self.dead_noted:
+            self.dead_noted = True
+            where = self.area_key or str(self.conn.map_name)
+            if self.area_key:
+                self.mind.memory.spot(self.area_key).deaths.append(time.time())
+            self.mind.memory.note("death", f"died at {where} (level {me.level})", importance=3)
+            self._event("death", area=where, level=me.level)
+        elif not me.dead:
+            self.dead_noted = False
+        super().tick()
+
+    def _in_fight(self) -> bool:
+        if self.decision is not None and self.decision.activity == "retreat":
+            return False             # a retreating character is leaving the fight
+        return super()._in_fight()
+
+    def _act(self, now: float) -> None:
+        self._track_party(now)
+        self._handle_invites(now)
+        me = self.conn.me()
+        urgent = (me.hp_pct() < self.profile.retreat_hp and self.decision is not None
+                  and self.decision.activity != "retreat")
+        if now >= self.next_think or urgent or self.decision is None:
+            self._think(now)
+        d = self.decision
+        if d.leave_party and self.conn.party_roster() and not self._in_fight():
+            self._leave_party(now, d.leave_reason)
+        handler = {"hunt": self._do_hunt, "rest": self._do_rest, "retreat": self._do_retreat,
+                   "town": self._do_town, "explore": self._do_explore,
+                   "socialize": self._do_socialize}.get(d.activity, self._do_rest)
+        handler(now)
+
+    def _think(self, now: float) -> None:
+        sit = self.situation(now)
+        self._track_area(now, sit)
+        before = self.decision
+        d = self.mind.decide(sit)
+        self.decision = d
+        lo, hi = self.think_every
+        self.next_think = now + random.uniform(lo, hi)
+        changed = before is None or (before.activity, before.spot) != (d.activity, d.spot)
+        if changed:
+            self.log(f"{self.name}: {d.summary()}")
+            self._event("decision", activity=d.activity, spot=d.spot, reason=d.reason, scores=d.scores,
+                        hp=round(sit.hp_pct), sp=round(sit.sp_pct), level=sit.level,
+                        party=[m.name for m in sit.party])
+            if d.activity == "retreat":
+                self.state.target = None
+                stop = getattr(self.conn, "stop_action", None)
+                if stop is not None:
+                    stop()
+                self._line(now, "too many!", "ouch, backing off", "help", "nope", every=20)
+            elif d.activity == "rest" and before is not None and before.activity in ("hunt", "retreat"):
+                self._line(now, "need a sec", "resting", "low hp", every=120)
+
+    # ---------------- party life ----------------
+    def _track_party(self, now: float) -> None:
+        roster = frozenset(n.casefold() for n in self.conn.party_roster()) - {self.name.casefold()}
+        if roster and not self.party_names:
+            self.party_since = now
+            self.mind.memory.note("party", f"joined a party with {', '.join(sorted(roster))}")
+            for n in roster:
+                self.mind.memory.person(n).parties += 1
+            self._event("party_join", members=sorted(roster))
+        elif not roster and self.party_names:
+            self.party_since = None
+            self.alone_since = now
+            self._event("party_end", members=sorted(self.party_names))
+        elif roster and self.party_names and roster != self.party_names:
+            for gone in self.party_names - roster:
+                self.mind.memory.person(gone).left_me += 1
+        dt = max(0.0, now - self.last_tick_at)
+        for n in roster:
+            pm = self.mind.memory.person(n)
+            pm.seconds_together += dt
+            pm.last_seen = time.time()
+        self.party_names = roster
+        self.last_tick_at = now
+
+    def _handle_invites(self, now: float) -> None:
+        c = self.conn
+        for inviter in c.invites():
+            name = c.invite_from(inviter) or ""
+            info = self.society.member_info(name) if self.society is not None else None
+            ok, why = self.mind.accept_invite(self.situation(now), name, info["level"] if info else None)
+            if ok:
+                c.accept_invite(inviter)
+                self._line(now, "sure", "ok!", "hi", "lets go", every=10)
+            else:
+                c.refuse_invite(inviter)
+            self.log(f"{self.name}: {'accepted' if ok else 'turned down'} {name}'s invite ({why})")
+            self._event("invite", inviter=name, accepted=ok, reason=why)
+
+    def _leave_party(self, now: float, why: str) -> None:
+        self._line(now, "thanks all, heading off", "gotta go, ty", "ty for the party", "cya guys", every=5)
+        self.conn.leave_party()
+        self.mind.memory.note("party", f"left the party: {why}")
+        self.log(f"{self.name}: leaving the party ({why})")
+        self._event("party_leave", reason=why)
+        self.decision.leave_party = False
+        self.next_think = now
+
+    # ---------------- activities ----------------
+    def _track_area(self, now: float, sit: Situation) -> None:
+        me = self.conn.me()
+        here = next((s for s in sit.spots if math.hypot(me.x - s.x, me.y - s.y) <= ARRIVED), None)
+        key = here.key if here else None
+        if key != self.area_key:
+            if self.area_key:
+                mem = self.mind.memory.spot(self.area_key)
+                mem.seconds += now - self.area_since
+                mem.xp += max(0, me.xp - self.area_xp_start)
+            if key:
+                mem = self.mind.memory.spot(key)
+                mem.visits += 1
+                mem.last_visit = time.time()
+                if mem.visits == 1:
+                    self.mind.memory.note("place", f"found the {here.monster} area ({key})")
+            self.area_key, self.area_since, self.area_xp_start = key, now, me.xp
+            self.area_quiet_since = None
+
+    def _travel(self, point, now: float, label: str) -> bool:
+        """Walk toward a point; True while still on the way."""
+        me, st = self.conn.me(), self.state
+        if math.hypot(me.x - point[0], me.y - point[1]) <= ARRIVED * 0.6:
+            st.travel_position = None
+            return False
+        if now - st.last_travel_order < self.s.travel_retry or now < st.move_retry_after:
+            return True
+        if st.travel_position is not None and math.hypot(
+                me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
+            st.travel_position, st.last_travel_order = (me.x, me.y), now
+            return True
+        if self.conn.move_to(*point):
+            self._event("move", to=[int(point[0]), int(point[1])], why=label)
+        st.travel_position, st.last_travel_order = (me.x, me.y), now
+        st.busy_until = now + 2.0
+        return True
+
+    def _do_hunt(self, now: float) -> None:
+        d, me = self.decision, self.conn.me()
+        threats = self._threats(me)
+        if threats:                                  # cover myself and my mates first
+            self._fight(min(threats, key=lambda e: _dist(me, e)), now)
+            return
+        if self._loot(now):
+            return
+        if d.point is not None and not self._in_fight() and self._travel(d.point, now, f"hunt {d.spot}"):
+            return
+        target = self._pick_target(me, now)
+        if target is None:
+            if self.area_quiet_since is None:
+                self.area_quiet_since = now
+            if self.area_key and now - self.area_quiet_since > 20 and d.point is not None:
+                self._wander(d.point, now)
+            else:
+                self._maybe_idle_emote(now)
+            return
+        self.area_quiet_since = None
+        self._fight(target, now)
+
+    def _pick_target(self, me, now: float):
+        """My own choice, near my hunting area; sometimes help a mate with theirs."""
+        mates = self.mates()
+        weakest = min([me.level] + [m.level for m in mates if m.level])
+        visible = [e for e in self._nearby(self.s.hunt_radius) if e.kind == "monster" and e.hp > 0
+                   and e.level <= weakest + self.s.max_level_gap
+                   and now - self.state.gone.get(e.id, -1e9) > 30]
+        current = next((e for e in visible if e.id == self.state.target), None)
+        if current is not None:
+            return current
+        if not visible:
+            return None
+        mate_targets = {m.target_id for m in mates if m.target_id}
+        helping = [e for e in visible if e.id in mate_targets]
+        healer = self.fighter is not None and self.fighter.is_healer() and bool(mates)
+        if helping and (healer or random.random() < 0.35 + 0.45 * self.profile.social):
+            return min(helping, key=lambda e: _dist(me, e))
+        if healer and mates:
+            return None                              # healers keep watch instead of pulling
+        # Don't take a monster another (non-party) player is already fighting (F7 etiquette):
+        # "the mob belongs to whoever hit it first".
+        party = {m.id for m in mates}
+        taken = {e.target_id for e in self._nearby(self.s.perception_radius)
+                 if e.kind == "player" and e.id != me.id and e.id not in party and e.target_id}
+        # A wounded monster nobody in my party has touched is someone else's fight too.
+        ours = set(self.state.fought) | mate_targets
+        free = [e for e in visible if e.id not in taken
+                and not (e.max_hp and e.hp < e.max_hp and e.id not in ours and e.target_id not in party | {me.id})]
+        return self._choose_target(free, me) if free else None
+
+    def _fight(self, target, now: float) -> None:
+        if self.conn.me().hp_pct() < self._hp_floor(now):
+            self.next_think = now              # don't stand there: let the mind decide now
+            return
+        self._attack(target, now)
+
+    def _hp_floor(self, now: float) -> float:
+        """The body stops fighting exactly where the mind starts retreating, so there is
+        no gap in between where a character neither fights nor leaves (the party-3 freeze)."""
+        remaining = max(0.0, self.state.cautious_until - now)
+        bonus = (self.s.caution_hp_bonus * min(1.0, remaining / self.s.caution_after_death)
+                 if self.s.caution_after_death > 0 else 0.0)
+        return min(95.0, self.profile.retreat_hp + bonus)
+
+    def _wander(self, around, now: float) -> None:
+        """Look around the area for something to hunt, like a person would."""
+        if not self._timer_due(now, self.state.last_move, 6.0, "wander"):
+            return
+        r = 400 + 500 * random.random()
+        a = random.uniform(0, 2 * math.pi)
+        x, y = around[0] + r * math.cos(a), around[1] + r * math.sin(a)
+        walkable = getattr(self.conn, "walkable", None)
+        if walkable is None or walkable(x, y):
+            self.conn.move_to(x, y)
+            self.state.last_move = now
+            self.state.timer_intervals.pop("wander", None)
+
+    def _do_rest(self, now: float) -> None:
+        self.state.target = None
+        if self._loot(now):
+            return
+        self._maybe_idle_emote(now)
+
+    def _do_retreat(self, now: float) -> None:
+        """Get away from whatever is hitting me, toward my mates or the way I came."""
+        me, st = self.conn.me(), self.state
+        st.target = None
+        threats = self._threats(me) or [e for e in self._nearby(600) if e.kind == "monster" and e.hp > 0]
+        if not threats:
+            self.next_think = min(self.next_think, now + 1.0)
+            return
+        if now - self.retreat_move_at < 2.0:
+            return
+        if me.hp_pct() < 12 and self._potions(me) == 0 and now - self.town_trip_at > 60:
+            self.town_trip_at = now
+            self.conn.go_to_town()                   # last resort: the Old Ticket home
+            self._event("emergency_town", hp=round(me.hp_pct()))
+            return
+        tx = sum(e.x for e in threats) / len(threats)
+        ty = sum(e.y for e in threats) / len(threats)
+        mates = [m for m in self.mates() if m.hp > 0]
+        if mates:
+            safe = max(mates, key=lambda m: math.hypot(m.x - tx, m.y - ty))
+            gx, gy = safe.x, safe.y
+        else:
+            dx, dy = me.x - tx, me.y - ty
+            norm = math.hypot(dx, dy) or 1.0
+            gx, gy = me.x + 900 * dx / norm, me.y + 900 * dy / norm
+        walkable = getattr(self.conn, "walkable", None)
+        if walkable is not None and not walkable(gx, gy):
+            for angle in (0.6, -0.6, 1.2, -1.2, math.pi):
+                rx = me.x + (gx - me.x) * math.cos(angle) - (gy - me.y) * math.sin(angle)
+                ry = me.y + (gx - me.x) * math.sin(angle) + (gy - me.y) * math.cos(angle)
+                if walkable(rx, ry):
+                    gx, gy = rx, ry
+                    break
+        self.conn.move_to(gx, gy)
+        self.retreat_move_at = now
+        st.busy_until = now + 1.5
+
+    def _do_town(self, now: float) -> None:
+        if now < self.town_until:
+            self._maybe_idle_emote(now)
+            return
+        if self._in_fight() or now - self.town_trip_at < 120:
+            return
+        me = self.conn.me()
+        self.town_trip_at = now
+        self.conn.go_to_town()
+        self.town_until = now + 90
+        if getattr(me, "bag_known", False) and me.bag_free() <= 1:
+            self.bag_full_town_done = True
+        self._event("town", reason=self.decision.reason)
+        self._line(now, "brb town", "going to town", "back to town for a bit", every=60)
+
+    def _do_explore(self, now: float) -> None:
+        d = self.decision
+        if self._threats(self.conn.me()):
+            self._do_hunt(now)
+            return
+        if d.point is None or not self._travel(d.point, now, f"explore {d.spot}"):
+            self.next_think = now                    # arrived (or nowhere to go): think again
+
+    def _do_socialize(self, now: float) -> None:
+        self.state.target = None
+        if random.random() < 0.02:
+            self._emote(POSE_WAVE, now)
+        self._line(now, "anyone around?", "nice evening", "what lvl is everyone", "slow night", every=300)

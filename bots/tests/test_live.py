@@ -414,8 +414,9 @@ character = "Esk"
         conn = self.connect("lead")
         bot = PartyMember(conn, leader="Ayla", settings=PartySettings(
             perception_radius=80, drop_notice_min=1, drop_notice_max=1))
+        # Nearby actors arrive just after login; wait for them before testing the cap.
+        self.assertTrue(_until(lambda: bot._nearby(5000)))
         nearby = bot._nearby(5000)
-        self.assertTrue(nearby)
         self.assertTrue(all(((e.x - conn.me().x) ** 2 + (e.y - conn.me().y) ** 2) ** 0.5 <= 80
                             for e in nearby))
         bot.s.perception_radius = 1200
