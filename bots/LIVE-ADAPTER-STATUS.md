@@ -61,6 +61,25 @@ and `WpeProtection=1`.
   seconds); the next normal movement request is planned through A2. The move notification
   carries the requested path rather than authoritative progress, so position-based stuck
   detection, random recovery steps, and human traces remain unimplemented.
+- **B1–B7 timing and behavior (partial, offline-tested)** (`live_party.py`): reactions use
+  a bounded ex-Gaussian delay; movement/combat increases that delay. Target, follow, and
+  loot scans use server-visible entities within a configurable radius; drops have a
+  randomized notice delay. Low-rate target variety preserves the live level/visibility
+  checks; deaths temporarily raise the HP floor and retain the last-engaged monster type
+  as an unconfirmed grudge. Idle bots can send a source-verified wave (`ACTION_FACE` 19,
+  `POSE_WAVE` 18; see pinned `CompCommand.h`, `CharacterAction.h`, client
+  `ProCirculateCS.cpp`, and server `CharacterPrl.cpp`). Decision, invite, move, attack,
+  loot, and revive intervals are jittered. Rare-item excitement, chat reactions,
+  hidden party status, sitting, wandering, and stall inspection remain open; the adapter
+  has no authoritative rarity field or verified seat pose/height state.
+- **C1–C5 daily-life controls (partial, offline-tested)** (`daily_life.py`,
+  `run_party.py`, `live_party.py`): the runner supports evening, weekend, and night-owl
+  local-time profiles, bounded long-tailed sessions, owner-pinned always-on testing, and
+  randomized AFK breaks. A full bag triggers the existing source-gated return-to-spawn
+  and pauses unsupported restock/sell/storage work. Offline stall mode is documented but
+  never sent: the pinned source requires config and rejects dead, un-savable, or boat
+  states. Anti-indulgence mode is deliberately never opt-in: bots do not send
+  `CMD_CM_ANTIINDULGENCE`.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

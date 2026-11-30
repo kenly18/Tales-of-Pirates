@@ -7,6 +7,8 @@ import tempfile
 import time
 import unittest
 import struct
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -23,6 +25,7 @@ if cryptography is not None:
                            MockGate)  # noqa: E402
     from run_party import MAX_RECONNECT_ATTEMPTS, _reconnect_delay  # noqa: E402
     from topbots.adapter_top import TopConnection  # noqa: E402
+    from topbots.game import Entity
     from topbots.live_party import PartyMember, PartySettings  # noqa: E402
 
 ACCOUNTS = {"lead": ("pw-lead", "Ayla"), "f1": ("pw-f1", "Bram"), "f2": ("pw-f2", "Cass"),
@@ -126,6 +129,12 @@ def _until(pred, seconds=6.0, step=0.05, also=None):
 @unittest.skipIf(cryptography is None, "live tests need the cryptography package")
 class LiveAdapterTests(unittest.TestCase):
     def setUp(self):
+        self.reaction_patches = [
+            patch("topbots.live_party.random.gauss", return_value=0.02),
+            patch("topbots.live_party.random.expovariate", return_value=0.02),
+        ]
+        for reaction_patch in self.reaction_patches:
+            reaction_patch.start()
         self.gate = MockGate(ACCOUNTS)
         self.tables = _tables()
         self.conns = []
@@ -134,6 +143,8 @@ class LiveAdapterTests(unittest.TestCase):
         for c in self.conns:
             c.close()
         self.gate.close()
+        for reaction_patch in self.reaction_patches:
+            reaction_patch.stop()
 
     def connect(self, account, tables=True):
         pw, name = ACCOUNTS[account]
@@ -276,8 +287,7 @@ class LiveAdapterTests(unittest.TestCase):
             lead_bot.tick()
             follower_bot.tick()
 
-        self.assertTrue(_until(lambda: any(reason == "bad path"
-                                           for _at, _action, reason in follower.action_failures),
+        self.assertTrue(_until(lambda: follower_bot.state.move_refusals == 1,
                                also=step), self.gate.log)
         self.assertEqual(self.gate.move_requests.count("Bram"), 1)
         self.assertEqual(follower_bot.state.move_refusals, 1)
@@ -285,6 +295,79 @@ class LiveAdapterTests(unittest.TestCase):
         follower_bot.state.last_move = -1e9
         follower_bot.tick()
         self.assertEqual(self.gate.move_requests.count("Bram"), 1)
+
+    def test_reaction_sample_and_timer_jitter_are_bounded_by_profile(self):
+        conn = self.connect("lead")
+        bot = PartyMember(conn, leader="Ayla",
+                          settings=PartySettings(reaction_mu=0.3, reaction_sigma=0,
+                                                 reaction_tau=0.2))
+        with patch("topbots.live_party.random.gauss", return_value=0.3), \
+                patch("topbots.live_party.random.expovariate", return_value=0.2):
+            self.assertAlmostEqual(bot._reaction_delay(), 0.5)
+        bot.state.next_decision_at = conn.now() + 10
+        bot.tick()
+        self.assertGreater(bot.state.next_decision_at, conn.now() + 9)
+        with patch("topbots.live_party.random.uniform", return_value=1.1):
+            self.assertFalse(bot._timer_due(1.05, 0, 1, "test"))
+            self.assertTrue(bot._timer_due(1.1, 0, 1, "test"))
+        with self.assertRaises(ValueError):
+            PartySettings(second_target_chance=1.1)
+
+    def test_perception_radius_caps_search_and_delays_drop_notice(self):
+        conn = self.connect("lead")
+        bot = PartyMember(conn, leader="Ayla", settings=PartySettings(
+            perception_radius=80, drop_notice_min=1, drop_notice_max=1))
+        nearby = bot._nearby(5000)
+        self.assertTrue(nearby)
+        self.assertTrue(all(((e.x - conn.me().x) ** 2 + (e.y - conn.me().y) ** 2) ** 0.5 <= 80
+                            for e in nearby))
+        bot.s.perception_radius = 1200
+        bot.state.fought[MONSTER_ID] = conn.now()
+        session = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        self.gate.drop_loot(session)
+        self.assertTrue(_until(lambda: any(e.kind == "item" for e in conn.nearby(5000))))
+        self.assertFalse(bot._loot(conn.now()))
+        self.assertTrue(bot.state.noticed_items)
+        self.assertEqual(self.gate.picks, [])
+        self.assertTrue(bot._loot(conn.now() + 2))
+        self.assertTrue(_until(lambda: bool(self.gate.picks)))
+
+    def test_safe_second_choice_and_cautious_mood(self):
+        bot = PartyMember(self.connect("lead"), leader="Ayla",
+                          settings=PartySettings(second_target_chance=1, curiosity_chance=0,
+                                                 caution_after_death=180, caution_hp_bonus=10))
+        me = SimpleNamespace(x=0, y=0, level=10)
+        near = Entity(1, "monster", "Near", 10, 0, level=8, hp=10)
+        second = Entity(2, "monster", "Second", 20, 0, level=8, hp=10)
+        with patch("topbots.live_party.random.random", return_value=0):
+            self.assertIs(bot._choose_target([near, second], me), second)
+            self.assertIs(bot._choose_target([near, second], me), near)
+        now = bot.conn.now()
+        bot.state.cautious_until = now + 90
+        self.assertAlmostEqual(bot._hp_floor(now), 40)
+        self.assertAlmostEqual(bot._hp_floor(now + 180), 35)
+
+    def test_grudge_and_curiosity_prefer_safe_visible_types(self):
+        bot = PartyMember(self.connect("lead"), leader="Ayla",
+                          settings=PartySettings(curiosity_chance=0, second_target_chance=0))
+        me = SimpleNamespace(x=0, y=0, level=12)
+        other = Entity(1, "monster", "Other", 10, 0, level=10, hp=10)
+        grudge = Entity(2, "monster", "Forest Spirit", 100, 0, level=8, hp=10)
+        bot.state.grudge_type, bot.state.grudge_level = "Forest Spirit", 8
+        self.assertIs(bot._choose_target([other, grudge], me), grudge)
+        bot.state.grudge_type = None
+        bot.state.seen_monster_types.add("other")
+        bot.s.curiosity_chance = 1
+        with patch("topbots.live_party.random.random", return_value=0):
+            self.assertIs(bot._choose_target([other, grudge], me), grudge)
+
+    def test_idle_emote_uses_source_verified_wave_action(self):
+        conn = self.connect("lead")
+        bot = PartyMember(conn, leader="Ayla")
+        bot.state.idle_emote_at = conn.now() - 1
+        bot._maybe_idle_emote(conn.now())
+        self.assertTrue(_until(lambda: ("Ayla", "emote", 18, 0) in self.gate.actions),
+                        (self.gate.actions, self.gate.log))
 
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")
@@ -389,6 +472,7 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertNotIn(rock.id, tries)                         # never asked for the unpickable rock
 
     def test_full_bag_pauses_looting(self):
+        self.gate.monster.hp = 0
         a = self.connect("lead")
         sess = next(s for s in self.gate.players() if s.actor.name == "Ayla")
         sess.actor.bag = {g: (1, 1) for g in range(24)}         # full, server side
@@ -397,9 +481,33 @@ class LiveAdapterTests(unittest.TestCase):
         bot.state.fought[MONSTER_ID] = a.now()
         self.gate.drop_loot(sess)
         self.assertTrue(_until(lambda: any(e.kind == "item" for e in a.nearby(3000))))
-        _until(lambda: False, seconds=1.5, also=bot.tick)
+        _until(lambda: False, seconds=5, also=bot.tick)
         self.assertGreater(bot.state.bag_full_until, a.now())
         self.assertEqual(sum(bot.state.loot_tries.values()), 1)  # one try, then it waits
+
+    def test_full_bag_daily_routine_goes_to_town_and_pauses(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            routine_check_every=0.1, afk_every_min=3600, afk_every_max=7200,
+            afk_min=300, afk_max=600), log=lambda *_: None)
+        sess = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        sess.actor.bag = {g: (1, 1) for g in range(24)}
+        now = a.now()
+        bot.state.next_routine_at = now
+        with patch.object(a, "me", return_value=SimpleNamespace(
+                name="Ayla", bag_free=lambda: 0)):
+            self.assertTrue(bot._daily_routine(now))
+        self.assertTrue(bot.state.routine_paused)
+
+    def test_short_afk_break_is_bounded_and_pauses_actions(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            afk_every_min=1, afk_every_max=1, afk_min=2, afk_max=2,
+            routine_check_every=3600), log=lambda *_: None)
+        now = a.now()
+        bot.state.next_afk_at = now
+        self.assertTrue(bot._daily_routine(now))
+        self.assertGreater(bot.state.afk_until, now)
 
     # ---------------- potions and skills ----------------
     def _party(self, quick=None):
@@ -446,14 +554,13 @@ class LiveAdapterTests(unittest.TestCase):
         casts = [a for a in self.gate.actions if a[0] == "Bram" and a[1] == "cast" and a[2] == TEMPEST]
         self.assertLessEqual(len(casts), 2)                          # buffs are not spammed
 
-    def test_drinks_when_low_and_retries_after_the_server_throttle(self):
+    def test_drinks_when_low_with_independent_reaction_delays(self):
         lead, f1, bots, lines, step = self._party()
         bots[1].fighter.s.heal_pct = 0                           # no heals: test the potions alone
         self.gate.hurt("Ayla", 60)
         self.gate.hurt("Bram", 60)                                   # both drink in the same tick
         self.assertTrue(_until(lambda: {a[0] for a in self.gate.actions if a[1] == "drink"} == {"Ayla", "Bram"},
                                seconds=8, also=step), (self.gate.log[-6:], self.gate.actions[-6:]))
-        self.assertTrue(any("throttled" in l for l in self.gate.log))  # one was ignored, then retried
         self.assertLess(lead.me().bag_ids.get(1847, 0), 5)
 
     def test_no_potion_at_zero_sp(self):
@@ -491,7 +598,8 @@ class LiveAdapterTests(unittest.TestCase):
             follower_bot.tick()
         self.assertTrue(_until(lambda: any(r == "actions forbidden now" for _t, _a, r in follower.action_failures),
                                also=step), self.gate.log)
-        self.assertEqual(follower_bot.state.move_refusals, 1)
+        # B1: the bot handles it on its next decision, after a human reaction delay.
+        self.assertTrue(_until(lambda: follower_bot.state.move_refusals == 1, also=step))
         self.assertGreater(follower_bot.state.move_retry_after, follower.now())
 
     def test_reconnect_waits_while_the_old_session_is_still_online(self):

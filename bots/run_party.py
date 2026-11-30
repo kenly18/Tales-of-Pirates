@@ -13,9 +13,11 @@ import getpass
 import sys
 import time
 import tomllib
+from datetime import datetime
 from pathlib import Path
 
 from topbots.adapter_top import GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected, TopConnection
+from topbots.daily_life import PlaySchedule
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
 
@@ -88,6 +90,21 @@ def main() -> int:
         print(f"Note: the GateServer allows {MAX_IP_LOGIN} logins per IP address.", file=sys.stderr)
     settings = PartySettings(**cfg.get("settings", {}))
     kit = KitSettings(**cfg.get("kit", {}))
+    schedule_cfg = cfg.get("schedule", {})
+    schedule = PlaySchedule(
+        profile=schedule_cfg.get("profile", "evening"),
+        always_on=bool(schedule_cfg.get("always_on", False)),
+        seed=schedule_cfg.get("seed", leader),
+    )
+    now_local = datetime.now().astimezone()
+    if not args.minutes and not schedule.active_at(now_local):
+        print(f"No scheduled play window for {schedule.profile}; use --minutes for an owner-pinned test session.",
+              file=sys.stderr)
+        return 0
+    _session_start, scheduled_end = schedule.session_bounds(now_local)
+    session_end = scheduled_end
+    if schedule.always_on:
+        session_end = None
 
     shared = getpass.getpass("Password for all accounts: ") if args.same_password else None
     bots: list[PartyMember] = []
@@ -124,6 +141,8 @@ def main() -> int:
         shared = ""
 
         stop_at = time.monotonic() + args.minutes * 60 if args.minutes else None
+        if not args.minutes and session_end is not None:
+            stop_at = time.monotonic() + max(0.0, (session_end - datetime.now().astimezone()).total_seconds())
         last_report = 0.0
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()

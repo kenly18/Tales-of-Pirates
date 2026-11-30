@@ -26,7 +26,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .adapter_top import ACTION_MOVE
+from .adapter_top import ACTION_MOVE, POSE_WAVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
 
@@ -47,6 +47,41 @@ class PartySettings:
     loot_tries: int = 3               # pick-up requests per item before giving up
     loot_every: float = 1.0
     bag_full_pause: float = 120       # after "bag full", don't try again for this long
+    reaction_mu: float = 0.30
+    reaction_sigma: float = 0.05
+    reaction_tau: float = 0.15
+    busy_reaction_multiplier: float = 1.5
+    perception_radius: float = 1200
+    drop_notice_min: float = 0.5
+    drop_notice_max: float = 2.0
+    second_target_chance: float = 0.03
+    curiosity_chance: float = 0.10
+    caution_after_death: float = 180
+    caution_hp_bonus: float = 10
+    idle_emote_min: float = 600
+    idle_emote_max: float = 1800
+    routine_check_every: float = 300
+    afk_every_min: float = 1800
+    afk_every_max: float = 5400
+    afk_min: float = 300
+    afk_max: float = 1200
+
+    def __post_init__(self):
+        if min(self.reaction_mu, self.reaction_sigma, self.reaction_tau) < 0:
+            raise ValueError("reaction-time parameters must be non-negative")
+        if self.busy_reaction_multiplier <= 0 or self.perception_radius <= 0:
+            raise ValueError("busy reaction multiplier and perception radius must be positive")
+        if self.drop_notice_min < 0 or self.drop_notice_max < self.drop_notice_min:
+            raise ValueError("drop-notice delay range is invalid")
+        if not 0 <= self.second_target_chance <= 1 or not 0 <= self.curiosity_chance <= 1:
+            raise ValueError("behavior probabilities must be between 0 and 1")
+        if (self.caution_after_death < 0 or self.caution_hp_bonus < 0
+                or self.idle_emote_min < 0 or self.idle_emote_max < self.idle_emote_min):
+            raise ValueError("mood and idle-action settings must be non-negative and ordered")
+        if (self.routine_check_every <= 0 or self.afk_every_min <= 0
+                or self.afk_every_max < self.afk_every_min
+                or self.afk_min <= 0 or self.afk_max < self.afk_min):
+            raise ValueError("daily-life timing settings are invalid")
 
 
 @dataclass
@@ -67,6 +102,22 @@ class _State:
     move_retry_after: float = 0.0
     gone: dict = field(default_factory=dict)         # target ID -> time the server said "no target"
     seen_bag_events: int = 0
+    next_decision_at: float = 0.0
+    busy_until: float = 0.0
+    timer_intervals: dict = field(default_factory=dict)
+    noticed_items: dict = field(default_factory=dict)
+    cautious_until: float = 0.0
+    grudge_type: str | None = None
+    grudge_level: int = 0
+    last_target_type: str | None = None
+    last_target_level: int = 0
+    seen_monster_types: set = field(default_factory=set)
+    last_mistake_type: str | None = None
+    idle_emote_at: float = 0.0
+    next_routine_at: float = 0.0
+    next_afk_at: float = 0.0
+    afk_until: float = 0.0
+    routine_paused: bool = False
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -112,21 +163,117 @@ class PartyMember:
     def is_leader(self) -> bool:
         return self.conn.me().name.casefold() == self.leader.casefold()
 
+    def _reaction_delay(self) -> float:
+        gaussian = random.gauss(self.s.reaction_mu, self.s.reaction_sigma)
+        tail = random.expovariate(1 / self.s.reaction_tau) if self.s.reaction_tau > 0 else 0
+        return max(0.05, gaussian + tail)
+
+    def _timer_due(self, now: float, last: float, interval: float, key: str) -> bool:
+        threshold = self.state.timer_intervals.get(key)
+        if threshold is None:
+            threshold = max(0.0, interval * random.uniform(0.85, 1.15))
+            self.state.timer_intervals[key] = threshold
+        return now - last >= threshold
+
+    def _nearby(self, radius: float):
+        return self.conn.nearby(min(radius, self.s.perception_radius))
+
+    def _hp_floor(self, now: float) -> float:
+        remaining = max(0.0, self.state.cautious_until - now)
+        if self.s.caution_after_death <= 0:
+            return self.s.hp_floor_pct
+        return min(100.0, self.s.hp_floor_pct + self.s.caution_hp_bonus * min(
+            1.0, remaining / self.s.caution_after_death))
+
+    def _choose_target(self, candidates: list, me):
+        ordered = sorted(candidates, key=lambda e: _dist(me, e))
+        st = self.state
+        if me.level > st.grudge_level and st.grudge_type:
+            grudge = [e for e in ordered if e.name.casefold() == st.grudge_type.casefold()]
+            if grudge:
+                return grudge[0]
+        if random.random() < self.s.curiosity_chance:
+            unseen = [e for e in ordered if e.name.casefold() not in st.seen_monster_types]
+            if unseen:
+                return unseen[0]
+        if (len(ordered) > 1 and random.random() < self.s.second_target_chance
+                and ordered[1].name.casefold() != st.last_mistake_type):
+            st.last_mistake_type = ordered[1].name.casefold()
+            return ordered[1]
+        return ordered[0]
+
+    def _maybe_idle_emote(self, now: float) -> None:
+        st = self.state
+        if st.idle_emote_at == 0:
+            st.idle_emote_at = now + random.uniform(self.s.idle_emote_min, self.s.idle_emote_max)
+            return
+        if now < st.idle_emote_at or now < st.busy_until:
+            return
+        emote = getattr(self.conn, "emote", None)
+        if emote is not None:
+            emote(POSE_WAVE)
+            st.busy_until = now + 1.0
+        st.idle_emote_at = now + random.uniform(self.s.idle_emote_min, self.s.idle_emote_max)
+
+    def _daily_routine(self, now: float) -> bool:
+        """Run source-verifiable bag/AFK checks; stop before unsupported economy actions."""
+        c, st = self.conn, self.state
+        if st.next_routine_at == 0:
+            st.next_routine_at = now + self.s.routine_check_every
+        if now >= st.next_routine_at:
+            me = c.me()
+            bag_free = getattr(me, "bag_free", 0)
+            bag_free = bag_free() if callable(bag_free) else bag_free
+            if bag_free <= 0:
+                st.routine_paused = True
+                c.go_to_town()
+                self.log(f"{me.name}: bag full; pausing before unsupported restock/sell routines")
+            else:
+                st.routine_paused = False
+            st.next_routine_at = now + self._jitter_interval(self.s.routine_check_every)
+
+        if st.next_afk_at == 0:
+            st.next_afk_at = now + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+        if st.afk_until and now < st.afk_until:
+            return True
+        if now >= st.next_afk_at:
+            st.afk_until = now + random.uniform(self.s.afk_min, self.s.afk_max)
+            st.next_afk_at = st.afk_until + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+            self.log(f"{c.me().name}: short AFK break")
+            return True
+        return st.routine_paused
+
+    def _jitter_interval(self, interval: float) -> float:
+        return max(1.0, interval * random.uniform(0.85, 1.15))
+
     # ---------------- one decision step ----------------
     def tick(self) -> None:
         c, st = self.conn, self.state
         me = c.me()
         now = c.now()
+        if now < st.next_decision_at:
+            return
+        delay = self._reaction_delay()
+        if now < st.busy_until:
+            delay *= self.s.busy_reaction_multiplier
+        st.next_decision_at = now + min(5.0, max(0.05, delay))
         if me.dead:
             if st.died_at is None:
                 st.died_at = now
+                st.cautious_until = now + self.s.caution_after_death
+                if st.last_target_type:
+                    st.grudge_type = st.last_target_type
+                    st.grudge_level = st.last_target_level
                 self.log(f"{me.name}: died; reviving in town in {self.s.revive_after:.0f}s")
-            elif now - st.died_at >= self.s.revive_after:
+            elif self._timer_due(now, st.died_at, self.s.revive_after, "revive"):
                 c.revive()
                 st.died_at = None
+                st.timer_intervals.pop("revive", None)
             return
         st.died_at = None
         self._read_item_news(now)
+        if self._daily_routine(now):
+            return
         if self._support(now):
             return
         if self.is_leader:
@@ -141,13 +288,17 @@ class PartyMember:
         for name in self.members:
             if name.casefold() in roster:
                 continue
-            if now - st.last_invite.get(name, -1e9) >= self.s.invite_every:
+            key = f"invite:{name.casefold()}"
+            if self._timer_due(now, st.last_invite.get(name, -1e9), self.s.invite_every, key):
                 if c.invite_name(name):
                     self.log(f"{c.me().name}: invited {name}")
                 st.last_invite[name] = now
+                st.timer_intervals.pop(key, None)
         if not self._in_fight() and self._loot(now):
             return
         self._hunt(now, pick_own=True)
+        if self.state.target is None:
+            self._maybe_idle_emote(now)
 
     # ---------------- follower ----------------
     def _follow(self, now: float) -> None:
@@ -168,10 +319,10 @@ class PartyMember:
             return  # out of sight; nothing safe to do without map routing
         me = c.me()
         # Assist: the leader's current target, as reported by its skill notifications.
-        target = c.nearby(self.s.hunt_radius * 2)
+        target = self._nearby(self.s.hunt_radius * 2)
         target = next((e for e in target if e.id == leader.target_id and e.kind != "player"
                        and e.hp > 0 and now - self.state.gone.get(e.id, -1e9) > 30), None)
-        if target is not None and me.hp_pct() > self.s.hp_floor_pct:
+        if target is not None and me.hp_pct() > self._hp_floor(now):
             self._attack(target, now)
             return
         if leader.target_id:
@@ -179,28 +330,32 @@ class PartyMember:
         if self._loot(now):
             return
         if (_dist(me, leader) > self.s.follow_distance
-                and now - self.state.last_move >= self.s.move_every
+                and self._timer_due(now, self.state.last_move, self.s.move_every, "move")
                 and now >= self.state.move_retry_after):
             angle = random.uniform(0, 2 * math.pi)
             r = self.s.follow_distance * 0.4
             c.move_to(leader.x + r * math.cos(angle), leader.y + r * math.sin(angle))
             self.state.last_move = now
+            self.state.timer_intervals.pop("move", None)
+            self.state.busy_until = now + 2.0
+        elif self.state.target is None:
+            self._maybe_idle_emote(now)
 
     # ---------------- shared ----------------
     def _hunt(self, now: float, pick_own: bool) -> None:
         c, me = self.conn, self.conn.me()
-        if me.hp_pct() <= self.s.hp_floor_pct:
+        if me.hp_pct() <= self._hp_floor(now):
             return
-        visible = {e.id: e for e in c.nearby(self.s.hunt_radius)}
+        visible = {e.id: e for e in self._nearby(self.s.hunt_radius) if e.kind == "monster"}
         current = visible.get(self.state.target)
         if current is None or current.hp <= 0:
-            candidates = [e for e in visible.values() if e.kind == "monster" and e.hp > 0
+            candidates = [e for e in visible.values() if e.hp > 0
                           and e.level <= me.level + self.s.max_level_gap
                           and now - self.state.gone.get(e.id, -1e9) > 30]
             if not candidates:
                 self.state.target = None
                 return
-            current = min(candidates, key=lambda e: _dist(me, e))
+            current = self._choose_target(candidates, me)
         self._attack(current, now)
 
     def _support(self, now: float) -> bool:
@@ -218,7 +373,7 @@ class PartyMember:
         return bool(done)
 
     def _in_fight(self) -> bool:
-        target = next((e for e in self.conn.nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
+        target = next((e for e in self._nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
         return target is not None and target.hp > 0 and target.id not in self.state.gone
 
     # ---------------- loot ----------------
@@ -269,40 +424,57 @@ class PartyMember:
         recent = {m for m, t in st.fought.items() if now - t <= s.loot_window}
         for m in [m for m, t in st.fought.items() if now - t > s.loot_window]:
             del st.fought[m]
-        drops = [e for e in c.nearby(s.loot_radius) if e.kind == "item"
+        drops = [e for e in self._nearby(s.loot_radius) if e.kind == "item"
                  and getattr(e, "appear", None) == 0 and getattr(e, "source_id", None) in recent
                  and e.id not in st.loot_skip and st.loot_tries.get(e.id, 0) < s.loot_tries]
+        visible_ids = {item.id for item in drops}
+        for item in drops:
+            st.noticed_items.setdefault(
+                item.id, now + random.uniform(s.drop_notice_min, s.drop_notice_max))
+        st.noticed_items = {item_id: due for item_id, due in st.noticed_items.items()
+                            if item_id in visible_ids}
+        drops = [item for item in drops if now >= st.noticed_items[item.id]]
         if self.appraiser and getattr(me, "bag_known", False):
             drops = [e for e in drops if self.appraiser.worth_picking(e.item_id, me)]
         if not drops:
             return False
         item = min(drops, key=lambda e: _dist(me, e))
-        if now - st.last_pick < s.loot_every:
+        if not self._timer_due(now, st.last_pick, s.loot_every, "loot"):
             return True
         st.last_pick = now
+        st.timer_intervals.pop("loot", None)
         if c.pick_up(item.id):
             st.loot_tries[item.id] = st.loot_tries.get(item.id, 0) + 1
-        elif now - st.last_move >= s.move_every and now >= st.move_retry_after:
+        elif self._timer_due(now, st.last_move, s.move_every, "move") and now >= st.move_retry_after:
             c.move_to(item.x, item.y)
             st.last_move = now
+            st.timer_intervals.pop("move", None)
+            st.busy_until = now + 2.0
         return True
 
     def _attack(self, target, now: float) -> None:
         st = self.state
         st.fought[target.id] = now
+        st.last_target_type, st.last_target_level = target.name, target.level
+        st.seen_monster_types.add(target.name.casefold())
         if self.fighter is not None:
             done = self.fighter.act(target, self.conn.party_members(), now)
             if done:
                 self.log(f"{self.conn.me().name}: {done}")
                 # A skill ends the running attack; pick the basic attack up again in ~1 s.
                 st.target, st.last_attack = target.id, now - self.s.attack_every + 1.0
+                st.timer_intervals.pop("attack", None)
+                st.busy_until = now + 2.0
                 return
-        if target.id == st.target and now - st.last_attack < self.s.attack_every:
+        if (target.id == st.target
+                and not self._timer_due(now, st.last_attack, self.s.attack_every, "attack")):
             return
         swinging = getattr(self.conn, "swinging_at", None)
         if target.id == st.target and swinging and swinging(target.id):
             return  # still fighting it; re-sending would restart the swing
         self.conn.attack(target.id)
+        st.busy_until = now + 2.0
+        st.timer_intervals.pop("attack", None)
         if target.id != st.target:
             self.log(f"{self.conn.me().name}: attacking {target.name} ({target.id})")
         st.target, st.last_attack = target.id, now

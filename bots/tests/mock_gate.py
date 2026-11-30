@@ -492,6 +492,9 @@ class MockGate:
             for p in self.players():
                 p.send(508, note)
             self.damage_monster(s)
+        elif kind == 19:
+            angle, pose = r.u16(), r.u16()
+            self.actions.append((s.actor.name, "emote", pose, angle))
 
     # ---- ground items (Cmd_PickupItem rules) ----
     def team_of(self, s: Session) -> set:
