@@ -36,6 +36,14 @@ from .live_progress import LiveProgress, ProgressSettings
 class PartySettings:
     follow_distance: float = 350      # world units; 100 units is about one map tile
     hunt_radius: float = 900
+    # Optional same-map waypoint used to get a freshly-created party out of town.
+    # The leader hunts around this point; followers use it to reach the leader when
+    # their initial spawn positions are too far apart for them to see one another.
+    hunt_map: str = ""
+    hunt_x: float | None = None
+    hunt_y: float | None = None
+    hunt_arrival_radius: float = 500
+    travel_retry: float = 15
     max_level_gap: int = 5
     hp_floor_pct: float = 35
     invite_every: float = 15          # seconds between repeat invites to the same member
@@ -102,6 +110,12 @@ class PartySettings:
                 or self.afk_every_max < self.afk_every_min
                 or self.afk_min <= 0 or self.afk_max < self.afk_min):
             raise ValueError("daily-life timing settings are invalid")
+        if (self.hunt_x is None) != (self.hunt_y is None):
+            raise ValueError("hunt_x and hunt_y must be set together")
+        if self.hunt_x is not None and not self.hunt_map.strip():
+            raise ValueError("hunt_map is required when a hunt waypoint is set")
+        if self.hunt_arrival_radius < 0 or self.travel_retry <= 0:
+            raise ValueError("hunt waypoint distances and retry time are invalid")
 
 
 @dataclass
@@ -146,6 +160,8 @@ class _State:
     last_fight_at: float = -1e9                           # C2
     greeted: bool = False
     afk_hp: int = 0
+    last_travel_order: float = -1e9
+    travel_position: tuple[float, float] | None = None
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -277,6 +293,35 @@ class PartyMember:
         say = getattr(self.conn, "say", None)
         if self.s.chat_lines and say is not None and lines:
             say("say", random.choice(lines))
+
+    def _travel_to_hunt_area(self, now: float) -> bool:
+        """Walk to the configured starter area on this map; never guess a portal route."""
+        if self.s.hunt_x is None or self.s.hunt_y is None:
+            return False
+        if self.conn.map_name.casefold() != self.s.hunt_map.casefold():
+            return False
+        me, st = self.conn.me(), self.state
+        distance = math.hypot(me.x - self.s.hunt_x, me.y - self.s.hunt_y)
+        if distance <= self.s.hunt_arrival_radius:
+            st.travel_position = None
+            st.last_travel_order = -1e9
+            return False
+        if now - st.last_travel_order < self.s.travel_retry:
+            return True
+        if st.travel_position is not None and math.hypot(
+                me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
+            # The previous path is making progress; let it finish without restarting it.
+            st.travel_position = (me.x, me.y)
+            st.last_travel_order = now
+            return True
+        if self.conn.move_to(self.s.hunt_x, self.s.hunt_y):
+            self.log(f"{me.name}: walking to the starter hunt area")
+        else:
+            self.log(f"{me.name}: could not path to the starter hunt area; will retry")
+        st.travel_position = (me.x, me.y)
+        st.last_travel_order = now
+        return True
+
 
     def greet(self, now: float) -> None:
         """C2: on arrival, once: wave, and maybe a short hello."""
@@ -436,7 +481,7 @@ class PartyMember:
         if not self._in_fight() and self._loot(now):
             return
         self._hunt(now, pick_own=True)
-        if self.state.target is None:
+        if self.state.target is None and not self._travel_to_hunt_area(now):
             self._maybe_idle_emote(now)
 
     # ---------------- follower ----------------
@@ -455,7 +500,8 @@ class PartyMember:
             return
         leader = next((p for p in c.party_members() if p.name.casefold() == self.leader.casefold()), None)
         if leader is None:
-            return  # out of sight; nothing safe to do without map routing
+            self._travel_to_hunt_area(now)
+            return  # the waypoint is same-map only; no guessed portal route
         me = c.me()
         # Assist: the leader's current target, as reported by its skill notifications.
         target = self._nearby(self.s.hunt_radius * 2)
