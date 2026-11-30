@@ -72,6 +72,7 @@ function Set-ManagedBlockAfterAnchor(
     $ascii = [System.Text.Encoding]::ASCII
     $beginBytes = $ascii.GetBytes($beginMarker)
     $endBytes = $ascii.GetBytes($endMarker)
+    $block = $block.TrimEnd([char[]]"`r`n") + "`r`n"
     $blockBytes = $ascii.GetBytes($block)
     $begin = Find-ByteSequence $bytes $beginBytes
 
@@ -287,6 +288,43 @@ $peterLines.Add("Talk($failurePage, `"You do not meet the level or current-job r
 $peterLines.Add("Text($failurePage, `"Return`", JumpPage, 80)")
 $peterLines.Add('-- END GO-LIVE JOB UPGRADES')
 $peterBlock = $peterLines -join "`r`n"
+$pageMap = @{
+    80 = 2
+    81 = 3
+    82 = 4
+    83 = 5
+    84 = 6
+    85 = 7
+    86 = 8
+    87 = 9
+    88 = 10
+    89 = 11
+    111 = 12
+    112 = 13
+    113 = 14
+    114 = 15
+    115 = 16
+    116 = 17
+    117 = 18
+    100 = 19
+    101 = 20
+    102 = 21
+    103 = 22
+    104 = 23
+    107 = 24
+    108 = 25
+    105 = 26
+    106 = 27
+    110 = 28
+    109 = 29
+    120 = 30
+    121 = 31
+}
+foreach ($oldPage in $pageMap.Keys) {
+    $newPage = $pageMap[$oldPage]
+    $peterBlock = [regex]::Replace($peterBlock, "(?m)^((?:Talk|Text)\()$oldPage(?=\s*,)", ('$1' + $newPage))
+    $peterBlock = [regex]::Replace($peterBlock, "(JumpPage,\s*)$oldPage(?=\s*[,)])", ('$1' + $newPage))
+}
 
 $mirriamBlock = Format-TradeStock 'Mirriam Fairy' $stock.Fairy
 $sennaBlock = Format-TradeStock 'Senna' $sennaStock
