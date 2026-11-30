@@ -10,7 +10,7 @@ This is the checkpoint for the separate local Go-Live server build. The original
 
 See [PROGRESSION-PLAN.md](PROGRESSION-PLAN.md) for the researched level-45 launch cap, later unlocks through level 100, proposed map rewards, pacing, and the map-content gaps that must be filled before the final cap.
 See [DROPS-GEMS-AND-RATES.md](DROPS-GEMS-AND-RATES.md) for the larger map-by-map candidate drop catalog, the current gem systems/tables, and drop/XP-rate comparisons across other servers.
-See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+400 movement speed and +5,000 to all six stats) and the exact GM summon command. Patch 004 is in the local Go-Live tables and the client table binary was regenerated; the server was not restarted and no in-game test was done.
+See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+1500 movement speed and +5,000 to all six stats), the corrected ItemInfo field, permanent grant behavior, and the GM summon command. Patch 005 corrects the earlier +400 value, which had been placed in physical defense. The client `iteminfo.bin` was rebuilt and the owner confirmed the saved boots equip; the live speed still needs a GameServer ItemInfo reload/restart and client restart.
 
 ## What has been completed
 
@@ -63,7 +63,8 @@ The solo check passed. Still verify: (1) when a party member lands the final hit
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
 - `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
-- `patches/003-monster-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward; the corrected version is not yet compiled or live-tested.
+- `patches/003-monster-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward.
+- `patches/005-gm-boots-speed-and-permanent-make.patch`: ID 9000 +1500 movement speed in `sMSpdValu`, physical defense reset to 0, and zero-duration `/make` grants permanent.
 - `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
 - `STATUS.md`: current runtime and verification state.
 
@@ -78,7 +79,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File builds/go-live/custom-appare
 
 The script modifies only the candidate submodule's text/source resources. It removes the upstream public gate entry from the client server-list text. If the submodule is at another location, pass `-CandidateRoot <path>`. To also sync a separate local runtime resource folder, pass `-RuntimeResourceRoot <path>`.
 
-The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The working client `ServerSet.bin` was rebuilt from the single-loopback `serverset.txt` before the owner confirmed login. The overlay writes the text sources only: after applying it to a fresh checkout, regenerate the client `ServerSet.bin`. The client `iteminfo.txt` source was also changed, but its `iteminfo.bin` hash stayed unchanged after the last restart. Do not assume the client displays 0 gold yet: regenerate/check that table with the project's table compiler, then verify the price in-game. No purchase was made during the last session.
+The local GameServer reads the updated `ItemInfo.txt` and regenerated its runtime `ItemInfo.bin` when restarted. The working client `ServerSet.bin` was rebuilt from the single-loopback `serverset.txt` before the owner confirmed login. The overlay writes the text sources only: after applying it to a fresh checkout, regenerate the client `ServerSet.bin`. The client `iteminfo.txt` and `iteminfo.bin` are now rebuilt. The client vendor price display and a purchase remain unverified.
 
 To reproduce the source build compatibility change, copy `overlay/sources/Engine/include/MPEffectTypes.h` into the matching Mothanna submodule path, then apply `patches/001-v145-build-fixes.patch` from the submodule root. The patch is based on the pinned Mothanna commit above. Apply `patches/003-monster-kill-gold.patch` from the same submodule root to include the direct kill reward experiment.
 
