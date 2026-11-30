@@ -24,6 +24,7 @@ from topbots.adapter_top import GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected,
 from topbots.daily_life import PlaySchedule, party_plan
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
+from topbots.live_progress import ProgressSettings
 
 MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
 MAX_RECONNECT_ATTEMPTS = 5
@@ -108,6 +109,7 @@ def main() -> int:
         print(f"Note: the GateServer allows {MAX_IP_LOGIN} logins per IP address.", file=sys.stderr)
     settings = PartySettings(**cfg.get("settings", {}))
     kit = KitSettings(**cfg.get("kit", {}))
+    progress = ProgressSettings(**cfg.get("progress", {}))
     schedule_cfg = cfg.get("schedule", {})
     schedule = PlaySchedule(
         profile=schedule_cfg.get("profile", "evening"),
@@ -140,7 +142,8 @@ def main() -> int:
     def bring_online(character: str, conn) -> None:
         bot = bots.get(character)
         if bot is None:
-            bots[character] = PartyMember(conn, leader=leader, members=names, settings=settings, kit=kit)
+            bots[character] = PartyMember(conn, leader=leader, members=names, settings=settings, kit=kit,
+                                          progress=progress)
         else:
             bot.replace_connection(conn)
         online.add(character)

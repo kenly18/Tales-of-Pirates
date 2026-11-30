@@ -80,13 +80,17 @@ and `WpeProtection=1`.
   never sent: the pinned source requires config and rejects dead, un-savable, or boat
   states. Anti-indulgence mode is deliberately never opt-in: bots do not send
   `CMD_CM_ANTIINDULGENCE`.
-- **D1–D8 progress APIs (partial, offline-tested)** (`adapter_top.py`): mission-log
-  request is available; learned skill upgrades send `CMD_CM_SKILLUPGRADE` 11, and explicit
-  stat reassignment sends `CMD_CM_SYNATTR` 8 with absolute STR/DEX/AGI/CON/STA/LUK values.
-  Gear equip is limited to source-table weapon/armor items at or below the character level.
-  Repair ask, life-skill ASK/ASR, boat launch selection, and targeted item use (fairy feed
-  grid) have bounded packet methods. Automatic quests, forge/gem rules, life-node loops,
-  sailing, maze/event runs, and fairy/Eudemon acquisition remain open.
+- **D1–D8 progress (partial, offline-tested; reviewed by Claude 2026-11-29)** (`adapter_top.py`,
+  `live_progress.py`): `stat_points()`/`skill_points()` read ATTR_AP/ATTR_TP.
+  `add_stat_points()` sends `CMD_CM_SYNATTR` 8 with points to **add** (the server sums
+  them against ATTR_AP), and `upgrade_skill()` sends `CMD_CM_SKILLUPGRADE` 11 only with a
+  point to spend. `equip()` checks body, level and job like `CanEquipItem`, and worn gear
+  comes from the login look packet. The live party spends points in a per-bot class
+  build and puts on higher-level gear it can wear, never mid-fight. Also available:
+  mission-log request, repair ask/answer (needs a repair NPC's menu first), life-skill
+  compose/break/found/cook with the exact grid counts, boat launch selection (needs a sail
+  NPC), and targeted item use (fairy feed grid). Automatic quests, forging and gems,
+  life-skill loops, sailing, maze/event runs and fairy acquisition remain open.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

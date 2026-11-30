@@ -43,6 +43,9 @@ SCROLL_TYPES = {36}
 GENERAL_TYPES = {41}
 
 COL_TYPE, COL_TRADE, COL_PICK, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 20, 22, 24
+# CItemRecord column order (ItemRecord.cpp): price, body types, level, jobs, title, fame,
+# equip slots (szAbleLink). Jobs "-1" means any job.
+COL_BODY, COL_JOBS, COL_SLOTS = 23, 25, 28
 
 
 @dataclass(frozen=True)
@@ -55,6 +58,17 @@ class LiveItem:
     stack: int = 1
     price: int = 0
     level: int = 0
+    bodies: tuple = ()             # character models (1-4) that can wear it
+    jobs: tuple = ()               # job IDs; (-1,) is any job
+    slots: tuple = ()              # equipment slots it can go in (enumEQUIP_*)
+
+    def wearable_by(self, job: int, body: int, level: int) -> bool:
+        """Mirror of CCharacter::CanEquipItem: body type, then level, then job."""
+        if self.bodies and body not in self.bodies:
+            return False
+        if level < self.level:
+            return False
+        return not self.jobs or -1 in self.jobs or job in self.jobs
 
     @property
     def kind(self) -> str:
@@ -72,6 +86,18 @@ class LiveItem:
         if t in GENERAL_TYPES:
             return "material"
         return "unknown"
+
+
+def _ints(fields: list[str], i: int) -> tuple:
+    if i >= len(fields):
+        return ()
+    out = []
+    for part in fields[i].split(","):
+        try:
+            out.append(int(part.strip()))
+        except ValueError:
+            pass
+    return tuple(out)
 
 
 def _int(fields: list[str], i: int, default: int = 0) -> int:
@@ -101,7 +127,9 @@ class ItemTable:
                 id=item_id, name=fields[1].strip() or f"item#{item_id}",
                 type=_int(fields, COL_TYPE), tradable=_int(fields, COL_TRADE, 1) == 1,
                 pickable=_int(fields, COL_PICK, 1) == 1, stack=max(1, _int(fields, COL_STACK, 1)),
-                price=_int(fields, COL_PRICE), level=_int(fields, COL_LEVEL))
+                price=_int(fields, COL_PRICE), level=_int(fields, COL_LEVEL),
+                bodies=tuple(b for b in _ints(fields, COL_BODY) if b > 0),
+                jobs=_ints(fields, COL_JOBS), slots=tuple(x for x in _ints(fields, COL_SLOTS) if x >= 0))
         return cls(items)
 
     def get(self, item_id: int) -> LiveItem | None:
