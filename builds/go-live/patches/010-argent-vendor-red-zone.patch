@@ -1,0 +1,14 @@
+diff --git a/server/GameServer/resource/garner/garnernpc.txt b/server/GameServer/resource/garner/garnernpc.txt
+--- a/server/GameServer/resource/garner/garnernpc.txt
++++ b/server/GameServer/resource/garner/garnernpc.txt
+@@ -160,5 +160,5 @@
+-153	Lance's Apparel Seller	1	20	0	224000,275800	224000,275800	180	Argent City	1	0	gl_lance_shop	0
+-156	Carsise's Apparel Seller	1	17	0	224400,275800	224400,275800	180	Argent City	1	0	gl_cars_shop	0
+-154	Phyllis's Apparel Seller	1	18	0	224800,275800	224800,275800	180	Argent City	1	0	gl_phyl_shop	0
+-155	Ami's Apparel Seller	1	19	0	225200,275800	225200,275800	180	Argent City	1	0	gl_ami_shop	0
+-157	Weapons Seller - All Weapons	1	13	0	225600,275800	225600,275800	180	Argent City	1	0	gl_weap_shop	0
++153	Lance's Apparel Seller	1	20	0	226000,275800	226000,275800	180	Argent City	1	0	gl_lance_shop	0
++156	Carsise's Apparel Seller	1	17	0	226500,275800	226500,275800	180	Argent City	1	0	gl_cars_shop	0
++154	Phyllis's Apparel Seller	1	18	0	227000,275800	227000,275800	180	Argent City	1	0	gl_phyl_shop	0
++155	Ami's Apparel Seller	1	19	0	227500,275800	227500,275800	180	Argent City	1	0	gl_ami_shop	0
++157	Weapons Seller - All Weapons	1	13	0	228000,275800	228000,275800	180	Argent City	1	0	gl_weap_shop	0
