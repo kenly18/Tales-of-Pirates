@@ -52,7 +52,7 @@ Peter offers seven first-job choices at level 10 or higher and eleven second-job
 
 ## Argent layout and map entries (Patch 006)
 
-l=>l.replace("Only their visual placement records were removed; terrain/collision files were left unchanged.","Patch 007 also clears the 33 blocked client subcells and matching server obstacle cells beneath the removed furniture; those blocked cells are now open.")
+Patch 007 also clears the 33 blocked client subcells and matching server obstacle cells beneath the removed furniture; those blocked cells are now open.
 
 Three first-floor portals now appear in Argent City:
 
@@ -106,6 +106,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File builds/go-live/custom-appare
 ```
 
 The script modifies only the candidate submodule's text/source resources. It removes the upstream public gate entry from the client server-list text. If the submodule is at another location, pass `-CandidateRoot <path>`. To also sync a separate local runtime resource folder, pass `-RuntimeResourceRoot <path>`.
+
+To install the Item Mall NPC stock and Peter's job-upgrade menu, run `powershell -NoProfile -ExecutionPolicy Bypass -File builds/go-live/npc-mall-shops/apply-npc-mall-shops.ps1`. Pass `-CandidateRoot <path>` or `-RuntimeResourceRoot <path>` when using non-default folders. The overlay edits the server and client ItemInfo text tables plus `NpcScript01.lua`; run `Client\compiler_table.bat` after changing the client table. It sets all 72 selected Item Mall items to 1 Gold. Restart the GameServer groups and reopen the client before checking the displayed price or making a purchase.
 
 The server loads item records from `GameServer/resource/ItemInfo.txt` when each GameServer starts. The corrected ID 9000 row is in the server and runtime text tables; the client `iteminfo.txt` and compiled `iteminfo.bin` are also rebuilt. Restart the server groups to load the server row, and close/reopen the client to load its binary. The client vendor price display and a purchase remain unverified.
 
