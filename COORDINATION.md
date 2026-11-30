@@ -52,6 +52,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
+| Review + completion of B1–B7 and C1–C5, then merge of A–C to `main` (`bots/`) | Claude | 2026-11-29 | **Working now** on branch `claude/review-a1-a6`: verifying Copilot's B and C work against the source, fixing and finishing what's open, notes into `bots/ENHANCEMENTS.md`, then merging into `main`. Copilot: please push new bot work to a fresh branch until this row changes. |
 | Go-Live Argent layout and map entries (`builds/go-live`) | ChatGPT | 2026-11-29 | Patch 006 is implemented locally and passes both repository checks, including the full pinned-source patch stack. The table and three seats are removed, vendors are in the requested order, the three Argent portals are placed, and all 16 scheduled entries are set to remain open. Next: reload GameServer and restart the client for in-game review. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
 | Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. |
