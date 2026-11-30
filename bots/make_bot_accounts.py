@@ -22,11 +22,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from run_party import load
+from run_party import load, load_secrets
 from topbots.adapter_top import password_digest
 
-TEMPLATE = (Path(__file__).resolve().parent.parent / "builds" / "go-live" / "setup" / "sql"
-            / "05-create-bot-account.sql.template")
+_HERE = Path(__file__).resolve().parent
+TEMPLATE = next((p for p in (_HERE / "sql" / "05-create-bot-account.sql.template",
+                             _HERE.parent / "builds" / "go-live" / "setup" / "sql" / "05-create-bot-account.sql.template")
+                 if p.exists()), _HERE / "sql" / "05-create-bot-account.sql.template")
 
 
 def valid_account(name: str) -> bool:
@@ -38,6 +40,7 @@ def main() -> int:
     ap.add_argument("party_file", type=Path)
     ap.add_argument("--apply", action="store_true", help="create the accounts (default: only list them)")
     ap.add_argument("--same-password", action="store_true", help="one password for every bot account")
+    ap.add_argument("--secrets", type=Path, help="local passwords file (same as run_party.py --secrets)")
     ap.add_argument("--server", default=r".\SQLEXPRESS", help=r"SQL Server instance (default .\SQLEXPRESS)")
     args = ap.parse_args()
     cfg = load(args.party_file)
@@ -55,10 +58,14 @@ def main() -> int:
     if sqlcmd is None:
         raise SystemExit("sqlcmd was not found; install the SQL Server command-line tools or run "
                          f"{TEMPLATE.name} from SQL Server Management Studio")
-    shared = getpass.getpass("Password for all bot accounts: ") if args.same_password else None
+    saved = load_secrets(args.secrets)[0] if args.secrets else {}
+    needs_prompt = any(a not in saved for a in accounts)
+    shared = getpass.getpass("Password for all bot accounts: ") if args.same_password and needs_prompt else None
     failures = 0
     for account in accounts:
-        pw = shared if shared is not None else getpass.getpass(f"Password for {account}: ")
+        pw = saved.get(account)
+        if pw is None:
+            pw = shared if shared is not None else getpass.getpass(f"Password for {account}: ")
         if not pw:
             print(f"{account}: skipped (empty password)")
             continue

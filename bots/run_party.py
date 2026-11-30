@@ -82,6 +82,20 @@ def load(path: Path) -> dict:
     return cfg
 
 
+def load_secrets(path: Path) -> tuple[dict[str, str], str | None]:
+    """A local passwords file, for logging in without prompts:
+
+        pin = "..."                 # optional: secondary password for accounts without one
+        [accounts]
+        bot01 = "password"
+
+    It must stay on the machine (bots/bot-accounts.toml is git-ignored)."""
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    accounts = {str(k): str(v) for k, v in data.get("accounts", {}).items()}
+    pin = data.get("pin")
+    return accounts, (str(pin) if pin else None)
+
+
 def check_setup(cfg: dict, host: str, port: int, resource_dir: str) -> int:
     """--check: everything that can be checked without logging in."""
     import socket
@@ -132,6 +146,8 @@ def main() -> int:
     ap.add_argument("--create-missing", action="store_true",
                     help="first run on fresh accounts: set a secondary password (asked once) and "
                          "create any character that doesn't exist yet")
+    ap.add_argument("--secrets", type=Path,
+                    help="local passwords file (see load_secrets) so bots log in without prompts")
     ap.add_argument("--check", action="store_true",
                     help="check the party file, game files and that the GateServer answers, then stop")
     ap.add_argument("--minutes", type=float, default=0,
@@ -166,19 +182,33 @@ def main() -> int:
     if args.check:
         return check_setup(cfg, host, port, resource_dir)
 
-    shared = getpass.getpass("Password for all accounts: ") if args.same_password else None
+    saved, saved_pin = load_secrets(args.secrets) if args.secrets else ({}, None)
+    needs_prompt = any(m["account"] not in saved for m in members)
+    shared = getpass.getpass("Password for all accounts: ") if args.same_password and needs_prompt else None
     credentials: dict[str, tuple[str, str]] = {}
     for m in members:
-        pw = shared if shared is not None else getpass.getpass(f"Password for {m['account']}: ")
+        pw = saved.get(m["account"])
+        if pw is None:
+            pw = shared if shared is not None else getpass.getpass(f"Password for {m['account']}: ")
         credentials[m["character"]] = (m["account"], pw)
         pw = ""
     shared = ""
     pin = None
     looks: dict[str, dict] = {}
     if args.create_missing:
-        pin = getpass.getpass("Secondary password (PIN) for accounts that don't have one yet: ")
-        if getpass.getpass("Same PIN again: ") != pin:
-            raise SystemExit("the PINs didn't match")
+        asked: list[str] = []
+
+        def pin():
+            # Asked once, and only if an account turns out to have no secondary password.
+            if saved_pin:
+                return saved_pin
+            if not asked:
+                first = getpass.getpass("This account needs a secondary password (PIN, letters or "
+                                        "digits); it will be used for every bot account that has none: ")
+                if getpass.getpass("Same PIN again: ") != first:
+                    raise SystemExit("the PINs didn't match")
+                asked.append(first)
+            return asked[0]
         for m in members:
             looks[m["character"]] = new_character_look(m["character"], m.get("body"), m.get("birth"))
 
@@ -340,7 +370,7 @@ def main() -> int:
         for b in bots.values():
             b.conn.close()
         credentials.clear()
-        shared = pin = ""
+        shared = ""
     return 0
 
 

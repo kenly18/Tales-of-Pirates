@@ -39,7 +39,7 @@ PASSWORD_LINE = re.compile(r"(?i)\b(?:pass(?:word)?|pwd|db_pass)\b\s*[=:]\s*['\"
 PLACEHOLDER = re.compile(r"^(?:|__SET_[A-Z0-9_]+__|\$\([A-Za-z0-9_]+\)|CHANGE_ME|<[^>]*>|\.\.\.)$")
 # Files that hold real accounts or runtime settings and must stay local.
 LOCAL_ONLY = [re.compile(p) for p in (
-    r"^bots/bots\.toml$", r"^bots/party\.toml$", r"(^|/)\.env$",
+    r"^bots/bots\.toml$", r"^bots/party\.toml$", r"^bots/bot-accounts\.toml$", r"(^|/)\.env$",
     r"^builds/go-live/setup/config/[^/]+\.cfg$",          # real configs; templates end in .template
     r"\.(?:pem|key|pfx|p12)$",
 )]

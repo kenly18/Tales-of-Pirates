@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 bots/bots.toml
 bots/party.toml
+bots/bot-accounts.toml
+bots/accounts-created.txt

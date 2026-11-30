@@ -546,10 +546,11 @@ class TopConnection:
     def __init__(self, host: str, port: int, account: str, password: str,
                  character: str, timeout: float = 15.0,
                  resource_dir: str | Path | None = None, create: dict | None = None,
-                 pin: str | None = None):
+                 pin=None):
         """``create``: a look from new_character_look(), to create the character if the
         account doesn't have it. ``pin``: the secondary password to set if the account
-        has none yet (the server won't enter a character without one). Neither is kept."""
+        has none yet (the server won't enter a character without one), or a function that
+        asks for it, called only if it is needed. Neither is kept."""
         try:
             from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
         except ImportError as exc:
@@ -714,7 +715,7 @@ class TopConnection:
                    encrypt=False)
 
     def _login(self, password: str, character: str, timeout: float,
-               create: dict | None = None, pin: str | None = None) -> None:
+               create: dict | None = None, pin=None) -> None:
         password_hash = password_digest(password)
         login = (_string(self.account) + _string(password_hash) + _string("Unknown")
                  + struct.pack(">HH", 911, VERSION))
@@ -749,6 +750,8 @@ class TopConnection:
         if not has_pin:
             # TP_BGNPLAY refuses to enter a character (ERR_PT_INVALID_PW2) until the account
             # has a secondary password; the real client makes a new account set one first.
+            if callable(pin):
+                pin = pin()
             if not pin:
                 raise LoginRejected(ERR_PT_INVALID_PW2, "this account has no secondary password (PIN) "
                                     "yet; run with --create-missing to set one")
