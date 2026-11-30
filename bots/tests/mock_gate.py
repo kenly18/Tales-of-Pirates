@@ -27,7 +27,20 @@ import time
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+
+def gcm_encrypt(key: bytes, iv: bytes, data: bytes) -> bytes:
+    # The gate (ClientConnection::EncryptAES) appends a 12-byte GCM tag, not 16.
+    enc = Cipher(algorithms.AES(key), modes.GCM(iv)).encryptor()
+    out = enc.update(data) + enc.finalize()
+    return out + enc.tag[:12]
+
+
+def gcm_decrypt(key: bytes, iv: bytes, data: bytes) -> bytes:
+    # A 16-byte tag (Python's AESGCM default) fails here, as it does on the real gate.
+    dec = Cipher(algorithms.AES(key), modes.GCM(iv, data[-12:], min_tag_length=12)).decryptor()
+    return dec.update(data[:-12]) + dec.finalize()
 
 DEFAULT_SKILL = 25          # a basic-attack skill number; 0 is not a valid skill
 MONSTER_ID, MONSTER_HANDLE = 0x50000001, 777
@@ -55,6 +68,9 @@ def _server_key():
         if _KEY is None:
             _KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         return _KEY
+
+
+KEY_SETTLE = 0.05   # seconds the mock gate takes to start decrypting after the key
 
 
 # ---------------- writers (mirror dbc::WPacket) ----------------
@@ -137,6 +153,7 @@ class Session(threading.Thread):
         super().__init__(daemon=True)
         self.gate, self.sock = gate, sock
         self.key: bytes | None = None
+        self.key_at = 0.0
         self.counter = 0
         self.actor: Actor | None = None
         self.send_lock = threading.Lock()
@@ -160,7 +177,7 @@ class Session(threading.Thread):
         body = u16(command) + payload
         if self.key is not None:
             iv = os.urandom(16)
-            body = base64.b64encode(AESGCM(self.key).encrypt(iv, body, None)) + b"\0" + iv
+            body = base64.b64encode(gcm_encrypt(self.key, iv, body)) + b"\0" + iv
         with self.send_lock:
             try:
                 # dbc packet: length, RPC session ID (4 bytes, never encrypted), then the body
@@ -209,10 +226,14 @@ class Session(threading.Thread):
                 session, body = rest[:4], rest[4:]
                 if session != b"\0\0\0\0":
                     return self.drop("client frames carry session 0")
+                if self.key is not None and time.monotonic() - self.key_at < KEY_SETTLE:
+                    # The real gate switches decryption on a moment after the key packet;
+                    # anything sooner is read as plaintext and fails its WPE check.
+                    return self.drop("encrypted packet arrived before the key was in use (WPE)")
                 if self.key is not None:
                     if len(body) < 18 or body[-17] != 0:
                         return self.drop("bad AES envelope")
-                    body = AESGCM(self.key).decrypt(body[-16:], base64.b64decode(body[:-17]), None)
+                    body = gcm_decrypt(self.key, body[-16:], base64.b64decode(body[:-17]))
                 cmd = struct.unpack(">H", body[:2])[0]
                 if 0 < cmd <= 500 or 6000 <= cmd <= 6500:
                     counter = struct.unpack(">I", body[2:6])[0]
@@ -237,6 +258,7 @@ class Session(threading.Thread):
             key = _server_key().decrypt(secret, padding.OAEP(mgf=padding.MGF1(hashes.SHA1()),
                                                              algorithm=hashes.SHA1(), label=None))
             self.key = key[:16]
+            self.key_at = time.monotonic()
         elif cmd == 431:
             account, digest, _mac = r.string(), r.string(), r.string()
             magic, version = r.u16(), r.u16()
