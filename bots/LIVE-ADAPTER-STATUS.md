@@ -72,6 +72,14 @@ and `WpeProtection=1`.
   loot, and revive intervals are jittered. Rare-item excitement, chat reactions,
   hidden party status, sitting, wandering, and stall inspection remain open; the adapter
   has no authoritative rarity field or verified seat pose/height state.
+- **C1–C5 daily-life controls (partial, offline-tested)** (`daily_life.py`,
+  `run_party.py`, `live_party.py`): the runner supports evening, weekend, and night-owl
+  local-time profiles, bounded long-tailed sessions, owner-pinned always-on testing, and
+  randomized AFK breaks. A full bag triggers the existing source-gated return-to-spawn
+  and pauses unsupported restock/sell/storage work. Offline stall mode is documented but
+  never sent: the pinned source requires config and rejects dead, un-savable, or boat
+  states. Anti-indulgence mode is deliberately never opt-in: bots do not send
+  `CMD_CM_ANTIINDULGENCE`.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

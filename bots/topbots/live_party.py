@@ -60,6 +60,11 @@ class PartySettings:
     caution_hp_bonus: float = 10
     idle_emote_min: float = 600
     idle_emote_max: float = 1800
+    routine_check_every: float = 300
+    afk_every_min: float = 1800
+    afk_every_max: float = 5400
+    afk_min: float = 300
+    afk_max: float = 1200
 
     def __post_init__(self):
         if min(self.reaction_mu, self.reaction_sigma, self.reaction_tau) < 0:
@@ -73,6 +78,10 @@ class PartySettings:
         if (self.caution_after_death < 0 or self.caution_hp_bonus < 0
                 or self.idle_emote_min < 0 or self.idle_emote_max < self.idle_emote_min):
             raise ValueError("mood and idle-action settings must be non-negative and ordered")
+        if (self.routine_check_every <= 0 or self.afk_every_min <= 0
+                or self.afk_every_max < self.afk_every_min
+                or self.afk_min <= 0 or self.afk_max < self.afk_min):
+            raise ValueError("daily-life timing settings are invalid")
 
 
 @dataclass
@@ -105,6 +114,10 @@ class _State:
     seen_monster_types: set = field(default_factory=set)
     last_mistake_type: str | None = None
     idle_emote_at: float = 0.0
+    next_routine_at: float = 0.0
+    next_afk_at: float = 0.0
+    afk_until: float = 0.0
+    routine_paused: bool = False
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -202,6 +215,37 @@ class PartyMember:
             st.busy_until = now + 1.0
         st.idle_emote_at = now + random.uniform(self.s.idle_emote_min, self.s.idle_emote_max)
 
+    def _daily_routine(self, now: float) -> bool:
+        """Run source-verifiable bag/AFK checks; stop before unsupported economy actions."""
+        c, st = self.conn, self.state
+        if st.next_routine_at == 0:
+            st.next_routine_at = now + self.s.routine_check_every
+        if now >= st.next_routine_at:
+            me = c.me()
+            bag_free = getattr(me, "bag_free", 0)
+            bag_free = bag_free() if callable(bag_free) else bag_free
+            if bag_free <= 0:
+                st.routine_paused = True
+                c.go_to_town()
+                self.log(f"{me.name}: bag full; pausing before unsupported restock/sell routines")
+            else:
+                st.routine_paused = False
+            st.next_routine_at = now + self._jitter_interval(self.s.routine_check_every)
+
+        if st.next_afk_at == 0:
+            st.next_afk_at = now + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+        if st.afk_until and now < st.afk_until:
+            return True
+        if now >= st.next_afk_at:
+            st.afk_until = now + random.uniform(self.s.afk_min, self.s.afk_max)
+            st.next_afk_at = st.afk_until + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+            self.log(f"{c.me().name}: short AFK break")
+            return True
+        return st.routine_paused
+
+    def _jitter_interval(self, interval: float) -> float:
+        return max(1.0, interval * random.uniform(0.85, 1.15))
+
     # ---------------- one decision step ----------------
     def tick(self) -> None:
         c, st = self.conn, self.state
@@ -228,6 +272,8 @@ class PartyMember:
             return
         st.died_at = None
         self._read_item_news(now)
+        if self._daily_routine(now):
+            return
         if self._support(now):
             return
         if self.is_leader:

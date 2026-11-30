@@ -485,6 +485,30 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertGreater(bot.state.bag_full_until, a.now())
         self.assertEqual(sum(bot.state.loot_tries.values()), 1)  # one try, then it waits
 
+    def test_full_bag_daily_routine_goes_to_town_and_pauses(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            routine_check_every=0.1, afk_every_min=3600, afk_every_max=7200,
+            afk_min=300, afk_max=600), log=lambda *_: None)
+        sess = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        sess.actor.bag = {g: (1, 1) for g in range(24)}
+        now = a.now()
+        bot.state.next_routine_at = now
+        with patch.object(a, "me", return_value=SimpleNamespace(
+                name="Ayla", bag_free=lambda: 0)):
+            self.assertTrue(bot._daily_routine(now))
+        self.assertTrue(bot.state.routine_paused)
+
+    def test_short_afk_break_is_bounded_and_pauses_actions(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            afk_every_min=1, afk_every_max=1, afk_min=2, afk_max=2,
+            routine_check_every=3600), log=lambda *_: None)
+        now = a.now()
+        bot.state.next_afk_at = now
+        self.assertTrue(bot._daily_routine(now))
+        self.assertGreater(bot.state.afk_until, now)
+
     # ---------------- potions and skills ----------------
     def _party(self, quick=None):
         lead, f1 = self.connect("lead"), self.connect("f1")
