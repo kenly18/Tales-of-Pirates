@@ -46,6 +46,22 @@ The five NPC records use serials 153–157 in Argent City:
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
+## Item Mall shops and Peter's job-upgrade menu
+
+`npc-mall-shops/apply-npc-mall-shops.ps1` is a reproducible overlay for the pinned Mothanna resources. It adds 42 Fairy Mall items to the existing Innkeeper Marriam handler, adds the 30 Leveling/Forging/Tickets items to Newbie Guide Senna, and adds first- and second-job choices to Castle Guard Peter. It sets the 72 distinct Mall item IDs' `lPrice` to 1 in both server `ItemInfo.txt` and client `iteminfo.txt`. The original dialogue spells the innkeeper “Marriam”; the menu labels her Fairy goods.
+
+Peter's first-job choices use the source job IDs and require level 10+ while still in the Newbie class. Second-job choices require level 40+ and the matching first-job class. The menu directly calls `SetProfession`, so it bypasses the existing promotion quests, their items, and fees. Character-type eligibility from the original mission paths is not modeled; review this gameplay shortcut before deploying it beyond a local test.
+
+Run the overlay against the pinned candidate:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File builds\go-live\npc-mall-shops\apply-npc-mall-shops.ps1
+```
+
+Pass `-CandidateRoot 'C:\path\to\candidate'` to target another candidate checkout. To also copy the server `ItemInfo.txt` and updated `script\MisScript\NpcScript01.lua` into a runtime resource folder, add `-RuntimeResourceRoot 'C:\path\to\server\resource'`. The script is idempotent and fails if source item counts or required item-table rows differ from the pinned data.
+
+This overlay has passed an isolated fixture check for stock counts, all 72 prices in both text tables, the 18 promotion destinations and their level/class gates, idempotent application, and runtime resource copying. It has **not** been applied to the workstation's live resources, compiled into client/server item-table binaries, or tested in-game. Rebuild the client item table and restart the server to load deployed changes; verify prices and every promotion path in-game before broader use.
+
 ## Direct monster-kill gold experiment
 
 The Go-Live GameServer source now has an experimental **1,000-gold direct reward** for a player who lands the lethal hit on a monster. It calls the existing character `AddMoney` method, so the gold is credited to that player's main character; it does not create or drop a gold item. The event handler calls the killer first and then calls party members, so the `this == pCAtk` guard awards the bonus once to the actual attacker and does not split it with teammates. The shared monster-death path applies the same rule across maps.
@@ -60,6 +76,7 @@ After an orderly save and restart, verify: (1) a solo player gains exactly 1,000
 
 - `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, sets the listed client/server text-table prices to 0, and replaces the client server list with one localhost entry. By default it targets the pinned Mothanna submodule; see the usage below.
 - `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
+- `npc-mall-shops/apply-npc-mall-shops.ps1`: reproducible Mall stock, 1-Gold item-price, and Peter class-promotion overlay.
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.
 - `patches/001-v145-build-fixes.patch` and `overlay/sources/Engine/include/MPEffectTypes.h`: focused source edits that allowed the local Release|x86 build.
 - `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
