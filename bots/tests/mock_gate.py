@@ -6,7 +6,8 @@ It follows the wire rules read from the matching C++ source:
   is a keep-alive and is ignored (Receiver.cpp / Comm.cpp);
 * on connect the server sends CMD_MC_SEND_SERVER_PUBLIC_KEY (u16 size + DER SPKI);
 * the client answers CMD_CM_SEND_PRIVATE_KEY in clear: base64 of RSA-OAEP(SHA-1) of a
-  16-byte AES key; after that every body is base64(AES-GCM, 12-byte tag) + 0x00 + 16-byte IV;
+  16-byte AES key; after that every body is base64(AES-GCM, 12-byte tag) + one spacer byte
+  (whose value is ignored) + a 16-byte IV;
 * every client command 1..500 and 6000..6500 carries a u32 counter that must equal the
   server's count for that socket, or the socket is dropped (ToClient.cpp WPE check);
 * actor packets are written field by field the way CharacterPacket.cpp writes them,
@@ -309,7 +310,6 @@ class Session(threading.Thread):
                 self.send(933, u16(534))               # TP_BGNPLAY: no secondary password
                 return
             self.character = names[index]
-            self.send(933, u16(0))
             self.actor = g.join(self)
             self.map_name = "garner"
             a = self.actor

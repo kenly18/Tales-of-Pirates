@@ -3,12 +3,19 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-29 — successful character entry waits for map arrival
+
+- **Seen:** after the spacer fix, the configured `BotLeader` account received the public key (943) and login reply (931), then the server sent map packets including `MC_ENTERMAP` (516). The bot timed out waiting for command 933.
+- **Cause:** GateServer `ToClient::CM_BGNPLAY` sends `CMD_MC_BGNPLAY` only for error cases. On success it sets the connection to Playing and calls GameServer `EnterMap`; the success signal is `CMD_MC_ENTERMAP`. The mock incorrectly sent an `MC_BGNPLAY` success packet, so the tests hid this mismatch.
+- **Fix:** the adapter now accepts either an `MC_BGNPLAY` error or a direct `MC_ENTERMAP` success; the mock no longer sends a success ACK.
+- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.14 s**. The next step is to rerun the configured party against the server.
+
 ## 2026-11-29 — real GateServer reply spacer byte fixed
 
 - **Seen:** `Start-Bots.bat` passed its checks, but each bot stopped with `encrypted packet is missing its base64/IV separator`. A one-connection probe captured a 41-byte encrypted reply with a nonzero spacer byte before the 16-byte IV.
 - **Cause:** `ClientConnection::EncryptAES` copies the Base64 ciphertext and then the IV at `cipher.size() + 1` without setting the intervening byte. `DecryptAES` ignores that byte and determines the IV from the final 16 bytes. The adapter incorrectly required the spacer to be NUL; the mock gate always emitted NUL, so tests missed the live wire format.
 - **Fix:** the adapter now ignores the spacer value and checks only that the envelope is long enough. The mock emits a nonzero spacer to guard this behavior.
-- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.69 s**. A probe against the running GateServer decrypted the encrypted response; parsing then reached the intentionally nonexistent test account's error payload. The configured bot-account login run is the next verification step.
+- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.69 s**. The running GateServer decrypted the reply for a configured account and began map entry; the remaining timeout was the adapter waiting for an MC_BGNPLAY success reply that this GateServer does not send (see the newest entry).
 
 ## 2026-11-29 — pytest login timing fixed
 

@@ -712,14 +712,21 @@ class TopConnection:
         return item
 
     def _wait_for(self, command: int, timeout: float) -> bytes:
+        return self._wait_for_any((command,), timeout).payload
+
+    def _wait_for_any(self, commands: tuple[int, ...], timeout: float) -> _Message:
         deadline = time.monotonic() + timeout
+        expected = ", ".join(str(command) for command in commands)
         while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise TimeoutError(f"timed out waiting for server command {command}")
-            message = self._next_message(remaining)
-            if message.command == command:
-                return message.payload
+                raise TimeoutError(f"timed out waiting for server command(s) {expected}")
+            try:
+                message = self._next_message(remaining)
+            except TimeoutError as exc:
+                raise TimeoutError(f"timed out waiting for server command(s) {expected}") from exc
+            if message.command in commands:
+                return message
 
     def _handshake(self, timeout: float) -> None:
         try:
@@ -813,12 +820,21 @@ class TopConnection:
             raise ValueError(f"character {character!r} was not found; available: {names}")
         self._send(CM_BGNPLAY, bytes((selected["index"],)))
 
-        begin = _Reader(self._wait_for(MC_BGNPLAY, timeout))
-        begin_status = begin.u16()
-        if begin_status:
-            detail = begin.string() if begin.pos < len(begin.data) else ""
-            raise RuntimeError(f"server could not enter the character (code {begin_status}) {detail}".strip())
-        self._parse_enter_map(self._wait_for(MC_ENTERMAP, timeout))
+        # GateServer sends MC_BGNPLAY only for a failure. On success it forwards
+        # directly to GameServer, whose first confirmation is MC_ENTERMAP.
+        # Some compatible servers also send a success MC_BGNPLAY before the map.
+        begin = self._wait_for_any((MC_BGNPLAY, MC_ENTERMAP), timeout)
+        if begin.command == MC_BGNPLAY:
+            result = _Reader(begin.payload)
+            begin_status = result.u16()
+            if begin_status:
+                detail = result.string() if result.pos < len(result.data) else ""
+                raise RuntimeError(
+                    f"server could not enter the character (code {begin_status}) {detail}".strip())
+            enter_map = self._wait_for(MC_ENTERMAP, timeout)
+        else:
+            enter_map = begin.payload
+        self._parse_enter_map(enter_map)
 
     def _create_character(self, name: str, look: dict, index: int, timeout: float) -> dict:
         """CMD_CM_NEWCHA, as CProCirculate::NewCha sends it; the GroupServer appends the
