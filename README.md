@@ -1,37 +1,42 @@
 # Tales of Pirates
 
-A private Tales of Pirates server for personal use, inside the owner's homelab, with about ten AI-steered bots that play like real players. Shared between the owner, Claude and ChatGPT.
+Private Tales of Pirates server work for the owner's homelab, shared between the owner, Claude and ChatGPT. The separate Go-Live build is based on the pinned Mothanna DX9 candidate. The deguix Corsairs Online, Alexxst, and Mothanna candidate sources remain distinct.
 
-A separate local Go-Live build is now compiled from the pinned Mothanna DX9 candidate, and the owner confirmed a successful local login before the latest vendor edits. The current vendor screens and a free purchase still need in-game verification. A direct 1,000-gold monster-kill reward (patch 003, corrected by Claude) applies to the Go-Live source but has not been compiled, deployed or live-tested. This build remains separate from the deguix Corsairs Online and Alexxst candidates.
+The local server has been compiled and the owner has logged in. On 2026-11-30, all 20 AI-managed test characters logged out cleanly and logged back in without the former 1104 “account still online” refusal. That verifies the session/logout path, not every gameplay feature. Low HP at login and several bot behaviors remain under review. All 12 registered Go-Live patches apply in order to the pinned Mothanna source.
 
 ## Read this first
 
-0. **[COORDINATION.md](COORDINATION.md)**: for Claude and ChatGPT, before every change: who is working on what, the patch register, and the push rules. GitHub runs `tools/check_repo.py` and the bot tests on every push.
-1. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)**: the knowledge base. The game (classes, quests, systems), its versions and server families, how a server works (programs, ports, config files, databases, scripts), known backdoors and security holes, how it will run in the lab, what server builders recommend, troubleshooting, the bot design, and the roadmap.
-2. **[bots/README.md](bots/README.md)**: topbots simulator and the experimental Mothanna live adapter. The simulator uses Python 3.11+ standard library; live mode has an optional dependency and its own status page.
-3. [knowledge/research-notes.md](knowledge/research-notes.md): the raw research notes behind the knowledge base.
-4. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)**: the verified tool, source, database and first-login checklist for the deguix Corsairs Online candidate.
-5. **[knowledge/corsairs-dx9-candidate-comparison.md](knowledge/corsairs-dx9-candidate-comparison.md)**: comparison of the Alexxst and Mothanna DX9 links, including the Drive config link.
-6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)**: pinned repositories, tracked file inventory, and clone instructions for all candidate sources.
-7. **[builds/go-live/README.md](builds/go-live/README.md)**: Claude handoff for the local Go-Live build, verified setup, current status, vendor data, and remaining checks.
-8. **[builds/go-live/PROGRESSION-PLAN.md](builds/go-live/PROGRESSION-PLAN.md)**: researched level caps from 45 to 100, supported map bands, reward themes, pacing ideas, and content gaps.
-9. **[builds/go-live/DROPS-GEMS-AND-RATES.md](builds/go-live/DROPS-GEMS-AND-RATES.md)**: map-by-map candidate loot, gem progression, private-server comparisons, and proposed XP/drop-rate tuning.
-10. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)**: source-backed Mothanna live connection scope, run instructions, and unverified limits.
+0. **[COORDINATION.md](COORDINATION.md)** — shared ownership, patch register, review rules, and current handoffs. Read it before editing.
+1. **[bots/INDEX.md](bots/INDEX.md)** — bot operations, code map, tests, and current live evidence.
+2. **[bots/README.md](bots/README.md)** — simulation guide and Rule 0 live-world runbook.
+3. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)** — game systems, server families, ports, databases, security notes, troubleshooting, and roadmap.
+4. **[knowledge/research-notes.md](knowledge/research-notes.md)** — source research notes.
+5. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)** and [candidate comparison](knowledge/corsairs-dx9-candidate-comparison.md) — deguix readiness, Alexxst/Mothanna comparison, and the Drive config reference.
+6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)** — pinned repositories, tracked-file inventory, and clone instructions.
+7. **[builds/go-live/README.md](builds/go-live/README.md)** — separate Go-Live setup, overlays, patch status, and remaining in-game checks.
+8. **[builds/go-live/PROGRESSION-PLAN.md](builds/go-live/PROGRESSION-PLAN.md)** and [drop/gem/rate plan](builds/go-live/DROPS-GEMS-AND-RATES.md) — level 45–100 progression and map rewards.
+9. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)** and [bots/LIVE-TEST-LOG.md](bots/LIVE-TEST-LOG.md) — protocol limits and dated live evidence.
 
-The homelab itself (networks, machines, the AI on ai01) is in `kenly18/HomeLab`; its `LAB-FACTS.md` has the addresses.
+## Repository map
+
+- `bots/`: simulator, managed live runner, tests, bot knowledge, and dated reviews.
+- `builds/go-live/`: reproducible server patches, NPC/stacking overlays, setup templates, and status. Live configs, credentials, databases, binaries, and logs stay local.
+- `knowledge/`: game research, candidate comparisons, and source inventory.
+- `tools/`: repository validation and data-audit utilities.
+- `vendor/candidate-sources/`: pinned candidate source repositories as submodules. Use `git clone --recurse-submodules` to fetch the reviewed commits.
+
+The homelab network and machine details are in `kenly18/HomeLab`, especially `LAB-FACTS.md`.
 
 ## Ground rules
 
-- Personal use only, inside the lab: no public server, no strangers, files never passed on.
-- Never on the internet: its own network (VLAN 70, GAME) with no internet access.
-- Server and client files are treated as hostile until checked: hashes, Defender, a lineage check for the known backdoors, Sysmon and Wazuh watching, snapshots.
-- **Pinned source candidates are available as submodules** under `vendor/candidate-sources/`; the parent repository stores exact commit pointers rather than copying multi-gigabyte source/data trees. Use `git clone --recurse-submodules` to fetch every tracked file at the reviewed commits. Review them before running anything.
-
-The candidate source inventory and clone steps are in [knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md). The Visual Studio configuration from Google Drive remains a separate referenced file.
-- Keep completed server and bot changes updated here so Claude sees the current checkpoint. Keep live configs, credentials, databases and runtime files local.
-- No real passwords. Every pack ships with a publicly known default database password: replace it.
+- Personal use only, inside the lab; no public server or distribution.
+- The game network is isolated from the internet. Treat server and client files as untrusted: review hashes, Defender results, source lineage, and monitoring before running.
+- Keep completed work and current evidence in this repository so Claude and ChatGPT share the same checkpoint. Keep real credentials and runtime files local.
+- Replace pack defaults. Never commit real passwords or bot account secrets.
+- For live bots, follow Rule 0 in [COORDINATION.md](COORDINATION.md): run characters only through `bots/run_world.py` while an AI manager has an active lease.
 
 ## Open questions
 
-- Which "Corsair" file set the owner has (Corsairs Online, a "Corsair 1.38" pack, or the Russian "Corsarian" source), its version, and whether it includes source code.
-- From the source: party size, how experience is shared, whether storage is shared across an account, and whether stalls stay open offline. The bot live-adapter status page lists the protocol features still unverified or unimplemented.
+- Confirm the precise Corsairs Online file set, version, and source availability; keep it separate from this Go-Live candidate.
+- Verify party experience sharing, account storage behavior, and offline-stall rules from the pinned source before relying on them.
+- Track unmerged bot branches and feature status in [COORDINATION.md](COORDINATION.md); do not merge diverged branches without review.
