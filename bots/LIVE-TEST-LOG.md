@@ -3,6 +3,23 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 02:55 (PC time) — Rule 0 live; a login refusal misread (Claude)
+
+- **Rule 0 live:** the world restarted with the manager check-in rule. `--check` showed
+  "ok managed by Claude until 03:54", and characters started logging in.
+- **Seen:** BotLeader, BotCleric and BotBlade "stopped: packet ended at byte 4, wanted 1104
+  more", and the runner gave up on them for good. They were logging in about 40 s after
+  a clean logout.
+- **Cause:** `GateServer/src/ToClient.cpp`, CMD_CM_LOGIN error branch: `l_wpk = l_rpk;`
+  copies the GroupServer reply (which starts with the error code) and then appends the
+  code again, so a refusal is `[code][...][code]`. The adapter read `[code][text]`, took
+  the second 1104 as a text length and raised a protocol error instead of
+  `LoginRejected(1104)` ("account still online"), which is retried. The mock server sent
+  `[code][text]` too, so the tests passed.
+- **Fix:** read the code, and read a text detail only when the rest really is one. The
+  mock now refuses like the real gate. The old parser fails the "still online" test against
+  the real shape; the fixed one passes.
+
 ## 2026-11-30 02:15–02:30 (PC time) — first live run of the world of characters (Claude)
 
 - **Setup:** the three party runners still running (party1, 2, 4; party3 had died) were

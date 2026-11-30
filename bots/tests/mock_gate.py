@@ -267,10 +267,13 @@ class Session(threading.Thread):
             magic, version = r.u16(), r.u16()
             expected = hashlib.blake2s(g.passwords.get(account, "").encode()).hexdigest().upper()
             if magic != 911 or version != 32125 or digest != expected:
-                self.send(931, u16(1001) + string("bad login"))
+                # Real gate (ToClient.cpp, CM_LOGIN error branch): the GroupServer reply, which
+                # starts with the code, copied, then the code appended again.
+                self.send(931, u16(1001) + u16(1001))
                 return
             if g.login_refusals:
-                self.send(931, u16(g.login_refusals.pop(0)) + string("account still online"))
+                code = g.login_refusals.pop(0)
+                self.send(931, u16(code) + u16(code))
                 return
             names = g.char_lists.setdefault(account, [g.characters[account]] if g.characters.get(account) else [])
             slots = b"".join(u8(1) + string(n) + string("Newbie") + u16(10) + u16(1)
