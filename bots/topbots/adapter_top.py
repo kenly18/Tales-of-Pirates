@@ -560,6 +560,10 @@ class TopConnection:
             self.close()
             raise
 
+    def _team_event(self, text: str) -> None:
+        self.team_events.append(text)
+        del self.team_events[:-50]
+
     def _receive_exactly(self, count: int) -> bytes:
         data = bytearray()
         while len(data) < count:
@@ -736,10 +740,10 @@ class TopConnection:
         return base64.b64encode(encrypted) + b"\0" + iv
 
     def _send(self, command: int, payload: bytes = b"", *, encrypt: bool = True) -> None:
-        if encrypt:
-            self._send_limiter.wait()
         is_client_command = 0 < command <= 500 or 6000 <= command <= 6500
         with self._send_lock:
+            if encrypt:
+                self._send_limiter.wait()
             if command in (CM_SEND_PRIVATE_KEY, 438):
                 self._send_counter = 0
             body = struct.pack(">H", command)
@@ -970,6 +974,7 @@ class TopConnection:
             actor = self._actors.get(actor_id)
             name = actor["name"] if actor else str(actor_id)
             self._chat.append((self.now(), "say", name, text))
+            del self._chat[:-100]
         elif command == MC_SYNSKILLBAG:
             if r.u32() == getattr(self._me, "id", None):
                 default, skills = _read_skill_bag(r, self._skill_info)
@@ -997,12 +1002,15 @@ class TopConnection:
             inviter = r.u32()
             r.u16()  # icon
             self._team_invites[inviter] = (name, self.now())
-            self.team_events.append(f"invite from {name} ({inviter})")
+            if len(self._team_invites) > 32:
+                oldest = min(self._team_invites, key=lambda chaid: self._team_invites[chaid][1])
+                del self._team_invites[oldest]
+            self._team_event(f"invite from {name} ({inviter})")
         elif command == PC_TEAM_CANCEL:
             reason = r.u8()
             inviter = r.u32()
             self._team_invites.pop(inviter, None)
-            self.team_events.append(f"invite {inviter} cancelled (reason {reason})")
+            self._team_event(f"invite {inviter} cancelled (reason {reason})")
         elif command == PC_TEAM_REFRESH:
             self._apply_team_refresh(r)
         elif command == MC_PING:
@@ -1052,18 +1060,19 @@ class TopConnection:
         me = self._me.name.casefold() if self._me else ""
         if kind in (1, 4):            # TEAM_MSG_ADD, TEAM_MSG_GROUP_ADD
             self._team = entries
-            self.team_events.append("party: " + ", ".join(e["name"] for e in entries))
+            self._team_event("party: " + ", ".join(e["name"] for e in entries))
         elif kind in (2, 6, 5):       # TEAM_MSG_LEAVE, TEAM_MSG_KICK, TEAM_MSG_GROUP_BREAK
             leaver = entries[-1]["name"] if entries else ""
             if kind == 5 or count <= 2 or leaver.casefold() == me:
                 self._team = []
-                self.team_events.append("party disbanded")
+                self._team_event("party disbanded")
             else:
                 self._team = entries[:-1]
-                self.team_events.append(f"{leaver} left the party")
+                self._team_event(f"{leaver} left the party")
 
     def poll(self, timeout: float = 0.0) -> None:
         """Process queued server updates; optionally wait up to ``timeout`` seconds."""
+        self._pending_invites()
         if timeout > 0:
             try:
                 message = self._next_message(timeout)
@@ -1525,24 +1534,35 @@ class TopConnection:
         self._send(CM_STALLSEARCH, _i32(item_id))
         return True
 
-    def character_trade_request(self, trade_type: int, character_id: int) -> bool:
+    def character_trade_request(self, trade_type: int, character_id: int,
+                                allowed_character_ids: tuple[int, ...] | set[int] = ()) -> bool:
         if trade_type not in (0, 1) or character_id < 0:
+            return False
+        if character_id not in set(allowed_character_ids):
             return False
         self._send(CM_CHARTRADE_REQUEST, bytes((trade_type,)) + _u32(character_id))
         return True
 
-    def character_trade_accept(self, trade_type: int, character_id: int) -> bool:
+    def character_trade_accept(self, trade_type: int, character_id: int,
+                               allowed_character_ids: tuple[int, ...] | set[int] = ()) -> bool:
         if trade_type not in (0, 1) or character_id < 0:
+            return False
+        if character_id not in set(allowed_character_ids):
             return False
         self._send(CM_CHARTRADE_ACCEPT, bytes((trade_type,)) + _u32(character_id))
         return True
 
     def character_trade_reject(self) -> bool:
-        self._send(CM_CHARTRADE_REJECT, b"")
-        return True
+        # The pinned server handler has no implementation for this command.
+        return False
 
-    def character_trade_cancel(self) -> bool:
-        self._send(CM_CHARTRADE_CANCEL, b"")
+    def character_trade_cancel(self, trade_type: int, character_id: int,
+                               allowed_character_ids: tuple[int, ...] | set[int] = ()) -> bool:
+        if trade_type not in (0, 1) or character_id < 0:
+            return False
+        if character_id not in set(allowed_character_ids):
+            return False
+        self._send(CM_CHARTRADE_CANCEL, bytes((trade_type,)) + _u32(character_id))
         return True
 
     def storage(self) -> dict:
@@ -1575,6 +1595,9 @@ class TopConnection:
     def invites(self) -> list[int]:
         """Character IDs of players whose party invites are still open (60 s window)."""
         self.poll()
+        return self._pending_invites()
+
+    def _pending_invites(self) -> list[int]:
         cutoff = self.now() - 60
         for chaid in [c for c, (_n, t) in self._team_invites.items() if t < cutoff]:
             del self._team_invites[chaid]

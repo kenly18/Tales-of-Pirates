@@ -28,8 +28,8 @@ class PlaySchedule:
             return True
         if self.profile == "night_owl":
             return now.hour >= 22 or now.hour < 3
-        if self.profile == "weekend" and now.weekday() >= 5:
-            return 10 <= now.hour < 23
+        if self.profile == "weekend":
+            return now.weekday() >= 5 and 10 <= now.hour < 23
         return now.weekday() < 5 and 18 <= now.hour < 24
 
     def session_bounds(self, now: datetime) -> tuple[datetime, datetime]:

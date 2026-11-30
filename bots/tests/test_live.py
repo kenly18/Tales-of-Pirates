@@ -406,6 +406,14 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertTrue(_until(lambda: any(e[1] == "economy" for e in self.gate.actions)
                                and any(e[1] == "friend" for e in self.gate.actions)
                                and any(e[1] == "chat" for e in self.gate.actions)))
+        self.assertFalse(a.character_trade_request(0, 123))
+        self.assertTrue(a.character_trade_request(0, 123, (123,)))
+        self.assertFalse(a.character_trade_cancel(0, 123))
+        self.assertTrue(a.character_trade_cancel(0, 123, (123,)))
+        self.assertFalse(a.character_trade_reject())
+        for i in range(75):
+            a._team_event(f"event {i}")
+        self.assertEqual(len(a.team_events), 50)
 
     def test_owner_commands_memory_activity_and_party_goal(self):
         a = self.connect("lead")

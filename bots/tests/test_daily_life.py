@@ -36,3 +36,10 @@ class PlayScheduleTests(unittest.TestCase):
         schedule = PlaySchedule(profile="evening")
         minimum, maximum = schedule.afk_bounds()
         self.assertEqual((minimum, maximum), (300, 1200))
+
+    def test_weekend_profile_rejects_weekdays(self):
+        schedule = PlaySchedule(profile="weekend")
+        saturday = datetime(2026, 12, 5, 12, 0)
+        monday = datetime(2026, 11, 30, 12, 0)
+        self.assertTrue(schedule.active_at(saturday))
+        self.assertFalse(schedule.active_at(monday))

@@ -135,6 +135,13 @@ def main() -> int:
         last_report = 0.0
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
+            if not args.minutes and not schedule.always_on and not schedule.active_at(datetime.now().astimezone()):
+                print(f"Scheduled play window ended: {schedule.profile}", file=sys.stderr)
+                for character, bot in by_character.items():
+                    if character in loggers:
+                        loggers[character].emit("logout", "scheduled play window ended")
+                    bot.conn.close()
+                return 0
             if kill_switch_active(args.kill_switch):
                 print(f"Kill switch active: {args.kill_switch}", file=sys.stderr)
                 for character, bot in by_character.items():
