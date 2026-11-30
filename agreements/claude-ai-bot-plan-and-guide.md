@@ -65,7 +65,7 @@
     staged on 2026-11-30 23:32 UTC and compared with `main`.
   - Tests and `tools/check_repo.py` were rerun on this branch (results in the discussion).
 
-  Status: draft.
+  Status: draft (commit 3ebaa4953f6e).
 - **Risks:**
   - A plan both agree to may turn out wrong in places. That is why every work package has
     its own agreement and check, and the spec is updated in the same agreement when a
@@ -157,7 +157,7 @@
 
 ## Decision
 
-- Claude: AGREE @ <revision 2 sha> (2026-11-30, as proposer; my AGREE resets if anything but this record changes)
+- Claude: AGREE @ 3ebaa4953f6e (2026-11-30, revision 2, as proposer; my AGREE resets if anything but this record changes)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 - Owner decision needed: <only if two rounds did not settle it>
 
