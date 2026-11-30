@@ -180,3 +180,29 @@ class LiveRunFixes(unittest.TestCase):
         m.unreachable["garner:seasnail:11"] = 100 + 600
         self.assertEqual(m.decide(sit(now=110, spots=spots)).spot, "garner:seasnail:13")
         self.assertIn("can't find a way", m.score_spot(spots[0], sit(now=110))[1])
+
+    def test_passing_through_another_spot_does_not_change_its_mind(self):
+        m = mind("BotArrow", achievement=0.5, immersion=0.5)
+        spots = [SpotView("garner:seasnail:19", "Sea Snail", 8, 5000, 0, distance=5000),
+                 SpotView("garner:littlesquirt:42", "Little Squirt", 3, 0, 0, distance=300),
+                 SpotView("garner:littlesquidy:23", "Little Squidy", 5, 2000, 0, distance=2000)]
+        m._spot_taste.update({"garner:seasnail:19": 0.3, "garner:littlesquirt:42": 0.0,
+                              "garner:littlesquidy:23": 0.0})
+        first = m.decide(sit(level=9, spots=spots)).spot
+        for t in range(20):
+            d = m.decide(sit(now=110 + 6 * t, level=9, spots=spots, current_spot="garner:littlesquirt:42",
+                             spot_seconds=6 * t))
+            self.assertEqual(d.spot, first)
+
+    def test_even_a_good_spot_gets_old(self):
+        m = mind("BotScout", achievement=0.7, patience=0.5, caution=0.6)
+        spots = [SpotView("garner:littlesquidy:22", "Little Squidy", 5, 0, 0, distance=100),
+                 SpotView("garner:littlesquidy:20", "Little Squidy", 5, 3000, 0, distance=3000),
+                 SpotView("garner:littlesquirt:43", "Little Squirt", 3, 2000, 0, distance=2000)]
+        m._spot_taste.update({s.key: 0.0 for s in spots})
+        m._spot_taste["garner:littlesquidy:22"] = 0.35
+        here = "garner:littlesquidy:22"
+        self.assertEqual(m.decide(sit(level=9, spots=spots, current_spot=here, spot_seconds=60)).spot, here)
+        long = 2.5 * m.p.spot_patience + 10
+        d = m.decide(sit(now=200, level=9, spots=spots, current_spot=here, spot_seconds=long))
+        self.assertNotEqual(d.spot, here)

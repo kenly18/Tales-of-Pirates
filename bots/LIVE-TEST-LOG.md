@@ -46,6 +46,24 @@ Newest first. (Started 2026-11-29 by Claude.)
   nobody learns it. This is a gap in the *AI*, not the body (`use_item` exists). Planned in
   AGENCY-PLAN.md as "know yourself": learn skill books, use the best skill, equip upgrades,
   and plan the class change.
+- **After the 02:29 restart (5 minutes):** the first party formed on its own (Bot2Blade
+  invited Bot3Cleric, Bot2Arrow, Bot2Leader; they voted for Bubble Clams); by 02:39 there
+  were four self-made parties mixing the old party lines, focus-firing one monster at a
+  time. Stuck detection fired as meant (BotLeader gave up a spot 29,929 units away).
+- **Problem 5, still flipping (BotArrow, Bot4Scout):** walking *through* another hunting
+  area made that area the "current spot", so inertia went to it instead of the destination.
+  **Fix:** the spot set out for wins over one passed through.
+- **Problem 6, "stuck" 533 units from a spot:** inside the 700-unit arrival radius but not
+  closer than 420 (the exact point may be rock). **Fix:** within 700 and no progress for 8 s
+  counts as arrived.
+- **Problem 7, camping (owner: "BotScout still just camping in the same spot"):** he was
+  earning 58 xp/min on lv5 Squidies, but the "bored of it" check, like the quiet check, only
+  worked when another spot already scored higher, so a favourite was never left. **Fix:**
+  after 2.5x a bot's spot patience the spot is "had enough of it for now" for 5-10 minutes,
+  with no inertia; achievers stay longer and mind less.
+- **Stop-World.bat ended the world instead of letting it log out** (no "STOP file found"
+  line, no logout events). Rewritten: the runner deletes `STOP` when it sees it, so the
+  script only ends the process if the file is still there after 15 s.
 - **Still to look at:** several bots were disconnected at 07:22:27 UTC (WinError 10054,
   closed by the server) and reconnected a minute later; cause not yet known.
 
