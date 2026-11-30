@@ -20,7 +20,8 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 
-from topbots.adapter_top import GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected, TopConnection
+from topbots.adapter_top import (GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected, TopConnection,
+                                 new_character_look)
 from topbots.daily_life import PlaySchedule, party_plan
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
@@ -76,6 +77,39 @@ def load(path: Path) -> dict:
     return cfg
 
 
+def check_setup(cfg: dict, host: str, port: int, resource_dir: str) -> int:
+    """--check: everything that can be checked without logging in."""
+    import socket
+    ok = True
+    res = Path(resource_dir)
+    for name in ("ItemInfo.txt", "skillinfo.txt", "monsterlist.txt"):
+        found = any(p.name.casefold() == name.casefold() for p in res.iterdir()) if res.is_dir() else False
+        print(f"  {'ok ' if found else 'MISSING'} {name}")
+        ok &= found
+    members = cfg["member"]
+    print(f"  ok  {len(members)} members: {', '.join(m['character'] for m in members)}")
+    for m in members:
+        try:
+            new_character_look(m["character"], m.get("body"), m.get("birth"))
+        except ValueError as exc:
+            print(f"  BAD {m['character']}: {exc}")
+            ok = False
+        if not (m["character"].isascii() and m["character"].isalnum() and len(m["character"]) <= 16):
+            print(f"  BAD {m['character']}: names are 1-16 letters or digits")
+            ok = False
+    if len(members) >= MAX_IP_LOGIN:
+        print(f"  note: the GateServer allows {MAX_IP_LOGIN} logins per IP address; close the game "
+              f"client on this machine, or raise MaxIpLogin in GateServer.cfg")
+    try:
+        with socket.create_connection((host, port), timeout=5):
+            print(f"  ok  GateServer answers at {host}:{port}")
+    except OSError as exc:
+        print(f"  FAIL GateServer at {host}:{port}: {exc}")
+        ok = False
+    print("Ready." if ok else "Fix the items above first.")
+    return 0 if ok else 1
+
+
 def schedule_changes(plan: dict, online: set[str], busy: set[str], leader: str) -> tuple[list[str], list[str]]:
     """From a party plan ({character: session or None}), who to log in and who to log out.
 
@@ -91,6 +125,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("party_file", type=Path)
     ap.add_argument("--same-password", action="store_true", help="ask once and use it for every account")
+    ap.add_argument("--create-missing", action="store_true",
+                    help="first run on fresh accounts: set a secondary password (asked once) and "
+                         "create any character that doesn't exist yet")
+    ap.add_argument("--check", action="store_true",
+                    help="check the party file, game files and that the GateServer answers, then stop")
     ap.add_argument("--minutes", type=float, default=0,
                     help="owner test session: everyone logs in now and stops after this long "
                          "(0 = follow the play schedule)")
@@ -120,6 +159,9 @@ def main() -> int:
     # own schedule (members join a little after the leader and may leave early).
     scheduled = not args.minutes and not schedule.always_on
 
+    if args.check:
+        return check_setup(cfg, host, port, resource_dir)
+
     shared = getpass.getpass("Password for all accounts: ") if args.same_password else None
     credentials: dict[str, tuple[str, str]] = {}
     for m in members:
@@ -127,6 +169,14 @@ def main() -> int:
         credentials[m["character"]] = (m["account"], pw)
         pw = ""
     shared = ""
+    pin = None
+    looks: dict[str, dict] = {}
+    if args.create_missing:
+        pin = getpass.getpass("Secondary password (PIN) for accounts that don't have one yet: ")
+        if getpass.getpass("Same PIN again: ") != pin:
+            raise SystemExit("the PINs didn't match")
+        for m in members:
+            looks[m["character"]] = new_character_look(m["character"], m.get("body"), m.get("birth"))
 
     bots: dict[str, PartyMember] = {}          # every bot created so far, online or not
     online: set[str] = set()
@@ -137,7 +187,14 @@ def main() -> int:
 
     def connect(character: str):
         account, password = credentials[character]
-        return TopConnection(host, port, account, password, character, resource_dir=resource_dir)
+        conn = TopConnection(host, port, account, password, character, resource_dir=resource_dir,
+                             create=looks.get(character), pin=pin)
+        if conn.created_pin:
+            print(f"{character}: set the secondary password on account {account}")
+        if conn.created_character:
+            look = looks[character]
+            print(f"{character}: created in {look['birth']} (body type {look['type']})")
+        return conn
 
     def bring_online(character: str, conn) -> None:
         bot = bots.get(character)
@@ -172,13 +229,25 @@ def main() -> int:
 
     try:
         if not scheduled:
-            for character in names:
+            # Everyone now, leader first. One bot failing doesn't stop the others: it is
+            # retried if the server says "still online", otherwise it is reported and left out.
+            for character in sorted(names, key=lambda n: n.casefold() != leader.casefold()):
                 try:
-                    bring_online(character, connect(character))
-                except Exception as exc:
-                    print(f"{character}: could not log in: {exc}", file=sys.stderr)
-                    return 1
+                    result = attempt_reconnect(lambda: connect(character), 0)
+                except (ValueError, RuntimeError) as exc:
+                    result = ("give_up", str(exc))
+                if result[0] == "ok":
+                    bring_online(character, result[1])
+                elif result[0] == "retry":
+                    reconnect_due[character] = time.monotonic() + result[1]
+                    reconnect_attempts[character] = 1
+                    print(f"{character}: login failed ({result[2]}); retry in {result[1]}s", file=sys.stderr)
+                else:
+                    retire(character, f"could not log in: {result[1]}")
                 time.sleep(1.0)      # keep logins apart; the GateServer counts commands per second
+            if len(retired) == len(names):
+                print("No bot could log in.", file=sys.stderr)
+                return 1
 
         stop_at = time.monotonic() + args.minutes * 60 if args.minutes else None
         last_report = last_plan = 0.0
@@ -208,7 +277,10 @@ def main() -> int:
             for character in sorted(reconnect_due, key=reconnect_due.get):
                 if now < reconnect_due[character] or now < next_login_at:
                     break
-                result = attempt_reconnect(lambda: connect(character), reconnect_attempts.get(character, 0))
+                try:
+                    result = attempt_reconnect(lambda: connect(character), reconnect_attempts.get(character, 0))
+                except (ValueError, RuntimeError) as exc:
+                    result = ("give_up", str(exc))
                 next_login_at = now + 1.0
                 if result[0] == "ok":
                     reconnect_due.pop(character, None)
@@ -264,7 +336,7 @@ def main() -> int:
         for b in bots.values():
             b.conn.close()
         credentials.clear()
-        shared = ""
+        shared = pin = ""
     return 0
 
 

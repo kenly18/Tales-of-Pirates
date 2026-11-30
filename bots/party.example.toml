@@ -1,10 +1,12 @@
 # Copy to party.toml and fill in your own bot accounts. No passwords here: run_party.py
-# asks for them at start-up. Use normal player accounts (GM level 0) for bots.
+# asks for them at start-up. Use normal player accounts (GM level 0) for bots;
+# make_bot_accounts.py creates these five that way. party.toml is git-ignored.
 
 [server]
 host = "127.0.0.1"
 port = 1973
 # The GameServer resource folder, so the leader can tell monsters from NPCs.
+# Go-Live build: <repo>/builds/go-live/runtime-local/GameServer/resource
 resource_dir = "C:/top/server/GameServer/resource"
 
 [party]
@@ -22,13 +24,33 @@ profile = "evening"
 always_on = false
 seed = "BotLeader"
 
+# Up to 5 members (one party). Names: 1-16 letters or digits. On the first run with
+# --create-missing, a character that doesn't exist yet is created in Argent City.
+# Optional per member: body = "Lance" | "Carsise" | "Phyllis" | "Ami" (default: varied),
+# birth = "Argent City" | "Shaitan City" | "Icicle Castle".
 [[member]]
 account = "bot01"
 character = "BotLeader"
+body = "Lance"
 
 [[member]]
 account = "bot02"
 character = "BotCleric"
+body = "Ami"
+
+[[member]]
+account = "bot03"
+character = "BotBlade"
+body = "Carsise"
+
+[[member]]
+account = "bot04"
+character = "BotArrow"
+body = "Phyllis"
+
+[[member]]
+account = "bot05"
+character = "BotScout"
 
 # Optional tuning (world units: 100 is about one map tile)
 [settings]

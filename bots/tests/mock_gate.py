@@ -241,14 +241,44 @@ class Session(threading.Thread):
             if g.login_refusals:
                 self.send(931, u16(g.login_refusals.pop(0)) + string("account still online"))
                 return
-            name = g.characters[account]
-            slots = u8(1) + string(name) + string("Newbie") + u16(10) + u16(1) + b"".join(u16(0) for _ in range(34))
-            self.send(931, u16(0) + u8(3) + u8(2) + slots + u8(0) + u8(0))  # 3 max, 2 slots (one empty)
+            names = g.char_lists.setdefault(account, [g.characters[account]] if g.characters.get(account) else [])
+            slots = b"".join(u8(1) + string(n) + string("Newbie") + u16(10) + u16(1)
+                             + b"".join(u16(0) for _ in range(34)) for n in names)
+            pin_flag = u8(1 if g.pins.get(account) else 0)
+            # 3 max; the listed characters plus one empty slot; then the PIN flag (TP_LOGIN)
+            self.send(931, u16(0) + u8(3) + u8(len(names) + 1) + slots + u8(0) + pin_flag)
             self.account = account
-        elif cmd == 433:
-            if r.u8() != 0:
-                self.send(933, u16(1))
+        elif cmd == 346:                               # CMD_CM_CREATE_PASSWORD2
+            pin = r.string()
+            if g.pins.get(self.account) or not pin.isalnum():
+                self.send(941, u16(534))
                 return
+            g.pins[self.account] = pin
+            self.send(941, u16(0))
+        elif cmd == 435:                               # CMD_CM_NEWCHA
+            name, birth = r.string(), r.string()
+            body, hair, face = r.u32(), r.u32(), r.u32()
+            g.created.append((self.account, name, birth, body, hair, face))
+            names = g.char_lists.setdefault(self.account, [])
+            if birth not in ("Argent City", "Shaitan City", "Icicle Castle"):
+                self.send(935, u16(527))
+            elif not 1 <= body <= 4 or not 2554 <= face <= 2561:
+                self.send(935, u16(520))
+            elif any(name in n for n in g.char_lists.values()) or name in g.characters.values():
+                self.send(935, u16(526))
+            else:
+                names.append(name)
+                self.send(935, u16(0))
+        elif cmd == 433:
+            index = r.u8()
+            names = g.char_lists.get(self.account, [])
+            if index >= len(names):
+                self.send(933, u16(524))
+                return
+            if not g.pins.get(self.account):
+                self.send(933, u16(534))               # TP_BGNPLAY: no secondary password
+                return
+            self.character = names[index]
             self.send(933, u16(0))
             self.actor = g.join(self)
             self.map_name = "garner"
@@ -328,6 +358,9 @@ class MockGate:
         """accounts: account -> (password, character name)."""
         self.passwords = {k: v[0] for k, v in accounts.items()}
         self.characters = {k: v[1] for k, v in accounts.items()}
+        self.char_lists: dict[str, list[str]] = {}         # account -> character names
+        self.pins = {k: "1234" for k, v in accounts.items() if v[1]}   # fresh accounts have none
+        self.created: list[tuple] = []
         self.sessions: list[Session] = []
         self.lock = threading.RLock()
         self.log: list[str] = []
@@ -391,7 +424,7 @@ class MockGate:
         with self.lock:
             i = self._next
             self._next += 1
-            return Actor(100 + i, 0x10000000 + i, 10 + i, self.characters[s.account],
+            return Actor(100 + i, 0x10000000 + i, 10 + i, getattr(s, "character", None) or self.characters[s.account],
                          1000 + 150 * i, 1000, is_player=True)
 
     def see(self, viewer: Session, a: Actor) -> None:

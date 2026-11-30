@@ -52,6 +52,8 @@ CM_BOAT_SELECT = 343
 CM_SEND_PRIVATE_KEY = 355
 CM_LOGIN = 431
 CM_BGNPLAY = 433
+CM_NEWCHA = 435
+CM_CREATE_PASSWORD2 = 346
 
 MC_SAY = 501
 MC_CHABEGINSEE = 504
@@ -69,6 +71,8 @@ MC_TALK_PAGE = 801
 MC_FUNC_PAGE = 802
 MC_CLOSE_TALK = 803
 MC_LOGIN = 931
+MC_NEWCHA = 935
+MC_CREATE_PASSWORD2 = 941
 MC_BGNPLAY = 933
 MC_SEND_SERVER_PUBLIC_KEY = 943
 
@@ -144,17 +148,71 @@ ATTR_MAX_HP = 31
 ATTR_MAX_SP = 32
 
 
+LOGIN_ERRORS = {   # NetRetCode.h
+    1001: "no such account", 1002: "wrong password", 1004: "already logged in",
+    1005: "logins disabled for this account", 1006: "account banned", 1104: "account still online",
+    1105: "account still being saved", 1106: "account logged in twice", 534: "no secondary password",
+}
+
+
 class LoginRejected(RuntimeError):
     """The AccountServer/GateServer refused a login; ``code`` is from NetRetCode.h."""
 
     def __init__(self, code: int, detail: str = ""):
-        super().__init__(f"server rejected login (code {code}) {detail}".strip())
+        meaning = LOGIN_ERRORS.get(code)
+        text = f"server rejected login (code {code}{': ' + meaning if meaning else ''})"
+        super().__init__(f"{text} {detail}".strip())
         self.code = code
 
 
 # NetRetCode.h: the account is still online, still being saved, or logged in again
 # elsewhere. All three clear on their own after a drop, so a reconnect should wait.
 ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE = 1104, 1105, 1106
+ERR_PT_INVALID_PW2 = 534
+
+# GroupServer TP_NEWCHA answers (NetRetCode.h, ERR_PT_BASE 500)
+NEWCHA_ERRORS = {
+    2: "the account is not at character selection", 520: "invalid look (body/hair/face)",
+    521: "server error", 525: "the account already has the maximum number of characters",
+    526: "that character name is taken", 527: "unknown birthplace", 528: "name longer than 16",
+    531: "name not allowed (letters and digits only, and the server's name filter)",
+}
+
+# GroupServerApp.cpp m_mapBirthplace (en_US.txt GP_GROUPSERVERAPP_CPP_00001-3)
+BIRTHPLACES = ("Argent City", "Shaitan City", "Icicle Castle")
+# TP_NEWCHA look ranges: body type 1-4 = Lance, Carsise, Phyllis, Ami
+BODY_TYPES = {"lance": 1, "carsise": 2, "phyllis": 3, "ami": 4}
+HAIR_RANGES = {1: (2000, 8), 2: (2062, 8), 3: (2124, 8), 4: (2291, 4)}
+FACE_RANGE = (2554, 8)
+
+
+def password_digest(password: str) -> str:
+    """What the client sends and AccountServer compares with account_login.password
+    (exact match): uppercase hex BLAKE2s of the password."""
+    return hashlib.blake2s(password.encode("cp1252", errors="replace")).hexdigest().upper()
+
+
+def new_character_look(name: str, body: str | int | None = None, birth: str | None = None) -> dict:
+    """A legal look for CMD_CM_NEWCHA, varied per character but stable (seeded by name)."""
+    import random as _random
+    rng = _random.Random(f"look:{name}")
+    if body is None:
+        body_type = rng.randint(1, 4)
+    elif isinstance(body, str):
+        if body.casefold() not in BODY_TYPES:
+            raise ValueError(f"body must be one of {', '.join(b.title() for b in BODY_TYPES)}")
+        body_type = BODY_TYPES[body.casefold()]
+    else:
+        body_type = int(body)
+    if body_type not in HAIR_RANGES:
+        raise ValueError("body type must be 1-4")
+    birth = birth or BIRTHPLACES[0]
+    if birth not in BIRTHPLACES:
+        raise ValueError(f"birthplace must be one of {', '.join(BIRTHPLACES)}")
+    hair0, hairs = HAIR_RANGES[body_type]
+    face0, faces = FACE_RANGE
+    return {"birth": birth, "type": body_type, "hair": hair0 + rng.randrange(hairs),
+            "face": face0 + rng.randrange(faces)}
 RETRYABLE_LOGIN_CODES = frozenset({ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE})
 
 
@@ -487,7 +545,11 @@ class TopConnection:
 
     def __init__(self, host: str, port: int, account: str, password: str,
                  character: str, timeout: float = 15.0,
-                 resource_dir: str | Path | None = None):
+                 resource_dir: str | Path | None = None, create: dict | None = None,
+                 pin: str | None = None):
+        """``create``: a look from new_character_look(), to create the character if the
+        account doesn't have it. ``pin``: the secondary password to set if the account
+        has none yet (the server won't enter a character without one). Neither is kept."""
         try:
             from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
         except ImportError as exc:
@@ -563,7 +625,8 @@ class TopConnection:
         self._heartbeat.start()
         try:
             self._handshake(timeout)
-            self._login(password, character, timeout)
+            self._login(password, character, timeout, create, pin)
+            pin = None
         except BaseException:
             self.close()
             raise
@@ -650,8 +713,9 @@ class TopConnection:
         self._send(CM_SEND_PRIVATE_KEY, _string(base64.b64encode(encrypted_key).decode("ascii")),
                    encrypt=False)
 
-    def _login(self, password: str, character: str, timeout: float) -> None:
-        password_hash = hashlib.blake2s(password.encode("cp1252", errors="replace")).hexdigest().upper()
+    def _login(self, password: str, character: str, timeout: float,
+               create: dict | None = None, pin: str | None = None) -> None:
+        password_hash = password_digest(password)
         login = (_string(self.account) + _string(password_hash) + _string("Unknown")
                  + struct.pack(">HH", 911, VERSION))
         self._send(CM_LOGIN, login)
@@ -677,12 +741,29 @@ class TopConnection:
             # The client filters empty DB slots before sending the selected list index.
             slots.append({"index": len(slots), "name": name, "job": job, "level": level,
                           "model": model, "equipment": equipment})
-        if r.pos < len(r.data):
-            r.u8()  # secondary-password flag
+        has_pin = bool(r.u8()) if r.pos < len(r.data) else True
         self.character_slots = slots
+        self.created_character = False
+        self.created_pin = False
+
+        if not has_pin:
+            # TP_BGNPLAY refuses to enter a character (ERR_PT_INVALID_PW2) until the account
+            # has a secondary password; the real client makes a new account set one first.
+            if not pin:
+                raise LoginRejected(ERR_PT_INVALID_PW2, "this account has no secondary password (PIN) "
+                                    "yet; run with --create-missing to set one")
+            if len(pin) > 32 or not pin.isalnum():
+                raise ValueError("the PIN must be 1-32 letters or digits")
+            self._send(CM_CREATE_PASSWORD2, _string(pin))
+            code = _Reader(self._wait_for(MC_CREATE_PASSWORD2, timeout)).u16()
+            if code not in (0, ERR_PT_INVALID_PW2):          # 534 here: one was already set
+                raise LoginRejected(code, "could not set the secondary password")
+            self.created_pin = code == 0
 
         selected = next((entry for entry in slots
                          if entry["name"].casefold() == character.casefold()), None)
+        if selected is None and create is not None:
+            selected = self._create_character(character, create, len(slots), timeout)
         if selected is None:
             names = ", ".join(entry["name"] for entry in slots) or "(no characters)"
             raise ValueError(f"character {character!r} was not found; available: {names}")
@@ -694,6 +775,23 @@ class TopConnection:
             detail = begin.string() if begin.pos < len(begin.data) else ""
             raise RuntimeError(f"server could not enter the character (code {begin_status}) {detail}".strip())
         self._parse_enter_map(self._wait_for(MC_ENTERMAP, timeout))
+
+    def _create_character(self, name: str, look: dict, index: int, timeout: float) -> dict:
+        """CMD_CM_NEWCHA, as CProCirculate::NewCha sends it; the GroupServer appends the
+        character to the account's list, so it is entered at the next index."""
+        if not (1 <= len(name) <= 16 and name.isascii() and name.isalnum()):
+            raise ValueError(f"character name {name!r} must be 1-16 letters or digits")
+        payload = (_string(name) + _string(look["birth"]) + _i32(look["type"])
+                   + _i32(look["hair"]) + _i32(look["face"]))
+        self._send(CM_NEWCHA, payload)
+        code = _Reader(self._wait_for(MC_NEWCHA, timeout)).u16()
+        if code:
+            raise ValueError(f"could not create {name!r}: {NEWCHA_ERRORS.get(code, f'code {code}')}")
+        self.created_character = True
+        entry = {"index": index, "name": name, "job": "Newbie", "level": 1, "model": look["type"],
+                 "equipment": ()}
+        self.character_slots.append(entry)
+        return entry
 
     def _parse_enter_map(self, payload: bytes) -> None:
         r = _Reader(payload)

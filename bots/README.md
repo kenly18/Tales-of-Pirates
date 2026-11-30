@@ -46,6 +46,41 @@ and local chat requests. Optional `--auto-hunt --resource-dir <server-resource-f
 repeats basic attacks against table-matched monsters; it does not heal, loot, or route.
 The connection and gameplay have not yet been verified against the running server.
 
+### Testing a party of 5 bots on the local server
+
+Do this on the Windows machine that runs the Go-Live server, from the `bots\` folder.
+You need Python 3.11 or newer.
+
+1. **Install the one extra package:** `py -m pip install -r requirements-live.txt`
+2. **Make your party file:** copy `party.example.toml` to `party.toml` and set
+   `resource_dir` to the GameServer's resource folder
+   (`..\builds\go-live\runtime-local\GameServer\resource`). The five accounts and
+   character names in the example can stay as they are. `party.toml` is never committed.
+3. **Create the five accounts** (ordinary players, GM level 0) in the local SQL Server:
+   `py make_bot_accounts.py party.toml` shows what it will do; add `--apply` to do it
+   (add `--same-password` to type one password for all five). Accounts that already exist
+   are left alone.
+4. **Check before logging in:** `py run_party.py party.toml --check` confirms the game files,
+   the names and that the GateServer answers on port 1973.
+5. **First run:** `py run_party.py party.toml --same-password --create-missing --minutes 15`
+   It asks for the account password and, once, for a secondary password (PIN) to give any
+   account that doesn't have one yet, then creates any character that doesn't exist, the
+   same way the game client does. After that, run it without `--create-missing`.
+6. **Watch them:** the leader logs in first and invites the other four, and every 15 seconds
+   the runner prints each bot's HP, bag, gold and party. Ctrl+C logs them all out.
+
+Without `--minutes`, the runner follows the `[schedule]` instead: bots log in and out on
+their own over the evening, so nothing may happen right away (it says when the next
+session starts).
+
+`GateServer.cfg` sets `MaxIpLogin = 5` (5 logins per IP address), so 5 bots may use them
+all. If your game client on the same machine is refused while they play, raise it to 6
+in your local `GateServer.cfg` and restart the GateServer, or watch from another machine.
+
+If a bot can't log in, the others carry on and the reason is printed, for example
+"code 1001: no such account", "code 1002: wrong password", "name not allowed" (the
+server's name filter refused the character name) or "that character name is taken".
+
 With the AI, on ai01 (Ollama only listens on ai01 itself):
 
 ```

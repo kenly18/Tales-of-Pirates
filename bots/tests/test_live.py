@@ -2,6 +2,7 @@
 
 Run with:  python3 -m unittest discover -s tests   (from the bots folder)
 """
+import os
 import sys
 import tempfile
 import time
@@ -152,6 +153,102 @@ class LiveAdapterTests(unittest.TestCase):
                           resource_dir=self.tables if tables else None)
         self.conns.append(c)
         return c
+
+    def _fresh_account(self, account="fresh", pw="pw-fresh"):
+        self.gate.passwords[account] = pw
+        self.gate.characters[account] = ""
+        return pw
+
+    def test_a_fresh_account_gets_a_pin_and_a_new_character(self):
+        from topbots.adapter_top import new_character_look
+        pw = self._fresh_account()
+        look = new_character_look("Dorin", body="Phyllis")
+        self.assertEqual((look["birth"], look["type"]), ("Argent City", 3))
+        self.assertTrue(2124 <= look["hair"] < 2132 and 2554 <= look["face"] < 2562)
+        c = TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Dorin", timeout=10,
+                          resource_dir=self.tables, create=look, pin="4321")
+        self.conns.append(c)
+        self.assertTrue(c.created_character and c.created_pin)
+        self.assertEqual(c.me().name, "Dorin")
+        self.assertEqual(self.gate.created[-1][:3], ("fresh", "Dorin", "Argent City"))
+        c.close()
+        # Next time it's an ordinary login: nothing is created again.
+        again = TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Dorin", timeout=10,
+                              resource_dir=self.tables, create=look, pin="4321")
+        self.conns.append(again)
+        self.assertFalse(again.created_character or again.created_pin)
+        self.assertEqual(len(self.gate.created), 1)
+
+    def test_a_fresh_account_without_a_pin_explains_what_to_do(self):
+        from topbots.adapter_top import LoginRejected
+        pw = self._fresh_account()
+        with self.assertRaises(LoginRejected) as caught:
+            TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Dorin", timeout=10)
+        self.assertEqual(caught.exception.code, 534)
+        self.assertIn("--create-missing", str(caught.exception))
+
+    def test_a_taken_name_or_bad_birthplace_is_reported(self):
+        from topbots.adapter_top import new_character_look
+        pw = self._fresh_account()
+        with self.assertRaisesRegex(ValueError, "taken"):
+            TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Ayla", timeout=10,
+                          create=new_character_look("Ayla"), pin="4321")
+        with self.assertRaisesRegex(ValueError, "birthplace"):
+            new_character_look("Dorin", birth="Atlantis")
+        with self.assertRaisesRegex(ValueError, "letters or digits"):
+            TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Bad Name", timeout=10,
+                          create=new_character_look("x"), pin="4321")
+
+    def test_the_runner_logs_in_a_party_of_five_including_fresh_accounts(self):
+        import io
+        import contextlib
+        import run_party
+        self._fresh_account("f3", "pw-f3")
+        self._fresh_account("f4", "pw-f4")
+        party = Path(self.tables, "party.toml")
+        party.write_text(f"""
+[server]
+host = "127.0.0.1"
+port = {self.gate.port}
+resource_dir = "{Path(self.tables).as_posix()}"
+
+[party]
+leader = "Ayla"
+
+[[member]]
+account = "lead"
+character = "Ayla"
+[[member]]
+account = "f1"
+character = "Bram"
+[[member]]
+account = "f2"
+character = "Cass"
+[[member]]
+account = "f3"
+character = "Dorin"
+body = "Ami"
+[[member]]
+account = "f4"
+character = "Esk"
+""", encoding="utf-8")
+        answers = iter(["pw-lead", "pw-f1", "pw-f2", "pw-f3", "pw-f4", "4321", "4321"])
+        out = io.StringIO()
+        argv = ["run_party.py", str(party), "--minutes", "0.1", "--create-missing"]
+        with patch.object(sys, "argv", argv), patch("getpass.getpass", lambda *_a: next(answers)), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = run_party.main()
+        text = out.getvalue()
+        if os.environ.get("SHOW_RUNNER"):
+            print(text)
+        self.assertEqual(code, 0, text)
+        for name in ("Ayla", "Bram", "Cass", "Dorin", "Esk"):
+            self.assertIn(f"{name} is in garner", text)
+        self.assertIn("Dorin: created in Argent City (body type 4)", text)
+        self.assertIn("Esk: set the secondary password on account f4", text)
+        self.assertEqual(sorted(c[1] for c in self.gate.created), ["Dorin", "Esk"])
+        self.assertTrue(any("joined" in line or "accepted" in line for line in self.gate.log + text.splitlines()),
+                        (self.gate.log[-20:], text[-2000:]))
 
     def test_login_see_and_survive_keepalives(self):
         a = self.connect("lead")
