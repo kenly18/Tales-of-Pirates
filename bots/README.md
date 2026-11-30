@@ -57,13 +57,29 @@ its own mind. A party agrees on where to hunt by everyone's vote (safe for its w
 member), members cover whoever is attacked and don't steal other players' monsters, and
 each leaves when it has had enough. Nobody is told who leads.
 
+**Rule 0 (owner, 2026-11-30): a bot that is not managed by an AI does not run.** The world
+lets characters play only while an AI manager has checked in (for now Claude or ChatGPT,
+later the Llama on ai01). With no check-in, or when one runs out, every character says
+goodbye and logs off, and `run_world.py` waits, logged out, for the next check-in.
+
 On the server machine, from `bots\`:
 
-1. Copy `world.example.toml` to `world.toml` and set `resource_dir` (same as the party file).
+1. Copy `world.example.toml` to `world.toml` and set `resource_dir`.
 2. Double-click **`Start-World.bat`** (it uses `bot-accounts.toml` if present, like
    `Start-Bots.bat`), or run `py run_world.py world.toml --secrets bot-accounts.toml`.
-3. Every 30 seconds the window shows each character's level, HP, party and what it is
-   doing and why. Ctrl+C logs everyone out and saves their memories.
+3. The managing AI checks in, for at most 12 hours at a time, and renews before it runs
+   out: `py manage.py checkin --by ChatGPT --hours 2 --note "what I'm watching for"`.
+   Characters start logging in within seconds.
+4. Every 30 seconds the window shows each character's level, HP, party and what it is
+   doing and why. `Stop-World.bat` (or Ctrl+C) logs everyone out and saves their memories;
+   `py manage.py checkout --by ChatGPT` does the same without stopping the runner.
+
+A check-in is a promise to actually manage. The manager reads `py manage.py status` (and
+`status --bot <Name>`) now and then, and steers a character that is stuck, bored, in
+danger or doing something no player would: `py manage.py tell Bot3Cleric prefer_spot
+spot=garner:bubbleclam:2 --by ChatGPT --reason "the Snails are crowded"`, then
+`py manage.py acks Bot3Cleric` to see whether she took it. Characters weigh a suggestion
+with their own reasons, and survival always comes first.
 
 Everything a manager needs is under `bots\bot-data\` (git-ignored):
 
@@ -79,68 +95,18 @@ Everything a manager needs is under `bots\bot-data\` (git-ignored):
   `take_break` (details in `topbots/manager.py`).
 - `minds\<Name>.mind.json`: personality and memory, kept between sessions.
 
+- `manager.json`: the current check-in (who manages, until when). `manage.py` writes it.
+
 With `[manager] ollama_url` set, the Llama model on ai01 reads each character's state every
-`plan_minutes` and makes the same kind of suggestions, through the same checks. Without it,
-the characters play on their own minds.
+`plan_minutes` and makes the same kind of suggestions, through the same checks. It does not
+yet check in by itself, so until it does, Claude or ChatGPT holds the check-in.
 
-### Testing a party of 5 bots on the local server
+### Retired: the leader/follow party runner
 
-Do this on the Windows machine that runs the Go-Live server, from the `bots\` folder.
-You need Python 3.11 or newer.
-
-1. **Install the one extra package:** `py -m pip install -r requirements-live.txt`
-2. **Make your party file:** copy `party.example.toml` to `party.toml` and set
-   `resource_dir` to the GameServer's resource folder
-   (`..\builds\go-live\runtime-local\GameServer\resource`). The five accounts and
-   character names in the example can stay as they are. `party.toml` is never committed.
-3. **Create the five accounts** (ordinary players, GM level 0) in the local SQL Server:
-   `py make_bot_accounts.py party.toml` shows what it will do; add `--apply` to do it
-   (add `--same-password` to type one password for all five). Accounts that already exist
-   are left alone.
-4. **Check before logging in:** `py run_party.py party.toml --check` confirms the game files,
-   the names and that the GateServer answers on port 1973.
-5. **First run:** `py run_party.py party.toml --same-password --create-missing --minutes 15`
-   It asks for the account password and, once, for a secondary password (PIN) to give any
-   account that doesn't have one yet, then creates any character that doesn't exist, the
-   same way the game client does. After that, run it without `--create-missing`.
-6. **Watch them:** the leader logs in first and invites the other four, and every 15 seconds
-   the runner prints each bot's HP, bag, gold and party. Ctrl+C logs them all out.
-
-For a live test party that should leave its spawn point, set `hunt_map`, `hunt_x`, and
-`hunt_y` under `[settings]`. The starting point anchors a shared route through nearby,
-walkable, level-appropriate monster spawn clusters from the server's world tables. The
-leader reaches each spot before hunting there; the party advances when the area stays quiet
-or the maximum stay expires after a fight. Followers rally to the current shared spot when
-they cannot see the leader, which keeps a distant member from idling at the original
-waypoint. Defaults are an 8-spot route within 35,000 world units, 30 seconds minimum at a
-spot, 20 seconds quiet before advancing, and 120 seconds maximum. Routes remain on the
-current map and do not guess portal destinations.
-
-### ChatGPT-supervised live steering pilot
-
-The optional `--operator-file` flag lets ChatGPT or a human choose the next route spot while
-the live party runner still handles movement, combat, healing, and looting. The control file
-can select only a waypoint the runner already loaded from this server's walkable, level-checked
-spawn catalog; it cannot provide arbitrary coordinates, switch maps, or issue game commands.
-Orders wait until the party is out of combat and are revalidated before they apply. The runner
-publishes current route options and member health/positions to a sibling `.status.json` file.
-
-For a single-party pilot, from the `bots` folder:
-
-```
-py -3 run_party.py party3.toml --same-password --create-missing --secrets bot-accounts.toml `
-  --operator-file logs/party3.order.json
-```
-
-Write an order such as `{"seq":1,"route_index":2,"reason":"try the next nearby spawn"}`
-to the specified file. Route indexes are zero-based and must come from the latest status file.
-The runner ignores duplicate sequence numbers. This is a supervised route-choice test, not a
-model continuously connected to the game; followers and combat remain under the existing
-scripted party logic.
-
-Without `--minutes`, the runner follows the `[schedule]` instead: bots log in and out on
-their own over the evening, so nothing may happen right away (it says when the next
-session starts).
+`run_party.py` used to log in a fixed party where four bots followed a leader. It had no AI
+managing anyone, so under Rule 0 it no longer runs (it only prints the rule). Its login
+helpers stay in the file because `run_world.py` uses them. `party*.toml` files on the
+server machine can be deleted; `make_bot_accounts.py` reads `world.toml` too.
 
 Logins per IP: the Go-Live `GateServer.cfg` now sets `MaxIpLogin = 100`, but the pinned
 GateServer source never reads that key, so the rebuilt GateServer has no per-IP cap anyway.

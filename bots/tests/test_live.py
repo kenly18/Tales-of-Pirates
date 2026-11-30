@@ -2,7 +2,6 @@
 
 Run with:  python3 -m unittest discover -s tests   (from the bots folder)
 """
-import os
 import sys
 import tempfile
 import time
@@ -199,56 +198,15 @@ class LiveAdapterTests(unittest.TestCase):
             TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Bad Name", timeout=10,
                           create=new_character_look("x"), pin="4321")
 
-    def test_the_runner_logs_in_a_party_of_five_including_fresh_accounts(self):
+    def test_the_old_party_runner_refuses_to_run(self):
+        """Rule 0: a bot not managed by an AI does not run."""
         import io
         import contextlib
         import run_party
-        self._fresh_account("f3", "pw-f3")
-        self._fresh_account("f4", "pw-f4")
-        party = Path(self.tables, "party.toml")
-        party.write_text(f"""
-[server]
-host = "127.0.0.1"
-port = {self.gate.port}
-resource_dir = "{Path(self.tables).as_posix()}"
-
-[party]
-leader = "Ayla"
-
-[[member]]
-account = "lead"
-character = "Ayla"
-[[member]]
-account = "f1"
-character = "Bram"
-[[member]]
-account = "f2"
-character = "Cass"
-[[member]]
-account = "f3"
-character = "Dorin"
-body = "Ami"
-[[member]]
-account = "f4"
-character = "Esk"
-""", encoding="utf-8")
-        answers = iter(["pw-lead", "pw-f1", "pw-f2", "pw-f3", "pw-f4", "4321", "4321"])
         out = io.StringIO()
-        argv = ["run_party.py", str(party), "--minutes", "0.1", "--create-missing"]
-        with patch.object(sys, "argv", argv), patch("getpass.getpass", lambda *_a: next(answers)), \
-                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            code = run_party.main()
-        text = out.getvalue()
-        if os.environ.get("SHOW_RUNNER"):
-            print(text)
-        self.assertEqual(code, 0, text)
-        for name in ("Ayla", "Bram", "Cass", "Dorin", "Esk"):
-            self.assertIn(f"{name} is in garner", text)
-        self.assertIn("Dorin: created in Argent City (body type 4)", text)
-        self.assertIn("Esk: set the secondary password on account f4", text)
-        self.assertEqual(sorted(c[1] for c in self.gate.created), ["Dorin", "Esk"])
-        self.assertTrue(any("joined" in line or "accepted" in line for line in self.gate.log + text.splitlines()),
-                        (self.gate.log[-20:], text[-2000:]))
+        with patch.object(sys, "argv", ["run_party.py", "party.toml"]), contextlib.redirect_stderr(out):
+            self.assertEqual(run_party.main(), 2)
+        self.assertIn("Rule 0", out.getvalue())
 
     def test_login_see_and_survive_keepalives(self):
         a = self.connect("lead")
@@ -796,13 +754,6 @@ character = "Esk"
         self.assertTrue(_until(lambda: follower_bot.state.move_refusals == 1, also=step))
         self.assertGreater(follower_bot.state.move_retry_after, follower.now())
 
-    def test_scheduled_runner_logs_the_leader_in_first_and_logs_finished_sessions_out(self):
-        import run_party
-        sess = object()
-        plan = {"Brin": sess, "Ayla": sess, "Cato": None, "Dax": sess}
-        logins, logouts = run_party.schedule_changes(plan, online={"Cato"}, busy={"Dax"}, leader="Ayla")
-        self.assertEqual(logins, ["Ayla", "Brin"])        # Dax is waiting on a reconnect already
-        self.assertEqual(logouts, ["Cato"])
 
     def test_reconnect_waits_while_the_old_session_is_still_online(self):
         import run_party
