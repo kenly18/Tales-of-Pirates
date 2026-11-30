@@ -75,6 +75,11 @@ Sources are listed at the end.
   per-map NPC placement tables and `variable.lua` are read; `live_catalog.py` exposes
   source-backed maps/spots/NPCs to the adapter, and `tools/drop_audit.py` audits drops.
 
+**2026-11-30:** after the first live runs, `AGENCY-PLAN.md` sets the direction for the
+live bots: one mind per bot (shared with the simulator, K1), a society that forms and
+dissolves parties, and the Llama manager working through validated intents. It reorders
+the work below; read it first.
+
 ## 3. The backlog
 
 ### A. Foundations the rest depends on
