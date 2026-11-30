@@ -1,8 +1,11 @@
-diff --git a/server/GameServer/resource/MapInfo.txt b/server/GameServer/resource/MapInfo.txt
---- a/server/GameServer/resource/MapInfo.txt
-+++ b/server/GameServer/resource/MapInfo.txt
-@@ -8,2 +8,2 @@
+diff --git a/server/GameServer/resource/mapinfo.txt b/server/GameServer/resource/mapinfo.txt
+--- a/server/GameServer/resource/mapinfo.txt
++++ b/server/GameServer/resource/mapinfo.txt
+@@ -7,4 +7,4 @@
+ 6	secretgarden	Garden of Edel	0	50,50	3,50,50	255,255,255
 -7	darkswamp	Dark Swamp	0	50,50	3,50,50	255,255,255
 -8	abandonedcity	Forsaken City	0	50,50	3,50,50	255,255,255
 +7	darkswamp	Dark Swamp	0	304,345	3,304,345	255,255,255
 +8	abandonedcity	Forsaken City	0	312,317	3,312,317	255,255,255
+ 9	abandonedcity2	Forsaken City 2	0	150,150	3,150,150	255,255,255
+
