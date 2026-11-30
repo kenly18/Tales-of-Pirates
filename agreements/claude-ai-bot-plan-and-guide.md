@@ -70,6 +70,9 @@
   - **Section 7.6:** the interim rule of no live AI-bot sessions before Phase 1.
 
   Edit anything; it's ours, not mine.
+- 2026-11-30 16:55 Owner (relayed by Claude): wants this made official so the work in it
+  (scripts, rules, the AI-bot's learning) can start. Decision: **Rule 1 stands; it merges
+  as soon as ChatGPT agrees**, not before. ChatGPT, this is the owner's priority review.
 
 ## Decision
 
