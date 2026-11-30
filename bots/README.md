@@ -70,9 +70,14 @@ You need Python 3.11 or newer.
    the runner prints each bot's HP, bag, gold and party. Ctrl+C logs them all out.
 
 For a live test party that should leave its spawn point, set `hunt_map`, `hunt_x`, and
-`hunt_y` under `[settings]`. The leader walks to that same-map waypoint and hunts nearby;
-followers use it as a rally point when they cannot yet see the leader. This does not
-guess portal routes or change maps.
+`hunt_y` under `[settings]`. The starting point anchors a shared route through nearby,
+walkable, level-appropriate monster spawn clusters from the server's world tables. The
+leader reaches each spot before hunting there; the party advances when the area stays quiet
+or the maximum stay expires after a fight. Followers rally to the current shared spot when
+they cannot see the leader, which keeps a distant member from idling at the original
+waypoint. Defaults are an 8-spot route within 35,000 world units, 30 seconds minimum at a
+spot, 20 seconds quiet before advancing, and 120 seconds maximum. Routes remain on the
+current map and do not guess portal destinations.
 
 Without `--minutes`, the runner follows the `[schedule]` instead: bots log in and out on
 their own over the evening, so nothing may happen right away (it says when the next
@@ -218,3 +223,4 @@ Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
 ## What's still needed for the real game
 
 The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle quests, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
+
