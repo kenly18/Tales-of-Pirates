@@ -303,6 +303,9 @@ class Session(threading.Thread):
             else:
                 names.append(name)
                 self.send(935, u16(0))
+        elif cmd == 432:                               # CMD_CM_LOGOUT: the gate hangs up after it
+            g.logouts.append(getattr(self, "account", None))
+            self.drop("logout")
         elif cmd == 433:
             index = r.u8()
             names = g.char_lists.get(self.account, [])
@@ -402,6 +405,7 @@ class MockGate:
         self.fail_next_move = False
         self.move_fail_reason = 2                  # EFailedActionReason: 2 MOVEPATH, 0 ACTFORBID
         self.login_refusals: list[int] = []        # NetRetCode codes for the next logins
+        self.logouts: list = []                    # accounts that sent CMD_CM_LOGOUT
         self.pings = 0
         self.invites: dict[int, int] = {}          # invitee chaid -> inviter chaid
         self.team: list[Session] = []              # one party is enough here
