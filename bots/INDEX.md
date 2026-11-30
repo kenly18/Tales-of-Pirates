@@ -4,6 +4,8 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 
 ## Current checkpoint
 
+- [AI-BOT-PLAN.md](AI-BOT-PLAN.md) — **the AI-bot plan** (proposal until agreed): the owner's design (one AI-bot per character is the player; one Manager AI supervises; scripts are hands and feet), the plan file, the improvement loop, and the phases.
+- [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md) — **how Claude and ChatGPT work together** (proposal until agreed): agreements, the shared playground, deploying, and test sessions where ChatGPT plays the AI-bot and the Manager watches.
 - [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
 - [MANAGING.md](MANAGING.md) — **the manager's job**: start, check in, what to watch (`status`, `report`, `career`), when to step in, how to record a run.
 - [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the 20-character logout/relogin check.
