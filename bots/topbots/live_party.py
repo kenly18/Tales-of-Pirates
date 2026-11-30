@@ -44,6 +44,11 @@ class PartySettings:
     hunt_y: float | None = None
     hunt_arrival_radius: float = 500
     travel_retry: float = 15
+    roam_radius: float = 35000
+    max_hunt_spots: int = 8
+    spot_quiet_seconds: float = 20
+    spot_min_seconds: float = 30
+    spot_max_seconds: float = 120
     max_level_gap: int = 5
     hp_floor_pct: float = 35
     invite_every: float = 15          # seconds between repeat invites to the same member
@@ -116,6 +121,90 @@ class PartySettings:
             raise ValueError("hunt_map is required when a hunt waypoint is set")
         if self.hunt_arrival_radius < 0 or self.travel_retry <= 0:
             raise ValueError("hunt waypoint distances and retry time are invalid")
+        if (self.roam_radius <= 0 or self.max_hunt_spots < 1 or self.spot_quiet_seconds <= 0
+                or self.spot_min_seconds < 0 or self.spot_max_seconds <= self.spot_min_seconds):
+            raise ValueError("hunt roaming settings are invalid")
+
+
+@dataclass
+class PartyHuntRoute:
+    """One shared route keeps the leader and followers moving between source-backed
+    monster spawns instead of each character camping or choosing a different target."""
+
+    map_name: str = ""
+    points: list[tuple[float, float]] = field(default_factory=list)
+    index: int = 0
+    spot_started_at: float | None = None
+    quiet_since: float | None = None
+
+    def configure(self, conn, settings: PartySettings, log=print) -> None:
+        map_name = str(getattr(conn, "map_name", ""))
+        if self.points and self.map_name.casefold() == map_name.casefold():
+            return
+        self.map_name, self.points, self.index = map_name, [], 0
+        self.spot_started_at = self.quiet_since = None
+        if settings.hunt_map and settings.hunt_map.casefold() != map_name.casefold():
+            return  # live movement is same-map only; do not guess portal routes
+
+        me = conn.me()
+        anchor = ((settings.hunt_x, settings.hunt_y)
+                  if settings.hunt_x is not None else (me.x, me.y))
+        try:
+            if conn.walkable(*anchor):
+                self.points.append((float(anchor[0]), float(anchor[1])))
+        except (AttributeError, TypeError, ValueError):
+            pass
+
+        catalog = getattr(conn, "world_catalog", None)
+        spots = catalog.spots_for_map(map_name) if catalog is not None else ()
+        min_level = max(1, me.level - settings.max_level_gap)
+        max_level = me.level + settings.max_level_gap
+        candidates = []
+        for spot in spots:
+            if not min_level <= spot.level <= max_level or spot.spawn_count < 1:
+                continue
+            if math.hypot(spot.x - anchor[0], spot.y - anchor[1]) > settings.roam_radius:
+                continue
+            try:
+                if not conn.walkable(spot.x, spot.y):
+                    continue
+            except (AttributeError, TypeError, ValueError):
+                continue
+            candidates.append(spot)
+
+        # Greedy nearest-neighbour order keeps each leg short. Nearby clusters that
+        # would be the same practical hunting area are represented by one waypoint.
+        while len(self.points) < settings.max_hunt_spots and candidates:
+            origin = self.points[-1] if self.points else anchor
+            candidates.sort(key=lambda spot: (math.hypot(spot.x - origin[0], spot.y - origin[1]),
+                                              spot.level, spot.monster_name))
+            next_spot = next((spot for spot in candidates
+                              if all(math.hypot(spot.x - x, spot.y - y) >= 1500
+                                     for x, y in self.points)), None)
+            if next_spot is None:
+                break
+            self.points.append((float(next_spot.x), float(next_spot.y)))
+            candidates.remove(next_spot)
+
+        if self.points:
+            log(f"{me.name}: loaded a {len(self.points)}-spot hunt route on {map_name}")
+
+    def current(self) -> tuple[float, float] | None:
+        if not self.points:
+            return None
+        return self.points[self.index % len(self.points)]
+
+    def start_spot(self, now: float) -> None:
+        if self.spot_started_at is None:
+            self.spot_started_at = now
+
+    def advance(self, now: float) -> bool:
+        if len(self.points) < 2:
+            return False
+        self.index = (self.index + 1) % len(self.points)
+        self.spot_started_at = now
+        self.quiet_since = None
+        return True
 
 
 @dataclass
@@ -180,12 +269,14 @@ class PartyMember:
 
     def __init__(self, conn, leader: str, members: list[str] | None = None,
                  settings: PartySettings | None = None, log=print, kit: KitSettings | None = None,
-                 progress: ProgressSettings | None = None):
+                 progress: ProgressSettings | None = None, hunt_route: PartyHuntRoute | None = None):
         self.conn = conn
         self.leader = leader
         self.members = [m for m in (members or []) if m.casefold() != leader.casefold()]
         self.s = settings or PartySettings()
         self.log = log
+        self.hunt_route = hunt_route or PartyHuntRoute()
+        self.hunt_route.configure(conn, self.s, self.log)
         self.kit = kit
         self.state = _State()
         self._profile = self._reaction_profile()
@@ -207,6 +298,7 @@ class PartyMember:
         """Bind a fresh login and discard state tied to the previous world session."""
         self.conn = conn
         self.state = _State()
+        self.hunt_route.configure(conn, self.s, self.log)
         table = getattr(conn, "items", None)
         self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
@@ -295,13 +387,16 @@ class PartyMember:
             say("say", random.choice(lines))
 
     def _travel_to_hunt_area(self, now: float) -> bool:
-        """Walk to the configured starter area on this map; never guess a portal route."""
-        if self.s.hunt_x is None or self.s.hunt_y is None:
+        """Walk to the party's current shared hunting spot on this map."""
+        if self.s.hunt_map and self.conn.map_name.casefold() != self.s.hunt_map.casefold():
             return False
-        if self.conn.map_name.casefold() != self.s.hunt_map.casefold():
+        point = self.hunt_route.current()
+        if point is None and self.s.hunt_x is not None:
+            point = (self.s.hunt_x, self.s.hunt_y)
+        if point is None:
             return False
         me, st = self.conn.me(), self.state
-        distance = math.hypot(me.x - self.s.hunt_x, me.y - self.s.hunt_y)
+        distance = math.hypot(me.x - point[0], me.y - point[1])
         if distance <= self.s.hunt_arrival_radius:
             st.travel_position = None
             st.last_travel_order = -1e9
@@ -314,14 +409,18 @@ class PartyMember:
             st.travel_position = (me.x, me.y)
             st.last_travel_order = now
             return True
-        if self.conn.move_to(self.s.hunt_x, self.s.hunt_y):
-            self.log(f"{me.name}: walking to the starter hunt area")
+        if self.conn.move_to(*point):
+            route = self.hunt_route
+            if route.points and route.current() is not None:
+                label = f"hunt spot {route.index + 1}/{len(route.points)}"
+            else:
+                label = "starter hunt area"
+            self.log(f"{me.name}: walking to {label} at ({int(point[0])},{int(point[1])})")
         else:
-            self.log(f"{me.name}: could not path to the starter hunt area; will retry")
+            self.log(f"{me.name}: could not path to the hunt spot at ({int(point[0])},{int(point[1])}); will retry")
         st.travel_position = (me.x, me.y)
         st.last_travel_order = now
         return True
-
 
     def greet(self, now: float) -> None:
         """C2: on arrival, once: wave, and maybe a short hello."""
@@ -480,9 +579,50 @@ class PartyMember:
                 st.timer_intervals.pop(key, None)
         if not self._in_fight() and self._loot(now):
             return
+        if self._travel_to_hunt_area(now):
+            return
         self._hunt(now, pick_own=True)
-        if self.state.target is None and not self._travel_to_hunt_area(now):
+        self._maybe_advance_hunt_route(now)
+        if self.state.target is None:
             self._maybe_idle_emote(now)
+
+    def _maybe_advance_hunt_route(self, now: float) -> None:
+        """Leave an empty spawn pocket, and rotate after a bounded stay when fighting."""
+        route = self.hunt_route
+        point = route.current()
+        if point is None or not route.points:
+            return
+        me = self.conn.me()
+        if math.hypot(me.x - point[0], me.y - point[1]) > self.s.hunt_arrival_radius:
+            return
+        route.start_spot(now)
+        elapsed = now - route.spot_started_at
+        if self._in_fight():
+            route.quiet_since = None
+            return
+        visible = [e for e in self._nearby(self.s.hunt_radius) if e.kind == "monster" and e.hp > 0
+                   and e.level <= me.level + self.s.max_level_gap]
+        if visible:
+            route.quiet_since = None
+        else:
+            if route.quiet_since is None:
+                route.quiet_since = now
+                self.log(f"{me.name}: hunt spot {route.index + 1}/{len(route.points)} is quiet")
+        quiet_long_enough = (route.quiet_since is not None
+                             and now - route.quiet_since >= self.s.spot_quiet_seconds
+                             and elapsed >= self.s.spot_min_seconds)
+        time_to_rotate = elapsed >= self.s.spot_max_seconds
+        if not (quiet_long_enough or time_to_rotate):
+            return
+        if self._loot(now):
+            return
+        if route.advance(now):
+            self.state.target = None
+            next_point = route.current()
+            self.log(f"{me.name}: moving party to hunt spot {route.index + 1}/{len(route.points)} "
+                     f"at ({int(next_point[0])},{int(next_point[1])}) "
+                     f"({'area quiet' if quiet_long_enough else 'time limit reached'})")
+            self._travel_to_hunt_area(now)
 
     # ---------------- follower ----------------
     def _follow(self, now: float) -> None:
@@ -501,7 +641,7 @@ class PartyMember:
         leader = next((p for p in c.party_members() if p.name.casefold() == self.leader.casefold()), None)
         if leader is None:
             self._travel_to_hunt_area(now)
-            return  # the waypoint is same-map only; no guessed portal route
+            return  # follow the leader's current same-map hunt route; never guess a portal route
         me = c.me()
         # Assist: the leader's current target, as reported by its skill notifications.
         target = self._nearby(self.s.hunt_radius * 2)
@@ -670,3 +810,4 @@ class PartyMember:
         if target.id != st.target:
             self.log(f"{self.conn.me().name}: attacking {target.name} ({target.id})")
         st.target, st.last_attack = target.id, now
+
