@@ -13,6 +13,10 @@ import math
 import struct
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
+
+_CACHE: dict[tuple[str, int, int], "TerrainMap"] = {}
+_CACHE_LOCK = Lock()
 
 
 BLOCK_UNIT_WIDTH = 50
@@ -77,6 +81,21 @@ class TerrainMap:
         root = Path(resource_dir)
         map_dir = root / map_name
         return cls(map_dir / f"{map_name}.blk", map_dir / f"{map_name}.atr")
+
+    @classmethod
+    def cached(cls, resource_dir: str | Path, map_name: str) -> "TerrainMap":
+        """Like ``load``, but every connection in the process shares one read-only copy
+        per map (Ascaron's two files are about 58 MB). A changed file is reloaded."""
+        map_dir = Path(resource_dir) / map_name
+        block, area = map_dir / f"{map_name}.blk", map_dir / f"{map_name}.atr"
+        key = (str(block.resolve()), block.stat().st_mtime_ns, area.stat().st_mtime_ns)
+        with _CACHE_LOCK:
+            terrain = _CACHE.get(key)
+            if terrain is None:
+                for old in [k for k in _CACHE if k[0] == key[0]]:
+                    del _CACHE[old]
+                terrain = _CACHE[key] = cls(block, area)
+            return terrain
 
     @staticmethod
     def _load_block(path: Path) -> tuple[int, int, bytes]:
@@ -151,6 +170,32 @@ class TerrainMap:
                 return False
         return True
 
+    def _segment_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
+        """Every quarter cell along a straight world-space segment is walkable, and the
+        cells it crosses don't squeeze diagonally between two blocks."""
+        cell = lambda p: (int(p[0] // BLOCK_UNIT_WIDTH), int(p[1] // BLOCK_UNIT_HEIGHT))  # noqa: E731
+        if not self._line_walkable(cell(start), cell(end)):
+            return False
+        distance = math.hypot(end[0] - start[0], end[1] - start[1])
+        steps = max(1, math.ceil(distance / (BLOCK_UNIT_WIDTH / 4)))
+        return all(self.walkable(start[0] + (end[0] - start[0]) * i / steps,
+                                 start[1] + (end[1] - start[1]) * i / steps) for i in range(steps + 1))
+
+    def _smooth(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Drop waypoints that a straight walk can skip. Review fix (2026-11-29): routes
+        went from the exact start to its cell centre and from the last cell centre back
+        to the exact target, a small zig-zag at both ends that also left the character
+        facing backwards after the walk."""
+        out = [points[0]]
+        i = 0
+        while i < len(points) - 1:
+            j = len(points) - 1
+            while j > i + 1 and not self._segment_walkable(points[i], points[j]):
+                j -= 1
+            out.append(points[j])
+            i = j
+        return out
+
     def _curve_waypoints(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
         """Round safe route corners with short quadratic curves."""
         curved = [points[0]]
@@ -200,11 +245,15 @@ class TerrainMap:
         end_y: float,
         max_points: int = MAX_MOVE_POINTS,
         max_expansions: int = MAX_PATH_EXPANSIONS,
+        partial: bool = False,
     ) -> list[tuple[int, int]] | None:
         """Find a bounded, string-pulled route; return None if it cannot be sent safely.
 
         Points include the current position and destination, matching the client
         protocol's 32-position array. Diagonal A* steps cannot squeeze between blocks.
+        With ``partial``, a search that runs out of budget, or a route that needs more
+        than ``max_points``, returns the first safe leg toward the destination instead
+        of None, so a long trip is walked in legs and re-planned on the way.
         """
         if max_points < 2 or max_expansions < 1:
             raise ValueError("path limits must allow at least two points and one expansion")
@@ -225,6 +274,7 @@ class TerrainMap:
         costs = {start: 0.0}
         visited: set[tuple[int, int]] = set()
         expansions = 0
+        closest, closest_h = start, heuristic(start)
         while frontier and expansions < max_expansions:
             _, cost, current = heapq.heappop(frontier)
             if current in visited or cost != costs.get(current):
@@ -233,6 +283,9 @@ class TerrainMap:
                 break
             visited.add(current)
             expansions += 1
+            h = heuristic(current)
+            if h < closest_h:
+                closest, closest_h = current, h
             for dx, dy, step_cost in _NEIGHBORS:
                 neighbor = (current[0] + dx, current[1] + dy)
                 nx, ny = neighbor
@@ -250,7 +303,11 @@ class TerrainMap:
                 came_from[neighbor] = current
                 heapq.heappush(frontier, (next_cost + heuristic(neighbor), next_cost, neighbor))
         else:
-            return None
+            if not partial or closest == start:
+                return None
+            goal = closest                       # walk the best leg found; re-plan from there
+            end_x = goal[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
+            end_y = goal[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
 
         cells = [goal]
         while cells[-1] != start:
@@ -290,8 +347,11 @@ class TerrainMap:
         endpoint = (int(end_x), int(end_y))
         if endpoint != points[-1]:
             points.append(endpoint)
+        points = self._smooth(points)
         if len(points) > max_points:
-            return None
+            if not partial:
+                return None
+            points = points[:max_points]         # the first leg; every segment was checked
         curved = self._curve_waypoints(points)
         return curved if len(curved) <= max_points else points
 

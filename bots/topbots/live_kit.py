@@ -20,6 +20,7 @@ Sources (pinned Mothanna 35d9e8f):
 from __future__ import annotations
 
 import math
+import random
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -165,6 +166,7 @@ class KitSettings:
     sp_reserve_pct: float = 35        # healers keep this much SP for healing
     buff_every: float = 45            # recast a buff on the same character after this long
     use_confirm: float = 1.5          # seconds to wait for the bag to show a potion was used
+    potion_jitter_pct: float = 6      # B3: each time a bot gets low it drinks a little early or late
 
 
 @dataclass
@@ -187,6 +189,13 @@ class LiveFighter:
         self.conn, self.skills, self.restores = conn, skills, restores
         self.s = settings or KitSettings()
         self.state = _KitState()
+        self._triggers: dict[str, float] = {}     # "hp"/"sp" -> this episode's trigger %
+
+    def _trigger(self, kind: str, base: float) -> float:
+        if kind not in self._triggers:
+            j = self.s.potion_jitter_pct
+            self._triggers[kind] = max(1.0, min(95.0, base + random.uniform(-j, j)))
+        return self._triggers[kind]
 
     # ---- what this character has ----
     def my_skills(self, kind: str) -> list[LiveSkill]:
@@ -214,8 +223,8 @@ class LiveFighter:
                 st.drinking = None                         # ignored (the 200 ms throttle): try again
         if me.sp <= 0:
             return False                                   # ItemMedKit refuses every potion at 0 SP
-        need_hp = me.max_hp and 100 * me.hp / me.max_hp < self.s.potion_hp_pct
-        need_sp = me.max_sp and 100 * me.sp / me.max_sp < self.s.potion_sp_pct
+        need_hp = me.max_hp and 100 * me.hp / me.max_hp < self._trigger("hp", self.s.potion_hp_pct)
+        need_sp = me.max_sp and 100 * me.sp / me.max_sp < self._trigger("sp", self.s.potion_sp_pct)
         if not (need_hp or need_sp):
             return False
         best = None
@@ -237,6 +246,7 @@ class LiveFighter:
         if c.use_item(item):
             st.drinking = (item, me.bag_ids.get(item, 0), now)
             st.potion_ready[item] = now + max(1, r.cooldown)
+            self._triggers.pop("hp" if need_hp else "sp", None)   # a new trigger next time
             return True
         return False
 

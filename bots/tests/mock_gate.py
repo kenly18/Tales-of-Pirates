@@ -236,6 +236,9 @@ class Session(threading.Thread):
             if magic != 911 or version != 32125 or digest != expected:
                 self.send(931, u16(1001) + string("bad login"))
                 return
+            if g.login_refusals:
+                self.send(931, u16(g.login_refusals.pop(0)) + string("account still online"))
+                return
             name = g.characters[account]
             slots = u8(1) + string(name) + string("Newbie") + u16(10) + u16(1) + b"".join(u16(0) for _ in range(34))
             self.send(931, u16(0) + u8(3) + u8(2) + slots + u8(0) + u8(0))  # 3 max, 2 slots (one empty)
@@ -325,6 +328,8 @@ class MockGate:
         self.actions: list[tuple] = []
         self.move_requests: list[str] = []
         self.fail_next_move = False
+        self.move_fail_reason = 2                  # EFailedActionReason: 2 MOVEPATH, 0 ACTFORBID
+        self.login_refusals: list[int] = []        # NetRetCode codes for the next logins
         self.pings = 0
         self.invites: dict[int, int] = {}          # invitee chaid -> inviter chaid
         self.team: list[Session] = []              # one party is enough here
@@ -471,7 +476,7 @@ class MockGate:
             self.move_requests.append(s.actor.name)
             if self.fail_next_move:
                 self.fail_next_move = False
-                return s.send(520, u32(s.actor.world_id) + u8(1) + u8(2))  # FAILEDACTION: bad path
+                return s.send(520, u32(s.actor.world_id) + u8(1) + u8(self.move_fail_reason))  # FAILEDACTION
             x, y = struct.unpack_from("<ii", pts, len(pts) - 8)
             s.actor.x, s.actor.y = x, y
             points = tuple(struct.unpack_from("<ii", pts, offset)

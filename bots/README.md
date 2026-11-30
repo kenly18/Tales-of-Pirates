@@ -155,6 +155,7 @@ game it thinks in the background.
 | `run_party.py`, `party.example.toml` | Logs 2–5 bot accounts in and runs them as one party. |
 | `tests/mock_gate.py`, `tests/test_live.py` | Offline GateServer stand-in and live-adapter tests. |
 | `LIVE-ADAPTER-REVIEW-2026-11-29.md` | Claude's source review of the adapter: bugs found and fixed. |
+| `A1-A6-REVIEW-2026-11-29.md` | Claude's review of Copilot's A1–A6: what was verified, four fixes, what is still open. |
 | `ENHANCEMENTS.md` | The backlog for making bots play like people: research, principles, and claimable items. |
 | `requirements-live.txt` | Optional `cryptography` dependency for the live protocol layer. |
 | `LIVE-ADAPTER-STATUS.md` | Source references, run instructions, verification state, and unsupported features. |
