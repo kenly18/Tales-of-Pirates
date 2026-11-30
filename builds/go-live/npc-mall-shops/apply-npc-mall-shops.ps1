@@ -322,8 +322,8 @@ $pageMap = @{
 }
 foreach ($oldPage in $pageMap.Keys) {
     $newPage = $pageMap[$oldPage]
-    $peterBlock = [regex]::Replace($peterBlock, "(?m)^((?:Talk|Text)\()$oldPage(?=\s*,)", ('$1' + $newPage))
-    $peterBlock = [regex]::Replace($peterBlock, "(JumpPage,\s*)$oldPage(?=\s*[,)])", ('$1' + $newPage))
+    $peterBlock = [regex]::Replace($peterBlock, "(?m)^((?:Talk|Text)\()$oldPage(?=\s*,)", ('${1}' + $newPage))
+    $peterBlock = [regex]::Replace($peterBlock, "(JumpPage,\s*)$oldPage(?=\s*[,)])", ('${1}' + $newPage))
 }
 
 $mirriamBlock = Format-TradeStock 'Mirriam Fairy' $stock.Fairy
