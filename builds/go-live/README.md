@@ -46,11 +46,13 @@ The five NPC records use serials 153–157 in Argent City, arranged left to righ
 
 ## Item Mall shops and Peter's class upgrades
 
-The reviewed Copilot overlay adds the source spelling **Marriam** (the Innkeeper called “Mirriam” in the request) with all **42 Fairy** Item Mall items. Newbie Guide Senna gets all **30 Leveling, Forging, and Tickets** items (8 + 9 + 13). The 72 distinct items in those categories are set to **1 Gold** in the client and server ItemInfo tables. Source review confirms the server uses each item's `lPrice` for NPC purchases. The overlay has been applied to the local Go-Live server/client files, copied into the runtime resources, and the client ItemInfo binary was rebuilt. Prices and purchases still need an in-game check after restarting the servers and client.
+The reproducible overlay at [`npc-mall-shops/apply-npc-mall-shops.ps1`](npc-mall-shops/apply-npc-mall-shops.ps1) gives Innkeeper Marriam all **42 Fairy** Item Mall items. Newbie Guide Senna gets all **30 Leveling, Forging, and Tickets** items (8 + 9 + 13). The 72 distinct items in those four categories are priced at **1 Gold** in the client and server ItemInfo tables. The runtime resources were synchronized and the client ItemInfo binary was rebuilt.
 
-Peter offers seven first-job choices at level 10 or higher and eleven second-job choices at level 40 or higher, with the matching current first-job class required for each second-job path. These choices set the profession directly and skip the original promotion quest items and fees. Verify the intended shortcut in game before wider use.
+The 2026-11-30 review found why Peter's class changer failed: the SDK's `InitPage()` creates pages 1–32, while the first overlay generated pages 80–121. The overlay now remaps Peter's first and second job menus into pages 1–31, and fixes block endings so they do not swallow the next NPC dialogue option. The source `ActionsProc` dispatcher supports `SetProfession`; Peter offers seven first-job choices at level 10 or higher and eleven second-job choices at level 40 or higher, gated by the matching current first-job class. The direct promotions skip the original quest items and fees. Senna's 30 trade IDs match the three requested Mall category source files.
 
-## Argent layout and map entries (Patch 006)
+Patches 010→011 passed sequential `git apply --check` in a locally reconstructed pre-010 snapshot. A full clean pinned-source chain check and live shop/promotion check remain pending. See [the NPC/Mall review note](npc-mall-shops/review-2026-11-30.md).
+
+## Argent layout and map entries (Patches 006/011)
 
 Patch 007 also clears the 33 blocked client subcells and matching server obstacle cells beneath the removed furniture; those blocked cells are now open.
 
@@ -62,9 +64,9 @@ Three first-floor portals now appear in Argent City:
 | Dark Swamp (`darkswamp`) | `2299,2744` | `50,50` |
 | Demonic World (`puzzleworld`) | `2174,2804` | `1,1` |
 
-The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals now use an always-open schedule and allow entry at any time. The Abaddon-map cleanup scripts also no longer close their portals when an instance copy collapses, so those entries stay available for testing.
+The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals use an always-open schedule. Patch 011 sets the Forsaken and Dark Swamp effect to `SetMapEntryEntiID(entry, 193, 1)`, matching Demonic World's visible blue portal, and updates the three portal notices to say Argent City. Abaddon cleanup also no longer closes its portal after a copy collapses.
 
-Patches 006–009 were previously checked after patches 001–005 on the pinned Mothanna source. Patch 010 moves the five vendor records into the red marked zone after patch 009; a clean-source check for patch 010 remains pending. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings and starts them by config. These current map, NPC, collision, and item changes have not yet been verified live. Restart the stack and client before reviewing them in game.
+Patches 010→011 passed sequential `git apply --check` in a locally reconstructed pre-010 snapshot. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings. These portal, NPC, collision, and shop changes still need an in-game check after restarting the server groups and client. The patch check is not a full pinned-source chain check.
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
