@@ -31,6 +31,11 @@ from .terrain import TerrainMap
 VERSION = 32125
 GATE_PORT = 1973
 MAX_FRAME = 16 * 1024
+# dbc packet head (TcpCommApp::GetPktHead): a 2-byte length, then, because the gate's
+# ToClient is an RPCMGR, a 4-byte session ID (RPCMGR::__ses_size). Review fix 2026-11-29:
+# the first live test timed out because the adapter read the session bytes as the command.
+SESSION_SIZE = 4
+FRAME_HEAD = 2 + SESSION_SIZE
 
 CM_SAY = 1
 CM_BEGIN_ACTION = 6
@@ -648,9 +653,10 @@ class TopConnection:
                 frame_len = struct.unpack(">H", head)[0]
                 if frame_len == 2:
                     continue  # keep-alive frame with no command
-                if frame_len < 4 or frame_len > MAX_FRAME:
+                if frame_len < FRAME_HEAD + 2 or frame_len > MAX_FRAME:
                     raise ProtocolError(f"invalid frame length {frame_len}")
-                body = self._receive_exactly(frame_len - 2)
+                rest = self._receive_exactly(frame_len - 2)
+                body = rest[SESSION_SIZE:]           # the RPC session field is never encrypted
                 if self._aes_key is not None:
                     body = self._decrypt(body)
                 if len(body) < 2:
@@ -693,7 +699,10 @@ class TopConnection:
                 return message.payload
 
     def _handshake(self, timeout: float) -> None:
-        payload = self._wait_for(MC_SEND_SERVER_PUBLIC_KEY, timeout)
+        try:
+            payload = self._wait_for(MC_SEND_SERVER_PUBLIC_KEY, timeout)
+        except TimeoutError as exc:
+            raise TimeoutError("no encryption key from the GateServer (handshake)") from exc
         r = _Reader(payload)
         declared_size = r.u16()
         der_key = r.sequence()
@@ -721,7 +730,10 @@ class TopConnection:
                  + struct.pack(">HH", 911, VERSION))
         self._send(CM_LOGIN, login)
 
-        r = _Reader(self._wait_for(MC_LOGIN, timeout))
+        try:
+            r = _Reader(self._wait_for(MC_LOGIN, timeout))
+        except TimeoutError as exc:
+            raise TimeoutError("no answer to the login (account check)") from exc
         status = r.u16()
         if status:
             detail = r.string() if r.pos < len(r.data) else ""
@@ -859,10 +871,11 @@ class TopConnection:
             body += payload
             if encrypt and self._aes_key is not None:
                 body = self._encrypt(body)
-            frame_len = len(body) + 2
+            frame_len = FRAME_HEAD + len(body)
             if frame_len > MAX_FRAME:
                 raise ValueError(f"packet length {frame_len} exceeds the server limit")
-            self._socket.sendall(struct.pack(">H", frame_len) + body)
+            # [length u16][session u32, 0 = not an RPC reply][command + data, encrypted after the handshake]
+            self._socket.sendall(struct.pack(">HI", frame_len, 0) + body)
             self._last_send = time.monotonic()
 
     def _read_event(self, r: _Reader) -> None:

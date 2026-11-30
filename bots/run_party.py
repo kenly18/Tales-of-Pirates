@@ -53,7 +53,7 @@ def attempt_reconnect(connect, attempts_so_far: int):
             return ("give_up", str(exc))
         reason = str(exc)
     except (ConnectionError, OSError, TimeoutError) as exc:
-        reason = type(exc).__name__
+        reason = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
     attempts = attempts_so_far + 1
     if attempts >= MAX_RECONNECT_ATTEMPTS:
         return ("give_up", f"reconnect limit reached ({reason})")

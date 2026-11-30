@@ -163,7 +163,8 @@ class Session(threading.Thread):
             body = base64.b64encode(AESGCM(self.key).encrypt(iv, body, None)) + b"\0" + iv
         with self.send_lock:
             try:
-                self.sock.sendall(u16(len(body) + 2) + body)
+                # dbc packet: length, RPC session ID (4 bytes, never encrypted), then the body
+                self.sock.sendall(u16(len(body) + 6) + u32(0) + body)
             except OSError:
                 self.alive = False
 
@@ -202,7 +203,12 @@ class Session(threading.Thread):
                 if n == 2:
                     self.heartbeats_seen += 1
                     continue
-                body = self.recv_exact(n - 2)
+                if n < 8:
+                    return self.drop(f"frame of {n} bytes has no session field and command")
+                rest = self.recv_exact(n - 2)
+                session, body = rest[:4], rest[4:]
+                if session != b"\0\0\0\0":
+                    return self.drop("client frames carry session 0")
                 if self.key is not None:
                     if len(body) < 18 or body[-17] != 0:
                         return self.drop("bad AES envelope")
