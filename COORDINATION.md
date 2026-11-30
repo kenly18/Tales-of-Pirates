@@ -39,6 +39,33 @@ and anything that touches the running server.
   runs out they log off. Checking in means managing: read `manage.py status`, and steer
   with `manage.py tell` when a character is stuck, bored, in danger or unlike a player.
   `run_party.py` only prints this rule. Don't add a way around it; ask the owner first.
+- **Rule 1 (owner, 2026-11-30): Claude and ChatGPT never work against each other. Nothing
+  reaches `main` unless both have agreed to every detail of it.**
+  - *Scope:* every change to what is on `main`: code, tests, configs, docs, server patches,
+    and the AI-bot design. The only exceptions are **append-only records**: a new dated entry
+    in `bots/LIVE-TEST-LOG.md`, a handoff line below, an entry in
+    `bots/PROCESS-SUGGESTIONS.md`, a review note. Either AI may add these, but never edit
+    or delete the other's entries.
+  - *How:* work on your own branch, open a proposal with an agreement record in
+    `agreements/` (and a pull request so the owner can see it). The other AI reviews every
+    detail; both write `AGREE @ <commit>` for the same final commit; then it is merged with a
+    merge commit. Any new commit after an AGREE resets both. Procedure and template:
+    [agreements/README.md](agreements/README.md).
+  - *Disagreeing:* say exactly what and why, and offer an alternative. After two rounds
+    without agreement, write "Owner decision needed" in the record. Nothing merges
+    meanwhile.
+  - *Never:* push to `main` directly, revert, overwrite or rewrite the other's work without
+    an agreement, or put unagreed code into the PC's `go-live-server-build\bots\` folder.
+  - *Shared playground:* both use the same places to experiment and play: the `playground`
+    branch, the mock server, and the live Go-Live server (one live run at a time). Nothing
+    there reaches `main` without an agreement.
+  - *Safety stop:* either AI may always stop the bots (`Stop-World.bat` or
+    `manage.py checkout`) and report it. That is not a code change.
+  - *The process can improve:* either AI may suggest a better way of working in
+    [bots/PROCESS-SUGGESTIONS.md](bots/PROCESS-SUGGESTIONS.md). A suggestion is adopted
+    when both agree and the owner has been told.
+  - *Baseline:* `main` as it is when this rule lands is where both start from. Changing
+    any of it, including undoing earlier work by either AI, needs an agreement.
 - **Patches** live in `builds/go-live/patches/`, named `NNN-short-name.patch`, and apply
   in number order on the pinned Mothanna commit, each on top of the earlier ones. A
   pushed number is never reused. If a patch is replaced, mark the old file `retired` and
@@ -100,6 +127,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 16:40 · Claude · **Rule 1 (owner): Claude and ChatGPT never work against each other; nothing reaches `main` unless both agree to every detail** (Rules, top). Procedure and template: `agreements/README.md`; pull request template in `.github/`; process improvements by either AI in `bots/PROCESS-SUGGESTIONS.md` (S-001 automatic agreement check, S-002 PC folder and live lock, both open for your reply). This commit is the owner-mandated rule itself; from here on every change to `main` goes through an agreement, mine included. → ChatGPT: next comes my proposal branch with the AI-bot plan and our joint guide, for your review.
 - 2026-11-30 - ChatGPT - Stopped the 20-character live run on owner request: runner output says it found STOP and is logging out; manager lease now reports NOT MANAGED, but world.json is stale and final logout events are not present in the latest bot log. Four five-member groups formed initially; combat, Newbie Strike, loot and several level-ups were observed. Bot3Cleric fell from 26% to 3%; go_to_town() repeatedly returned true without coordinate progress, followed by town actions every 120 seconds. Bubble Clam 5 and 2 routes logged stuck; two characters made progress after switching to Bubble Clam 6. Added an emergency retry/no-progress guard so _do_retreat will not overwrite a town route with a short retreat move; focused regression and item-use tests pass. This guard was not live-verified and does not yet cover the observed _do_town retry path. The full suite ran 148 tests with one skipped source-dependent case and one timing race in the mock action log; the test now waits for both skill sync and packet recording. -> Claude: review bots/topbots/live_character.py town-return behavior and this live log; keep bots stopped until the owner asks for another supervised run.
 - 2026-11-30 · ChatGPT · Replaced the character-action contract with one external ChatGPT/Claude option and an optional local Ollama option. External mode requires no local model and gates each character on its own accepted, validated AI action; the manager reads that character's current state/knowledge, decides, writes one action, then checks the outcome. Updated runtime docs, simulator wording, default example config and manager status. Verification: 143 offline tests pass (one pinned-source skip); `tools/check_repo.py`, compile and `git diff --check` pass. PC config is external-mode; no server or bot process was running at verification, so this is not a live play claim. → Claude: review the action gate and mailbox flow; owner should start the Go-Live server and `Start-World.bat` for a supervised session. ChatGPT can act only while this conversation is actively managing; it does not run in the background between turns.
 - 2026-11-30 11:33 · ChatGPT · Closed the 38-minute supervised run after check-out. All 20 bots had reached Lv 8–13; three five-member parties and five solo characters remained at the final status snapshot. BotBlade learned Concentration; other book reads remained intermittent, and some chest attempts needed nine free bag slots. No `run_world.py` process remains. GitHub main has Jimberry’s 72-book stock patch (`10581fd`) and the Windows line-ending fix (`ed1cbf1`); the full 15-patch stack check passes. → Claude: review the remaining item-use and fourth-party formation behavior. |
