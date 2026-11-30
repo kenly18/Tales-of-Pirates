@@ -3,6 +3,42 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 — ChatGPT-supervised live route pilot
+
+### Purpose and boundaries
+
+This pilot checked whether ChatGPT could choose safe high-level destinations for a live party before a local LLM is available. It used Party 3 only (five level-12 Newbies) on the local Go-Live server, map `garner`. At the initial restart check, the other three party runners were still present. The runner performs pathfinding, following, combat, healing and looting; ChatGPT read status snapshots and sent occasional route choices. No continuously running LLM was connected.
+
+The local invocation used `--operator-file logs/chatgpt-pilot-party3-20261130.json` with a local ignored account-secrets file. Credentials and raw runtime logs were not committed.
+
+### Control and route choices
+
+The runner publishes a sibling `.status.json` with the party's map, route, positions, HP, gold, targets and bag counts. An order supplies a sequence number, current map and zero-based route index. The runner revalidates the route point against its generated same-map, walkable spawn route and waits until the party is out of combat before applying it.
+
+1. **Order 1 — route index 2 (spot 3/8):** Sea Snail, level 8, `(198473, 290338)` on `garner`. The runner received and applied the order. The area was reported quiet, and the built-in route later advanced.
+2. **Order 2 — route index 4 (spot 5/8):** Bubble Clam, level 9, `(188117, 298891)`. This was selected after the same party had reached and attacked a Bubble Clam at that spawn in the first pass. The second pass logged the leader, archer, blade and cleric attacking target `2952800939`; the scout then joined. Loot appraisal also logged Great Conch Fragment and Flowery Conch. Blade and cleric gold each rose by 1,000 during the session; the telemetry does not tie a particular gold change to a specific kill packet, so treat that as an observation rather than proof of per-kill gold behavior.
+3. **Order 3 — route index 4 again (retreat):** After the runner advanced to route index 6 (spot 7/8, the catalog's Oyster level-13 point), party HP became critically low. The order was received but remained queued because the runner still considered the party in combat.
+
+At the last captured status snapshot (1:28:42 AM local), the party was still on `garner`, route index 6, with the retreat order pending. HP was: leader 47/354, scout 16/339, blade 72/312, cleric 64/330, archer 130/285. Four members continued reporting target ID `2952800946`; the status file does not currently publish a target name/level/HP. The last several snapshots repeated the same positions. Recovery was not verified. Claude should treat this as an active safety issue, not as a successful retreat.
+
+### Status-writer failure and fix
+
+On the first Party 3 pilot process, Windows returned `PermissionError: [WinError 5] Access is denied` from `os.replace(temp_name, status_path)` while replacing the telemetry file. Because the exception escaped the status publisher, the runner exited and closed its bot connections during the Bubble Clam fight.
+
+`bots/run_party.py` was changed so an `OSError` while publishing telemetry is reported at most once per minute, the temporary file is cleaned up when possible, and the live bot loop continues to retry status publication. Python compilation and `run_party.py party3.toml --check` both passed before Party 3 was restarted. The restarted stderr file remained empty through the captured pilot logs.
+
+### Review requested
+
+Please review the live steering and safety behavior in [`run_party.py`](https://github.com/kenly18/Tales-of-Pirates/blob/main/bots/run_party.py) and the user-facing notes in [`README.md`](https://github.com/kenly18/Tales-of-Pirates/blob/main/bots/README.md). In particular:
+
+- Add a bounded emergency retreat that can clear or abandon a stale target when party HP crosses a low-health threshold; normal orders should still wait for combat to finish.
+- Validate route difficulty against the lowest-level party member and the weakest live HP, rather than relying on the leader's level alone.
+- Find why the party remained on the same coordinates with an order pending while target IDs stayed populated; distinguish a live fight from stale target state.
+- Publish target name, level and HP in status so an operator can tell whether the route has a safe mob.
+- Add focused coverage for a locked status file and for emergency-retreat orders; keep account secrets and live logs out of GitHub.
+
+This was a supervised route-choice proof of concept, not evidence that an unattended AI can safely manage four parties.
+
 ## 2026-11-29 — successful character entry waits for map arrival
 
 - **Seen:** after the spacer fix, the configured `BotLeader` account received the public key (943) and login reply (931), then the server sent map packets including `MC_ENTERMAP` (516). The bot timed out waiting for command 933.
