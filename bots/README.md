@@ -1,22 +1,10 @@
-# topbots
+# Bot system
 
-Ten bots that play Tales of Pirates like people: each has a class path, a personality
-and a memory; they level, change class, form their own parties, judge their loot, run
-stalls on their own alt characters, and keep their own money. Your loyal bot friends
-join you when you invite them; the AI on ai01 advises where it helps.
+This repository contains an offline Tales of Pirates simulator and a source-specific Mothanna DX9 live character system. The simulator uses Python 3.11+ standard library; the live GateServer adapter also needs the optional dependency in `requirements-live.txt`.
 
-Plain Python 3.11 or newer, standard library only: nothing to install.
+The approved live runner is `run_world.py`: each character has its own mind, and an AI manager steers through a checked lease and validated intents. The owner’s Rule 0 prohibits bot play without that active management. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, or party scenario. Low HP at login remains under investigation.
 
-The bot decision system still runs in a **simulator** of the game. A separate,
-source-specific Mothanna DX9 live adapter connects characters to the local GateServer,
-and `run_party.py` runs a first live party (leader invites, followers accept, follow and
-assist). With `--resource-dir`, live movement routes around blocked terrain; without it,
-movement remains direct. It is not yet wired into the autonomous `Player` loop. It
-passes offline tests against a mock GateServer built from the same source, but no session
-against the real server has been verified yet.
-See [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md) for implemented features and
-limits. With a full Mothanna resource folder, the adapter also loads a source-backed world
-catalog; simulator defaults remain separate and unchanged.
+Use [`INDEX.md`](INDEX.md) to find the right guide, code area, tests, and current evidence. [`COORDINATION.md`](../COORDINATION.md) records active work ownership.
 
 ## Run it
 
@@ -29,22 +17,9 @@ python3 run_sim.py --verbose             # also every decision: where each bot g
 python3 -m unittest discover -s tests    # the tests
 ```
 
-### Mothanna DX9 live connection (experimental)
+### Legacy direct protocol tool
 
-This is a separate manual connection tool for the local Mothanna DX9 server, not the
-simulated autonomous bot loop. From the `bots/` folder:
-
-```sh
-python -m pip install -r requirements-live.txt
-python run_live.py --account YOUR_ACCOUNT --character "Your Character"
-```
-
-The password is requested in a hidden prompt. The default endpoint is localhost on
-port 1973. Stop the normal game client for that account before connecting. The tool can
-list visible entities and send explicit basic attacks, movement, item pickup, revive,
-and local chat requests. Optional `--auto-hunt --resource-dir <server-resource-folder>`
-repeats basic attacks against table-matched monsters; it does not heal, loot, or route.
-The connection and gameplay have not yet been verified against the running server.
+`run_live.py` is retained for explicit protocol diagnostics. It is not the managed bot world and must not be used to run live bot characters under Rule 0. Keep live character sessions on `run_world.py` with an active AI-manager lease. Offline adapter behavior is covered by the mock GateServer tests; the live session evidence is recorded in [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md).
 
 ### A world of characters with their own minds (the way forward)
 
@@ -214,35 +189,9 @@ spend stat points; `topbots/live_progress.py` handles live bot stats with class-
 damage, tank, and hybrid variants. It uses ACC/SPR game-facing names (the protocol aliases
 are `dex`/`sta`), and does not allocate Luck.
 
-## Files, in reading order
+## Navigation
 
-| File | What it is |
-|---|---|
-| `topbots/catalog.py` | What the bots know about the game: classes, skills, items, monsters, places, quests. Says which parts are real and which are made up. |
-| `topbots/game_knowledge.py`, `knowledge/GAME-REFERENCE.md` | Curated, sourced class-build and map guidance for the optional manager AI. Server tables and owner progression rules take priority. |
-| `topbots/game.py` | What a bot can see and do: the interface every game connection provides. |
-| `topbots/sim.py` | The simulated world. |
-| `topbots/combat.py` | Fighting with a whole class kit. |
-| `topbots/items.py` | Judging items. |
-| `topbots/market.py` | Prices, and the alts that run the stalls. |
-| `topbots/player.py` | The bot itself: needs, personality, memory, activities, town errands. |
-| `topbots/society.py` | Parties, and who needs what (the demand behind prices). |
-| `topbots/brain.py` | The AI advisor and its checks. |
-| `topbots/config.py` | Reads `bots.toml` and refuses mistakes (a Carsise Cleric, a trait above 1). |
-| `topbots/adapter_top.py` | Source-backed Mothanna DX9 GateServer protocol bridge; unsupported actions fail closed. |
-| `topbots/live_party.py` | Live party behaviour: invite, accept only the leader, follow, assist, fight with skills, drink, heal, loot. |
-| `topbots/live_items.py` | The server's `ItemInfo.txt`, job names, and the careful live appraiser. |
-| `topbots/live_kit.py` | Potions (`variable.lua`), class skills (`skillinfo.txt` + effect scripts) and the live fighter. |
-| `topbots/terrain.py` | Mothanna `.blk` obstacles, `.atr` area attributes, bounded A*, and safe smoothed routes for live movement. |
-| `run_live.py` | Manual live login, world view, explicit actions and party commands. |
-| `run_party.py`, `party.example.toml` | Logs 2–5 bot accounts in and runs them as one party. |
-| `tests/mock_gate.py`, `tests/test_live.py` | Offline GateServer stand-in and live-adapter tests. |
-| `LIVE-ADAPTER-REVIEW-2026-11-29.md` | Claude's source review of the adapter: bugs found and fixed. |
-| `A1-A6-REVIEW-2026-11-29.md` | Claude's review of Copilot's A1–A6: what was verified, four fixes, what is still open. |
-| `ENHANCEMENTS.md` | The backlog for making bots play like people: research, principles, and claimable items. |
-| `requirements-live.txt` | Optional `cryptography` dependency for the live protocol layer. |
-| `LIVE-ADAPTER-STATUS.md` | Source references, run instructions, verification state, and unsupported features. |
-| `run_sim.py` | Runs it all, with a small script playing you. |
+The categorized file map lives in [`INDEX.md`](INDEX.md). This page stays focused on setup, Rule 0 operations, and simulation examples.
 
 ## Try these
 
@@ -254,8 +203,8 @@ Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
 4. Make one Cleric very cautious (1.0) and one reckless (0.0). Compare deaths and potions.
 5. On ai01, run with `--brain ollama --verbose` and read where the AI sends parties.
 
-## What's still needed for the real game
+## Live verification limits
 
-The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle quests, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
+The 2026-11-30 live check verified that all 20 test characters could log out cleanly and relog without error 1104. Low HP at login remains open; Newbie Strike book learning/use and longer GateServer log-rate monitoring also need follow-up. Map travel, shops, and long-session party behavior should be treated as unverified unless a dated entry in [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md) says otherwise. Capability boundaries are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
 
 
