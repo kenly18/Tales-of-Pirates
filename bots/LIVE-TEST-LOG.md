@@ -1,3 +1,9 @@
+## 2026-11-29 — pytest login timing fixed
+
+- **Cause:** `bots/tests/test_live.py` overrode the adapter's production 1 s handshake wait with 0.1 s. The mock gate starts its 0.05 s key-ready window only when its server thread processes the RSA key packet. Under pytest scheduling, that thread can process the buffered key late, leaving the next encrypted login packet inside the mock's not-ready window; it drops the connection as WPE. A manual login uses the adapter's 1 s default and avoids this race. The earlier 12-byte-tag fix was correct; this was a separate test-only timing race.
+- **Fix:** removed the test-only override so the tests exercise the production handshake delay.
+- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.00 s**.
+
 # Live test log: bots against the local Go-Live server
 
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
