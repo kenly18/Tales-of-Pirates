@@ -477,6 +477,53 @@ class LiveAdapterTests(unittest.TestCase):
         refusals = [l for l in self.gate.log if l.startswith("bad target")]
         self.assertLessEqual(len(refusals), 2)        # it stopped asking
 
+    # ---------------- review fixes (Claude, 2026-11-29) ----------------
+    def test_a_stunned_move_refusal_also_backs_off(self):
+        """CharacterCmd.cpp refuses moves with ACTFORBID (stunned, asleep, speed 0)."""
+        lead, follower = self.connect("lead"), self.connect("f1")
+        quick = PartySettings(invite_every=0.1, move_every=60, follow_distance=10)
+        lead_bot = PartyMember(lead, leader="Ayla", members=["Bram"], settings=quick, log=lambda *_: None)
+        follower_bot = PartyMember(follower, leader="Ayla", settings=quick, log=lambda *_: None)
+        self.gate.fail_next_move, self.gate.move_fail_reason = True, 0
+
+        def step():
+            lead_bot.tick()
+            follower_bot.tick()
+        self.assertTrue(_until(lambda: any(r == "actions forbidden now" for _t, _a, r in follower.action_failures),
+                               also=step), self.gate.log)
+        self.assertEqual(follower_bot.state.move_refusals, 1)
+        self.assertGreater(follower_bot.state.move_retry_after, follower.now())
+
+    def test_reconnect_waits_while_the_old_session_is_still_online(self):
+        import run_party
+        from topbots.adapter_top import ERR_AP_ONLINE
+        pw, name = ACCOUNTS["lead"]
+        self.gate.login_refusals = [ERR_AP_ONLINE]
+
+        def connect():
+            c = TopConnection("127.0.0.1", self.gate.port, "lead", pw, name, timeout=10, resource_dir=self.tables)
+            self.conns.append(c)
+            return c
+        first = run_party.attempt_reconnect(connect, 0)
+        self.assertEqual(first[0], "retry", first)              # not fatal: it clears on its own
+        self.assertIn("1104", first[2])
+        second = run_party.attempt_reconnect(connect, 1)
+        self.assertEqual(second[0], "ok", second)
+        self.assertEqual(second[1].me().name, "Ayla")
+
+    def test_a_wrong_password_gives_up_on_that_bot_only(self):
+        import run_party
+
+        def connect():
+            return TopConnection("127.0.0.1", self.gate.port, "lead", "wrong", "Ayla", timeout=10,
+                                 resource_dir=self.tables)
+        result = run_party.attempt_reconnect(connect, 0)
+        self.assertEqual(result[0], "give_up", result)
+
+        def down():
+            raise ConnectionError("server down")
+        self.assertEqual(run_party.attempt_reconnect(down, 0)[0], "retry")
+        self.assertEqual(run_party.attempt_reconnect(down, run_party.MAX_RECONNECT_ATTEMPTS - 1)[0], "give_up")
 
 if __name__ == "__main__":
     unittest.main()

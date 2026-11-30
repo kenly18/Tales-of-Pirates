@@ -80,6 +80,7 @@ HEARTBEAT_FRAME = b"\x00\x02"
 HEARTBEAT_SECONDS = 2.0
 INSTANCE_ATTR_COUNT = 5  # defITEM_INSTANCE_ATTR_NUM in ItemContent.h
 PICKUP_DISTANCE = 700    # defPICKUP_DISTANCE in CompCommand.h
+MOVE_SEARCH_BUDGET = 40_000  # A* cells per move request (well under a second in CPython)
 KITBAG_INIT = 0          # ESynKitbagType: enumSYN_KITBAG_INIT
 ITEM_APPEAR_MONSTER = 0  # EItemAppearType: enumITEM_APPE_MONS
 ACTION_FAILURES = {0: "actions forbidden now", 1: "still busy", 2: "bad path", 3: "can't move",
@@ -114,6 +115,20 @@ ATTR_STA = 29
 ATTR_LUK = 30
 ATTR_MAX_HP = 31
 ATTR_MAX_SP = 32
+
+
+class LoginRejected(RuntimeError):
+    """The AccountServer/GateServer refused a login; ``code`` is from NetRetCode.h."""
+
+    def __init__(self, code: int, detail: str = ""):
+        super().__init__(f"server rejected login (code {code}) {detail}".strip())
+        self.code = code
+
+
+# NetRetCode.h: the account is still online, still being saved, or logged in again
+# elsewhere. All three clear on their own after a drop, so a reconnect should wait.
+ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE = 1104, 1105, 1106
+RETRYABLE_LOGIN_CODES = frozenset({ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE})
 
 
 class ProtocolError(RuntimeError):
@@ -607,7 +622,7 @@ class TopConnection:
         status = r.u16()
         if status:
             detail = r.string() if r.pos < len(r.data) else ""
-            raise RuntimeError(f"server rejected login (code {status}) {detail}".strip())
+            raise LoginRejected(status, detail)
         max_slots = r.u8()
         slot_count = r.u8()
         if max_slots > 32 or slot_count > max_slots:
@@ -654,7 +669,7 @@ class TopConnection:
         self.map_name = r.string()
         if self.resource_dir is not None:
             try:
-                self.terrain = TerrainMap.load(self.resource_dir, self.map_name)
+                self.terrain = TerrainMap.cached(self.resource_dir, self.map_name)
             except (OSError, ValueError) as exc:
                 self.terrain = None
                 self.protocol_errors.append(f"terrain unavailable: {exc}")
@@ -1193,7 +1208,10 @@ class TopConnection:
         if self.resource_dir is not None:
             if self.terrain is None:
                 return False
-            route = self.terrain.find_path(me.x, me.y, x, y)
+            # A bounded search keeps one route from freezing every bot in the loop; on a
+            # long trip it returns the first leg and the bot re-plans as it goes.
+            route = self.terrain.find_path(me.x, me.y, x, y, max_expansions=MOVE_SEARCH_BUDGET,
+                                           partial=True)
             if route is None:
                 return False
             points = b"".join(struct.pack("<ii", px, py) for px, py in route)

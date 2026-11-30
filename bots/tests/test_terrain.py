@@ -112,6 +112,39 @@ class TerrainReaderTests(unittest.TestCase):
         self.assertEqual((real.area_width, real.area_height), (4096, 4096))
         self.assertIsInstance(real.walkable(0, 0), bool)
 
+    # ---------------- review fixes (Claude, 2026-11-29) ----------------
+    def test_connections_share_one_cached_copy_per_map(self):
+        first = TerrainMap.cached(self.root, "garner")
+        self.assertIs(first, TerrainMap.cached(self.root, "garner"))
+
+    def test_long_trips_are_walked_in_safe_legs(self):
+        """A search that runs out of budget returns a leg toward the goal, not None."""
+        size = 256
+        block = bytearray(8 + size // 8 * size)
+        struct.pack_into("<ii", block, 0, size, size)
+        for y in range(8, size):                             # a long wall, open only at the top
+            block[8 + y * (size // 8) + 16] = 0xFF           # cells 128-135 blocked
+        area = bytearray(8 + (size // 2) ** 2 * 3)
+        struct.pack_into("<II", area, 0, size // 2, size // 2)
+        for i in range((size // 2) ** 2):
+            struct.pack_into("<HB", area, 8 + i * 3, AREA_LAND, 1)
+        d = Path(self.root) / "maze"
+        d.mkdir()
+        (d / "maze.blk").write_bytes(block)
+        (d / "maze.atr").write_bytes(area)
+        t = TerrainMap.load(self.root, "maze")
+        start, goal = (60 * 50 + 25, 200 * 50 + 25), (200 * 50 + 25, 200 * 50 + 25)
+        self.assertIsNone(t.find_path(*start, *goal, max_expansions=500))
+        leg = t.find_path(*start, *goal, max_expansions=500, partial=True)
+        self.assertIsNotNone(leg)
+        self.assertGreater(len(leg), 1)
+        self.assertLessEqual(len(leg), 32)
+        for (x0, y0), (x1, y1) in zip(leg, leg[1:]):         # every step of the leg is walkable
+            for k in range(21):
+                self.assertTrue(t.walkable(x0 + (x1 - x0) * k / 20, y0 + (y1 - y0) * k / 20))
+        full = t.find_path(*start, *goal)
+        self.assertIsNotNone(full)                           # with the full budget it gets there
+        self.assertLessEqual(len(full), 32)
 
 if __name__ == "__main__":
     unittest.main()

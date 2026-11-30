@@ -15,13 +15,36 @@ import time
 import tomllib
 from pathlib import Path
 
-from topbots.adapter_top import GATE_PORT, TopConnection
+from topbots.adapter_top import GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected, TopConnection
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
 
 MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
 MAX_RECONNECT_ATTEMPTS = 5
 RECONNECT_DELAYS = (5, 10, 20, 40, 60)
+
+
+def attempt_reconnect(connect, attempts_so_far: int):
+    """Try one re-login. Returns ("ok", connection), ("retry", delay seconds, reason)
+    or ("give_up", reason).
+
+    Network errors and the server's "account still online / still saving / logged in
+    again" refusals (ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE) clear on their own
+    after a drop, so they are retried. Any other refusal (a wrong password, a banned
+    account) is not.
+    """
+    try:
+        return ("ok", connect())
+    except LoginRejected as exc:
+        if exc.code not in RETRYABLE_LOGIN_CODES:
+            return ("give_up", str(exc))
+        reason = str(exc)
+    except (ConnectionError, OSError, TimeoutError) as exc:
+        reason = type(exc).__name__
+    attempts = attempts_so_far + 1
+    if attempts >= MAX_RECONNECT_ATTEMPTS:
+        return ("give_up", f"reconnect limit reached ({reason})")
+    return ("retry", _reconnect_delay(attempts + 1), reason)
 
 
 def _reconnect_delay(attempt: int) -> float:
@@ -72,6 +95,7 @@ def main() -> int:
     by_character: dict[str, PartyMember] = {}
     reconnect_due: dict[str, float] = {}
     reconnect_attempts: dict[str, int] = {}
+    retired: set[str] = set()
     next_login_at = 0.0
 
     def schedule_disconnect(character: str, now: float) -> None:
@@ -103,41 +127,38 @@ def main() -> int:
         last_report = 0.0
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
-            fatal = False
             for character, bot in by_character.items():
                 due = reconnect_due.get(character)
                 if due is None or now < due or now < next_login_at:
                     continue
                 account, password = credentials[character]
-                try:
-                    conn = TopConnection(host, port, account, password, character,
-                                         resource_dir=resource_dir)
-                except (ConnectionError, OSError) as exc:
-                    attempts = reconnect_attempts.get(character, 0) + 1
-                    reconnect_attempts[character] = attempts
-                    if attempts >= MAX_RECONNECT_ATTEMPTS:
-                        print(f"{character}: reconnect limit reached ({type(exc).__name__})",
-                              file=sys.stderr)
-                        fatal = True
-                        break
-                    delay = _reconnect_delay(attempts + 1)
-                    reconnect_due[character] = now + delay
-                    next_login_at = now + 1.0
-                    print(f"{character}: reconnect failed ({type(exc).__name__}); retry in {delay}s",
-                          file=sys.stderr)
-                except Exception as exc:
-                    print(f"{character}: reconnect stopped ({type(exc).__name__}): {exc}",
-                          file=sys.stderr)
-                    fatal = True
-                    break
-                else:
+                result = attempt_reconnect(
+                    lambda: TopConnection(host, port, account, password, character,
+                                          resource_dir=resource_dir),
+                    reconnect_attempts.get(character, 0))
+                next_login_at = now + 1.0
+                if result[0] == "ok":
+                    conn = result[1]
                     bot.replace_connection(conn)
                     reconnect_due.pop(character, None)
                     reconnect_attempts.pop(character, None)
-                    next_login_at = now + 1.0
                     print(f"{character} reconnected in {conn.map_name}")
+                elif result[0] == "retry":
+                    reconnect_attempts[character] = reconnect_attempts.get(character, 0) + 1
+                    reconnect_due[character] = now + result[1]
+                    print(f"{character}: reconnect failed ({result[2]}); retry in {result[1]}s",
+                          file=sys.stderr)
+                else:
+                    # Only this bot stops; the rest of the party keeps playing.
+                    print(f"{character}: stopped: {result[1]}", file=sys.stderr)
+                    retired.add(character)
+                    reconnect_due.pop(character, None)
+                    credentials.pop(character, None)
                 break
-            if fatal:
+            for character in retired & set(by_character):
+                del by_character[character]
+            if not by_character:
+                print("Every bot has stopped.", file=sys.stderr)
                 return 1
 
             for character, b in by_character.items():

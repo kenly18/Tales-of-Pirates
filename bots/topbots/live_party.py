@@ -237,7 +237,9 @@ class PartyMember:
         if st.seen_action_failures > len(refusals):
             st.seen_action_failures = 0
         for _t, action, reason in refusals[st.seen_action_failures:]:
-            if action == ACTION_MOVE and reason in ("bad path", "can't move"):
+            # CharacterCmd.cpp refuses moves with ACTFORBID (stunned, asleep, speed 0) or
+            # MOVEPATH (a point off the map); CANTMOVE is never sent for moves.
+            if action == ACTION_MOVE and reason in ("actions forbidden now", "bad path", "can't move"):
                 st.move_refusals = min(st.move_refusals + 1, len(_MOVE_REFUSAL_BACKOFF))
                 delay = _MOVE_REFUSAL_BACKOFF[st.move_refusals - 1]
                 st.move_retry_after = now + delay
