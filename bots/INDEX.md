@@ -1,0 +1,46 @@
+# Bot system index
+
+A short map of bot operations, code, test coverage, and current live evidence. Start with [COORDINATION.md](../COORDINATION.md) before changing shared work.
+
+## Current checkpoint
+
+- [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
+- [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the 20-character logout/relogin check.
+- [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) — source-backed protocol scope, verified behavior, and unsupported features.
+- [AGENCY-PLAN.md](AGENCY-PLAN.md) — live character, mind, society, manager, and optional Llama design.
+- [ENHANCEMENTS.md](ENHANCEMENTS.md) — researched backlog; claim work by ID in the coordination register.
+- [knowledge/GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) — cited class, map, leveling, and progression notes used by the optional planner.
+
+## Operate the managed world
+
+Rule 0: live bot characters run only through `run_world.py` while a named AI manager holds an active lease. Start with `Start-World.bat`, check in through `manage.py`, read status, send intents when needed, and check out when finished. Follow the complete steps in [README.md](README.md).
+
+- `world.example.toml` — safe world-settings template. `bot-accounts.toml` contains local secrets and stays ignored; do not copy credentials into GitHub.
+- `Start-World.bat` / `Stop-World.bat` — managed runner controls.
+- `manage.py` — manager lease, status, intent, acknowledgement, and checkout commands.
+- `run_world.py` — the only approved live character runner under Rule 0.
+
+Do not use the retired `run_party.py` or direct `run_live.py` as live bot runners.
+
+## Code map
+
+| Area | Entry points |
+|---|---|
+| Simulation | `run_sim.py`; `topbots/sim.py`, `player.py`, `society.py`, `brain.py` |
+| Live mind and social behavior | `topbots/mind.py`, `live_character.py`, `live_society.py`, `manager.py` |
+| GateServer connection | `topbots/adapter_top.py`; packet/logout details in [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) |
+| Live world data and movement | `topbots/live_catalog.py`, `live_items.py`, `live_kit.py`, `live_progress.py`, `terrain.py` |
+| Optional planner knowledge | `topbots/game_knowledge.py` and [GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) |
+| Test support | `tests/mock_gate.py`; offline tests under `tests/test_*.py` |
+
+## Checks
+
+From the `bots/` folder, run the offline suite with:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+From the repository root, `python tools/check_repo.py` checks patch numbering/register entries and scans tracked files for local secrets. When server patches change, also run it against the pinned Mothanna source; see [COORDINATION.md](../COORDINATION.md).
+
+GitHub Actions runs repository checks plus the offline bot suite on pushes and pull requests. It does not start the local server or bot accounts.
