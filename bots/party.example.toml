@@ -58,6 +58,12 @@ follow_distance = 350
 hunt_radius = 900
 max_level_gap = 5
 hp_floor_pct = 35
+# Optional same-map starter waypoint. Leaders travel there to find mobs, and
+# members use it to rally if their initial spawn positions are out of sight.
+# Leave these unset to keep the party at its current location.
+# hunt_map = "garner"
+# hunt_x = 212538
+# hunt_y = 280688
 # chat_lines = false     # turn off the short local "hi" / "brb" / "back" / "bye" lines
 
 # Optional: potions and skills (percentages of max HP/SP; seconds)
