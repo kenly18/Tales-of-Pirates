@@ -59,6 +59,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
+| Per-character AI play and responsive thinking (`bots/`) | ChatGPT | 2026-11-30 | **Claimed.** Review Claude's agency design and live evidence; make each character's local AI agent active with server-backed context, a one-second personal decision loop, and responsive group coordination. Current PC config has its Llama planner disabled and Ollama is not installed/running. Finish with offline checks and document that live AI play still needs a local model. |
 | Go-Live Argent layout, portals and NPC fixes (`builds/go-live`) | ChatGPT | 2026-11-30 | Patches 001–012 apply sequentially to the pinned source and local services were restarted. Patch 010 records the requested seller positions; patch 011 fixes portal visuals plus Senna/Peter menus; patch 012 sets shore landing spawns. Remaining owner checks: seller character models, portal landings, NPC purchases/promotions, +1500 boots, and item stacking. |
 | Live bot manager and progression automation (`bots/`; server patches 013–015) | ChatGPT | 2026-11-30 | 20 characters are running under a ChatGPT lease. Peter's level-10 first-job route worked for Bot4Cleric. Patch 015 gives Jimberry all 72 skill books; live trade and Vigor receipt worked, with prices unchanged. Remaining: item-use attempts still fail after patch 013 was deployed, BotArrow's full bag blocks another purchase, and GameServer01 crashes while loading magicsea NPCs. Continue the live packet/item-use investigation; record evidence in `bots/LIVE-TEST-LOG.md`. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | The solo 1,000-gold direct reward passed in game. Still verify party final-hit ownership, no gold item drop, and behavior at the gold cap. |
@@ -154,3 +155,4 @@ Newest first, one line each: date, who, what changed, what the other should look
 - 2026-11-29 · ChatGPT · Monster-kill gold experiment; client running, restart pending.
 - 2026-11-29 · Claude · Live adapter review: four protocol fixes, party packets, `run_party.py`, mock GateServer tests (`bots/LIVE-ADAPTER-REVIEW-2026-11-29.md`).
 - 2026-11-29 · ChatGPT · Source-backed Mothanna DX9 live adapter and `run_live.py`.
+
