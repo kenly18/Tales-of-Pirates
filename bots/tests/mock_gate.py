@@ -268,6 +268,18 @@ class Session(threading.Thread):
             g.actions.append((self.actor.name, "stats", tuple(values)))
         elif cmd == 11:
             g.actions.append((self.actor.name, "skill_up", r.u16(), r.u8()))
+        elif cmd in (87, 308, 309, 312, 313, 314, 315, 316, 317, 318, 319,
+                     330, 331, 332, 333):
+            g.actions.append((self.actor.name, "economy", cmd))
+        elif cmd in (6011, 6012, 6013, 6014):
+            g.actions.append((self.actor.name, "friend", cmd,
+                             r.string() if cmd == 6011 else r.u32()))
+        elif cmd in (6401, 6402, 6403, 6404, 6405):
+            if cmd == 6403:
+                recipient, text = r.string(), r.string()
+                g.actions.append((self.actor.name, "chat", cmd, recipient, text))
+            else:
+                g.actions.append((self.actor.name, "chat", cmd, r.string()))
         elif cmd == 6001:
             g.team_invite(self, r.string())
         elif cmd == 6002:

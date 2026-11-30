@@ -87,6 +87,15 @@ and `WpeProtection=1`.
   Repair ask, life-skill ASK/ASR, boat launch selection, and targeted item use (fairy feed
   grid) have bounded packet methods. Automatic quests, forge/gem rules, life-node loops,
   sailing, maze/event runs, and fairy/Eudemon acquisition remain open.
+- **E1–F9 economy/social foundations (partial, offline-tested)** (`adapter_top.py`,
+  `social_life.py`, `live_party.py`): NPC sale/buy, stall open/buy/close/search, and
+  character-trade request/accept/reject/cancel packets are bounded by visible/entity and
+  payload checks. Chat supports local, world, trade, party, guild and whisper channels;
+  friend invite/accept/refuse/delete uses the pinned 6011–6014 commands. Owner rules cover
+  follow, sell/restock, hold, town, and plan questions. Parties receive randomized
+  30–120-minute goal timers, visible-player target conflicts are avoided, memory retains
+  only 500 recent events, and activity percentages are recorded. Storage, stall setup/replies,
+  guild/bank/mentor automation, AI free-text owner replies and human preference remain open.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

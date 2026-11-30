@@ -127,25 +127,25 @@ Sources are listed at the end.
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| E1 | **NPC shops** | Sell the appraiser's "sell" items, buy potions. | `CMD_CM_REQUESTTRADE` (308), `TRADEITEM` (309); prices from ItemInfo column 22. | M | A4 |
-| E2 | **Storage** | "store" verdicts need the bank. | The bank NPC (`enumACTION_BANK` kitbag updates already arrive in `MC_NOTIACTION`); verify the open/close and move packets. | M | A4 |
-| E3 | **Real stalls on alts** | The simulator's market moves to the live game. | `CMD_CM_STALL_OPEN` (331), `STALL_BUY` (332), `STALL_CLOSE` (333), `STALL_ALLDATA` (330), `STALLSEARCH` (87). Price logic from `market.py`. | L | E2 |
-| E4 | **Trading with you** | Swapping items with the owner is what friends do. | `CMD_CM_CHARTRADE_*` (312–319). Trade only with the owner or party, never accept unbalanced trades from strangers. | M | — |
-| E5 | **Economic memory** | Players remember prices and grumble about them. | Price history per item from stall searches; chat about bargains. | S | E3, F1 |
+| E1 | **NPC shops — bounded packet API** | Sell the appraiser's "sell" items, buy potions. | Added visible-NPC sale/buy methods using `CMD_CM_REQUESTTRADE` 308/`TRADEITEM` 309 and ItemInfo prices. Automatic restock/sell loops remain open until trade reply data and bag-index state are parsed. | M | A4 |
+| E2 | **Storage — no live automation yet** | "store" verdicts need the bank. | Bank open/close and move packets were not guessed. The appraiser may continue to return `store`, but no live bank transaction is sent. | M | A4 |
+| E3 | **Real stalls — bounded packet API** | The simulator's market moves to the live game. | Added stall open/buy/close/search and all-data packet methods (`330`–`333`, `87`) plus source bounds. Market listing setup and stall-sales replies remain open until bag/grid reply formats are verified. | L | E2 |
+| E4 | **Trading with you — explicit owner safety remains open** | Swapping items with the owner is what friends do. | Added character-trade request/accept/reject/cancel envelopes (`312`–`315`). Owner allowlisting and item/money validate packets remain open; no trade with strangers is accepted. | M | — |
+| E5 | **Economic memory — local history added** | Players remember prices and grumble about them. | Added bounded memory-stream and stall-search hooks. The existing simulator `Market` remains separate; live stall price replies are not persisted until E3 reply packets are modeled. | S | E3, F1 |
 
 ### F. Social life
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| F1 | **Chat with a persona and memory** | Generative Agents: memory, reflection and plans make characters consistent. | Each bot has a persona (from G1) and a memory stream (what it saw, who it met, what happened); ai01's model writes lines, checked by `brain.validate_plan`/`clean_line`. Channels: local (`CMD_CM_SAY`), world (`CP_SAY2ALL` 6402), trade (6401), party (6404), guild (6405), whisper (6403). | L | G3 |
-| F2 | **Typing like a person** | Instant, perfect sentences read as a bot. | Delay proportional to length, lower case, short forms, the occasional typo and correction, sometimes no answer at all. Never spam world chat. | S | F1 |
-| F3 | **Friends** | Bots that only befriend bots are a known tell. | `CP_FRND_INVITE/ACCEPT/DELETE` (6011–6014); befriend people they partied with often, including the owner; greet friends on login. | S | — |
-| F4 | **Guild** | Guilds are where MMO social life happens. | `CMD_CM_GUILD_*` (401–413), guild chat (6405), guild bank (6414). A bot guild the owner can join, with a leader bot, ranks and a motto. | M | F1 |
-| F5 | **Mentors and apprentices** | Higher-level bots helping new characters is natural and useful. | `CMD_CM_MASTER_INVITE` (71) and `PRENTICE_*` (74–76). | S | F3 |
-| F6 | **Human-like parties** | Bot parties last hours; human ones usually under about two. | Parties form for a goal and break up after it or after ~30–120 min; members leave to eat or for errands; looking-for-group messages in chat; invite the owner and humans, not only bots. | S | F1 |
-| F7 | **Etiquette** | Kill-stealing and ninja-looting are the classic norm violations. | Don't attack a monster another non-party player is fighting (its HP is dropping and it targets them); let the other party loot its drops; say sorry after a mistake; help a struggling low-level player. | S | — |
-| F8 | **Listening to the owner** | The owner should be able to talk to bots like friends. | Whispers or party chat from the owner: "follow me", "go sell", "come to Argent", "what's your plan?". Parsed by rules first, the AI for free text, always validated. | M | F1 |
-| F9 | **Variety of activity** | Bots' interaction entropy was about half of humans'. | Track each bot's time per activity (hunt, quest, trade, chat, party, craft, idle) and nudge the planner toward a human-like spread. | S | I1 |
+| F1 | **Chat with a persona and memory — bounded foundation** | Generative Agents: memory, reflection and plans make characters consistent. | Existing `brain.py` validates AI plans/chat; live chat now supports local, world, trade, party, guild and whisper channels. `social_life.MemoryStream` stores bounded recent events, not hidden facts. G1 personality wiring remains open. | L | G3 |
+| F2 | **Typing like a person — bounded line typing** | Instant, perfect sentences read as a bot. | Live `say`/`whisper` trims and caps text and existing persona timing applies. Typo/correction simulation, no-answer behavior and chat length pacing remain open. | S | F1 |
+| F3 | **Friends — packet APIs** | Bots that only befriend bots are a known tell. | Added source-bounded friend invite/accept/refuse/delete commands (`6011`–`6014`) and bounded memory. Automatic selection of human friends and greetings remain open. | S | — |
+| F4 | **Guild — no live automation yet** | Guilds are where MMO social life happens. | Guild chat sends through the source channel 6405, but guild create/rank/bank packets are not guessed. No bot guild is created automatically. | M | F1 |
+| F5 | **Mentors and apprentices — no live automation yet** | Higher-level bots helping new characters is natural and useful. | Master/apprentice packet constants remain undocumented until their payloads and state replies are modeled; no mentor action is sent. | S | F3 |
+| F6 | **Human-like parties — duration limit** | Bot parties last hours; human ones usually under about two. | Parties start a randomized 30–120-minute goal timer and can leave by the existing party protocol at goal completion. Looking-for-group chat and owner/human invitation preference remain open. | S | F1 |
+| F7 | **Etiquette — kill-steal avoidance** | Kill-stealing and ninja-looting are the classic norm violations. | Live hunting excludes monsters whose current target is another visible player. Loot owner/protection remains handled by the source bag protocol and refusal rules. Ninja trade is not accepted by the owner allowlist (open). | S | — |
+| F8 | **Listening to the owner — rule parser** | The owner should be able to talk to bots like friends. | Added owner-only parsing for follow me, go sell/restock, come to <town>, hold/stay, and what is your plan. The live chat source is read only; AI free-text owner replies remain under F1. | M | F1 |
+| F9 | **Variety of activity — activity telemetry** | Bots' interaction entropy was about half of humans'. | Added `ActivityTracker` percentages and memory, with live leader/follower/hunt/follow/idle hooks. Nudge planning and quest/trade/chat/craft sampling remain open under I1. | S | I1 |
 
 ### G. Personalities and minds
 

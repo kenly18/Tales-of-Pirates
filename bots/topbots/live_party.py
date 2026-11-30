@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from .adapter_top import ACTION_MOVE, POSE_WAVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
+from .social_life import ActivityTracker, MemoryStream, parse_owner_command
 
 
 @dataclass
@@ -60,6 +61,10 @@ class PartySettings:
     caution_hp_bonus: float = 10
     idle_emote_min: float = 600
     idle_emote_max: float = 1800
+    owner_name: str = ""
+    party_goal_minutes_min: float = 30
+    party_goal_minutes_max: float = 120
+    break_party_after: float = 3600
     routine_check_every: float = 300
     afk_every_min: float = 1800
     afk_every_max: float = 5400
@@ -82,6 +87,10 @@ class PartySettings:
                 or self.afk_every_max < self.afk_every_min
                 or self.afk_min <= 0 or self.afk_max < self.afk_min):
             raise ValueError("daily-life timing settings are invalid")
+        if (self.party_goal_minutes_min <= 0
+                or self.party_goal_minutes_max < self.party_goal_minutes_min
+                or self.break_party_after <= 0):
+            raise ValueError("party timing settings are invalid")
 
 
 @dataclass
@@ -118,6 +127,14 @@ class _State:
     next_afk_at: float = 0.0
     afk_until: float = 0.0
     routine_paused: bool = False
+    party_started: float = 0.0
+    owner_hold_until: float = 0.0
+    owner_follow: bool = False
+    owner_destination: str | None = None
+    activity: ActivityTracker = field(default_factory=ActivityTracker)
+    memory: MemoryStream = field(default_factory=MemoryStream)
+    seen_chat: float = 0.0
+    party_goal_minutes: float = 60.0
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -246,11 +263,57 @@ class PartyMember:
     def _jitter_interval(self, interval: float) -> float:
         return max(1.0, interval * random.uniform(0.85, 1.15))
 
+    def _read_owner_commands(self, now: float) -> bool:
+        if not self.s.owner_name:
+            return False
+        c, st = self.conn, self.state
+        seen = st.seen_chat
+        for at, channel, name, text in c.chat_since(seen):
+            st.seen_chat = max(st.seen_chat, at)
+            if name.casefold() != self.s.owner_name.casefold():
+                continue
+            command = parse_owner_command(text)
+            st.memory.record(now, "owner", f"{channel}: {text}")
+            if command == "follow":
+                st.owner_follow = True
+                st.owner_destination = None
+                st.owner_hold_until = 0
+                self.log(f"{c.me().name}: following the owner")
+            elif command == "hold":
+                st.owner_follow = False
+                st.owner_hold_until = now + 300
+            elif command == "sell":
+                st.routine_paused = True
+                c.go_to_town()
+                self.log(f"{c.me().name}: going to town to sell/restock")
+            elif command and command.startswith("town:"):
+                st.owner_destination = command.split(":", 1)[1]
+                c.go_to_town()
+            elif command == "plan":
+                share = st.activity.snapshot(now)
+                self.log(f"{c.me().name}: plan: hunt/loot; activity {share}")
+        return bool(st.owner_hold_until > now)
+
+    def _party_goal_elapsed(self, now: float) -> bool:
+        st = self.state
+        roster = self.conn.party_roster()
+        if not roster:
+            st.party_started = 0.0
+            return False
+        if st.party_started == 0:
+            st.party_started = now
+            st.party_goal_minutes = random.uniform(
+                self.s.party_goal_minutes_min, self.s.party_goal_minutes_max)
+        return now - st.party_started >= st.party_goal_minutes * 60
+
     # ---------------- one decision step ----------------
     def tick(self) -> None:
         c, st = self.conn, self.state
         me = c.me()
         now = c.now()
+        if self._read_owner_commands(now):
+            st.activity.switch("idle", now)
+            return
         if now < st.next_decision_at:
             return
         delay = self._reaction_delay()
@@ -284,6 +347,13 @@ class PartyMember:
     # ---------------- leader ----------------
     def _lead(self, now: float) -> None:
         c, st = self.conn, self.state
+        st.activity.switch("hunt", now)
+        if len(c.party_roster()) > 1 and self._party_goal_elapsed(now):
+            st.memory.record(now, "party", "goal duration reached; leaving party")
+            c.leave_party()
+            st.party_started = 0.0
+            self.log(f"{c.me().name}: party goal complete; leaving")
+            return
         roster = {n.casefold() for n in c.party_roster()}
         for name in self.members:
             if name.casefold() in roster:
@@ -303,6 +373,7 @@ class PartyMember:
     # ---------------- follower ----------------
     def _follow(self, now: float) -> None:
         c = self.conn
+        self.state.activity.switch("follow", now)
         for inviter in c.invites():
             name = c.invite_from(inviter) or ""
             if name.casefold() == self.leader.casefold() and not c.party_roster():
@@ -347,11 +418,14 @@ class PartyMember:
         if me.hp_pct() <= self._hp_floor(now):
             return
         visible = {e.id: e for e in self._nearby(self.s.hunt_radius) if e.kind == "monster"}
+        players_fighting = {e.target_id for e in self._nearby(self.s.hunt_radius)
+                            if e.kind == "player" and e.target_id is not None}
         current = visible.get(self.state.target)
-        if current is None or current.hp <= 0:
+        if current is None or current.hp <= 0 or current.id in players_fighting:
             candidates = [e for e in visible.values() if e.hp > 0
                           and e.level <= me.level + self.s.max_level_gap
-                          and now - self.state.gone.get(e.id, -1e9) > 30]
+                          and now - self.state.gone.get(e.id, -1e9) > 30
+                          and e.id not in players_fighting]
             if not candidates:
                 self.state.target = None
                 return

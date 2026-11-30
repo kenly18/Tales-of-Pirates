@@ -27,6 +27,7 @@ if cryptography is not None:
     from topbots.adapter_top import TopConnection  # noqa: E402
     from topbots.game import Entity
     from topbots.live_party import PartyMember, PartySettings  # noqa: E402
+    from topbots.social_life import ActivityTracker, MemoryStream, parse_owner_command
 
 ACCOUNTS = {"lead": ("pw-lead", "Ayla"), "f1": ("pw-f1", "Bram"), "f2": ("pw-f2", "Cass"),
             "stranger": ("pw-x", "Zed")}
@@ -388,6 +389,45 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertFalse(a.reassign_stats({"unknown": 1}))
         with self.assertRaises(ValueError):
             a.life_skill_ask(9, NPC_ID, [])
+
+    def test_economy_chat_friend_packets_are_bounded(self):
+        a = self.connect("lead")
+        self.assertTrue(_until(lambda: any(e.id == NPC_ID and e.kind == "npc"
+                                           for e in a.nearby(5000))))
+        self.assertTrue(a.npc_sell(NPC_ID, 3, 1))
+        self.assertTrue(a.npc_buy(NPC_ID, 31, 0, 0, 1))
+        self.assertTrue(a.stall_open(123))
+        self.assertTrue(a.stall_buy(123, 0, 1, 2))
+        self.assertTrue(a.friend_invite("Bram"))
+        self.assertTrue(a.friend_accept(123))
+        a.say("world", "hello")
+        a.say("party", "be right back")
+        a.whisper("Owner", "on my way")
+        self.assertTrue(_until(lambda: any(e[1] == "economy" for e in self.gate.actions)
+                               and any(e[1] == "friend" for e in self.gate.actions)
+                               and any(e[1] == "chat" for e in self.gate.actions)))
+
+    def test_owner_commands_memory_activity_and_party_goal(self):
+        a = self.connect("lead")
+        bot = PartyMember(a, leader="Ayla", settings=PartySettings(
+            owner_name="Owner", party_goal_minutes_min=1, party_goal_minutes_max=1),
+            log=lambda *_: None)
+        self.assertEqual(parse_owner_command("follow me"), "follow")
+        self.assertEqual(parse_owner_command("go sell"), "sell")
+        bot.state.activity.switch("hunt", 10)
+        bot.state.activity.switch("idle", 20)
+        self.assertEqual(bot.state.activity.snapshot(30)["hunt"], 33.3)
+        bot.state.party_started = bot.conn.now() - 61
+        bot.state.party_goal_minutes = 1
+        with patch.object(a, "party_roster", return_value=["Ayla", "Bram"]):
+            self.assertTrue(bot._party_goal_elapsed(bot.conn.now()))
+
+    def test_social_memory_tracks_bounded_events(self):
+        memory = MemoryStream()
+        for i in range(600):
+            memory.record(i, "party", f"event {i}")
+        self.assertEqual(len(memory.events), 500)
+        self.assertEqual(memory.recent("party", 1)[0][2], "event 599")
 
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")

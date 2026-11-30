@@ -49,6 +49,21 @@ CM_MISLOG = 325
 CM_CREATE_BOAT = 338
 CM_BOAT_LUANCH = 341
 CM_BOAT_SELECT = 343
+CM_REQUESTTRADE = 308
+CM_TRADEITEM = 309
+CM_CHARTRADE_REQUEST = 312
+CM_CHARTRADE_ACCEPT = 313
+CM_CHARTRADE_REJECT = 314
+CM_CHARTRADE_CANCEL = 315
+CM_CHARTRADE_ITEM = 316
+CM_CHARTRADE_VALIDATEDATA = 317
+CM_CHARTRADE_VALIDATE = 318
+CM_CHARTRADE_MONEY = 319
+CM_STALL_ALLDATA = 330
+CM_STALL_OPEN = 331
+CM_STALL_BUY = 332
+CM_STALL_CLOSE = 333
+CM_STALLSEARCH = 87
 CM_SEND_PRIVATE_KEY = 355
 CM_LOGIN = 431
 CM_BGNPLAY = 433
@@ -70,6 +85,16 @@ MC_FUNC_PAGE = 802
 MC_CLOSE_TALK = 803
 MC_LOGIN = 931
 MC_BGNPLAY = 933
+
+CP_SAY2TRADE = 6401
+CP_SAY2ALL = 6402
+CP_SAY2YOU = 6403
+CP_SAY2TEM = 6404
+CP_SAY2GUD = 6405
+CP_FRND_INVITE = 6011
+CP_FRND_ACCEPT = 6012
+CP_FRND_REFUSE = 6013
+CP_FRND_DELETE = 6014
 MC_SEND_SERVER_PUBLIC_KEY = 943
 
 CM_REQUEST_TALK = 301
@@ -1396,9 +1421,48 @@ class TopConnection:
         return False
 
     def say(self, channel: str, text: str) -> None:
-        if channel != "say":
-            raise NotImplementedError("live adapter currently supports only local say chat")
-        self._send(CM_SAY, _sequence(text.encode("cp1252", errors="replace") + b"\0"))
+        line = str(text).strip().replace("\r", " ").replace("\n", " ")
+        if not line:
+            return
+        line = line[:200]
+        if channel == "say":
+            self._send(CM_SAY, _sequence(line.encode("cp1252", errors="replace") + b"\0"))
+        elif channel == "trade":
+            self._send(CP_SAY2TRADE, _string(line))
+        elif channel == "world":
+            self._send(CP_SAY2ALL, _string(line))
+        elif channel == "party":
+            self._send(CP_SAY2TEM, _string(line))
+        elif channel == "guild":
+            self._send(CP_SAY2GUD, _string(line))
+        elif channel.startswith("whisper:"):
+            name = channel.split(":", 1)[1].strip()
+            if name:
+                self._send(CP_SAY2YOU, _string(name) + _string(line))
+        else:
+            raise NotImplementedError(f"unsupported live chat channel: {channel}")
+
+    def whisper(self, name: str, text: str) -> None:
+        self.say(f"whisper:{name}", text)
+
+    def friend_invite(self, name: str) -> bool:
+        name = str(name).strip()
+        if not name or len(name) > 16:
+            return False
+        self._send(CP_FRND_INVITE, _string(name))
+        return True
+
+    def friend_accept(self, character_id: int) -> bool:
+        self._send(CP_FRND_ACCEPT, _u32(character_id))
+        return True
+
+    def friend_refuse(self, character_id: int) -> bool:
+        self._send(CP_FRND_REFUSE, _u32(character_id))
+        return True
+
+    def friend_delete(self, character_id: int) -> bool:
+        self._send(CP_FRND_DELETE, _u32(character_id))
+        return True
 
     # ---------------- GameConnection: town and social actions not implemented ----------------
     def buy(self, name: str, qty: int) -> bool:
@@ -1412,6 +1476,70 @@ class TopConnection:
 
     def withdraw(self, name: str, qty: int) -> bool:
         return False
+
+    def npc_sell(self, npc_id: int, bag_index: int, count: int) -> bool:
+        if not 0 <= bag_index <= 0xFF or not 1 <= count <= 0xFF:
+            return False
+        npc = self._entities.get(int(npc_id))
+        if npc is None or npc.kind != "npc":
+            return False
+        self._send(CM_REQUESTTRADE, _u32(npc.id) + _u16(CM_TRADEITEM)
+                   + bytes((0, bag_index, count)))
+        return True
+
+    def npc_buy(self, npc_id: int, item_type: int, index1: int, index2: int,
+                count: int) -> bool:
+        if any(not 0 <= value <= 0xFF for value in (item_type, index1, index2, count)):
+            return False
+        npc = self._entities.get(int(npc_id))
+        if npc is None or npc.kind != "npc":
+            return False
+        self._send(CM_REQUESTTRADE, _u32(npc.id) + _u16(CM_TRADEITEM)
+                   + bytes((1, item_type, index1, index2, count)))
+        return True
+
+    def stall_open(self, stall_owner_id: int) -> bool:
+        if stall_owner_id < 0:
+            return False
+        self._send(CM_STALL_OPEN, _u32(stall_owner_id))
+        return True
+
+    def stall_close(self) -> bool:
+        self._send(CM_STALL_CLOSE, b"")
+        return True
+
+    def stall_buy(self, stall_owner_id: int, booth_index: int, count: int,
+                  grid_id: int) -> bool:
+        if any(not 0 <= value <= 0xFF for value in (booth_index, count, grid_id)):
+            return False
+        self._send(CM_STALL_BUY, _u32(stall_owner_id) + bytes((booth_index, count, grid_id)))
+        return True
+
+    def stall_search(self, item_id: int) -> bool:
+        if item_id < 0:
+            return False
+        self._send(CM_STALLSEARCH, _i32(item_id))
+        return True
+
+    def character_trade_request(self, trade_type: int, character_id: int) -> bool:
+        if trade_type not in (0, 1) or character_id < 0:
+            return False
+        self._send(CM_CHARTRADE_REQUEST, bytes((trade_type,)) + _u32(character_id))
+        return True
+
+    def character_trade_accept(self, trade_type: int, character_id: int) -> bool:
+        if trade_type not in (0, 1) or character_id < 0:
+            return False
+        self._send(CM_CHARTRADE_ACCEPT, bytes((trade_type,)) + _u32(character_id))
+        return True
+
+    def character_trade_reject(self) -> bool:
+        self._send(CM_CHARTRADE_REJECT, b"")
+        return True
+
+    def character_trade_cancel(self) -> bool:
+        self._send(CM_CHARTRADE_CANCEL, b"")
+        return True
 
     def storage(self) -> dict:
         return {}
