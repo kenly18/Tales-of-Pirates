@@ -24,7 +24,7 @@ from topbots.adapter_top import (GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected
                                  new_character_look)
 from topbots.daily_life import PlaySchedule, party_plan
 from topbots.live_kit import KitSettings
-from topbots.live_party import PartyMember, PartySettings
+from topbots.live_party import PartyHuntRoute, PartyMember, PartySettings
 from topbots.live_progress import ProgressSettings
 
 MAX_IP_LOGIN = 100  # GateServer.cfg MaxIpLogin in the go-live setup (owner: raised from 5)
@@ -169,6 +169,7 @@ def main() -> int:
     settings = PartySettings(**cfg.get("settings", {}))
     kit = KitSettings(**cfg.get("kit", {}))
     progress = ProgressSettings(**cfg.get("progress", {}))
+    hunt_route = PartyHuntRoute()
     schedule_cfg = cfg.get("schedule", {})
     schedule = PlaySchedule(
         profile=schedule_cfg.get("profile", "evening"),
@@ -234,7 +235,7 @@ def main() -> int:
         bot = bots.get(character)
         if bot is None:
             bots[character] = PartyMember(conn, leader=leader, members=names, settings=settings, kit=kit,
-                                          progress=progress)
+                                          progress=progress, hunt_route=hunt_route)
         else:
             bot.replace_connection(conn)
         online.add(character)
@@ -377,3 +378,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
