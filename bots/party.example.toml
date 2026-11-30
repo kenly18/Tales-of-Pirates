@@ -45,3 +45,9 @@ potion_sp_pct = 15
 heal_pct = 60
 sp_reserve_pct = 35
 buff_every = 45
+
+# Optional: spending stat/skill points and wearing better gear (D2/D3)
+[progress]
+enabled = true
+spend_delay_min = 15      # seconds after new points before spending
+spend_delay_max = 420

@@ -388,6 +388,44 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertEqual(facing_toward(0, 0, -100, 0), 270)
         self.assertIsNone(facing_toward(5, 5, 5, 5))
 
+    def test_d_progress_packets_match_the_server(self):
+        a = self.connect("lead")
+        self.assertEqual((a.stat_points(), a.skill_points()), (4, 1))
+        self.assertTrue(a.upgrade_skill(DEFAULT_SKILL))
+        # Cmd_ReassignAttr adds each value to the stat and sums them against ATTR_AP.
+        self.assertTrue(a.add_stat_points({"str": 3, "luk": 1}))
+        self.assertFalse(a.add_stat_points({"str": 5}))            # more than the 4 points
+        self.assertFalse(a.add_stat_points({"unknown": 1}))
+        a.request_mission_log()
+        a.repair_ask(123, 456, 1, 3)
+        a.repair_answer(True)
+        a.life_skill_start(0, NPC_ID)
+        a.life_skill_ask(1, NPC_ID, [0, 1, 2, 3])                 # break: 4 grids, ASK
+        a.life_skill_ask(3, NPC_ID, [0, 1, 2, 3, 4, 5], extra=80, confirm=True)   # cook: ASR + percent
+        a.select_boat(NPC_ID, 0)
+        self.assertTrue(_until(lambda: sum(e[1] == "life_skill" for e in self.gate.actions) == 3
+                               and any(e[1] == "boat" for e in self.gate.actions)), self.gate.actions)
+        self.assertIn(("Ayla", "stats", ((25, 3), (30, 1))), self.gate.actions)
+        self.assertIn(("Ayla", "skill_up", DEFAULT_SKILL, 1), self.gate.actions)
+        self.assertIn(("Ayla", "mission_log"), self.gate.actions)
+        self.assertIn(("Ayla", "repair", 123, 456, 1, 3), self.gate.actions)
+        self.assertIn(("Ayla", "repair_answer", 1), self.gate.actions)
+        self.assertIn(("Ayla", "life_skill", 80, 0, NPC_ID, ()), self.gate.actions)
+        self.assertIn(("Ayla", "life_skill", 81, 1, NPC_ID, (0, 1, 2, 3)), self.gate.actions)
+        self.assertIn(("Ayla", "life_skill", 80, 3, NPC_ID, (0, 1, 2, 3, 4, 5, 80)), self.gate.actions)
+        self.assertIn(("Ayla", "boat", 341), self.gate.actions)
+        with self.assertRaises(ValueError):
+            a.life_skill_ask(9, NPC_ID, [])
+        with self.assertRaises(ValueError):
+            a.life_skill_ask(0, NPC_ID, [0, 1])                     # compose needs 6 grids
+        with self.assertRaises(ValueError):
+            a.life_skill_ask(2, NPC_ID, [0, 1, 2, 3, 4, 5])         # found needs its extra value
+
+    def test_equipment_from_login_and_gear_checks(self):
+        a = self.connect("lead")
+        self.assertEqual(a.equipped(), {2: 15})                    # the mock wears item 15 on the body
+        self.assertEqual(a.body(), 1)
+
     def test_follower_ignores_strangers_and_leaving_clears_roster(self):
         lead, f1, zed = self.connect("lead"), self.connect("f1"), self.connect("stranger")
         follower = PartyMember(f1, leader="Ayla", log=lambda *_: None)

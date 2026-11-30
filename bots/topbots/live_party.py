@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from .adapter_top import ACTION_MOVE, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
+from .live_progress import LiveProgress, ProgressSettings
 
 
 @dataclass
@@ -162,7 +163,8 @@ class PartyMember:
     the list of names the leader should invite (only used when this bot is the leader)."""
 
     def __init__(self, conn, leader: str, members: list[str] | None = None,
-                 settings: PartySettings | None = None, log=print, kit: KitSettings | None = None):
+                 settings: PartySettings | None = None, log=print, kit: KitSettings | None = None,
+                 progress: ProgressSettings | None = None):
         self.conn = conn
         self.leader = leader
         self.members = [m for m in (members or []) if m.casefold() != leader.casefold()]
@@ -176,6 +178,14 @@ class PartyMember:
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
         self.fighter = (LiveFighter(conn, skills, restores, kit)
                         if skills is not None and len(skills) and restores is not None else None)
+        self._progress_settings = progress
+        self.progress = self._make_progress(conn)
+
+    def _make_progress(self, conn):
+        """D2/D3: spend points and wear better gear, on connections that support it."""
+        if not hasattr(conn, "stat_points"):
+            return None
+        return LiveProgress(conn, self._progress_settings)
 
     def replace_connection(self, conn) -> None:
         """Bind a fresh login and discard state tied to the previous world session."""
@@ -186,6 +196,7 @@ class PartyMember:
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
         self.fighter = (LiveFighter(conn, skills, restores, self.kit)
                         if skills is not None and len(skills) and restores is not None else None)
+        self.progress = self._make_progress(conn)
 
     @property
     def is_leader(self) -> bool:
@@ -398,6 +409,12 @@ class PartyMember:
             return
         if self._support(now):
             return
+        if self.progress is not None:
+            done = self.progress.act(now, busy=self._in_fight())
+            if done:
+                self.log(f"{me.name}: {done}")
+                self.state.busy_until = now + 1.0
+                return
         if self.is_leader:
             self._lead(now)
         else:

@@ -93,7 +93,8 @@ def base(a: "Actor") -> bytes:
 
 
 def attrs(a: "Actor") -> bytes:
-    pairs = [(0, a.level), (1, a.hp), (2, a.sp), (4, a.job), (31, a.max_hp), (32, 50), (8, 1000)]
+    pairs = [(0, a.level), (1, a.hp), (2, a.sp), (4, a.job), (31, a.max_hp), (32, 50), (8, 1000),
+             (6, a.ap), (7, a.tp)]
     return u8(0) + u16(len(pairs)) + b"".join(u8(k) + i32(v) for k, v in pairs)
 
 
@@ -125,6 +126,7 @@ class Actor:
         self.x, self.y, self.is_player, self.level = x, y, is_player, level
         self.hp = self.max_hp = hp
         self.sp, self.job = 50, 0
+        self.ap, self.tp = 4, 1                # unspent attribute and skill points
         self.leader = 0
         self.skills = {DEFAULT_SKILL: (1, 0, 0)}
         self.bag: dict[int, tuple[int, int]] = {0: (1847, 5), 1: (3142, 1), 2: (1, 1)} if is_player else {}
@@ -265,6 +267,12 @@ class Session(threading.Thread):
             g.action(self, r)
         elif cmd == 7:
             g.actions.append((self.actor.name, "end"))
+        elif cmd == 8:
+            count = r.u8()
+            values = [(r.u16(), r.u32()) for _ in range(count)]
+            g.actions.append((self.actor.name, "stats", tuple(values)))
+        elif cmd == 11:
+            g.actions.append((self.actor.name, "skill_up", r.u16(), r.u8()))
         elif cmd == 6001:
             g.team_invite(self, r.string())
         elif cmd == 6002:
@@ -286,6 +294,18 @@ class Session(threading.Thread):
                 page, index = r.u8(), r.u8()
                 if page == 0 and index == 0:
                     self.gate.switch_map(self, "ascaron")
+        elif cmd == 23:
+            g.actions.append((self.actor.name, "repair", r.u32(), r.u32(), r.u8(), r.u8()))
+        elif cmd == 325:
+            g.actions.append((self.actor.name, "mission_log"))
+        elif cmd in (80, 81):
+            kind, npc = r.u32(), r.u32()
+            rest = [struct.unpack(">h", r.d[i:i + 2])[0] for i in range(r.p, len(r.d) - 1, 2)]
+            g.actions.append((self.actor.name, "life_skill", cmd, kind, npc, tuple(rest)))
+        elif cmd == 24:
+            g.actions.append((self.actor.name, "repair_answer", r.u8()))
+        elif cmd in (338, 341, 343):
+            g.actions.append((self.actor.name, "boat", cmd))
 
 
 class Reader:

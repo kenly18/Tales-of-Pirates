@@ -37,6 +37,18 @@ CM_BEGIN_ACTION = 6
 CM_END_ACTION = 7
 CM_DIE_RETURN = 10
 CM_PING = 15
+CM_SYNATTR = 8
+CM_SKILL_UPGRADE = 11
+CM_ITEM_REPAIR_ASK = 23
+CM_ITEM_REPAIR_ASR = 24
+CM_ITEM_FORGE_ASK = 25
+CM_ITEM_FORGE_ASR = 26
+CM_LIFESKILL_ASR = 80
+CM_LIFESKILL_ASK = 81
+CM_MISLOG = 325
+CM_CREATE_BOAT = 338
+CM_BOAT_LUANCH = 341
+CM_BOAT_SELECT = 343
 CM_SEND_PRIVATE_KEY = 355
 CM_LOGIN = 431
 CM_BGNPLAY = 433
@@ -117,6 +129,8 @@ ATTR_LEVEL = 0
 ATTR_HP = 1
 ATTR_SP = 2
 ATTR_JOB = 4
+ATTR_AP = 6     # unspent attribute points
+ATTR_TP = 7     # unspent skill points
 ATTR_GOLD = 8
 ATTR_XP = 15
 ATTR_XP_NEXT = 16
@@ -195,6 +209,10 @@ def _u16(value: int) -> bytes:
 
 def _u32(value: int) -> bytes:
     return struct.pack(">I", value & 0xFFFFFFFF)
+
+
+def _i32(value: int) -> bytes:
+    return struct.pack(">i", int(value))
 
 
 def _string(value: str) -> bytes:
@@ -317,10 +335,14 @@ def _read_actor_base(r: _Reader) -> dict:
             r.u16()
     else:
         r.u16()  # hair
-        for _ in range(34):
+        worn: dict[int, int] = {}
+        actor["equipment"] = worn                   # enumEQUIP_* slot -> item ID
+        for slot in range(34):
             item_id = r.u16()
             r.u32()  # DB ID
             r.u16()  # required level
+            if item_id:
+                worn[slot] = item_id
             if item_id == 0:
                 continue
             if look_type == 1:  # enumSYN_LOOK_CHANGE
@@ -512,6 +534,8 @@ class TopConnection:
         self._skills: tuple[str, ...] = ()
         self._default_skill = 0
         self._facing = 0
+        self._equipped: dict[int, int] = {}
+        self._pending_equip = None
         self._skill_info: dict[int, dict] = {}
         self._skill_ready_at: dict[int, float] = {}
         self._team_status: dict[int, dict] = {}        # world ID -> hp, max_hp, sp, max_sp, level, at
@@ -695,6 +719,8 @@ class TopConnection:
         self._attrs = _read_attrs(r)
         self._self_actor = actor
         self._facing = int(actor.get("angle", 0)) % 360
+        self._equipped = dict(actor.get("equipment", {}))
+        self._pending_equip = None
         if len(self.items):
             try:
                 self._apply_kitbag(r, announce=False)
@@ -1339,8 +1365,157 @@ class TopConnection:
         self._send(CM_BEGIN_ACTION, payload)
         return True
 
-    def equip(self, name: str) -> bool:
-        return False
+    # ---------------- D2/D3: points and gear (review fixes, 2026-11-29) ----------------
+
+    def stat_points(self) -> int:
+        """Unspent attribute points (ATTR_AP)."""
+        self.poll()
+        return int(self._attrs.get(ATTR_AP, 0))
+
+    def skill_points(self) -> int:
+        """Unspent skill points (ATTR_TP)."""
+        self.poll()
+        return int(self._attrs.get(ATTR_TP, 0))
+
+    def job_id(self) -> int:
+        self.poll()
+        return int(self._attrs.get(ATTR_JOB, 0))
+
+    def body(self) -> int:
+        """Character model (1-4), which ItemInfo's body column is checked against."""
+        return int(self._self_actor.get("model", 0)) if self._self_actor else 0
+
+    def equipped(self) -> dict[int, int]:
+        """Worn items (slot -> item ID): from the login look packet, then updated when an
+        equip request is confirmed by the item leaving the bag (look-change packets are
+        not parsed: their unchanged-slot encoding doesn't match the client reader)."""
+        self.poll()
+        pending = self._pending_equip
+        if pending is not None:
+            item_id, slot, before, sent = pending
+            now_count = sum(n for i, n in self._bag.values() if i == item_id)
+            if now_count < before:
+                self._equipped[slot] = item_id
+                self._pending_equip = None
+            elif self.now() - sent > 5:
+                self._pending_equip = None        # refused (wrong job, state...): nothing changed
+        return dict(self._equipped)
+
+    def can_wear(self, item_id: int) -> bool:
+        item = self.items.get(item_id) if len(self.items) else None
+        if item is None or item.kind not in ("weapon", "armor"):
+            return False
+        return item.wearable_by(self.job_id(), self.body(), self.me().level)
+
+    def equip(self, item) -> bool:
+        """Equip a bag item by ID or name, only if CanEquipItem would allow it (body,
+        level, job). Copilot's version checked the level only, so class-locked gear was
+        sent and refused by the server; it also looked the name up to one ID, which
+        missed same-named items with other IDs."""
+        self.poll()
+        if isinstance(item, str) and not item.isdigit():
+            ids = [i for i, rec in self.items.items.items() if rec.name.casefold() == item.casefold()]
+        else:
+            ids = [int(item)]
+        held = [i for i in ids if any(b == i and n > 0 for b, n in self._bag.values())]
+        target = next((i for i in held if self.can_wear(i)), None)
+        if target is None:
+            return False
+        rec = self.items.get(target)
+        before = sum(n for i, n in self._bag.values() if i == target)
+        if not self.use_item(target):             # enumACTION_ITEM_USE equips gear (Cmd_UseEquipItem)
+            return False
+        self._pending_equip = (target, rec.slots[0] if rec.slots else -1, before, self.now())
+        return True
+
+    def upgrade_skill(self, skill_id: int) -> bool:
+        """Raise a learned skill by one level. The pinned server forces +1 and spends a
+        skill point (LearnSkill), so nothing is sent without a point to spend."""
+        skill_id = int(skill_id)
+        if skill_id not in self.skill_levels() or self.skill_points() <= 0:
+            return False
+        self._send(CM_SKILL_UPGRADE, _u16(skill_id) + bytes((1,)))
+        return True
+
+    def add_stat_points(self, points: dict[str, int]) -> bool:
+        """Spend attribute points. Review fix: Cmd_ReassignAttr treats each value as
+        points to ADD (it sums them against ATTR_AP, then adds them to the base stat);
+        Copilot's version sent them as absolute totals, so asking for STR 30 tried to
+        spend 30 points."""
+        names = {"str": ATTR_STR, "dex": ATTR_DEX, "agi": ATTR_AGI,
+                 "con": ATTR_CON, "sta": ATTR_STA, "luk": ATTR_LUK}
+        changes = [(names[k], int(v)) for k, v in points.items() if k in names and int(v) > 0]
+        if not changes or len(changes) > 6 or sum(v for _a, v in changes) > self.stat_points():
+            return False
+        payload = bytes((len(changes),)) + b"".join(_u16(a) + _i32(v) for a, v in changes)
+        self._send(CM_SYNATTR, payload)
+        return True
+
+    def request_mission_log(self) -> None:
+        self._send(CM_MISLOG, b"")
+
+    def repair_ask(self, repairman_id: int, repairman_handle: int,
+                   position_type: int, position_id: int) -> None:
+        if position_type not in (1, 2) or not 0 <= position_id <= 0xFF:
+            raise ValueError("repair position type/id is invalid")
+        self._send(CM_ITEM_REPAIR_ASK, _u32(repairman_id) + _u32(repairman_handle)
+                   + bytes((position_type, position_id)))
+
+    def repair_answer(self, accept: bool) -> None:
+        """Confirm or cancel the repair price the server quoted (CMD_CM_ITEM_REPAIR_ASR).
+        The server only accepts repair_ask after a repair NPC's menu has set the
+        repairman, within 600 units (Cmd_ItemRepairAsk)."""
+        self._send(CM_ITEM_REPAIR_ASR, bytes((1 if accept else 0,)))
+
+    LIFE_SKILL_GRIDS = (6, 4, 6, 6)    # g_sLiveSkillNeedItemNum: compose, break, found, cook
+
+    def life_skill_ask(self, life_skill_type: int, npc_id: int, grids: list[int],
+                       extra: int | None = None, confirm: bool = False) -> None:
+        """Compose (0), break (1), found (2) or cook (3), as CS_Compose/CS_Break/CS_Found/
+        CS_Cooking send it. Review fix: ASK vs ASR is the client's "confirm" flag, not
+        whether an answer is given; the server reads exactly 6/4/6/6 grids; and found
+        and cook always carry one more short (the mini-game result)."""
+        if life_skill_type not in range(4):
+            raise ValueError("life-skill type must be 0..3")
+        need = self.LIFE_SKILL_GRIDS[life_skill_type]
+        if len(grids) != need or any(not -1 <= g <= 0x7FFF for g in grids):
+            raise ValueError(f"life-skill type {life_skill_type} needs exactly {need} grids")
+        if (life_skill_type in (2, 3)) != (extra is not None):
+            raise ValueError("found and cook carry one extra value; compose and break none")
+        payload = _i32(life_skill_type) + _u32(npc_id)
+        payload += b"".join(struct.pack(">h", g) for g in grids)
+        if extra is not None:
+            payload += struct.pack(">h", extra)
+        self._send(CM_LIFESKILL_ASR if confirm else CM_LIFESKILL_ASK, payload)
+
+    def life_skill_start(self, life_skill_type: int, npc_id: int) -> None:
+        if life_skill_type not in range(4):
+            raise ValueError("life-skill type must be 0..3")
+        self._send(CM_LIFESKILL_ASR, _i32(life_skill_type) + _u32(npc_id))
+
+    def select_boat(self, npc_id: int, index: int) -> None:
+        if not 0 <= index <= 0xFF:
+            raise ValueError("boat index must fit in one byte")
+        self._send(CM_BOAT_LUANCH, _u32(npc_id) + bytes((index,)))
+
+    def use_item_on_grid(self, item: int | str, target_grid: int) -> bool:
+        """Use a bag item on another grid (for example a fairy feed item)."""
+        self.poll()
+        if isinstance(item, str):
+            ids = [i for i, rec in self.items.items.items() if rec.name.casefold() == item.casefold()]
+        else:
+            ids = [int(item)]
+        grid = next((g for g, (i, n) in sorted(self._bag.items()) if i in ids and n > 0), None)
+        if grid is None:
+            return False
+        if not -1 <= target_grid <= 0xFFFF:
+            return False
+        me = self.me()
+        payload = (_u32(me.id) + _u32(self._action_id) + bytes((ACTION_ITEM_USE,))
+                   + _u16(grid) + struct.pack(">h", target_grid))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        return True
 
     def drop(self, name: str, qty: int) -> bool:
         return False
