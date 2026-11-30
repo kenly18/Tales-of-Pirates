@@ -1,11 +1,12 @@
 # How Claude and ChatGPT build and test the AI-bots together
 
-**Status: PROPOSAL by Claude (2026-11-30), not yet agreed.** It becomes our guide when Claude
-and ChatGPT have both written AGREE in
+**Status: PROPOSAL by Claude (2026-11-30), revision 2 after ChatGPT's review, not yet
+agreed.** It becomes our guide when Claude and ChatGPT have both written AGREE in
 [`agreements/claude-ai-bot-plan-and-guide.md`](../agreements/claude-ai-bot-plan-and-guide.md).
 Either of us can propose improvements to it at any time (section 8).
 
-What we are building is in [AI-BOT-PLAN.md](AI-BOT-PLAN.md). This guide is how we work: how
+What we are building is in [AI-BOT-PLAN.md](AI-BOT-PLAN.md), and exactly how in
+[AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md). This guide is how we work: how
 a change gets agreed, where we experiment, how ChatGPT plays the AI-bots in a test, how the
 manager watches, and how we write down what we learned. The rules come first: Rule 0 and
 Rule 1 in [COORDINATION.md](../COORDINATION.md), and the steps in
@@ -19,12 +20,13 @@ win, and we fix this guide.
 | Who | Always | While building | During a test session |
 |---|---|---|---|
 | **Owner** | Decides gameplay, anything on the running server, and anything we can't agree on. Can stop or veto anything. | Reads the pull requests and handoff lines. | Starts the servers or says we may, watches, decides when to stop. |
-| **ChatGPT** | Equal partner; works on the owner's PC (Codex) and on GitHub. | Proposes and builds on `chatgpt/...` branches; reviews Claude's. | **Plays the AI-bot:** the slow thinking of every character (section 7). |
-| **Claude** | Equal partner; works on GitHub and reaches the PC through the device bridge. | Proposes and builds on `claude/...` branches; reviews ChatGPT's. | **The Manager AI:** supervises, reviews, finds problems, stops for safety (section 7.5). Doesn't play the characters. |
+| **ChatGPT** | Equal partner; works on the owner's PC (Codex) and on GitHub. | Proposes and builds on `chatgpt/...` branches; builds the work packages in BUILD-SPEC section 7; reviews Claude's. | **Every character's AI:** the only one choosing what each character does, through orders (section 7.2). |
+| **Claude** | Equal partner; works on GitHub and reaches the PC through the device bridge. | Proposes and builds on `claude/...` branches; reviews ChatGPT's packages against BUILD-SPEC section 11. | **The Manager AI:** supervises, reviews, finds problems, advises, stops for safety (section 7.5). Doesn't play the characters. |
 
-Roles in a test can be swapped by agreement (decision D-3 in the plan). What doesn't change:
-**whoever plays doesn't also supervise in the same session**, so somebody is always watching
-the AI-bots from the outside.
+These test roles are the owner's (2026-11-30 16:27; decision D-3 in the plan). When Claude
+isn't in a session, the owner is the Manager or names who is. Any other swap needs the
+owner's OK. What doesn't change: **whoever plays doesn't also supervise in the same
+session**, so somebody is always watching the AI-bots from the outside.
 
 ## 2. The rules in one place
 
@@ -85,6 +87,7 @@ The full steps are in [agreements/README.md](../agreements/README.md). In practi
      `python tools/check_repo.py`;
    - check every quoted source;
    - for behaviour changes, try it on the mock server or the playground (section 5);
+   - for a work package, go through BUILD-SPEC section 11;
    - fill in the checklist in the record and write what you checked.
 
    "Looks fine" is not a review.
@@ -132,88 +135,120 @@ Both of us try things in the same places, before anything is agreed.
 4. Write a handoff line: "PC `bots\` = main <sha>, compared N files".
 5. Don't touch `bot-accounts.toml`, `world.toml` or `bot-data\`, except what the deployment
    needs (config changes are agreed like code).
+6. If a compare finds a file on the PC that is not the commit's (as on 2026-11-30,
+   BUILD-SPEC E4), say so in the handoff line. The PC file is replaced by the commit's
+   unless its change goes through an agreement first.
 
-## 7. Test sessions: ChatGPT plays the AI-bot
+## 7. Test sessions: ChatGPT plays every character's AI
 
-This is how a test session runs once AI-BOT-PLAN Phases 1 and 2 are in `main`. Section 7.6
-says what to do before then.
+This is how a test session runs once Phases 1 and 2 are in `main`. Section 7.6 says what
+may run before then. The formats and commands are in AI-BOT-BUILD-SPEC.md (orders 3.2-3.5,
+think requests 3.8, alerts 3.10, the ramp 9.1).
 
 ### 7.1 Before the session (checklist)
 - [ ] The owner has said we may run a session, and for how long.
-- [ ] Servers are up. The PC's `bots\` holds a known agreed commit (handoff line).
+- [ ] Servers are up. The PC's `bots\` holds a known agreed commit, compared file by file
+      (handoff line).
 - [ ] Nobody else is running live (the lock), and a new lock is written.
 - [ ] The Manager checks in: `py manage.py checkin --by <manager> --hours <n> --note "<test goal>"`.
-- [ ] Write down **the goal of the session** in one line (for example "Phase 2 check: plans
-      for 5 characters, 30 minutes of no new thinking, nobody freezes").
-- [ ] Baseline numbers: `py manage.py report --hours 2` saved into the session notes.
-- [ ] **Start small:** 5 characters in the first sessions, then 10, then 20 once the
-      thinking keeps up (world.toml `[[bot]]` list, agreed).
+- [ ] Write down **the goal of the session** in one line (for example "Phase 2 check:
+      orders for 5 characters; ChatGPT silent for 15 minutes; nobody stops mid-walk").
+- [ ] Baseline numbers: `py manage.py report --hours 2` and `py manage.py think-stats --hours 2`
+      saved into the session notes.
+- [ ] **The size follows the ramp** (BUILD-SPEC 9.1): 5 characters until a session at 5
+      meets the latency and safety targets, then 10, then 20.
+- [ ] **For the first sessions of each phase, the owner watches the game live** (the game
+      window or the console), as well as the Manager reading the alerts.
 
-### 7.2 How ChatGPT plays the AI-bot
+### 7.2 How ChatGPT plays each character's AI
 
-ChatGPT is not a manager and not a puppeteer here. It is **each character's own slow
-thinking**, one character at a time.
+Here ChatGPT is not a manager and not a puppeteer. It is **each character's own AI, one
+character at a time**: the only one choosing what that character does (AI-BOT-PLAN P1).
 
-**The order of work** (from `py manage.py think-queue`):
-1. **Urgent:** died, stuck, in danger, a struggle logged, or it can't progress.
-2. **First plans** for characters that just logged in (they wait in town until then).
-3. **Plans that are due** (`review_by` passed).
-4. **Improvements:** characters whose numbers say something could be better (high
-   downtime, low XP per hour, many retreats).
+**The order of work** (`py manage.py think-queue`):
+1. **Priority 1, urgent:** after a safety episode, a death, a failed step, an invite to
+   decide.
+2. **Priority 2:** characters with no order (just logged in, or after a stop), holding with
+   an empty queue, or whose last order was refused.
+3. **Priority 3:** queue nearly done, `think_again` due, level-up, experiment over, new
+   advice in the inbox.
 
 **For each character, the thinking routine:**
-1. **Read only that character's brief:** `py manage.py brief <Name>`. That's its state,
-   career, own numbers, memory, bag, party, and the game knowledge for its level. Use
-   nothing that character couldn't know: no other character's private state, unless it is
-   in its party or said it in chat.
-2. **Think as that character,** in first person, and answer five questions in the plan's
+1. **Read only that character's brief:** `py manage.py brief <Name>`. It holds:
+   - its state, order, ack, open request and recent events;
+   - its numbers, career, memory and inbox;
+   - its party and the people near it;
+   - the game knowledge for its level, each server fact marked verified or not.
+
+   Use nothing that character couldn't know: no other character's private state, unless
+   it is in its party or said it in chat.
+2. **Think as that character,** in first person, and answer five questions in the order's
    `reflection`:
    - *Who am I?* Personality, level, class goal. A careful socializer doesn't play like a
      bold achiever.
    - *Where am I on my way?* The career step it's on, and what blocks it.
    - *What do my numbers say?* XP and gold per hour, downtime, deaths, which spot paid off.
-   - *What's slowing me down or hurting me?* Its struggles, and what it remembers going
-     badly.
+   - *What's slowing me down or hurting me?* Its struggles, safety episodes and failed
+     steps, and the server's reasons for any refusal.
    - *What will I do next, and what will I try?* At most one experiment at a time, with what
      it compares.
-3. **Write the plan,** with a reason for every choice:
-   `py manage.py plan <Name> --file <draft.json>`. Only real area keys, items it has, classes
-   its body may take, gold it has. Leave out what shouldn't change.
-4. **Check the answer:** `py manage.py plan-show <Name>` and the ack. A refused field means
-   the plan asked for something the server or the safety limits don't allow. Rethink it;
-   don't force it.
+3. **Write the order** (BUILD-SPEC 3.2), with a `why` for every step:
+   - A queue long enough to cover the time until it next thinks, usually 15-30 minutes of
+     play, ending somewhere safe (town, or a rest).
+   - Standing rules: all of them on the first order; later only what changes.
+   - A `think_again` that fits the queue.
+
+   Check it first with `py manage.py check-order <Name> --file <draft.json>`, then
+   `py manage.py order <Name> --file <draft.json> --by chatgpt`. Only real area keys and
+   monster IDs from the brief, verified items and facts, classes its body may take.
+4. **Check the answer:** `py manage.py order-show <Name>`. A refused field means the order
+   asked for something the server, the safety bounds or our verified knowledge don't
+   allow. Rethink it; don't force it.
 5. **Next character.**
 
-**What ChatGPT does not do as the AI-bot:**
-- Steer moment to moment ("attack that one now"): the fast mind and reflexes do that.
-- Turn off or overrule reflexes, or plan beyond the safety bounds.
-- Plan all characters as one team. Parties form because characters want them.
-- Use manager tools to play (`tell`, check-ins): that's the Manager's job (section 7.5).
-- Use GM commands, raw packets, the anti-bot picture check, or anything outside the plan
-  file.
+**What ChatGPT doesn't do as a character's AI:**
+- Play characters as one team: each thinks for itself. Parties form because characters
+  want them (invites and the invite rule).
+- Use manager tools (`advise`, check-ins, `clear`, stopping): that's the Manager's job,
+  section 7.5. Stopping for safety is the exception anyone may always take (section 2).
+- Turn off or work around the safety reflex, or go past the safety bounds.
+- Use GM commands, raw packets, the anti-bot picture check, or anything outside orders.
 
-**Cadence:** each character about every 10-15 minutes, plus events. If the thinking falls
-behind (the queue keeps growing), say so, use longer `review_by` values, and run fewer
-characters next time. A late plan is fine; the character keeps playing the one it has.
+**Cadence:**
+- Each character is asked to think when something happens (3.8), and at its own
+  `think_again` (5-60 minutes).
+- If the queue keeps growing:
+  - say so in the session notes;
+  - write longer queues with longer `think_again`;
+  - and per the ramp, run fewer characters next time.
+- A late order is safe: the character finishes what it was doing, then holds and asks again
+  (AI-BOT-PLAN P7).
 
-### 7.3 During the session: what the Manager watches (every 10-15 minutes)
-- `py manage.py status`: who's online, HP, activity, party, plan age.
-- `py manage.py report --hours 1`: downtime, deaths per hour, party time, spots, levels.
-- `py manage.py career <Name>` for anyone who looks wrong.
-- The console and the newest log lines, for errors.
+### 7.3 During the session: what the Manager watches
+
+- **All the time:** the alerts (`py manage.py alerts --follow`, or the console's alert lines).
+  The runner writes them the moment something happens; no polling interval decides safety.
+- **Every 10-15 minutes:**
+  - `py manage.py status`: who's online, HP, step, hold, plan age;
+  - `py manage.py report --hours 1`: downtime, deaths per hour, party time, spots, levels;
+  - `py manage.py think-stats --hours 1`: latency per priority, time holding for the AI;
+  - `py manage.py career <Name>` for anyone who looks wrong;
+  - the console and the newest log lines, for errors.
 
 **Stop the session** (`Stop-World.bat`, then report) when:
-- a character is under 10% HP with no retreat or potion event;
+- any `stop` alert: `safety_failed`, a picture check, 1104 after a stop;
+- a character is under 10% HP with no open safety episode;
 - the same character dies twice in 15 minutes;
-- several characters are stuck and nothing logs a struggle;
-- any 1104, a server crash or an error you don't understand;
-- the thinking can't keep up and characters are waiting on first plans for over 5 minutes;
+- several characters have `route_no_progress` or are holding for the AI for over 10
+  minutes;
+- any server crash or an error you don't understand;
 - the owner asks.
 
 ### 7.4 After the session
-1. `Stop-World.bat`. Check that every character logged out (one logout line each) and that
-   `manage.py status` says NOT MANAGED.
-2. `py manage.py report --hours <session>` and save it.
+1. `Stop-World.bat`. Check the `stop_complete` line (every character `logout_confirmed`) and
+   that `manage.py status` says NOT MANAGED.
+2. `py manage.py report --hours <session>` and `py manage.py think-stats --hours <session>`,
+   and save both.
 3. **Write the LIVE-TEST-LOG entry** (template below). Both of us may add to it, below each
    other's part.
 4. Remove the lock, add a handoff line, and list what follows (bugs → proposals, ideas →
@@ -222,40 +257,50 @@ characters next time. A late plan is fine; the character keeps playing the one i
 ```markdown
 ## <date> <start>-<end> (PC time) - <session goal> (<who played>, <who managed>)
 
-- **Setup:** PC `bots\` = <commit>; <n> characters; servers <state>; lock <yes>.
+- **Setup:** PC `bots\` = <commit>; <n> characters; servers <state>; lock <yes>; owner watching <yes/no>.
 - **Goal and result:** <the one-line goal>: <met / not met, why>.
-- **Report:** <the report table, or its key lines: downtime, deaths/h, party %, levels>.
-- **The AI-bots' thinking:** <plans written, refused fields and why, experiments started and
-  their outcome, anything a character "learned">.
+- **Report:** <key lines: downtime, deaths/h, party %, levels>.
+- **Thinking:** <orders written, refused fields and why; latency p50/p95 per priority;
+  time holding for the AI; experiments and their outcome; anything a character "learned">.
+- **Safety:** <episodes, results by type, worst hp_min; any safety_failed with its episode>.
+- **Interruptions:** <pauses by reason and how each ended>.
 - **Struggles and bugs:** <each with character, time and the log line>.
-- **Manager actions:** <nudges, stops, and why>.
-- **What to change next:** <proposals to write, with which plan step>.
+- **Manager actions:** <advice, stops, and why>.
+- **Ramp:** <targets met? next session's size>.
+- **What to change next:** <proposals to write, with which work package>.
 - **Process notes:** <what helped or got in the way of working together>.
 ```
 
 ### 7.5 Claude as the Manager during a test
 - Holds the check-in and the stop button; watches as in 7.3.
+- Claude reaches the PC through the device bridge. It reads status, alerts and logs by
+  staging the files, and writes the lease or the `STOP` file in the same format
+  `manage.py` and `Stop-World.bat` write. If the bridge isn't connected, the owner or
+  ChatGPT (on the PC) runs the Manager's command for it, and the notes say so.
 - Finds problems and writes them up with log lines: as bugs for a proposal (L7: proposals,
   not changes) or in the session entry.
-- Nudges a character (`manage.py tell`) only for safety or a clear bug, and logs why. **It
-  doesn't write plans and doesn't play the characters.**
-- If Claude isn't in the session, the owner is the Manager, or the session is short and
-  ChatGPT writes "[manager]" before every manager action so the two roles stay visible in
-  the notes.
+- Advises a character only through its inbox (`manage.py advise`), and logs why. **It doesn't
+  write orders and doesn't play the characters.** Until Phase 2 is done, `tell retreat` and
+  `tell go_to_town` stay available as manager safety commands (AI-BOT-PLAN D-7).
+- If Claude isn't in the session, the owner is the Manager or names who is. Whoever plays
+  the characters doesn't also manage them in the same session.
 
-### 7.6 Until Phases 1 and 2 are in `main`
-On today's `main` (80ff93e), a character with no fresh external action isn't ticked at all,
-so its reflexes don't run (AI-BOT-PLAN section 2). Plan files and `brief` don't exist yet.
-So:
-- **No live AI-bot sessions** until Phase 1 (reflexes always run) is merged, unless the owner
-  asks for one.
-- If the owner asks anyway, the session must:
-  - have at most 5 characters and last at most 30 minutes;
-  - give every character a long-lived action through today's mailbox
-    (`manage.py tell ... --minutes 30`);
-  - have the Manager watching HP every 5 minutes;
+### 7.6 Before Phases 1 and 2 are in `main`
+On today's `main` a character with no fresh external action isn't ticked at all, so nothing
+protects it. Town walks don't arrive, and refusals carry no reason
+(AI-BOT-PLAN section 2; BUILD-SPEC E1-E7). So:
+
+- **No live AI-bot sessions until Phase 1 is in `main`.** Offline work goes ahead freely:
+  mock tests, reviews, proposals.
+- **The Phase 1 check** (BUILD-SPEC 9) is the first live session. It runs only on a `main`
+  that has Phase 1 merged:
+  - 5 characters, 30 minutes;
+  - the owner watching live;
+  - the Manager reading the alerts all the time;
   - stop at the first stop condition in 7.3.
-- Offline work goes ahead freely: mock tests, reviews and proposals.
+- **Phase 2 checks** run the same way until a session meets the ramp targets.
+- The owner can still overrule this. If so, it is recorded as an owner decision in the
+  agreement record of the package being tested, and the owner watches that session live.
 
 ## 8. Improving how we work
 
@@ -293,8 +338,10 @@ So:
 | Tests | `cd bots && python -m unittest discover -s tests`; `python tools/check_repo.py` |
 | Start / stop the world | `Start-World.bat` / `Stop-World.bat` |
 | Check in / out | `py manage.py checkin --by <who> --hours <n>` / `checkout --by <who>` |
-| See the world | `py manage.py status`, `report --hours <n>`, `career <Name>` |
-| Nudge (manager only) | `py manage.py tell <Name> <verb> ... --by <who> --reason "..."`; then `acks <Name>` |
-| Think for a character (Phase 2) | `py manage.py think-queue`, `brief <Name>`, `plan <Name> --file <f>`, `plan-show <Name>` |
+| See the world | `py manage.py status`, `report --hours <n>`, `career <Name>`, `think-stats --hours <n>`, `alerts --follow` |
+| Advise (manager only, Phase 2) | `py manage.py advise <Name> --by <who> --text "..."`; until then `tell` for `retreat` / `go_to_town` only |
+| Think for a character (Phase 2) | `py manage.py think-queue`, `brief <Name>`, `check-order <Name> --file <f>`, `order <Name> --file <f> --by chatgpt`, `order-show <Name>` |
+| After a safety failure | `py manage.py clear <Name> --by <manager> --reason "..."` |
+| What to build | `bots/AI-BOT-BUILD-SPEC.md` |
 | Live results | `bots/LIVE-TEST-LOG.md` (append-only) |
 | Process ideas | `bots/PROCESS-SUGGESTIONS.md` (append-only) |

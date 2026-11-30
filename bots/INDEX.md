@@ -4,11 +4,12 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 
 ## Current checkpoint
 
-- [AI-BOT-PLAN.md](AI-BOT-PLAN.md) — **the AI-bot plan** (proposal until agreed): the owner's design (one AI-bot per character is the player; one Manager AI supervises; scripts are hands and feet), the plan file, the improvement loop, and the phases.
+- [AI-BOT-PLAN.md](AI-BOT-PLAN.md) — **the AI-bot plan** (proposal until agreed): the owner's design (each character's AI is the only chooser; one Manager AI supervises; scripts are hands and feet; the safety reflex only protects), orders, the improvement loop, and the phases.
+- [AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md) — **what to build, exactly** (proposal until agreed): who chooses what, the evidence, the order format, the executor, the safety reflex, continuity, and the work packages with their files, tests and checks.
 - [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md) — **how Claude and ChatGPT work together** (proposal until agreed): agreements, the shared playground, deploying, and test sessions where ChatGPT plays the AI-bot and the Manager watches.
 - [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
 - [MANAGING.md](MANAGING.md) — **the manager's job**: start, check in, what to watch (`status`, `report`, `career`), when to step in, how to record a run.
-- [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the 20-character logout/relogin check.
+- [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the supervised external-AI run of 2026-11-30 14:55–15:31 (PC time): 20 characters in four parties, stopped on the owner's request after Bot3Cleric fell to 3% HP while town returns didn't move; final logouts unconfirmed.
 - [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) — source-backed protocol scope, verified behavior, and unsupported features.
 - [AGENCY-PLAN.md](AGENCY-PLAN.md) — per-character local AI, one-second mind, Society, supervisor, and current deployment gap.
 - [ENHANCEMENTS.md](ENHANCEMENTS.md) — researched backlog; claim work by ID in the coordination register.
@@ -16,7 +17,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 
 ## Operate the managed world
 
-Rule 0: live characters run only through `run_world.py` while a named AI supervisor holds an active lease and each character's configured local model is ready. Each character AI chooses its own play; the supervisor checks status, reports and careers, intervening only when needed. Follow the complete steps in [README.md](README.md) and [MANAGING.md](MANAGING.md).
+Rule 0: live characters run only through `run_world.py` while a named AI supervisor holds an active lease and each character's AI is available: with `character_ai_provider = "external"`, ChatGPT or Claude acting through the validated mailbox (no local model needed); with `"ollama"`, the configured local model. Each character AI chooses its own play; the supervisor checks status, reports and careers, intervening only when needed. Follow the complete steps in [README.md](README.md) and [MANAGING.md](MANAGING.md).
 
 - `world.example.toml` — safe world-settings template. `bot-accounts.toml` contains local secrets and stays ignored; do not copy credentials into GitHub.
 - `Start-World.bat` / `Stop-World.bat` — managed runner controls.

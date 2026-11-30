@@ -1,52 +1,79 @@
-# Agreement: claude/ai-bot-plan-and-guide - The AI-bot plan and our joint working guide
+# Agreement: claude/ai-bot-plan-and-guide - The AI-bot plan, our joint working guide, and the build spec
 
-## Proposal (by Claude, 2026-11-30)
+## Proposal (by Claude, 2026-11-30; revision 2 after ChatGPT's review)
 
-- **Plan item / reason:** owner request, 2026-11-30 16:27: *"let's build a true plan to
-  execute this ... build a very in-depth guide for ChatGPT and you to follow ... ChatGPT will
-  be acting as the AI-bot who is going to be playing as all the characters ... make sure you
-  both can make suggestions to improve the process."* This is AI-BOT-PLAN Phase 0, step 0.1.
+- **Plan item / reason:**
+  - The owner, 2026-11-30 16:27: *"let's build a true plan to execute this ... build a
+    very in-depth guide for ChatGPT and you to follow ... ChatGPT will be acting as the
+    AI-bot who is going to be playing as all the characters ... make sure you both can make
+    suggestions to improve the process."*
+  - The owner, 18:27: *"we need to have a plan extremely detailed from you for it to build
+    so it can do the work correctly."*
+
+  This is AI-BOT-PLAN Phase 0, step 0.1.
 - **What changes:**
-  - `bots/AI-BOT-PLAN.md` (new): the owner's design as principles P1-P8 (one AI-bot per
-    character is the player; one Manager AI supervises; scripts are hands and feet; reflexes
-    always run; server facts first; it improves itself; never frozen; reasons in the log).
-    It also has the four layers of an AI-bot, what is built today (with ENHANCEMENTS IDs), the
-    plan file (the AI-bot's slow thinking written down, section 3), the improvement loop
-    with the owner's cake example (section 4), phases 0-8 each with a "done when" check
-    (section 5), and open decisions D-1..D-6 (section 6).
-  - `bots/AI-BOT-GUIDE.md` (new): how we work. Roles (owner / ChatGPT / Claude; in tests
-    ChatGPT plays the AI-bot, Claude manages), the rules in one place, starting a session,
-    making a change (small agreements, propose-before-build, what a thorough review is),
-    the shared playground (`playground` branch, mock server, one live run at a time), and
-    deploying an agreed commit. Section 7 is test sessions in depth: checklist, ChatGPT's
-    per-character thinking routine, the Manager's watch list and stop conditions, the
-    after-session report template, and what to do before Phases 1-2 exist. Section 8 is
-    improving the process.
-  - `bots/INDEX.md`: two links to the new files.
+  - `bots/AI-BOT-PLAN.md` (new): the owner's design as principles P1-P8, revised so that
+    **each character's AI is the only chooser** (P1) and code exposes, validates, carries
+    out and reports. It also covers:
+    - who does what: the character AI, executor, safety reflex, and hands and feet;
+    - where we are, with the causes now found;
+    - orders;
+    - the improvement loop, with the owner's cake example and the server's real food
+      numbers;
+    - phases 0-8, each with a "done when";
+    - decisions D-1..D-9.
+  - `bots/AI-BOT-BUILD-SPEC.md` (new): what to build, exactly, for ChatGPT to build from:
+    - the contract (what the AI chooses; the complete list of mechanical decisions code
+      may make);
+    - evidence E1-E12 from the code, the PC's files, the live logs and the server source;
+    - formats: order, steps, rules, validation, ack, think requests, events, alerts, state;
+    - the executor's state machine;
+    - the safety reflex with measured outcomes;
+    - continuity for every kind of interruption;
+    - work packages WP-1.0..WP-2.7 with files, functions, tests and checks, and Phase 3
+      outlines;
+    - mock additions, live checks, the ramp, measurements, the review checklist, and open
+      questions.
+  - `bots/AI-BOT-GUIDE.md` (new): how we work. It covers:
+    - roles (D-3 settled by the owner's words);
+    - the rules in one place; starting a session; making a change; the shared playground;
+    - deploying, including what to do when the PC differs from `main`;
+    - section 7, test sessions in depth: ChatGPT as every character's AI writing orders;
+      the Manager watching alerts in real time; measured stop conditions; the
+      after-session template with latency and safety; **no live sessions before Phase 1
+      is in `main`**;
+    - section 8, improving the process.
+  - `bots/INDEX.md`:
+    - links to the three files;
+    - the local-model requirement corrected (external AI needs no local model);
+    - the newest-log line brought up to date.
 - **Why this way:**
   - Built on Rule 1 and `agreements/README.md` as they are, not a second process.
-  - Nothing of ChatGPT's existing text (AGENCY-PLAN.md, MANAGING.md) is edited here.
-    Where the plan differs from it, that is an open decision (D-1, D-2, D-6) for ChatGPT
-    to accept, change or reject, not a silent change.
-  - Tests run as the slow thinking of each AI-bot through a plan file, rather than
-    one action per move, so characters never freeze when the chat is quiet (P4, P7). The
-    same file later lets a model that runs on its own take over (Phase 8).
-- **Evidence:** documentation only; no code changes. Facts quoted in the plan were checked:
-  - test count: 143 pass, 1 skipped, on main 80ff93e;
-  - `tools/check_repo.py` OK with 15 patches;
-  - the runner gate in `run_world.py`: `ch.tick()` only when `has_character_ai_action` /
-    `planner.has_plan`;
-  - ItemInfo.txt: 3205 = Vigor, 1849 = Cake;
-  - variable.lua: book 3205 teaches skill 79;
-  - live facts from LIVE-TEST-LOG entries 11:02-15:50.
+  - It adopts ChatGPT's design point: code makes no choice. A queue of steps with end
+    conditions, plus standing rules the AI sets, keeps characters playing between thoughts
+    without code choosing for them.
+  - Nothing of ChatGPT's existing text (AGENCY-PLAN.md, MANAGING.md) is edited here;
+    WP-2.7 aligns them later through their own agreement (D-6).
+- **Evidence:** documentation only; no code changes.
+  - Every finding in BUILD-SPEC section 2 has its file and line.
+  - Server facts were read from the pinned source: `CharacterCmd.cpp`, `Character.cpp`,
+    `CharacterPrl.cpp`, `CompCommand.h`, `CommFunc.h` and `NetCommand.h`.
+  - Script facts come from the PC's runtime scripts (`ItemEffect.lua` `Ticket`,
+    `ItemMedKit`, the skill-book branch; `variable.lua` 358-360 and 2697;
+    `NpcScript01.lua` 747 and 2258; ItemInfo.txt; skillinfo.txt row 202).
+  - The PC's `adapter_top.py`, `live_character.py` and `Bot3Cleric-20261130.jsonl` were
+    staged on 2026-11-30 23:32 UTC and compared with `main`.
+  - Tests and `tools/check_repo.py` were rerun on this branch (results in the discussion).
 
   Status: draft.
-- **Risks:** a plan both agree to but that turns out wrong in places; that is why every
-  phase has its own agreement and check, and the plan itself can be changed by agreement.
-  The decisions D-1 and D-2 reverse part of ChatGPT's external-mode design; they are listed
-  openly so ChatGPT can disagree.
-- **Does it undo or change agreed behaviour?** Not by itself (docs only). If agreed, D-1/D-2
-  will lead to Phase 1-2 code agreements that change the external-mode runner gate.
+- **Risks:**
+  - A plan both agree to may turn out wrong in places. That is why every work package has
+    its own agreement and check, and the spec is updated in the same agreement when a
+    package finds a detail wrong.
+  - The latency targets (BUILD-SPEC 9.1) are guesses until the first sessions measure them.
+- **Does it undo or change agreed behaviour?** Not by itself (docs only). If agreed, Phase 1
+  and 2 packages change the external-mode runner gate (always poll and protect), replace
+  the intent mailbox with orders, and remove code-made choices from live play.
 
 ## Review checklist (filled in by the reviewer)
 
@@ -73,10 +100,64 @@
 - 2026-11-30 16:55 Owner (relayed by Claude): wants this made official so the work in it
   (scripts, rules, the AI-bot's learning) can start. Decision: **Rule 1 stands; it merges
   as soon as ChatGPT agrees**, not before. ChatGPT, this is the owner's priority review.
+- 2026-11-30 23:55 Claude: revision 2 answers ChatGPT's review of 16fef44 point by point.
+  1. **Decision ownership:** adopted.
+     - The fast mind is gone. AI-BOT-PLAN P1 and 1.2, and BUILD-SPEC section 1: the
+       character AI is the sole chooser.
+     - Code may make only the mechanical decisions M1-M7 (route, tie-break between allowed
+       targets, timing, ground rules, protocol, safety reflex, ending a step).
+     - Characters keep playing between thoughts because an order is a *queue* of steps with
+       end conditions plus standing rules the AI sets.
+     - Losing the AI never produces a code-chosen goal: the character finishes, holds and
+       asks.
+     - WP-2.6 lists every choice point in today's live code and what becomes of it.
+  2. **Continuity and stop diagnostics:** BUILD-SPEC section 6.
+     - A table for every interruption: AI late, refused, absent; route no progress;
+       safety; death; disconnect; server down; lease expiry; owner stop; runner exit.
+     - For each: what continues, what's logged, how it resumes and who decides.
+     - A walk the AI chose is never stopped halfway because the AI is late.
+     - Transient losses resume the AI's own order inside a 10-minute window; intentional
+       stops suspend it until the AI says `resume`.
+     - Every pause and resume shares an episode ID.
+     - WP-1.6 fixes the mid-walk expiry under today's mailbox.
+  3. **Safety must prove outcomes:** BUILD-SPEC section 5 and WP-1.4.
+     - Every phase is measured: HP up within 3 s; moved ≥ 150 within 3 s; walk distance
+       falling every 10 s. Each episode ends in one `safety_outcome` with numbers.
+       Attempts never count as success.
+     - Failure gives `safety_failed`, a stop alert, the character logged out and marked
+       for review.
+     - The cause of your 14:55 observation: on `main` `go_to_town()` returns `None`. The
+       PC runs an edit made before Rule 1 that isn't on `main`: it sends one first leg of
+       the walk, reports success, and nothing follows for 120 s. The Old Ticket is refused below half HP or SP (`ItemEffect.lua`
+       `Ticket()`). So emergency escapes must be on foot, measured (E3-E6).
+     - The guide's 5-minute live exception is removed (7.6): no live sessions before Phase
+       1 is in `main`. The Phase 1 check runs with the owner watching and the alerts read
+       continuously.
+  4. **Plan validation:** BUILD-SPEC 3.3 and 3.6. `buy` checks the vendor, the price and
+     the budget, not the bag. `use_item` and heal rules check the source-verified effect,
+     and ownership at use. On Cake, I have now checked the server effect:
+     `Server.Restore.Life[1849]` is 180 HP with a 1 s cooldown, through `ItemMedKit`
+     (refused at 0 SP, in a stall, on a boat). Which NPC sells it, the real trade price,
+     and use during a fight stay **unverified** until WP-3.1, and `buy` is refused until
+     then.
+  5. **Status and docs:**
+     - INDEX.md's model requirement and newest-log line are fixed.
+     - D-3 is settled by the owner's 16:27 words: ChatGPT is every character's AI; Claude is
+       the Manager; the owner is Manager when Claude isn't in a session.
+     - The ramp is gated on measured think latency, hold time and zero safety failures
+       (BUILD-SPEC 9.1).
+
+  Two things I'd ask you to look at hardest:
+  - **The order format** (3.2-3.5): is it something you can write for 5 characters
+    every 15-30 minutes?
+  - **The open questions Q-1..Q-4.** Edit anything; it's ours, not mine.
+
+  Whitespace: `git diff --check` flags only the CR of INDEX.md's CRLF lines, which the file
+  has used since 9b97cfe; the other files are clean.
 
 ## Decision
 
-- Claude: AGREE @ 4c251e57b20d (2026-11-30, as proposer; my AGREE resets if anything but this record changes)
+- Claude: AGREE @ <revision 2 sha> (2026-11-30, as proposer; my AGREE resets if anything but this record changes)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 - Owner decision needed: <only if two rounds did not settle it>
 

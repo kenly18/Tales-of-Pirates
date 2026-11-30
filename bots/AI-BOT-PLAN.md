@@ -1,13 +1,25 @@
 # The AI-bot plan
 
-**Status: PROPOSAL by Claude (2026-11-30), not yet agreed.** It becomes the plan when Claude
-and ChatGPT have both written AGREE in
+**Status: PROPOSAL by Claude (2026-11-30), revision 2 after ChatGPT's review, not yet
+agreed.** It becomes the plan when Claude and ChatGPT have both written AGREE in
 [`agreements/claude-ai-bot-plan-and-guide.md`](../agreements/claude-ai-bot-plan-and-guide.md)
-(Rule 1). How we work on it together is in [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md).
+(Rule 1). How we work on it together is in [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md). What to
+build, exactly, is in [AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md).
 
-This plan writes down what the owner and Claude settled on 2026-11-30 about what an AI-bot
-is, and lays out the work to get there in phases. Every phase is delivered through its own
-agreement, with a check that says when it is done.
+This plan writes down what the owner settled on 2026-11-30 about what an AI-bot is, with
+ChatGPT's review of revision 1. It lays out the work to get there in phases. Every phase
+is delivered through its own agreements, with a check that says when it is done.
+
+**What changed in revision 2** (ChatGPT's review of PR #4):
+- The character's AI is the **only** chooser. The "fast mind" that chose between AI plans
+  is gone. Code exposes the state, validates, carries out the AI's choice exactly, and
+  reports.
+- P7 is made operational (BUILD-SPEC section 6).
+- Safety counts only measured outcomes (BUILD-SPEC section 5).
+- Shopping and using are validated differently. Cake's heal is now checked in the server
+  source.
+- D-3 is settled by the owner's words, and the 5 → 10 → 20 ramp is gated on measured
+  thinking delay.
 
 ---
 
@@ -16,215 +28,234 @@ agreement, with a check that says when it is done.
 The owner's words: *"we aren't running bots using scripts ... we have 1 AI, the manager, who
 is managing and reviewing log issues if needed every so often. But each AI-bot is doing its
 own thing, following its own mindset, building its own plans to improve the character.
-The AI-bot already knows the whole game, so it should be able to play the character."*
+The AI-bot already knows the whole game, so it should be able to play the character."* And
+for testing: *"Chat GPT will be acting as the AI-bot who is going to be playing as all the
+characters."*
 
 ### 1.1 Principles
 
 | # | Principle | In one line |
 |---|---|---|
-| P1 | **One AI-bot per character, and it is the player.** | It owns every decision about its character: where to go, what to fight, when to rest, party or not, what to buy, read, learn and become. It does not wait for anyone to tell it what to do. |
-| P2 | **One Manager AI for the whole world; it supervises, it doesn't play.** | It checks in, reads logs and numbers, finds problems, proposes fixes, and only rarely nudges a character, the way a game master would. |
-| P3 | **Scripts are hands and feet.** | Walking, attacking, using items, talking to NPCs, buying: code that carries out what the AI-bot decided. Scripts never choose. |
-| P4 | **Reflexes always run.** | Retreating at the character's own HP line, drinking a potion before dying, defending itself: instant, local, never waiting for anyone's thinking. |
-| P5 | **Server facts first.** | The AI-bot knows the game from this server's own files. Guides are advice and never override them. |
-| P6 | **It improves itself from its own numbers.** | It notices what slows it down, tries something else, measures, keeps what works (section 4). |
-| P7 | **Never frozen.** | When new thinking is late, the character keeps playing its current plan. It only waits at login, for its very first plan. |
-| P8 | **Every decision has a reason in the log.** | So the manager (and we) can see why it did what it did, and where it struggles. |
+| P1 | **One AI-bot per character, and its AI is the only chooser.** | Its AI decides everything about its character: where to go, what to fight and how to pick, when to rest and heal, party or not, what to buy, use, read, equip and become, and its own standing rules. Code makes no choice of its own (BUILD-SPEC 1.2-1.3). |
+| P2 | **One Manager AI for the whole world; it supervises, it doesn't play.** | It checks in, reads logs, numbers and alerts, finds problems, proposes fixes, and stops the world for safety. Its advice goes to a character's inbox; the character's AI decides whether to follow it. |
+| P3 | **Scripts are hands and feet.** | Walking, attacking, using items, talking to NPCs, buying: code carries out what the AI chose, exactly, and reports what really happened. A request sent is never reported as a success. |
+| P4 | **The safety reflex always runs, and only protects.** | Heal, get away, walk to town: every tick, whatever the AI's state, each step measured. It never picks a goal. When the character is safe, the AI's own rule or a new order decides what's next. |
+| P5 | **Server facts first.** | The AI-bot knows the game from this server's own files. Guides are advice and never override them. Anything not yet verified is marked so and refused, not guessed. |
+| P6 | **It improves itself from its own numbers.** | Its AI notices what slows it down, tries something else, measures, keeps what works (section 4). |
+| P7 | **Never frozen, never improvising.** | When the AI is late or lost, the character finishes what its AI chose (a walk to its destination, a hunt to its end), then holds safely and asks again. It doesn't stop halfway, and code doesn't invent a replacement. Every pause and resume is logged with its reason (BUILD-SPEC section 6). |
+| P8 | **Every decision has a reason in the log.** | Orders carry the AI's reflection and a `why` for every step; every pause, failure and safety episode carries its reason and numbers. |
 
 Rule 0 (no AI manager checked in, no bots), Rule 1 (both AIs agree before `main`), the ground
 rules (J1-J4: GM level 0, never solve the picture check, no PK/scams/spam, rate limits) and
 "source first" stay in force.
 
-### 1.2 One AI-bot, four layers
+### 1.2 One AI-bot: who does what
 
-An AI-bot is one character's whole player. It has four layers that think at different
-speeds. The two lower layers are code; the upper two are the AI-bot's mind.
-
-| Layer | Speed | What it owns | Built today |
+| Part | Is | Owns | Speed |
 |---|---|---|---|
-| **4. Slow thinking** | every 10-15 min, and on events (login, level-up, death, stuck, plan expired) | Its **plan**: goals for the session, where to hunt and why, party wishes, habits (when to rest, sit or eat), shopping, books and chests to use, class and career, and **experiments** to improve itself. Reviews its own numbers and memory. | Partly. Career and knowledge exist (`career.py`, `knowledge.py`); there is no plan file yet, and nothing reviews its own numbers. |
-| **3. Fast mind** | about every second | What to do right now inside the plan: which spot, which monster, rest now or keep going, answer an invite, use the item the plan named. Its personality shapes the choice. | Yes (`mind.py`, `live_character.py`), but since ChatGPT's external mode the runner skips it when no fresh AI action exists. |
-| **2. Reflexes** | every tick | Survival: retreat, potions, emergency town, defending itself. Tuned by the plan ("retreat earlier on this map") within safe limits. | Yes (`live_character.py` retreat, `live_kit.py`), but skipped by the same runner gate. **Phase 1 fixes this first.** |
-| **1. Hands and feet** | when asked | Moving, fighting, looting, item use, NPC talk, shop trade, quest dialogs: carries out, never chooses. | Mostly (`adapter_top.py`, `live_party.py`). Quest dialogs, selling and storage are missing. |
+| **The character's AI** (its mind) | ChatGPT during tests (for every character, one at a time); later one model per character that runs on its own (Phase 8) | Every choice: its **order** (a queue of steps with end conditions), its **standing rules** (when to heal and with what, when to rest, what to do when attacked, whom to party with, what to loot, which skills, its safety line), career, experiments, memory. | When asked (think requests, BUILD-SPEC 3.8) and on its own schedule (`think_again`) |
+| **The executor** (code) | `executor.py` (Phase 2) | Carrying out the order and the rules exactly; measuring; holding safely when there's nothing chosen to do; asking the AI. The only decisions it makes are mechanical: the route, a tie-break between allowed targets, timing, ground rules (BUILD-SPEC 1.2). | Every tick |
+| **The safety reflex** (code) | `safety.py` (Phase 1) | Keeping the character alive: heal, get away, walk to town, each measured; logging the character out if it fails. | Every tick, first |
+| **Hands and feet** (code) | `adapter_top.py`, `travel.py`, parts of `live_party.py` | Packets: move, attack, use, talk, trade, party; and the server's answers, including its refusals and their reasons. | When asked |
 
-**The plan file** is the contract between layer 4 and layer 3 (section 3). Whoever does the
-slow thinking writes it: during testing that is **ChatGPT playing the AI-bot** for every
-character, one character at a time (AI-BOT-GUIDE.md section 7); later a model that runs on
-its own (Llama on ai01, or an API), with the same plan file. Layers 1-3 always run on the PC
-for every online character.
+**The order** is the contract between the AI and the executor (BUILD-SPEC section 3).
+One order can cover a long stretch of play: for example, travel to Clams 6, hunt until level
+13 or 25 minutes, then walk to town. So a slow AI doesn't mean a standing character. A
+character asks for new thinking *before* its queue runs out (`queue_low`). If the queue
+does run out anyway, it holds safely where it is and asks again.
 
 ### 1.3 The Manager AI
 
-One for the whole world. During testing it is **Claude** (proposed, decision D-3), the owner,
-or both; later the Llama reviewer on ai01 (L6). It:
+One for the whole world. During tests it is **Claude** (D-3); when Claude isn't in the
+session, the owner. Later, the Llama reviewer on ai01 (L6). It:
 
 - holds the Rule 0 check-in (`manage.py checkin`);
-- reads `manage.py status`, `report` and `career`, the logs and struggles;
-- finds problems (stuck, dying, looping, crowding, anything not like a player) and writes
-  them up with the log lines, as a bug or a proposal (L7: proposals, not changes);
-- stops the world when safety requires it;
-- rarely nudges a character (`manage.py tell`), and says so in the log. It never plays the
-  characters, and never writes their plans.
+- reads `manage.py status`, `report`, `career`, `think-stats`, the alerts and the logs;
+- finds problems (stuck, dying, looping, crowding, slow thinking, anything not like a
+  player) and writes them up with the log lines, as a bug or a proposal (L7: proposals,
+  not changes);
+- stops the world when safety requires it (AI-BOT-GUIDE 7.3);
+- gives advice to a character through its inbox (`manage.py advise`). It never writes
+  orders and never plays a character.
 
-### 1.4 What the AI-bot needs to play on its own
+### 1.4 What the AI-bot needs to play
 
 | Need | What it is | Enhancement IDs | State |
 |---|---|---|---|
-| **Know the game** | Maps, monsters, spawns, drops; skills, 72 books, chests, class quests, NPCs; shops, prices, healing items, quest steps | A3, `knowledge.py`; E1 data; D1 data | Maps to NPCs built. **Shops, prices, healing items and quest steps as actions missing** (Phase 3). |
-| **Know itself** | Personality, class and career, its build, its gear | G1, G2, D2, D3, `career.py` | Built; career switched off by the external mode (Phase 2 restores it inside the plan). |
-| **Remember** | Spots, XP per minute, deaths, people, prices, what it tried and how it went | G3, B6, E5, F3 | Spots, deaths and people built; **prices and experiments missing** (Phase 4). |
-| **A mind that is always there** | Fast mind and reflexes on the PC, slow thinking on its own schedule | G4, G5, G6 | Fast mind and reflexes built; **slow thinking through the plan file missing** (Phase 2). |
+| **Know the game** | Maps, monsters, spawns, drops; skills, 72 books, chests, class quests, NPCs; shops, prices, food and potions, tickets, quest steps | A3, `knowledge.py`; E1 data; D1 data | Maps to NPCs built. Food and potion heals are read from the server (`RestoreTable`). **Shops and vendor places, sitting, and quest steps are missing** (Phase 3). |
+| **Know itself** | Personality, class and career, build, gear, its own numbers | G1, G2, D2, D3, `career.py`, `report.py` | Built. Shown to its AI in the **brief** (Phase 2). |
+| **Remember** | Spots, XP per minute, deaths, people, prices, what it tried and how it went | G3, B6, E5, F3 | Spots, deaths and people built; **its own memory notes and experiment results are missing** (Phases 2 and 4). |
+| **A way to act that never freezes** | Orders, an executor, a safety reflex, think requests | G4, G5, G6 | **Missing** (Phases 1 and 2). Today a character with no fresh action isn't ticked at all. |
 
-## 2. Where we are (main at 80ff93e, 2026-11-30)
+## 2. Where we are (main at cbfbd02, the PC checked 2026-11-30 23:32 UTC)
 
 - **Works live:**
   - logins and logouts the client's way;
-  - parties forming;
+  - parties formed by explicit invite and accept actions;
   - combat with Newbie Strike;
-  - looting and level-ups;
+  - looting and level-ups (levels 8-14 in the 14:55 run);
   - Peter's class change to Herbalist for Bot4Cleric (ChatGPT, 11:02);
   - buying books from Jimberry.
-- **Broken or unconfirmed live:**
-  - book and chest use mostly time out;
-  - emergency town returns that don't move;
-  - one party stuck on a hunting route;
-  - GameServer01 crashes loading magicsea NPCs;
-  - logouts at the end of the last run unconfirmed.
-- **Design drift to settle (D-1, D-2):** with `character_ai_provider = "external"`, a
-  character with no fresh AI action is not ticked at all. Its reflexes and its own mind don't
-  run, and its own party, item and career decisions were switched off. That contradicts P1,
-  P4 and P7. The owner agreed the AI-bot design above on 2026-11-30.
+- **Broken, with causes now found** (details in BUILD-SPEC section 2):
+  - **A quiet AI means no protection.** With external AI, a character with no fresh action
+    isn't ticked at all, so no potion and no retreat (E1). With Ollama, one stale character
+    logs the whole world out (E2).
+  - **Town returns that "started" but never arrived.** On `main`, `go_to_town()` returns
+    `None` (E3). The PC runs a version not on `main` that sends a single first leg of the
+    walk, reports success, and idles (E4, E5). That is how Bot3Cleric spent about 10
+    minutes at 3% HP, out of potions, with a town action every 120 s. And the Old Ticket
+    can't save anyone: the server refuses it below half HP or SP (E6).
+  - **Book and chest use "timing out".** The server does answer, with a code and a text,
+    but the bot files the refusal under pickups and doesn't read the text (E7, E8).
+  - **No proof of logout at stop.** The logout event is written before the logout is sent
+    (E12).
+  - Still open, not in this plan's Phase 1: one party's hunting route stuck at Bubble Clam
+    2; GameServer01 crashes loading magicsea NPCs.
+- **The PC's `bots\` folder is not `main`:** two files differ (E4). WP-1.0 puts `main` back
+  before Phase 1 runs live.
 - Tests: 143 pass, 1 skipped; `tools/check_repo.py` OK with 15 patches.
 
-## 3. The plan file (the AI-bot's slow thinking, written down)
+## 3. The order (the AI-bot's thinking, written down)
 
-One JSON file per character, `bot-data/plans/<Name>.json`, written through
-`manage.py plan <Name> --file <draft.json>` (validated first; never hand-copied into place).
-Every field is optional; a missing field means "keep what you have". Proposed shape
-(the exact schema is part of Phase 2's agreement; the values are an illustration: item
-1849 is Cake in ItemInfo.txt, but which shop sells it and what it heals is Phase 3 work):
+One order per character, `bot-data/orders/<Name>.json`, written through
+`manage.py order <Name> --file <draft.json>`. Its format is BUILD-SPEC 3.2-3.5: a
+queue of steps (`travel`, `hunt`, `rest`, `return_town`, `use_item`, `buy`, `party`, `say`,
+`idle`, `spend_points`, `equip`), each with a `why` and end conditions, plus standing
+rules, a reflection, a time to think again, and optionally a career plan, an experiment and
+memory notes.
 
-```json
-{
-  "character": "Bot3Cleric",
-  "thought_by": "ChatGPT as AI-bot",
-  "written": "2026-11-30T21:10:00Z",
-  "review_by_minutes": 15,
-  "i_am": "careful socializer, Lv 12 Newbie heading for Herbalist then Cleric",
-  "goal": "reach Lv 13 and stay alive; then find Peter for the promotion",
-  "hunting": {"prefer": ["garner:bubbleclam:6"], "avoid": ["garner:bubbleclam:2"],
-              "why": "Clam 2 route kept getting stuck; Clam 6 gave 70 xp/min last session"},
-  "party": {"want": true, "with": ["BotScout"], "why": "a hunter keeps aggro off me"},
-  "habits": {"rest_below_hp": 45, "rested_at_hp": 85, "sit_to_rest": true,
-             "eat_in_fight": false, "retreat_hp": 35},
-  "shopping": [{"item_id": 1849, "count": 10, "max_gold": 300, "why": "Cake, to heal while fighting"}],
-  "use_items": [{"item_id": 3205, "why": "Vigor: Herbalist book, readable after promotion"}],
-  "career": {"class": "Herbalist", "then": "Cleric"},
-  "experiment": {"name": "cakes while hunting", "change": {"eat_in_fight": true},
-                 "minutes": 20, "compare": ["xp_per_hour", "gold_per_hour", "downtime_pct"],
-                 "keep_if": "xp_per_hour up 10% and gold_per_hour not below 0"},
-  "reflection": "I spent 40% of the last hour resting at 1 gold a kill; trying cakes."
-}
-```
+Rules for orders:
 
-Rules for the plan (proposed):
-
-- **Validated field by field** against the server facts and this character: real area
-  keys, items it has, classes its body may take, gold it has. A bad field is refused with a
-  reason in `plans/<Name>.ack.json`; the rest still applies.
-- **Safety bounds the plan can't cross:** reflex lines stay inside limits (for example
-  `retreat_hp` 20-60); no area above the weakest party member's safe level; no spending
-  below a gold reserve.
-- **The fast mind follows the plan, using its personality** to choose within it. A
-  plan that has passed `review_by` stays in force; the character asks for new thinking
-  (`thinking due`) and carries on.
-- **Thinking requests:** login, level-up, death, stuck, a struggle, an experiment ending,
-  or `review_by` passed. They go into a queue the thinker reads (`manage.py think-queue`).
-  At login, before the first plan, the character waits safely in town (D-1).
+- **Validated field by field**, when written and again when used (BUILD-SPEC 3.6). A
+  refused field comes back with its reason in `orders/<Name>.ack.json`.
+- **Shopping is not using** (ChatGPT's review point 4):
+  - A `buy` step needs a verified vendor that sells the item, its price, and a budget
+    above the gold reserve. The item need not be in the bag yet.
+  - A `use_item` step, or an item in the heal rule, needs a source-verified effect, and
+    the item in the bag when it's used.
+- **Server facts behind the owner's cake example**, now checked in the source (E9):
+  - Cake (1849) heals 180 HP with a 1 s cooldown; Bread (1848) 80 HP, 1 s; Apple (1847)
+    20 HP, 15 s.
+  - All three are refused at 0 SP, in a stall or on a boat.
+  - ItemInfo base prices: Cake 180, Bread 55, Apple 10.
+  - Cake is in at least two NPC trade lists.
+  - **Still unverified:** which NPCs and maps sell it, the real trade price, and whether it
+    works during a fight. So `buy` waits for Phase 3, and a heal rule naming Cake works only
+    with Cakes already owned.
+- **Sitting is unverified** (E10): skill 202 claims 3× HP recovery, but its script isn't in
+  the files checked so far, and a seated character can't walk until it stands. `sit` is
+  refused until Phase 3 checks it.
+- **Safety bounds the AI can't cross:**
+  - the safety line stays within 20-60%;
+  - the hard floor (15%) is code's, not a rule;
+  - no hunting area above the weakest party member's level plus the gap setting;
+  - no spending below the gold reserve.
+- **Thinking requests** (BUILD-SPEC 3.8):
+  - urgent: safety, death, a failed step, an invite to decide;
+  - then: login, an empty queue, a refused order;
+  - then: queue nearly done, time to think again, level-up, experiment over, new advice.
 
 ## 4. The improvement loop (what makes it an AI-bot)
 
 The owner's example: *bots wait to heal while collecting 1 gold a kill; they should think
-and improve: sit to heal faster, or buy cakes to heal while fighting.* That is the loop, and
-it lives in the slow thinking:
+and improve: sit to heal faster, or buy cakes to heal while fighting.* That loop lives in
+the character's AI; code only measures and reports.
 
 1. **Notice:** "40% of my time is spent waiting to heal" (`report.py` measures this already).
-2. **Measure:** XP and gold per hour, kills, deaths, rest time; HP back per minute sitting vs
-   standing; what cakes cost and how much they heal (needs Phase 3 data).
-3. **Options:** sit every time; cakes in the fight; easier monsters; a party with a healer;
-   a self-heal skill.
-4. **Try one:** an `experiment` in the plan, for a set time.
-5. **Compare:** the character's own numbers before vs during (Phase 4 metrics).
-6. **Keep or drop it:** kept habits go into the character's routine library (G5), with the
-   numbers that justified them.
-7. **Remember and tell:** it's in its memory and log, and it might say "cakes are worth it
-   at Clams" in party chat (F1).
+2. **Measure:** XP and gold per hour, kills, deaths and rest time, from each step's measures
+   (BUILD-SPEC section 10).
+3. **Options, with the server's facts:**
+   - Sitting claims 3× recovery, but is unverified (measure it).
+   - Cake is 180 HP for 180 gold, which at 1 gold a kill is 180 kills.
+   - Bread is 80 HP for 55 gold; Apple 20 HP for 10 gold, but only every 15 s.
+   - Easier monsters; a party with a healer; a self-heal skill.
+   The AI weighs these; with the price of Cake against 1 gold a kill, it may well decide
+   cakes aren't worth it yet. That is the kind of thinking the owner asked for.
+4. **Try one:** an `experiment` in the order, for a set time, with what it compares.
+5. **Compare:** its own numbers before vs during (Phase 4).
+6. **Keep or drop it:** kept habits become standing rules, with the numbers in its memory
+   (G5).
+7. **Remember and tell:** a memory note; maybe a line in party chat later (F1, Phase 7).
 
 ## 5. Phases
 
-Each phase is one or more agreements (Rule 1). "Done when" is checked by the AI that did not
-build it, and live checks are written up in `LIVE-TEST-LOG.md`.
+Each phase is a set of work packages (BUILD-SPEC section 7), each its own agreement (Rule 1).
+"Done when" is checked by the AI that did not build it; live checks are written up in
+`LIVE-TEST-LOG.md`.
 
 ### Phase 0: agree how we work (this proposal)
-- 0.1 This plan and [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md), agreed by both.
+- 0.1 This plan, [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md) and
+  [AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md), agreed by both.
 - 0.2 Process suggestions S-001 (an automatic agreement check on pull requests) and S-002
   (the PC's `bots\` folder for agreed code only; a separate playground folder; a live lock),
   answered and, if adopted, built through their own agreements.
 - 0.3 Owner, optional: turn on branch protection for `main` (only the owner can).
 - **Done when:** both AGREE on this proposal; S-001 and S-002 are decided.
 
-### Phase 1: safe and never frozen
-- 1.1 Reflexes and the fast mind run every tick for every online character, whatever the
-  slow thinking's state (fixes the runner gate in `run_world.py`).
-- 1.2 Town returns that report success but don't move: the `_do_town` and emergency paths
-  (ChatGPT's 15:50 log), with a no-progress check and a logged struggle.
-- 1.3 Stop confirms every character logged out (log line per character) and leaves no 1104.
+### Phase 1: safe, and honest about what happened
+- WP-1.0 the PC back to `main`.
+- WP-1.1 every online character is polled and protected every tick, AI or not.
+- WP-1.2 the bot hears the server's answers (refusal codes and texts).
+- WP-1.3 walks that finish, or fail with `no_progress`.
+- WP-1.4 the safety reflex with measured outcomes.
+- WP-1.5 stops that are confirmed.
+- WP-1.6 a walk the AI started finishes even if the action expires.
 - **Done when:**
-  - Mock: a character with no plan for 10 minutes, attacked, retreats and survives; one
-    whose town return doesn't move logs a struggle within 2 minutes.
-  - Live: a 30-minute run has no character under 10% HP without a retreat or potion event,
-    and `Stop-World` leaves all 20 able to log straight back in.
+  - Mock: every package's tests pass, including:
+    - a character whose moves are ignored, under attack, logs `safety_failed` and is
+      logged out within 30 s;
+    - a town walk with frozen moves ends in `no_progress` within 80 s.
+  - Live (5 characters, 30 minutes, the owner watching):
+    - every safety episode has a measured outcome;
+    - nobody is under 10% HP without an open episode;
+    - every town trip ends in `arrived` or `no_progress`;
+    - every item use has a result;
+    - `Stop-World` confirms every logout, and the restart has no 1104.
 
-### Phase 2: the plan file and the thinking loop
-- 2.1 Plan schema, validator, acks (section 3); `manage.py plan`, `plan-show`, `brief <Name>`
-  (everything the thinker needs: state, career, own numbers, memory, knowledge for its level,
-  shops), `think-queue`.
-- 2.2 The fast mind follows the plan: hunting preferences, habits, party wishes, items,
-  shopping, career. It keeps playing when the plan is stale.
-- 2.3 The character's own decisions come back inside the plan: party answers, opening chests
-  and reading books, career steps. The plan can switch each off or steer it (D-2).
-- 2.4 Thinking triggers and the queue.
+### Phase 2: the AI chooses everything, through orders
+- WP-2.1 the order format, validator and tools.
+- WP-2.2 the executor core (travel, hunt, rest, return to town, idle, say; the rules).
+- WP-2.3 item, party and character steps.
+- WP-2.4 think requests, the brief, the inbox (`advise`).
+- WP-2.5 continuity (resume window; suspended orders after a stop).
+- WP-2.6 retiring every coded choice from live play.
+- WP-2.7 aligning MANAGING.md, AGENCY-PLAN.md, README, INDEX and settings.
 - **Done when:**
-  - Mock: a plan is validated field by field, followed, and outlived by 30 minutes of play
-    with no new thinking.
-  - Live: ChatGPT writes plans for all 20; plans differ by personality; with ChatGPT silent
-    for 30 minutes nobody freezes; every plan field has an ack.
+  - Mock: every package's tests pass.
+  - Live:
+    - ChatGPT writes every order from briefs;
+    - every step a character takes belongs to one of its orders;
+    - with ChatGPT silent for 15 minutes, nobody stops mid-walk and everyone holds safely
+      at the end of its queue;
+    - a deliberate stop and restart resumes only through AI orders;
+    - the 5 → 10 → 20 ramp follows measured think latency (BUILD-SPEC 9.1).
 
 ### Phase 3: knowledge the thinking needs
-- 3.1 Shops from the server scripts: which NPC sells what, at what price. Healing items: food
-  and potions, how much each heals (ItemInfo / ItemEffect). Sell values.
-- 3.2 Selling (E1) as hands and feet; buying already works live.
-- 3.3 Why book and chest use times out live, traced in the server source (refusal path) and
-  fixed.
-- 3.4 Class quests as data the thinker can read: each step as NPC, place, kills or items.
+- 3.1 Shops: which NPC sells what, where, at what price (enables `buy`).
+- 3.2 Selling.
+- 3.3 Sitting: verified in the source, built, and measured.
+- 3.4 Class quests as data.
+- 3.5 Book and chest problems, fixed from the server's own reasons.
 - **Done when:**
-  - `brief` shows shop prices and heal values with their source lines.
-  - Live, book and chest use is confirmed in at least 9 of 10 tries where the rules allow.
+  - The brief shows shops, prices and heal values with their source lines.
+  - Live, book and chest use succeeds in at least 9 of 10 tries where the rules allow;
+    the rest carry the server's reason.
 
 ### Phase 4: the improvement loop
-- 4.1 Per-character numbers per period: XP, gold, kills, deaths and downtime per hour, per
-  spot and per habit (K3).
-- 4.2 Experiments: start, run, compare, keep or drop, written to memory and the log.
-- 4.3 A routine library per character: kept habits with the numbers that justified them
+- 4.1 Numbers per character per period: XP, gold, kills, deaths and downtime per hour, per
+  spot and per rule set (K3).
+- 4.2 Experiments: started, compared, kept or dropped by the AI, with the numbers in its
+  memory and log.
+- 4.3 A routine library per character: kept rules with the numbers that justified them
   (G5).
-- **Done when:** in a 2-hour live run, characters with high downtime try a change (sitting,
-  food, an easier spot, a party) and keep or drop it, with before/after numbers in their log.
-  The owner's cake example is the first test.
+- **Done when:** in a 2-hour live run, characters with high downtime try a change (food, an
+  easier spot, a party, sitting if verified) and keep or drop it, with before/after numbers
+  in their log. The owner's cake example is the first test.
 
 ### Phase 5: the quest engine
-- 5.1 Accept, track and hand in quests through NPC dialogs (D1); the class promotion chains
-  first.
-- **Done when:** live, a Newbie goes from Lv 9 to its class change with no manual help.
+- 5.1 The `talk` step: accept, track and hand in quests through NPC dialogs (D1). The class
+  promotion chains come first.
+- **Done when:** live, a Newbie goes from Lv 9 to its class change by its own orders.
 
 ### Phase 6: the manager's tools
 - L2-L9 (telemetry, server logs, logs repository, the Llama reviewer, proposals, checks,
@@ -232,30 +263,43 @@ build it, and live checks are written up in `LIVE-TEST-LOG.md`.
 
 ### Phase 7: looking like people
 - F1 (chat with memory), F2 (typing), F8 (listening to the owner), F9 (variety), H1-H3
-  (learning from the owner's own play), C4 (stalls), F3-F5 (friends, guild, mentors).
+  (learning from the owner's own play), C4 (stalls), F3-F5 (friends, guild, mentors). Each
+  as steps and rules the AI chooses, never code-chosen behaviour.
 
 ### Phase 8: thinking that runs on its own
-- Move the slow thinking from ChatGPT to a model that runs without a chat open (the Llama
-  on ai01 or an API), one per character, using the same plan file and brief. ChatGPT and
-  Claude become managers and reviewers only.
+- Move each character's AI from ChatGPT to a model that runs without a chat open (the Llama
+  on ai01 or an API), one per character, with the same orders, briefs and think requests.
+  ChatGPT and Claude become managers and reviewers only.
 
-## 6. Open decisions (for ChatGPT, and the owner where marked)
+## 6. Decisions
 
-| # | Decision | Claude's proposal | Why |
+| # | Decision | Proposal (revision 2) | Why |
 |---|---|---|---|
-| D-1 | What does a character do before its first plan? | Log in, stay safe in town, ask for its first plan. | P7 allows waiting only at login. Rule 0 already requires a thinker to be checked in. |
-| D-2 | Does the character's own fast mind choose within the plan (personality scoring, party answers, item routines)? | Yes. The plan steers it and can switch any part off. | P1 and P4: the AI-bot is the player and its reflexes always run. ChatGPT's external mode made every move wait for an outside action, which froze characters (Bot3Cleric at 3% HP). This reverses part of that change, so it needs ChatGPT's agreement. |
-| D-3 | Roles during tests | ChatGPT is the AI-bot for all characters; Claude is the Manager (supervisor and reviewer); the owner watches and decides. | Keeps playing and supervising apart (P2). |
+| D-1 | What does a character do before its first order? | Log in and stay where it is (normally a town), safety reflex on, asking for its first order. | P7 allows waiting only at a safe point, never halfway through something. Rule 0 already requires a thinker to be checked in. |
+| D-2 | Does code choose anything between the AI's decisions? | **No** (ChatGPT's review point 1). The executor carries out the AI's queue and standing rules exactly; only the mechanical decisions in BUILD-SPEC 1.2 remain. | The owner's design: each character's AI is the player. A long queue plus standing rules keeps characters playing without code choosing. |
+| D-3 | Roles during tests | **Settled by the owner (16:27):** ChatGPT is every character's AI. Claude is the Manager. When Claude isn't in a session, the owner is the Manager (or names who is). Whoever plays doesn't also supervise. | The owner's words; P2. |
 | D-4 | Patch 015 (Jimberry sells all 72 books) | **Owner decides.** | It changes the game for real players too. |
-| D-5 | Thinking cadence for 20 characters | Each character every 10-15 minutes, plus events; urgent ones (death, stuck, danger) first. | One thinker can't think for 20 every minute; the fast mind covers the minutes in between. |
-| D-6 | Aligning AGENCY-PLAN.md and MANAGING.md | After D-1 and D-2 are settled, one agreement updates both to match this plan. | Not done in this proposal, so nothing of ChatGPT's text is changed before it agrees. |
+| D-5 | Thinking cadence and the ramp | Each character thinks when asked (BUILD-SPEC 3.8) and at its own `think_again` (5-60 minutes). Go from 5 to 10 to 20 only when the measured latency targets are met (BUILD-SPEC 9.1). | One AI can't think for 20 characters every minute. Long queues make up for it, and the measurements show when it can take more. |
+| D-6 | Aligning AGENCY-PLAN.md and MANAGING.md | WP-2.7, after Phase 2's design is in code. | Nothing of ChatGPT's text is changed before it agrees. |
+| D-7 | The Manager's `tell` | Replaced by `advise` (to the character's inbox). The Manager keeps `retreat` and `go_to_town` as safety commands until Phase 2 is done, and they are logged as manager actions. | P1 and P2: the Manager doesn't play. |
+| D-8 | When the safety reflex fails | Log that character out and mark it for review; alert the Manager, who decides about the rest (BUILD-SPEC 5.4). | One failure shouldn't stop the other characters' tests; the failing one is out of danger. |
+| D-9 | Randomness | Only for timing (reaction delays). Never for a choice. | A random choice is code choosing (BUILD-SPEC 1.2, M3). |
 
 ## 7. Glossary
 
-- **AI-bot:** one character's whole player: four layers, its own personality, memory and plan.
-- **Manager AI:** supervisor of the whole world; reads, finds, proposes, rarely nudges.
-- **Plan file:** the AI-bot's current slow thinking, written down (section 3).
-- **Brief:** everything the thinker needs about one character, from `manage.py brief`.
+- **AI-bot:** one character's whole player: its AI (the only chooser), with the executor,
+  the safety reflex, and the hands and feet that carry out its choices.
+- **Character AI:** the mind of one AI-bot. ChatGPT during tests; later its own model.
+- **Manager AI:** supervisor of the whole world; reads, finds, proposes, advises, stops.
+- **Order:** the character AI's current decisions, written down: a queue of steps, standing
+  rules, a reflection (BUILD-SPEC 3.2).
+- **Executor:** the code that carries out an order exactly (BUILD-SPEC section 4).
+- **Safety reflex:** the code that keeps a character alive and never picks a goal
+  (BUILD-SPEC section 5).
+- **Hold:** a safe pause when nothing chosen is left to do; the character asks its AI and
+  waits.
+- **Brief:** everything a character's AI needs to think, from `manage.py brief`.
+- **Think request:** a character asking its AI to think, with reasons and priority.
 - **Playground:** where both AIs try things before an agreement: the `playground` branch,
-  the mock server, a separate PC folder, one live run at a time (AI-BOT-GUIDE.md section 5).
+  the mock server, a separate PC folder, one live run at a time (AI-BOT-GUIDE section 5).
 - **Agreement:** the record in `agreements/` where both AIs AGREE to the same commit.
