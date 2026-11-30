@@ -40,8 +40,8 @@ goodbye and logs off, and `run_world.py` waits, logged out, for the next check-i
 On the server machine, from `bots\`:
 
 1. Copy `world.example.toml` to `world.toml` and set `resource_dir`.
-2. Double-click **`Start-World.bat`** (it uses `bot-accounts.toml` if present, like
-   `Start-Bots.bat`), or run `py run_world.py world.toml --secrets bot-accounts.toml`.
+2. Double-click **`Start-World.bat`** (it reads `bot-accounts.toml` if present), or run
+   `py run_world.py world.toml --secrets bot-accounts.toml`.
 3. The managing AI checks in, for at most 12 hours at a time, and renews before it runs
    out: `py manage.py checkin --by ChatGPT --hours 2 --note "what I'm watching for"`.
    Characters start logging in within seconds.
@@ -79,9 +79,10 @@ yet check in by itself, so until it does, Claude or ChatGPT holds the check-in.
 ### Retired: the leader/follow party runner
 
 `run_party.py` used to log in a fixed party where four bots followed a leader. It had no AI
-managing anyone, so under Rule 0 it no longer runs (it only prints the rule). Its login
-helpers stay in the file because `run_world.py` uses them. `party*.toml` files on the
-server machine can be deleted; `make_bot_accounts.py` reads `world.toml` too.
+managing anyone, so under Rule 0 it no longer runs (it only prints the rule). `Start-Bots.bat`
+is retired too and only prints Rule 0. The login helpers remain because `run_world.py` uses
+them. `party*.toml` files on the server machine can be deleted; `make_bot_accounts.py` reads
+`world.toml` too.
 
 Logins per IP: the Go-Live `GateServer.cfg` now sets `MaxIpLogin = 100`, but the pinned
 GateServer source never reads that key, so the rebuilt GateServer has no per-IP cap anyway.
