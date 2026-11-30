@@ -79,6 +79,28 @@ waypoint. Defaults are an 8-spot route within 35,000 world units, 30 seconds min
 spot, 20 seconds quiet before advancing, and 120 seconds maximum. Routes remain on the
 current map and do not guess portal destinations.
 
+### ChatGPT-supervised live steering pilot
+
+The optional `--operator-file` flag lets ChatGPT or a human choose the next route spot while
+the live party runner still handles movement, combat, healing, and looting. The control file
+can select only a waypoint the runner already loaded from this server's walkable, level-checked
+spawn catalog; it cannot provide arbitrary coordinates, switch maps, or issue game commands.
+Orders wait until the party is out of combat and are revalidated before they apply. The runner
+publishes current route options and member health/positions to a sibling `.status.json` file.
+
+For a single-party pilot, from the `bots` folder:
+
+```
+py -3 run_party.py party3.toml --same-password --create-missing --secrets bot-accounts.toml `
+  --operator-file logs/party3.order.json
+```
+
+Write an order such as `{"seq":1,"route_index":2,"reason":"try the next nearby spawn"}`
+to the specified file. Route indexes are zero-based and must come from the latest status file.
+The runner ignores duplicate sequence numbers. This is a supervised route-choice test, not a
+model continuously connected to the game; followers and combat remain under the existing
+scripted party logic.
+
 Without `--minutes`, the runner follows the `[schedule]` instead: bots log in and out on
 their own over the evening, so nothing may happen right away (it says when the next
 session starts).
