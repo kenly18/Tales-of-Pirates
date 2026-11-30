@@ -177,7 +177,9 @@ class Session(threading.Thread):
         body = u16(command) + payload
         if self.key is not None:
             iv = os.urandom(16)
-            body = base64.b64encode(gcm_encrypt(self.key, iv, body)) + b"\0" + iv
+            # GateServer::EncryptAES leaves this spacer byte in its packet buffer;
+            # the matching decryptor ignores its value.
+            body = base64.b64encode(gcm_encrypt(self.key, iv, body)) + b"X" + iv
         with self.send_lock:
             try:
                 # dbc packet: length, RPC session ID (4 bytes, never encrypted), then the body
@@ -231,7 +233,7 @@ class Session(threading.Thread):
                     # anything sooner is read as plaintext and fails its WPE check.
                     return self.drop("encrypted packet arrived before the key was in use (WPE)")
                 if self.key is not None:
-                    if len(body) < 18 or body[-17] != 0:
+                    if len(body) < 18:
                         return self.drop("bad AES envelope")
                     body = gcm_decrypt(self.key, body[-16:], base64.b64decode(body[:-17]))
                 cmd = struct.unpack(">H", body[:2])[0]

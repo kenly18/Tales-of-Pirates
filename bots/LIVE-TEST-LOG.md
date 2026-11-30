@@ -1,15 +1,22 @@
+# Live test log: bots against the local Go-Live server
+
+Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
+Newest first. (Started 2026-11-29 by Claude.)
+
+## 2026-11-29 — real GateServer reply spacer byte fixed
+
+- **Seen:** `Start-Bots.bat` passed its checks, but each bot stopped with `encrypted packet is missing its base64/IV separator`. A one-connection probe captured a 41-byte encrypted reply with a nonzero spacer byte before the 16-byte IV.
+- **Cause:** `ClientConnection::EncryptAES` copies the Base64 ciphertext and then the IV at `cipher.size() + 1` without setting the intervening byte. `DecryptAES` ignores that byte and determines the IV from the final 16 bytes. The adapter incorrectly required the spacer to be NUL; the mock gate always emitted NUL, so tests missed the live wire format.
+- **Fix:** the adapter now ignores the spacer value and checks only that the envelope is long enough. The mock emits a nonzero spacer to guard this behavior.
+- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.69 s**. A probe against the running GateServer decrypted the encrypted response; parsing then reached the intentionally nonexistent test account's error payload. The configured bot-account login run is the next verification step.
+
 ## 2026-11-29 — pytest login timing fixed
 
 - **Cause:** `bots/tests/test_live.py` overrode the adapter's production 1 s handshake wait with 0.1 s. The mock gate starts its 0.05 s key-ready window only when its server thread processes the RSA key packet. Under pytest scheduling, that thread can process the buffered key late, leaving the next encrypted login packet inside the mock's not-ready window; it drops the connection as WPE. A manual login uses the adapter's 1 s default and avoids this race. The earlier 12-byte-tag fix was correct; this was a separate test-only timing race.
 - **Fix:** removed the test-only override so the tests exercise the production handshake delay.
 - **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.00 s**.
 
-# Live test log: bots against the local Go-Live server
-
-Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
-Newest first. (Started 2026-11-29 by Claude.)
-
-## 2026-11-29 22:26 — STILL OPEN: fix written for the "WPE detected" login, not yet passing tests
+## 2026-11-29 22:26 — Historical snapshot: 12-byte tag fix awaiting test follow-up
 
 - **Seen (22:22 and again 22:26, after a 1 s pause was added):** every bot:
   `ConnectionError: server connection stopped: server closed the connection`. GateServer
