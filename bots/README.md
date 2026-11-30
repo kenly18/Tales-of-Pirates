@@ -76,6 +76,25 @@ With `[manager] ollama_url` set, the Llama model on ai01 reads each character's 
 `plan_minutes` and makes the same kind of suggestions, through the same checks. It does not
 yet check in by itself, so until it does, Claude or ChatGPT holds the check-in.
 
+#### What a character knows and where it is going
+
+`run_world.py` loads this server's own game data (`topbots/knowledge.py`): skills and
+their rules, the 72 skill books, the newbie chests, the class quests and the NPCs. With it:
+
+- **First minute, and after every level-up**, between fights, a character opens its newbie
+  chests and reads every skill book it can learn. The Lv 5 Newbie Chest holds the Newbie
+  Strike book, so Newbie Strike gets learned and used in fights.
+- **Every character has a career**: a class chosen by its personality among the ones its
+  body type may take, and the steps to get there and beyond (chests, class quest, skill
+  books, level phases, second class). `py manage.py career <Name>` shows it; struggles
+  (blocked steps, slow levelling, dying a lot) go to its log.
+- **`py manage.py report --hours 2`** shows, per character: time hunting/resting, party
+  share, spots, deaths per hour, levels, skills learned and struggles. Use it to see whether
+  a change made them play more like people.
+
+Class quests aren't automated yet, so a Newbie's career shows the promotion step as
+*blocked* from level 9 (AGENCY-PLAN.md section 7).
+
 ### Retired: the leader/follow party runner
 
 `run_party.py` used to log in a fixed party where four bots followed a leader. It had no AI

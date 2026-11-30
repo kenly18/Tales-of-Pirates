@@ -56,7 +56,8 @@ def _tables() -> str:
     Path(d, "npclist.txt").write_text("//id\tname\n1\tShipyard Keeper\n", encoding="cp1252")
     # The real column layout: 0 ID, 1 name, 10 type, 16 tradable, 17 pickable, 20 stack,
     # 22 price, 24 level (see topbots/live_items.py). A '//' comment must be ignored.
-    prices = {1: 40, 1847: 20, 3141: 0, 3142: 0, 4407: 15, 4999: 0, 5100: 1, 15: 900}
+    prices = {1: 40, 1847: 20, 3141: 0, 3142: 0, 4407: 15, 4999: 0, 5100: 1, 15: 900,
+              436: 0, 437: 0, 6050: 0}
     rows = ["//ID\tName\tIcon ... the header line of the real file is a comment"]
     for item_id, (name, kind) in sorted({**ITEMS, 15: ("Fine Blade", 1)}.items()):
         f = [""] * 30

@@ -49,7 +49,8 @@ MONSTER_ID, MONSTER_HANDLE = 0x50000001, 777
 # Items used by the mock (ID: (name, type)); tests write the same rows to ItemInfo.txt.
 ITEMS = {1: ("Short Sword", 1), 1847: ("Health Potion", 31), 3141: ("Old Ticket", 36),
          3142: ("Ship Deed", 43),
-         4407: ("Wolf Fang", 41), 4999: ("Pirate Crest", 42), 5100: ("Unpickable Rock", 41)}
+         4407: ("Wolf Fang", 41), 4999: ("Pirate Crest", 42), 5100: ("Unpickable Rock", 41),
+         436: ("Newbie Chest", 36), 437: ("Winged Chest", 36), 6050: ("Newbie Strike", 34)}
 DROPS = [(4407, 3), (4999, 1)]          # what the monster drops when it dies
 HEAL, BOLT, TEMPEST = 97, 99, 101       # real skill IDs: Heal, Spiritual Bolt, Tempest Boost
 KITS = {"Bram": {HEAL: (1, 5, 2000), BOLT: (1, 5, 3000), TEMPEST: (1, 5, 30000)}}  # id: (level, SP, resume ms)
@@ -126,6 +127,10 @@ def kit_item(grid: int, item_id: int, count: int) -> bytes:
         out += u32(0x20000001)                  # the ship's world ID, only for ship deeds
     out += u32(0) + u32(0) + u8(0)
     return out
+
+
+# item -> (kind, level needed, items given, skill taught): see Game.use_scripted.
+SCRIPTED_ITEMS = {436: ("chest", 5, (6050, 437), None), 6050: ("book", 1, (), 475)}
 
 
 def kitbag(sync: int, entries: list[tuple[int, int, int]], capacity: int | None = None) -> bytes:
@@ -485,6 +490,37 @@ class MockGate:
         s.send(516, s.map_entry_payload(map_name))
         self.introduce(s)
 
+    def use_scripted(self, s: Session, grid: int, item: int, n: int):
+        """The two Go-Live use scripts the bots rely on, in their real shape:
+        NewbieChest (ItemEffect.lua, chest 436: Lv 5 and 4 free slots; gives the Newbie Strike
+        book 6050 and the next chest 437) and AddPlayerSkill (book 6050 teaches skill 475 at
+        Lv 1-10, refused if already known), which ends in a skill bag sync."""
+        a = s.actor
+        kind, need_level, gives, skill = SCRIPTED_ITEMS[item]
+        if a.level < need_level or (skill is not None and skill in a.skills):
+            return self.fail(s, 3)
+        if kind == "chest" and len(a.bag) > 24 - 4:
+            return self.fail(s, 3)
+        changes = []
+        if n > 1:
+            a.bag[grid] = (item, n - 1)
+            changes.append((grid, item, n - 1))
+        else:
+            del a.bag[grid]
+            changes.append((grid, 0, 0))
+        for got in gives:
+            free = next(g for g in range(24) if g not in a.bag)
+            a.bag[free] = (got, 1)
+            changes.append((free, got, 1))
+        s.send(508, u32(a.world_id) + u32(0) + u8(6) + kitbag(9, changes))
+        if skill is not None:
+            a.skills[skill] = (1, 0, 0)
+            bag = u16(DEFAULT_SKILL) + u8(0) + u16(len(a.skills)) + b"".join(
+                u16(sid) + u8(1) + u8(lv) + u16(sp) + u16(0) + u16(0) + u32(resume) + u16(0)
+                for sid, (lv, sp, resume) in sorted(a.skills.items()))
+            s.send(510, u32(a.world_id) + bag)           # MC_SYNSKILLBAG
+        self.actions.append((a.name, "use", item))
+
     def give_item(self, s: Session, grid: int, item_id: int, count: int = 1) -> None:
         s.actor.bag[grid] = (item_id, count)
         s.send(508, u32(s.actor.world_id) + u32(0) + u8(6)
@@ -696,6 +732,8 @@ class MockGate:
             s.send(508, u32(a.world_id) + u32(0) + u8(6) + kitbag(9, [entry]))
             self.actions.append((a.name, "return", item))
             return self.switch_map(s, "ascaron")
+        if item in SCRIPTED_ITEMS and target_grid == -1:
+            return self.use_scripted(s, grid, item, n)
         if item not in RESTORE or target_grid != -1:
             return self.fail(s, 3)
         if a.hp <= 0 or a.sp <= 0:                      # ItemMedKit: UseItemFailed at 0 HP or SP

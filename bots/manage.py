@@ -8,6 +8,9 @@ Whoever manages the characters (Claude, ChatGPT, later the Llama on ai01) uses t
     python manage.py tell Bot3Cleric prefer_spot spot=garner:bubbleclam:2 --by ChatGPT \\
         --reason "Snails are crowded" --minutes 30
     python manage.py acks Bot3Cleric             # did she take it?
+    python manage.py career Bot3Cleric           # her class, plan, focus and struggles
+    python manage.py tell Bot3Cleric choose_class class=Herbalist --by ChatGPT --reason "..."
+    python manage.py report --hours 2            # does each one play like a person?
     python manage.py checkout --by ChatGPT       # done: everyone logs off
 
 While a check-in is valid (at most 12 hours, renew it any time) the characters play;
@@ -20,6 +23,7 @@ Verbs for `tell` (the character weighs them with its own reasons; survival comes
     prefer_spot spot=<area key>     avoid_spot spot=<area key>
     seek_party   leave_party   go_to_town   retreat
     say text="one short line"       take_break minutes=5..30
+    choose_class class=<Swordsman|Hunter|Explorer|Herbalist|Crusader|...>  (body type permitting)
 """
 from __future__ import annotations
 
@@ -128,6 +132,43 @@ def cmd_tell(d: Path, a) -> int:
     return 0
 
 
+def cmd_career(d: Path, a) -> int:
+    state = d / "state" / f"{a.bot}.json"
+    career = None
+    if state.is_file():
+        data = json.loads(state.read_text(encoding="utf-8"))
+        career, care = data.get("career"), data.get("self_care")
+    if career is None:
+        saved = d / "minds" / f"{a.bot}.career.json"
+        if not saved.is_file():
+            print(f"no career for {a.bot} yet (is the world running with game knowledge?)")
+            return 1
+        sys.path.insert(0, str(HERE))
+        from topbots.career import load_career
+        career, care = load_career(d / "minds", a.bot).summary(), None
+    print(f"{a.bot}: {career['class']} -> {career['then']}   (chosen by {career['chosen_by']})")
+    print(f"  why: {career['why']}")
+    print(f"  now: {career['focus']}")
+    for st in career["steps"]:
+        mark = {"done": "x", "now": ">", "blocked": "!", "next": " "}.get(st["status"], "?")
+        print(f"  [{mark}] Lv {st['level']:>2}  {st['step']}" + (f"  ({st['why']})" if st["why"] else ""))
+    for s in career.get("struggles", []):
+        print(f"  STRUGGLE {s['kind']}: {s['detail']}")
+    if care:
+        for item, why in (care.get("waiting") or {}).items():
+            print(f"  bag: {item} - {why}")
+        for item, why in (care.get("gave_up") or {}).items():
+            print(f"  bag: gave up on {item} - {why}")
+    return 0
+
+
+def cmd_report(d: Path, a) -> int:
+    from topbots.report import format_report, world_report
+    report = world_report(d / "logs", a.hours)
+    print(json.dumps(report, indent=1, default=str) if a.json else format_report(report))
+    return 0
+
+
 def cmd_acks(d: Path, a) -> int:
     path = d / "intents" / f"{a.bot}.ack.json"
     if not path.is_file():
@@ -162,11 +203,17 @@ def main(argv=None) -> int:
     p.add_argument("--minutes", type=float, default=30)
     p = sub.add_parser("acks")
     p.add_argument("bot")
+    p = sub.add_parser("career")
+    p.add_argument("bot")
+    p = sub.add_parser("report")
+    p.add_argument("--hours", type=float, default=None, help="only the last N hours")
+    p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     d = data_dir(a.world)
     try:
         return {"checkin": cmd_checkin, "checkout": cmd_checkout, "status": cmd_status,
-                "tell": cmd_tell, "acks": cmd_acks}[a.cmd](d, a)
+                "tell": cmd_tell, "acks": cmd_acks, "career": cmd_career,
+                "report": cmd_report}[a.cmd](d, a)
     except ValueError as exc:
         print(exc)
         return 1

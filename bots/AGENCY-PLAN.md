@@ -195,20 +195,44 @@ Built on branch `claude/minds` and merged after tests:
 Verified on the mock server only (tests/test_world.py, tests/test_mind.py), plus the
 minds' choices on the real Garner spawn data. **Not yet run on the live server.**
 
-## 7. Next: "know yourself" (owner, live run 2026-11-30)
+## 7. "Know yourself" and a career (owner, live run 2026-11-30) — built 2026-11-30, mock-tested
 
-A real player's first minute: read the Newbie Strike skill book, put it on the bar, use it
-on every fight. The minds don't yet reason about their own character at all. To add, as
-goals and intents the mind weighs like everything else:
+The owner's point after the first live run: the characters still acted like bots. They
+chose between five activities with no idea of the game: nobody read the Newbie Strike
+book, nobody was heading anywhere. Three new pieces, all from the server's own files:
 
-1. **Skills:** read skill books in the bag the character can learn (Newbie Strike first);
-   use the strongest affordable skill in a fight, plain attacks when SP is low.
-2. **Gear:** equip anything better for its class and level; keep or sell the rest.
-3. **Class change:** at the level the game allows, want the job that fits the profile
-   (aggressive: Swordsman/Hunter; social and caring: Herbalist), and go do it.
-4. **Manager AI:** the state file shows skills, unused books and class-change readiness, so
-   the manager can see and suggest these too.
+1. **Knowledge** (`topbots/knowledge.py`), loaded once by `run_world.py` from
+   `resource_dir`: 411 skills with the `CanLearnSkill` rules (Character.cpp); 72 skill books
+   (`Server.Player.Skill` in variable.lua; book 6050 = Newbie Strike, skill 475, Lv 1-10,
+   0 points); the newbie chest chain (`NewbieChest` in ItemEffect.lua: 436 at Lv 5 gives the
+   book and chest 437; then 437-443 every 5 levels to Lv 40, needing a class and free
+   slots); the 10 class promotion quests (`SetProfession` missions: level, from-job, body
+   types, and the quest steps players see); 482 NPCs (npclist.txt).
+2. **Self-care** (`topbots/selfcare.py`): between fights, open chests that can be opened and
+   read books whose skill can be learned now (the server's rules plus what the book says).
+   Every use is checked against what the server reports (chest leaves the bag; skill appears
+   in the skill bag); two failures and it stops and logs a struggle. Combat already casts
+   learned damage skills (live_kit), so Newbie Strike is used once known.
+3. **Career** (`topbots/career.py`): a class picked by personality among what the server
+   allows for the body type, a second class, and steps in the server's order (chest, Newbie
+   Strike, promotion quest at Lv 9, class books, chests to Lv 40, level phases to Forsaken
+   City at 30-45, second class at 40). Each step is done, now, next or blocked, with a
+   reason. **Struggles** (a step blocked 15+ minutes, no level-up for longer than the usual
+   pace, 3+ deaths in 30 minutes) go to the log at most once an hour each. The plan gives
+   the mind a levelling goal, and the character chats about it now and then. Saved as
+   `minds/<Name>.career.json`; shown in the state file.
 
-This needs the item and skill tables (which items are skill books, which skill they teach,
-the job and level they need), read from the pinned client/server data like the catalog.
+The manager sees and steers it: `manage.py career <Name>`, `manage.py tell <Name>
+choose_class class=Herbalist` (validated against the body type and current job), and
+`manage.py report --hours N` (`topbots/report.py`): time per activity, resting share,
+spots, party share, deaths and retreats per hour, levels, skills learned, struggles.
 
+**Honest limits, next in this order:**
+
+- **(a) Quest engine.** NPC talk is supported, but accepting and handing in quests isn't.
+  The promotion step therefore shows as *blocked* from Lv 9; that is the biggest thing
+  keeping characters Newbies. The quest knowledge (steps, NPCs, kills and items) is already
+  loaded.
+- **(b) Shopping.** Buying class books from the Grocer and potions.
+- **(c) Gear.** Equipping chest gear by class (live_progress has the start of it).
+- **(d) Live check.** Run it on the server and compare `manage.py report` before and after.

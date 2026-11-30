@@ -25,7 +25,12 @@ import time
 
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
-from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_self
+from .career import load_career, save_career
+from .knowledge import JOBS
+from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
+from .selfcare import SelfCare
+
+CAREER_EVERY = 30.0       # seconds between career check-ups
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
 ARRIVED = 700             # "at the area" radius
@@ -72,7 +77,7 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
 
 class LiveCharacter(PartyMember):
     def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
-                 data_dir=None, society=None, events=None, think_every=(3.0, 8.0)):
+                 data_dir=None, society=None, events=None, think_every=(3.0, 8.0), knowledge=None):
         super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
                          progress=progress, hunt_route=PartyHuntRoute())
         self.name = conn.me().name
@@ -88,7 +93,16 @@ class LiveCharacter(PartyMember):
         self.society = society
         if society is not None:
             society.join(self)
-        self._event("login", profile=profile.summary(), traits=self._traits())
+        # Knowing yourself and where you're going (knowledge.py, selfcare.py, career.py).
+        self.knowledge = knowledge
+        self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
+        self.career = load_career(data_dir, self.name)
+        if knowledge is not None:
+            self.career.choose(knowledge, profile, self._body(), random.Random(f"career:{self.name}"))
+        self.next_career = 0.0
+        self.death_times: list[float] = []
+        self._event("login", profile=profile.summary(), traits=self._traits(),
+                    career=self.career.summary()["class"] if knowledge is not None else None)
 
     # ---------------- bookkeeping ----------------
     def _reset_life(self) -> None:
@@ -128,6 +142,58 @@ class LiveCharacter(PartyMember):
 
     def save(self) -> None:
         save_self(self.profile, self.mind.memory, self.data_dir)
+        if self.knowledge is not None:
+            save_career(self.data_dir, self.career)
+
+    def _body(self) -> int:
+        body = getattr(self.conn, "body", None)
+        try:
+            return int(body()) if callable(body) else 0
+        except (TypeError, ValueError):
+            return 0
+
+    # ---------------- knowing yourself, and the career ----------------
+    def _self_care(self, now: float) -> bool:
+        """Chests and skill books between fights; True if it did something this tick."""
+        busy = self._in_fight() or (self.decision is not None and self.decision.activity == "retreat")
+        done = self.selfcare.step(now, busy)
+        if done is None:
+            return False
+        self.log(f"{self.name}: {done}")
+        self.state.busy_until = now + 1.0
+        if done.startswith("learned"):
+            self._line(now, "new skill :)", "finally got " + done[8:], "nice, " + done, every=60)
+        return True
+
+    def _check_career(self, now: float) -> None:
+        if self.knowledge is None or now < self.next_career:
+            return
+        self.next_career = now + CAREER_EVERY
+        c, me = self.conn, self.conn.me()
+        job = c.job_id() if hasattr(c, "job_id") else 0
+        changes = self.career.update(self.knowledge, level=me.level, job=job,
+                                     bag=dict(getattr(me, "bag_ids", None) or {}),
+                                     skills=dict(c.skill_levels()), selfcare=self.selfcare)
+        for before, step in changes:
+            self._event("career", step=step.title, status=step.status, was=before, why=step.why,
+                        level=me.level)
+            if step.status == "done" and before != "done":
+                self.mind.memory.note("career", f"done: {step.title} (level {me.level})", importance=2)
+        for s in self.career.check_struggles(level=me.level, playing_minutes=(now - self.session_start) / 60,
+                                             deaths=self.death_times):
+            self.log(f"{self.name}: struggling: {s['detail']}")
+            self._event("struggle", what=s["kind"], detail=s["detail"])
+        # The plan gives the mind something to work toward: real xp, not just a comfy spot.
+        focus = self.career.focus()
+        target = next((st.level for st in self.career.steps if st.status != "done" and st.level > me.level),
+                      me.level + 1)
+        self.mind.add_intent(Intent(seq=-900, verb="set_goal", args={"kind": "level", "value": target},
+                                    reason=focus.title if focus else "keep levelling", source="career",
+                                    expires=now + 2 * CAREER_EVERY))
+        if focus is not None and focus.key == "class_quest" and job == 0:
+            want = JOBS.get(self.career.first_class, "")
+            self._line(now, f"lv {me.level}, want to go {want}", f"{want} soon I hope",
+                       f"anyone done the {want} quest?", every=900)
 
     def _line(self, now: float, *lines: str, every: float = 45) -> None:
         """Say something now and then, by how chatty this character is."""
@@ -219,6 +285,7 @@ class LiveCharacter(PartyMember):
                 self.mind.memory.spot(self.area_key).deaths.append(time.time())
             self.mind.memory.note("death", f"died at {where} (level {me.level})", importance=3)
             self._event("death", area=where, level=me.level)
+            self.death_times = [t for t in self.death_times if time.time() - t < 3600] + [time.time()]
         elif not me.dead:
             self.dead_noted = False
         super().tick()
@@ -231,6 +298,9 @@ class LiveCharacter(PartyMember):
     def _act(self, now: float) -> None:
         self._track_party(now)
         self._handle_invites(now)
+        self._check_career(now)
+        if self._self_care(now):
+            return
         me = self.conn.me()
         urgent = (me.hp_pct() < self.profile.retreat_hp and self.decision is not None
                   and self.decision.activity != "retreat")

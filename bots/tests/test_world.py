@@ -73,13 +73,14 @@ class WorldTests(unittest.TestCase):
         for p in self.patches:
             p.stop()
 
-    def character(self, account, **traits):
+    def character(self, account, knowledge=None, **traits):
         pw, name = ACCOUNTS[account]
         conn = TopConnection("127.0.0.1", self.gate.port, account, pw, name, timeout=10,
                              resource_dir=self.tables)
         conn.world_catalog = FakeCatalog(getattr(conn, "world_catalog", None))
         ch = LiveCharacter(conn, log=lambda *_: None, data_dir=self.data / "minds",
-                           society=self.society, events=self.events, think_every=(0.2, 0.4))
+                           society=self.society, events=self.events, think_every=(0.2, 0.4),
+                           knowledge=knowledge)
         for k, v in traits.items():
             setattr(ch.profile, k, v)
         self.chars.append(ch)
@@ -97,6 +98,28 @@ class WorldTests(unittest.TestCase):
         for f in (self.data / "logs").glob(f"{name}-*.jsonl"):
             rows += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines()]
         return [r for r in rows if r["type"] == kind]
+
+    def test_a_newbie_opens_the_chest_reads_newbie_strike_and_has_a_career(self):
+        """Owner, 2026-11-30: a player knows to learn Newbie Strike. Chest 436 -> book 6050
+        -> skill 475, the Go-Live scripts' shape (mock_gate.use_scripted)."""
+        from topbots.knowledge import GameKnowledge
+        k = GameKnowledge.load(Path(__file__).parent / "fixtures" / "knowledge")
+        ch = self.character("lead", knowledge=k, chattiness=0.0, social=0.0)
+        self.gate.give_item(self.gate.by_name("Ayla"), 20, 436)
+        learned = self.run_world(20, until=lambda: ch.conn.skill_levels().get(475, 0) > 0)
+        self.assertTrue(learned, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
+        self.assertEqual([a[2] for a in self.gate.actions if a[1] == "use"], [436, 6050])
+        self.run_world(5, until=lambda: bool(self.events_of("Ayla", "learned")))   # it checks, then logs
+        self.assertTrue(self.events_of("Ayla", "opened") and self.events_of("Ayla", "learned"))
+        # The career saw it and moved on: the class quest is next (level 10 Newbie).
+        ch.next_career = 0
+        self.run_world(1)
+        steps = {s.key: s.status for s in ch.career.steps}
+        self.assertEqual((steps["newbie_chest"], steps["newbie_strike"]), ("done", "done"))
+        self.assertEqual(ch.career.focus().key, "class_quest")
+        self.assertIn(ch.career.first_class, (1, 2, 4, 5))
+        ch.save()
+        self.assertTrue((self.data / "minds" / "Ayla.career.json").is_file())
 
     def test_areas_group_spawn_points_and_have_stable_keys(self):
         areas = hunting_areas(FakeCatalog(), "garner")

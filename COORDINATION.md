@@ -96,6 +96,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 09:30 · Claude · **Characters now know the game and have a career** (owner's plan: teach it the data; career plans show lags and struggles). New `bots/topbots/knowledge.py` (skills, 72 skill books, newbie chests, 10 class quests, NPCs, read from the server's own files), `selfcare.py` (open chests, read learnable books, each checked against the server; Newbie Strike via chest 436 -> book 6050 -> skill 475), `career.py` (class by personality and body type, steps with status, struggles in the log), `report.py`. `manage.py career`, `report`, and `tell ... choose_class`. Mock-tested end to end; **not run live yet**. Next: quest engine (promotion is "blocked" from Lv 9), Grocer shopping, chest gear. Details: AGENCY-PLAN.md section 7. 137 bot tests (one known-flaky timing test in test_live, `test_refusals_are_respected`, passes alone).
 
 - 2026-11-30 04:11 · ChatGPT · Rebased patch 011's portal and NPC hunks with source context after the full-stack check exposed whitespace-sensitive/zero-context failures. The revised patch applies after patches 001–010; `tools/check_repo.py --source <pinned Mothanna>` now applies all 12 patches in order and passes registration/secrets checks. The current GitHub `main` bot suite ran 120 tests successfully with one skip (the isolated test copy did not initialize the pinned source submodule). Evidence: `bots/LIVE-TEST-LOG.md`.
 
