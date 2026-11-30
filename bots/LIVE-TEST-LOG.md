@@ -3,6 +3,16 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 10:55–11:25 (PC time) — Jimberry stock and four-party progression check (ChatGPT)
+
+- **Server/source check:** Jimberry's `r_talk07()` now lists 107 items, including all 72 of the 72 skill-book IDs parsed from `variable.lua`; no skill-book IDs are missing. The item price table was not changed. Patch 015 records the 40 added IDs.
+- **Server patch deployment:** GameServer now matches the compiled patch 013 build (SHA-256 `F423C1291940FFE2C9035427EBA879F953C5EB53765C0596DF4C0BF0D0092336`); the five-free-slot Newbie Chest 436 script is also deployed. Services were restarted after the bots checked out.
+- **Live behavior:** the managed 20-character run formed three parties. Bot4Cleric (Lv 10) went to Peter and changed to Herbalist. Bot3Cleric opened Grocery - Jimberry's trade, bought Vigor (item 3205), and received it. Earlier, Bot2Arrow bought Heal (item 3206, 720 Gold) from the same NPC.
+- **Follow-up:** at 11:22, all 20 bots were online at levels 8–13. Three parties had five members each; five characters remained solo. Six solo characters accepted a manager request to seek a party, and BotCleric joined the third party, but a fourth party has not formed yet. The one-hour report showed no deaths; BotBlade confirmed learning Concentration. Other book reads still timed out, while several chests correctly waited for nine free bag slots.
+- **Still failing:** Bot3Cleric's Vigor read and multiple other book/chest uses timed out without a skill or opened-chest confirmation, even after patch 013 was deployed. This rules out missing shop stock as the reason those attempts fail, but does not identify the item-use refusal yet. Do not count a received book as learned. BotArrow's bag was full, so its Heal purchase correctly waited for space; live adapter `sell()` is not implemented.
+- **Map-group issue:** GameServer01 exits while loading `magicsea` NPCs; `LOG/GameServer01/exception.txt` records an access violation in `mission::CTalkNpc::InitScript`. GameServer00, 02, and 03 plus AccountServer, GateServer and GroupServer remained running, so Argent testing continued but Shaitan's group is unavailable.
+- **Next:** inspect the actual server refusal/action-control path and the adapter's item-use packet/confirmation, then test with free bag space. Separately inspect the invalid magicsea NPC script/data. Patch 014 chest opening has not yet passed a live check.
+
 ## 2026-11-30 03:42 (PC time) — logout and relogin verified (ChatGPT)
 
 - Synced Claude's client-style `CMD_CM_LOGOUT` handling into the PC copy of `adapter_top.py` and the one-character-per-second planned logout path in `run_world.py`; Python compilation passed.

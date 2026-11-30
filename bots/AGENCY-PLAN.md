@@ -215,8 +215,8 @@ book, nobody was heading anywhere. Three new pieces, all from the server's own f
    learned damage skills (live_kit), so Newbie Strike is used once known.
 3. **Career** (`topbots/career.py`): a class picked by personality among what the server
    allows for the body type, a second class, and steps in the server's order (chest, Newbie
-   Strike, promotion quest at Lv 9, class books, chests to Lv 40, level phases to Forsaken
-   City at 30-45, second class at 40). Each step is done, now, next or blocked, with a
+   Strike, first-class promotion at Peter from Lv 10, class books, chests to Lv 40, level
+   phases to Forsaken City at 30-45, second class at 40). Each step is done, now, next or blocked, with a
    reason. **Struggles** (a step blocked 15+ minutes, no level-up for longer than the usual
    pace, 3+ deaths in 30 minutes) go to the log at most once an hour each. The plan gives
    the mind a levelling goal, and the character chats about it now and then. Saved as
@@ -229,10 +229,14 @@ spots, party share, deaths and retreats per hour, levels, skills learned, strugg
 
 **Honest limits, next in this order:**
 
-- **(a) Quest engine.** NPC talk is supported, but accepting and handing in quests isn't.
-  The promotion step therefore shows as *blocked* from Lv 9; that is the biggest thing
-  keeping characters Newbies. The quest knowledge (steps, NPCs, kills and items) is already
-  loaded.
-- **(b) Shopping.** Buying class books from the Grocer and potions.
+- **(a) Item use.** The bots open Jimberry's trade and can receive books, and Peter's
+  custom Lv 10 first-job promotion was confirmed live. However, book and chest uses still
+  time out without skill or chest confirmation, even after patch 013 was installed. A
+  full bag also blocks book purchases; live selling is not implemented.
+- **(b) Quest engine.** NPC talk works, but accepting and handing in the separate class
+  quests is not automated. Peter's custom Go-Live route bypasses that quest chain.
 - **(c) Gear.** Equipping chest gear by class (live_progress has the start of it).
-- **(d) Live check.** Run it on the server and compare `manage.py report` before and after.
+- **(d) Map group.** GameServer01 exits while loading `magicsea` NPC scripts. Check its
+  `exception.txt`; three other map groups stayed up in the latest run.
+- **(e) Live check.** Continue under Rule 0 and compare `manage.py report` before and after
+  the item-use fix. Record successful `learned` events, not merely book receipts.

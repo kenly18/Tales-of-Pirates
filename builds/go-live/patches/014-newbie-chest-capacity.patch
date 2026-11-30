@@ -1,0 +1,14 @@
+diff --git a/server/GameServer/resource/script/calculate/ItemEffect.lua b/server/GameServer/resource/script/calculate/ItemEffect.lua
+--- a/server/GameServer/resource/script/calculate/ItemEffect.lua
++++ b/server/GameServer/resource/script/calculate/ItemEffect.lua
+@@ -969,8 +969,8 @@
+         return
+     end
+     if GetItemID(Item) == 436 then
+-        if Lv(role) < 5 or GetChaFreeBagGridNum(role) < 4 then
+-            SystemNotice(role, "You need to be at least Level 5 and have at least 4 free inventory slots.")
++        if Lv(role) < 5 or GetChaFreeBagGridNum(role) < 5 then
++            SystemNotice(role, "You need to be at least Level 5 and have at least 5 free inventory slots.")
+             UseItemFailed(role)
+             return
+         end

@@ -1,8 +1,7 @@
 diff --git a/sources/Server/GameServer/src/Character.cpp b/sources/Server/GameServer/src/Character.cpp
-index 192f179..f2982a1 100644
 --- a/sources/Server/GameServer/src/Character.cpp
 +++ b/sources/Server/GameServer/src/Character.cpp
-@@ -4846,6 +4846,20 @@ void CCharacter::AfterObjDie(CCharacter *pCAtk, CCharacter *pCDead)
+@@ -4846,6 +4846,20 @@
  {T_B
  	if (GetPlayer())
  	{

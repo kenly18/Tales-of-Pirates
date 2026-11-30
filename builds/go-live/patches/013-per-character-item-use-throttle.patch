@@ -1,0 +1,55 @@
+diff --git a/sources/Server/GameServer/src/Character.h b/sources/Server/GameServer/src/Character.h
+--- a/sources/Server/GameServer/src/Character.h
++++ b/sources/Server/GameServer/src/Character.h
+@@ -769,7 +769,8 @@
+ 	long				m_lKbTmpRecDBID;	// ��ʱ��������Դ���е�ID
+ 	long				m_lStoreItemID;
+ 	bool				m_bStoreBuy;
+-	DWORD				m_dwStoreTime;
++	DWORD			m_dwStoreTime;
++	DWORD			m_dwLastUseExpendItemTime;
+ 	bool				m_bStoreEnable;
+ 	//cooldown for ranking
+ 	DWORD GuildBankCD{ 0 };
+diff --git a/sources/Server/GameServer/src/Character.cpp b/sources/Server/GameServer/src/Character.cpp
+--- a/sources/Server/GameServer/src/Character.cpp
++++ b/sources/Server/GameServer/src/Character.cpp
+@@ -77,6 +77,7 @@
+ 	m_pHate = new CHateMgr;
+ 
+ 	m_pCKitbagTmp = 0;
++	m_dwLastUseExpendItemTime = 0;
+ 
+ T_E}
+ 
+@@ -126,6 +127,7 @@
+ 	SetStoreBuy(false);
+ 	SetPetNum(0);
+ 	m_dwStoreTime = 0;
++	m_dwLastUseExpendItemTime = 0;
+ 
+     m_timerAI.Begin(500);
+     m_timerAreaCheck.Begin(2000);
+diff --git a/sources/Server/GameServer/src/CharacterCmd.cpp b/sources/Server/GameServer/src/CharacterCmd.cpp
+--- a/sources/Server/GameServer/src/CharacterCmd.cpp
++++ b/sources/Server/GameServer/src/CharacterCmd.cpp
+@@ -926,13 +926,16 @@
+ //=============================================================================
+ Short CCharacter::Cmd_UseExpendItem(Short sKbPage, Short sKbGrid, Short sTarKbPage, Short sTarKbGrid, bool bRefresh)
+ {T_B
+-	static DWORD dwLastTime = GetTickCount();
++	CCharacter *pUseItemThrottle = GetPlyMainCha();
++	if (pUseItemThrottle == NULL)
++		pUseItemThrottle = this;
+ 	DWORD dwCurTime = GetTickCount();
+-	if( dwCurTime - dwLastTime < 200 )
++	if (pUseItemThrottle->m_dwLastUseExpendItemTime != 0 &&
++		dwCurTime - pUseItemThrottle->m_dwLastUseExpendItemTime < 200)
+ 	{
+ 		return enumITEMOPT_SUCCESS;
+ 	}
+-	dwLastTime = dwCurTime;
++	pUseItemThrottle->m_dwLastUseExpendItemTime = dwCurTime;
+ 
+ 	if (!GetActControl(enumACTCONTROL_ITEM_OPT))
+ 		return enumITEMOPT_ERROR_STATE;

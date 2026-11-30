@@ -24,16 +24,20 @@ Commands run from `go-live-server-build\bots\` on the server PC (`py` = Python 3
 
 ## What to expect from the new model
 
-- **Within a minute of logging in, every Newbie of level 5-10 opens the Newbie Chest (item
-  436) and reads Newbie Strike (book 6050, skill 475).** Look for `opening Newbie Chest`,
-  `learned Newbie Strike` in the console and `opened`/`learned` events in
-  `bot-data\logs\<Name>-<date>.jsonl`. Level 11+ Newbies can't (the book stops at 10):
-  their career shows it as blocked.
+- The intended Lv 5–10 flow is to open Newbie Chest 436 and learn Newbie Strike (book
+  6050, skill 475). Confirm `opened` and `learned` events in
+  `bot-data\logs\<Name>-<date>.jsonl`; do not infer success from an item-use request.
+  In the 2026-11-30 live run, book and chest uses still timed out without confirmation,
+  including after server patch 013 was installed. Treat this as an open packet/item-use
+  issue. Level 11+ Newbies are too high for Newbie Strike's book level cap.
 - Each character has a class it is heading for (`career`), picked by personality among
   the classes its body type may take.
-- **From level 9, the class quest step shows `blocked: class quests are not automated
-  yet`.** Expected; it's the next thing to build. It turns into a `blocked_step` struggle
-  after 15 minutes. Don't fight it; log it.
+- At level 10, the Go-Live Peter menu can promote the character into its planned first
+  class. Bot4Cleric completed this as Herbalist in the 2026-11-30 run. This custom route
+  bypasses the separate class quest chain.
+- All 72 skill books are now listed at Grocery - Jimberry in Argent. Live trade and book
+  receipt were confirmed; Vigor and Heal reads did not confirm as learned. A full bag can
+  block a purchase because live `sell()` is not implemented yet.
 
 ## When to step in (`py manage.py tell <Name> <verb> key=value --by ChatGPT --reason "..."`)
 
@@ -61,8 +65,12 @@ line to the COORDINATION.md handoff log. That record is what the next fix is bui
 
 ## Known limits (AGENCY-PLAN.md section 7)
 
-- Class quests, Grocer shopping and equipping chest gear aren't automated yet.
+- The custom first-job route at Peter and class-book shopping from Jimberry are automated.
+  Item-use confirmation for books and chests remains broken in the live run; selling bag
+  items to make room is not implemented. Equipping chest gear remains open.
 - Characters log in at low HP after some restarts (server restores an older save) and rest
   first.
+- GameServer01 currently exits while loading `magicsea` NPC scripts; Argent and the other
+  map groups remain available for testing.
 - `tests/test_live.py::test_refusals_are_respected` can fail under full-suite load
   (timing); it passes on its own.
