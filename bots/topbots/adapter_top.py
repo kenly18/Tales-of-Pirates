@@ -772,7 +772,18 @@ class TopConnection:
             raise TimeoutError("no answer to the login (account check)") from exc
         status = r.u16()
         if status:
-            detail = r.string() if r.pos < len(r.data) else ""
+            # GateServer/src/ToClient.cpp (CMD_CM_LOGIN, error branch): `l_wpk = l_rpk;` copies
+            # the GroupServer reply, which already starts with the error code, then appends
+            # the code again, so a refusal is [code][...][code], not [code][text]. Read a text
+            # detail only when the rest really is one (live run 2026-11-30: 1104 "still online"
+            # was read as a 1104-byte string, and the runner gave up instead of retrying).
+            detail = ""
+            rest = r.data[r.pos:]
+            if len(rest) >= 2 and struct.unpack(">H", rest[:2])[0] == len(rest) - 2:
+                try:
+                    detail = r.string()
+                except ProtocolError:
+                    detail = ""
             raise LoginRejected(status, detail)
         max_slots = r.u8()
         slot_count = r.u8()
