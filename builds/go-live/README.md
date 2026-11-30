@@ -131,8 +131,8 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 
 ## Next checks
 
-1. In regular desktop PowerShell, run the local `start-local.ps1 -Restart` launcher so GameServer00–03 reload the current text tables and maps.
-2. Close and reopen Tales of Pirates from the desktop shortcut. Verify Argent walkability, the five vendors, and all three portals.
+1. In regular desktop PowerShell, run the local `start-local.ps1 -Restart` launcher so GameServer00–03 load the corrected resource files.
+2. Close and reopen Tales of Pirates from the desktop shortcut. Verify the five sellers appear at `(2255,2758)`, `(2258,2758)`, `(2261,2758)`, `(2264,2758)`, `(2267,2758)` in the requested order, and that Forsaken City/Dark Swamp arrivals land at their `(50,50)` inland spawn rather than Argent’s portal coordinates.
 3. As a GM, run `/make 9000,1,0,0` after the restart. A new pair should show +1500 movement speed; old copies do not prove the updated template loaded.
 4. Check the custom apparel and weapon sellers, then confirm Marriam's Fairy shop and Senna's Mall categories display and charge 1 Gold; verify Peter's level/class gates.
 5. Verify the 1,000-gold party final-hit rule, no gold item drop, and gold cap before wider deployment.
