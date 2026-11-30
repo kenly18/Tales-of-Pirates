@@ -11,6 +11,7 @@ This is the checkpoint for the separate local Go-Live server build. The original
 See [PROGRESSION-PLAN.md](PROGRESSION-PLAN.md) for the researched level-45 launch cap, later unlocks through level 100, proposed map rewards, pacing, and the map-content gaps that must be filled before the final cap.
 See [DROPS-GEMS-AND-RATES.md](DROPS-GEMS-AND-RATES.md) for the larger map-by-map candidate drop catalog, the current gem systems/tables, and drop/XP-rate comparisons across other servers.
 See [GM-NEWBIE-BOOTS.md](GM-NEWBIE-BOOTS.md) for item ID 9000 (+400 movement speed and +5,000 to all six stats) and the exact GM summon command. Patch 004 is in the local Go-Live tables and the client table binary was regenerated; the server was not restarted and no in-game test was done.
+See [GM-COMMANDS.txt](GM-COMMANDS.txt) for the in-game GM command inventory, access gates, and source caveats.
 
 ## What has been completed
 
@@ -75,6 +76,7 @@ After an orderly save and restart, verify: (1) a solo player gains exactly 1,000
 ## Files in this handoff
 
 - `custom-apparel-vendors/apply-vendors.ps1`: reproducible PowerShell overlay generator. It reads the apparel catalog, creates the five NPC records and Lua stock lists, sets the listed client/server text-table prices to 0, and replaces the client server list with one localhost entry. By default it targets the pinned Mothanna submodule; see the usage below.
+- `GM-COMMANDS.txt`: source-based reference for native `&` commands, Lua `/` commands, and special `$$` status queries.
 - `custom-apparel-vendors/npc-stock.csv`: exact stock manifest.
 - `npc-mall-shops/apply-npc-mall-shops.ps1`: reproducible Mall stock, 1-Gold item-price, and Peter class-promotion overlay.
 - `apparel-selection/catalog.csv`: 749-row Mall apparel catalog used to prepare the selected class and weapon lists. The visual contact sheets and icon selector remain in the local working folder; they are not part of this source overlay.

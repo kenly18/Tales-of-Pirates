@@ -1,0 +1,270 @@
+TALES OF PIRATES - GM COMMAND REFERENCE
+Pinned source: Mothanna DX9, 35d9e8fd9e526e659d2249a2670e9b5b175fb448
+Updated: 2026-11-29
+
+SCOPE AND SAFETY
+This is an inventory of in-game commands found in the pinned source. It is not
+a Windows console, database, or external server-admin command list. Runtime
+settings and cmd.cfg can change which commands work.
+
+Use only on a private test server with an authorized GM account. Commands can
+spawn or delete items/monsters, change player data, alter or clear missions,
+ban or disconnect players, reload server scripts, or execute Lua. Back up
+important data before using administrative commands. Never share GM access.
+
+There are three command routes:
+  1. '&' commands: type ampersand then the command in chat, e.g. &move 100,200.
+  2. '/' commands: Lua Addons chat commands, e.g. /gmlv.
+  3. '$$' commands: special server status queries (not safely GM-gated).
+
+Use lowercase command names and comma-separated parameters without extra
+commas. For '&' commands, cmd.cfg may override many default command names.
+The bundled source config sets supercmd=1 and gmcmd=0,1,2,3,4,5,6; verify the
+actual GameServer config before use. The native GM command handler also checks
+the configured weekday list for most high-level commands.
+
+Examples from this build:
+  /make 9000,1,0,0
+  &move 2192,2767,garner
+
+IMPORTANT SOURCE LIMITATIONS
+- The Lua Addons HandleChat parser overwrites its message variable before
+  extracting parameters. In this pinned source, parameter-taking '/' commands
+  appear to receive empty/incorrect arguments. Treat the syntax below as the
+  registered intent, not proof the command works; verify or repair the parser
+  before relying on these commands.
+- In the scanned source, '/setgm', '/givecrystals', '/takecrystals', and
+  '/banplayer' call function names that are not defined or registered there.
+  Their registrations exist, but their callbacks may fail even after the
+  parameter parser is repaired. The exposed GM setter is named SetGmLv, not
+  SetGM.
+- '&relive' is recognized but does not perform an action in this source.
+- '$$game_status' and '$$ping_game' are routed without a GM-level check in the
+  inspected chat handler. Do not expose them on a public server without review.
+- Some '&' commands accept IDs or raw Lua. Their full effects depend on the
+  server tables/scripts and should only be used by a source-aware operator.
+
+
+1. AMPERSAND COMMANDS (NATIVE GAME SERVER)
+
+Access levels:
+  GM Lv 1 or higher: move, notice, hide, unhide, goto.
+  GM Lv 2 or higher: mute, kick.
+  GM Lv 99, an allowed gmcmd weekday: most remaining commands.
+  GM Lv 99, allowed weekday, and supercmd=1: the "Super commands" section.
+
+The above describes checks in the pinned code. A configured alias in cmd.cfg
+replaces the corresponding default name. Parameters are separated by commas.
+
+GM LV 1+
+  &move x,y[,mapName]
+    Move yourself to tile coordinates x,y; optional map name. Coordinates are
+    converted to world units by multiplying each by 100.
+  &notice message
+    Send a world-wide notice.
+  &hide
+    Hide yourself.
+  &unhide
+    Remove your hide state.
+  &goto characterName
+    Teleport yourself to the named character.
+
+GM LV 2+
+  &mute characterName,value
+    Mute a character; a positive value applies the mute and zero or less removes
+    it. The exact duration unit is determined by the GroupServer implementation.
+  &kick characterName[,reasonCode]
+    Disconnect the named character; the optional numeric reason defaults to 0.
+
+GM LV 99 + ALLOWED GM DAY
+  &reload iteminfo|skillinfo|characterinfo
+    Reload one of these server text tables.
+  &relive
+    Recognized by the handler, but currently a no-op.
+  &qcha characterName
+    Query the named character through the server manager.
+  &qitem characterName
+    Query the named character's items through the server manager.
+  &call characterName
+    Bring the named character to your current map and position.
+  &gamesvrstop seconds
+    Schedule this GameServer to stop after the given number of seconds.
+  &updateall
+    Reload Lua scripts and NPC information.
+  &reloadcfg configFile
+    Load the specified GameServer config file.
+  &harmlog=1
+    Enable harm recording logs.
+  &harmlog=0
+    Disable harm recording logs.
+  &misreload
+    Reload Lua scripts and NPC information.
+  &reload_ai
+    Reload the AI SDK.
+  &setrecord recordID
+    Set a mission record on your character.
+  &clearrecord recordID
+    Clear a mission record on your character.
+  &setflag missionID,flagID
+    Set a mission flag on your character.
+  &clearflag missionID,flagID
+    Clear a mission flag on your character.
+  &addmission missionID,subID
+    Add a mission to your character.
+  &clearmission missionID
+    Cancel the mission on your character.
+  &delmission missionID
+    Clear/delete the mission state on your character.
+  &missdk
+    Reload the Lua mission SDK.
+  &misclear
+    Clear the character's mission data. Destructive.
+  &isblock
+    Report whether your current map cell is blocked.
+  &pet characterInfoID
+    Spawn the specified character record as your controlled pet.
+  &summon characterInfoID[,lifetimeMs[,AIType]]
+    Spawn a character/NPC/monster near you; optional lifetime is in
+    milliseconds, and the optional third value sets its AI type.
+  &summonex characterInfoID[,count[,activateEyeshot[,AIType]]]
+    Spawn one or more nearby characters/monsters. activateEyeshot is 0 or 1.
+  &kill monsterName[,radius[,count]]
+    Remove matching non-player characters near you. The default radius is
+    8 tiles; omitted/zero count can select all matching names in that radius.
+
+SUPER COMMANDS (ALSO REQUIRE GM LV 99 + ALLOWED GM DAY + supercmd=1)
+  &addmoney amount
+    Add gold to yourself.
+  &addimp amount
+    Add IMP/crystal points to yourself.
+  &addexp amount
+    Add character experience.
+  &addlifeexp amount
+    Add life-skill experience.
+  &addsailexp amount
+    Add sailing experience.
+  &addcess value
+    Change the trade tax/cess value.
+  &setcesslevel level
+    Change the trade level used by the cess system.
+  &make itemID,count[,spawnType[,destination]]
+    Create an item. destination 1 puts it in your inventory; other values drop
+    it on the ground. The source defaults to inventory and limits count to 100
+    (out-of-range counts are changed to 10).
+  &attr attributeID,value[,worldID]
+    Set a raw character attribute on yourself, or on the character identified
+    by worldID. Can break characters or boats if misused.
+  &itemattr positionType,positionID,attributeID,value
+    Change an item attribute in the specified item location.
+  &setexpiration positionType,positionID,minutes
+    Set item expiration; 0 means no expiration.
+  &light radius
+    Set your minimap light radius.
+  &seeattr worldID,attributeID
+    Read a raw attribute value from the specified world character.
+  &forge addLevels[,bagSlot]
+    Change the forge level of an eligible item in your bag.
+  &skill skillID,level[,limitFlag]
+    Learn/raise a skill. Passing limitFlag=0 disables the usual skill limits.
+  &delitem itemID,count,fromType,fromID,toType,forcible
+    Remove items using the specified source/destination locations. Destructive.
+  &lua luaStatement
+    Execute Lua in this GameServer process. Arbitrary code execution.
+  &lua_all luaStatement
+    Send Lua execution to the other GameServers. Arbitrary code execution.
+  &setping milliseconds
+    Override your movement ping value.
+  &getping
+    Display your current ping value.
+  &senddata interval,length
+    Change your network-send timer interval and payload length.
+  &setpinginfo interval,length
+    Change your ping timer interval and payload length.
+  &addkb capacity[,worldID]
+    Increase kitbag capacity for yourself or a character identified by worldID.
+  &itemvalid slot,0|1
+    Set whether a kitbag slot is valid.
+  &scroll message
+    Send a scrolling server notice.
+  &generatecharbag characterName
+    Write a text dump of the named character's inventory, bank, and equipment
+    attributes into the GameServer working directory. Protect the output file.
+  &editcharbag characterName,position,attributeID,value,storageType
+    Change an item attribute: storageType 1=inventory, 2=equipment, 3=bank.
+    Dangerous and insufficiently validated in the pinned source; avoid use.
+
+
+2. SLASH COMMANDS (LUA ADDONS CHAT HANDLER)
+
+The handler requires the character's inventory/kitbag to be unlocked. GM level
+must be at least the level shown. All commands below except /buff require Lv 99.
+Commands with parameters use commas between arguments.
+
+COMMAND / ALIAS                 PARAMETERS                  EFFECT
+/make /give                     itemID,count,arg3,arg4       Create item for self.
+/shout                          message                      World GM notice.
+/gmlv                           none                         Show account and GM level.
+/online /onlinecount            none                         Show online player count.
+/date                           none                         Show server date.
+/time                           none                         Show server time.
+/setgm                          characterName,GMlevel        Change named character's GM level.
+/change                         characterTypeID              Transform your character type.
+/bank                           none                         Open your bank.
+/forge                          none                         Open the forge interface.
+/socket /milling                none                         Open the socket/milling interface.
+/fusion                         none                         Open the fusion interface.
+/strengthening                  none                         Open the strengthening interface.
+/upgrade                        none                         Open the item upgrade interface.
+/recharge                       none                         Open the energy recharge interface.
+/extract                        none                         Open the stone extraction interface.
+/combine                        none                         Open the item combination interface.
+/getcrystals                    none                         Give yourself 9,999 IMP.
+/givecrystals                   characterName,amount          Give IMP to a character.
+/takecrystals                   characterName,amount          Take IMP from a character.
+/setstock                       ID,limit                     Change a shop stock limit.
+/fairy /elf                     none                         Open the fairy interface.
+/tiger /lottery                 none                         Open the tiger interface.
+/buff                           none                         Toggle full buffs; GM Lv 29+.
+/clear                          slotCount                    Remove items from first N bag slots.
+/senditem                       characterName,itemID,count,quality
+                                                             Send an item to an online character.
+/gmforge                        nine numeric arguments       Create a forged item.
+/ban                            accountName                  Ban an account.
+/unban                          accountName                  Unban an account.
+/banplayer                      characterName                Ban the named player's account.
+/summon                         monsterID,count              Summon monsters near you.
+/kick                           characterName                Disconnect a character.
+/close                          characterName                Force-close a character's client.
+/eff                            effectID                     Play an effect on yourself.
+
+All slash command names are lowercase in this source. The command handler has a
+parameter-parsing defect noted above; check the registered parameter count and
+types in server/GameServer/Addons/chathandler.lua before use.
+
+
+3. SPECIAL STATUS QUERIES
+
+  $$game_status
+    Display GameServer FPS, tick count, player count, and manager count.
+  $$ping_game characterName
+    Query the named character's GameServer ping.
+
+These are handled separately from '&' commands and have no explicit GM-level
+check in the pinned CharacterPrl.cpp / CharacterSuperCmd.cpp path. Treat them
+as potentially available to ordinary players until secured.
+
+
+SOURCE REFERENCES
+
+  sources/Server/GameServer/src/CharacterSuperCmd.cpp
+    Native '&' commands, parameters, and GM-level checks.
+  sources/Server/GameServer/src/CharacterPrl.cpp
+    '&' and '$$' chat routing.
+  sources/Server/GameServer/src/Config.cpp
+    Default aliases and gmcmd/supercmd configuration.
+  server/GameServer/cmd.cfg
+    Bundled default native command names; runtime aliases may differ.
+  server/GameServer/Addons/chathandler.lua
+    Slash-command registrations, GM levels, and parameter parser.
+  server/GameServer/Addons/utils.lua
+    Effects of selected slash commands.
