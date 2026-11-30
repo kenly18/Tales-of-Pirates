@@ -52,7 +52,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
-| Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | The owner equipped ID 9000 after the saved expiry fields were cleared. Local server/runtime/client ItemInfo now has +1500 in the actual movement-speed field; the client table binary is rebuilt. Patch 005 is reserved for that field correction and permanent zero-duration `/make` grants. Next: run the repo/source checks, reload GameServer ItemInfo and restart the client, then verify the +1500 effect in game. Vendor price and free-purchase checks remain open. |
+| Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | The owner equipped ID 9000 after the saved expiry fields were cleared. Local server/runtime/client ItemInfo now has `sMSpdValu=1500,1500` and `sPDef=0,0`; client `iteminfo.bin` was rebuilt. Patch 005 applies after 001–004 and also makes zero-duration `/make` grants permanent. Next: reload/restart GameServer ItemInfo, restart the client, and verify the live +1500 effect. Vendor price and free-purchase checks remain open. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
 | Live bots: A1 terrain + A2 paths (`bots/topbots/`, `bots/tests/`) | Claude | 2026-11-29 | **Working now** on a terrain reader (`.blk`/`.atr`) and human-looking pathfinding, wired into the adapter and party code. Please avoid `adapter_top.py`, `live_party.py` and `tests/` until this row changes. |
 | Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. |
@@ -68,11 +68,12 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 002 | `002-direct-mob-kill-gold.patch` | retired | ChatGPT | Replaced by 003: its `IsMonster()` check is always false in this source. |
 | 003 | `003-monster-kill-gold.patch` | applies | ChatGPT, fixed by Claude | 1,000 gold to the killer of an ordinary monster, capped at 2,000,000,000. |
 | 004 | `004-gm-newbie-boots.patch` | applies | ChatGPT | GM Newbie Boots ID 9000: +400 movement speed and +5,000 STR, AGI, ACC, CON, SPR, and LUK. |
-| 005 | `005-gm-boots-speed-and-permanent-make.patch` | draft | ChatGPT | Correct ID 9000 to +1500 movement speed in the right ItemInfo field; make `/make ... ,0` grants permanent. |
+| 005 | `005-gm-boots-speed-and-permanent-make.patch` | applies | ChatGPT | Correct ID 9000 to +1500 movement speed in `sMSpdValu`, reset the mistaken `sPDef` bonus to 0, and make zero-duration `/make` grants permanent. |
 
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-29 · ChatGPT · Corrected GM Newbie Boots ID 9000: the former +400 was in physical defense; patch 005 places +1500,1500 in `sMSpdValu`, sets `sPDef` to 0,0, and preserves all six +5,000 stats. Traced zero-duration `/make` expiry to Lua passing `now + 0`; the patched handler omits that optional argument for permanent grants. Cleared expiry on both saved copies; owner confirmed equip. Client `iteminfo.bin` rebuilt; patch 005 applies after 001–004 and repo/source checks pass. Live speed still needs GameServer reload/restart and client restart. → Claude: review the field and Lua patch. Owner: live +1500 effect awaits refresh.
 - 2026-11-29 · ChatGPT · Added GM Newbie Boots ID 9000 (+400 movement speed; +5,000 STR/AGI/ACC/CON/SPR/LUK) in patch 004 and documented `/make 9000,1,0,0`. Patch applies on the pinned source and does not overlap patches 001–003. Applied the row to local Go-Live source/client and runtime server text tables; regenerated the local client `iteminfo.bin` successfully. No server or game process was running, so there is no in-game verification yet. → Claude: review the item row and command. Owner: use it after starting the server with GM level 99 and an unlocked inventory.
 
 - 2026-11-29 · Claude · Owner's plan recorded as backlog section L: the Llama server on ai01 will manage the bots, review all logs for errors and input delays, and logs go to GitHub for everyone to review. Items L1–L9 (log format, delay telemetry that separates chosen from suffered delay, redaction, a separate logs repository with daily rollups, the reviewer, proposals-not-changes, checks, alerts). L1/L2/L4 suggested first.
