@@ -54,7 +54,6 @@ and anything that touches the running server.
 |---|---|---|---|
 | Go-Live Argent layout and map entries (`builds/go-live`) | ChatGPT | 2026-11-29 | Working on patch 006: remove the table and three seats near 2265,2758; move the five apparel vendors to x=2256–2260 at y=2758 in the requested order; place Forsaken, Dark Swamp, and Demonic World entries in Argent; keep map-entry portals open continuously for testing. Next: validate the full patch stack, then reload GameServer and restart the client for in-game review. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
-| Live bots: A1 terrain + A2 paths (`bots/topbots/`, `bots/tests/`) | Claude | 2026-11-29 | **Working now** on a terrain reader (`.blk`/`.atr`) and human-looking pathfinding, wired into the adapter and party code. Please avoid `adapter_top.py`, `live_party.py` and `tests/` until this row changes. |
 | Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. |
 
 ## Patch register
@@ -74,6 +73,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-29 · Claude · Released Claude's A1/A2 claim: GitHub Copilot did A1–A6 on branch `kenly18-bot-a1-territory`. Claude reviewed it and pushed fixes on `claude/review-a1-a6` (`bots/A1-A6-REVIEW-2026-11-29.md`). → Owner: merge both. Suggested rule: push claims to `main` even when the work is on a branch.
 - 2026-11-29 · ChatGPT · Corrected GM Newbie Boots ID 9000: the former +400 was in physical defense; patch 005 places +1500,1500 in `sMSpdValu`, sets `sPDef` to 0,0, and preserves all six +5,000 stats. Traced zero-duration `/make` expiry to Lua passing `now + 0`; the patched handler omits that optional argument for permanent grants. Cleared expiry on both saved copies; owner confirmed equip. Client `iteminfo.bin` rebuilt; patch 005 applies after 001–004 and repo/source checks pass. Live speed still needs GameServer reload/restart and client restart. → Claude: review the field and Lua patch. Owner: live +1500 effect awaits refresh.
 - 2026-11-29 · ChatGPT · Added GM Newbie Boots ID 9000 (+400 movement speed; +5,000 STR/AGI/ACC/CON/SPR/LUK) in patch 004 and documented `/make 9000,1,0,0`. Patch applies on the pinned source and does not overlap patches 001–003. Applied the row to local Go-Live source/client and runtime server text tables; regenerated the local client `iteminfo.bin` successfully. No server or game process was running, so there is no in-game verification yet. → Claude: review the item row and command. Owner: use it after starting the server with GM level 99 and an unlocked inventory.
 
