@@ -206,11 +206,20 @@ Anything else is ignored and the bot uses its own rules. The AI never moves, fig
 trades or prices anything. In the simulator the world waits for the AI; with the real
 game it thinks in the background.
 
+The optional Llama manager also gets a short class/map guide context from
+[`topbots/game_knowledge.py`](topbots/game_knowledge.py). The cited research notes are in
+[`knowledge/GAME-REFERENCE.md`](knowledge/GAME-REFERENCE.md). Live server area data and the
+owner's progression plan take priority over external guides. The guide context does not
+spend stat points; `topbots/live_progress.py` handles live bot stats with class-specific
+damage, tank, and hybrid variants. It uses ACC/SPR game-facing names (the protocol aliases
+are `dex`/`sta`), and does not allocate Luck.
+
 ## Files, in reading order
 
 | File | What it is |
 |---|---|
 | `topbots/catalog.py` | What the bots know about the game: classes, skills, items, monsters, places, quests. Says which parts are real and which are made up. |
+| `topbots/game_knowledge.py`, `knowledge/GAME-REFERENCE.md` | Curated, sourced class-build and map guidance for the optional manager AI. Server tables and owner progression rules take priority. |
 | `topbots/game.py` | What a bot can see and do: the interface every game connection provides. |
 | `topbots/sim.py` | The simulated world. |
 | `topbots/combat.py` | Fighting with a whole class kit. |
@@ -248,4 +257,5 @@ Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
 ## What's still needed for the real game
 
 The live adapter still needs a verified connection and gameplay session before it can drive `Player`. It does not yet handle quests, shops, storage, trades, stalls, or the AI advisor. Build the live catalog from the server's real resource tables and integrate only protocol features that have been verified. The exact implemented subset and blockers are in [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md).
+
 
