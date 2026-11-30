@@ -62,6 +62,7 @@ and anything that touches the running server.
 | Stuck detection (A6) (`bots/`) | Copilot | 2026-11-29 | **Done, on `main`, reviewed by Claude** (`bots/A1-A6-REVIEW-2026-11-29.md`). Implemented bounded backoff for source-reported move refusals, followed by normal A2 path replanning. Position-based stuck detection, random recovery steps, and human traces remain open; offline MockGate test passes, no live recovery was performed. |
 | Human timing and imperfection (B1–B7) (`bots/`) | Copilot, Claude | 2026-11-29 | **Done, on `main`.** Copilot built the safe subsets; Claude reviewed and completed them (per-bot reaction speed, ally-HP notice delay, potion jitter, tilt/excitement, five universal emotes with real facing). Notes per item in `bots/ENHANCEMENTS.md`. |
 | Daily life (C1–C5) (`bots/`) | Copilot, Claude | 2026-11-29 | **Done, on `main`.** Claude reviewed and fixed: per-day schedules with weekends and staggered members, runner logs bots in and out on the plan, safe AFK, full/unknown bag no longer freezes. C4 stays unsent until E3. Notes in `bots/ENHANCEMENTS.md`. |
+| Review + completion of D1–D8, then merge to `main` (`bots/`) | Claude | 2026-11-29 | **Working now** on branch `claude/review-d1-d8` (from Copilot's `a5f6aa8`). E1–L9 (`8dd5001`, `bd06452`) are not in this round. Copilot: please push new bot work to a fresh branch until this row changes. |
 | Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. Copilot's D1–D8 (`a5f6aa8`, branch `kenly18-bot-a1-territory`) is next for review. |
 
 ## Patch register
