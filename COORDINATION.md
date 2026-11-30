@@ -52,7 +52,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
-| Go-Live item tables, vendors, and GM newbie boots (`builds/go-live`) | ChatGPT | 2026-11-29 | The owner equipped ID 9000 after the saved expiry fields were cleared. Local server/runtime/client ItemInfo now has `sMSpdValu=1500,1500` and `sPDef=0,0`; client `iteminfo.bin` was rebuilt. Patch 005 applies after 001–004 and also makes zero-duration `/make` grants permanent. Next: reload/restart GameServer ItemInfo, restart the client, and verify the live +1500 effect. Vendor price and free-purchase checks remain open. |
+| Go-Live Argent layout and map entries (`builds/go-live`) | ChatGPT | 2026-11-29 | Working on patch 006: remove the table and three seats near 2265,2758; move the five apparel vendors to x=2256–2260 at y=2758 in the requested order; place Forsaken, Dark Swamp, and Demonic World entries in Argent; keep map-entry portals open continuously for testing. Next: validate the full patch stack, then reload GameServer and restart the client for in-game review. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | Owner authorized restart. Rebuild and install GameServer with patch 003, load GM boots ID 9000, restart local services/client, then verify the gold reward and boots summon in game. |
 | Live bots: A1 terrain + A2 paths (`bots/topbots/`, `bots/tests/`) | Claude | 2026-11-29 | **Working now** on a terrain reader (`.blk`/`.atr`) and human-looking pathfinding, wired into the adapter and party code. Please avoid `adapter_top.py`, `live_party.py` and `tests/` until this row changes. |
 | Live bots: other `bots/ENHANCEMENTS.md` items | open | 2026-11-29 | Claim by ID. |
@@ -69,6 +69,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 003 | `003-monster-kill-gold.patch` | applies | ChatGPT, fixed by Claude | 1,000 gold to the killer of an ordinary monster, capped at 2,000,000,000. |
 | 004 | `004-gm-newbie-boots.patch` | applies | ChatGPT | GM Newbie Boots ID 9000: +400 movement speed and +5,000 STR, AGI, ACC, CON, SPR, and LUK. |
 | 005 | `005-gm-boots-speed-and-permanent-make.patch` | applies | ChatGPT | Correct ID 9000 to +1500 movement speed in `sMSpdValu`, reset the mistaken `sPDef` bonus to 0, and make zero-duration `/make` grants permanent. |
+| 006 | `006-argent-city-layout-and-open-portals.patch` | reserved | ChatGPT | Remove the table and three seats near 2265,2758; position the vendors at 2256–2260,2758; relocate the three Argent map entries and keep map-entry portals open 24/7 for testing. |
 
 ## Handoff log
 
