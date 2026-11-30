@@ -96,6 +96,14 @@ and `WpeProtection=1`.
   30–120-minute goal timers, visible-player target conflicts are avoided, memory retains
   only 500 recent events, and activity percentages are recorded. Storage, stall setup/replies,
   guild/bank/mentor automation, AI free-text owner replies and human preference remain open.
+- **G1–L9 management foundations (offline-tested)** (`motivation.py`, `planning.py`,
+  `traces.py`, `safety.py`, `monitoring.py`, `run_party.py`): motivation weights,
+  local plans/routines, opt-in trace capture/lookup, bot-likeness and rollup metrics,
+  owner/party trade allowlisting, ground rules, 8-send/sec rate limiting, a file kill
+  switch, structured redacted JSONL logs, and local rollup preparation are present.
+  Passwords, IP addresses and secret assignments are redacted. Human replay fitting,
+  server-side log collection, live Llama review, external repository uploads, GitHub
+  logs Actions and automatic AI tuning remain intentionally disabled.
 - **Class skills**: `skillinfo.txt` gives classes, active/passive, helpful/harmful,
   range and target type; heal, buff, debuff or damage is read from each skill's effect
   function in the Lua scripts. SP cost and cooldown come from the character's own skill

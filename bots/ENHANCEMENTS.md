@@ -151,45 +151,45 @@ Sources are listed at the end.
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| G1 | **Motivation profiles** | Yee's three drives are independent, so mixes should vary. | Replace ad-hoc traits with achievement (advancement, mechanics, competition), social (socializing, relationships, teamwork) and immersion (discovery, role-play, customization, escapism) weights per bot; keep caution and greed as play-style modifiers. | S | — |
-| G2 | **Styles that follow from motivation** | Explorers roam, socializers chat, achievers grind and optimize. | The planner weighs activities by motivation: discovery → new maps and sightseeing; customization → apparel from the Argent vendors, hair (`CMD_CM_UPDATEHAIR` 20); competition → arena and rank. | M | G1 |
-| G3 | **Memory and reflection** | The memory, reflection and planning loop is what made Generative Agents believable. | A memory stream per bot (events with importance), a nightly reflection ("I keep dying to X", "Ayla always helps me"), opinions about players and places. Persist to disk. | M | — |
-| G4 | **Daily plans** | Plans give sessions shape: "today: finish the Cleric quest, then sell". | At login, plan the session (rules first; the AI may suggest, always validated); revise when something happens. | M | G3, D1 |
-| G5 | **Own goals and a routine library** | Voyager-style: propose the next goal, keep verified routines, check results. | Goals from the bot's state ("no Cleric yet", "bag full of fangs"); routines (sell run, maze run, fishing hour) stored once they work in the live game; self-check against the outcome. | L | G4 |
+| G1 | **Motivation profiles — foundational** | Yee's three drives are independent, so mixes should vary. | Added normalized achievement/social/immersion weights in `motivation.py`, validated offline. Live planner scoring and personality persistence remain open. | S | — |
+| G2 | **Styles that follow from motivation — open** | Explorers roam, socializers chat, achievers grind and optimize. | Motivation weights exist, but no live activity planner or hair/arena mapping is enabled. | M | G1 |
+| G3 | **Memory and reflection — bounded** | The memory, reflection and planning loop is what made Generative Agents believable. | `MemoryStream` keeps 500 redacted, timestamped events; nightly reflection, opinions and disk persistence policy remain under review. | M | — |
+| G4 | **Daily plans — implemented locally** | Plans give sessions shape: "today: finish the Cleric quest, then sell". | `DailyPlan` writes validated local JSON goals/status; live quest-aware revision remains open. | M | G3, D1 |
+| G5 | **Own goals and a routine library — local verification** | Voyager-style: propose the next goal, keep verified routines, check results. | `RoutineLibrary` stores only routines whose outcome is explicitly successful; live goal selection remains open. | L | G4 |
 
 ### H. Learning from the owner's own play
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| H1 | **Record human play** | Imitation from human data gives the most human-looking behaviour; the BotPrize winner used recorded human traces. | Record the owner's sessions from the server side (the GameServer's per-character action logs, or a recording proxy in front of the GateServer for the owner's own account). Keep moves, targets, timings and chat timing, no passwords. | M | — |
-| H2 | **Replay human traces** | Movement and "getting unstuck" looked most human when copied from people. | Index recorded paths by place; when a bot walks the same area, follow a nearby human path with small changes. | M | H1, A2 |
-| H3 | **Fit timing to the owner** | Reaction, potion and chat delays tuned to real data. | Fit B1's distributions to the recordings. | S | H1, B1 |
+| H1 | **Record human play — opt-in trace recorder** | Imitation from human data gives the most human-looking behaviour. | Added a JSONL `TraceRecorder` that records only explicit map/position/action samples; passwords are never accepted. It is not connected to live packet capture. | M | — |
+| H2 | **Replay human traces — bounded lookup** | Movement and "getting unstuck" looked most human when copied from people. | Added map/position nearest-trace lookup. Automatic replay is disabled until real owner traces exist and A2 route safety is verified. | M | H1, A2 |
+| H3 | **Fit timing to the owner — open** | Reaction, potion and chat delays tuned to real data. | No timing fit is produced until opt-in owner traces provide timing distributions. | S | H1, B1 |
 
 ### I. Measuring how natural they are
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| I1 | **A bot-likeness score** | The 2025 survey recommends a bot-vs-human classifier as automatic quality assurance. | From server logs, compute the features the NCSoft study used: hours played and time of day, items gathered per day, share of profit actions, sitting frequency, party durations, friend and party network shape, activity entropy. Compare each bot with the owner. | M | — |
-| I2 | **Weekly report** | Track progress, not hunches. | A table per bot: score, the most bot-like feature, what changed. Push to the repo or the homelab dashboard. | S | I1 |
-| I3 | **Blind review by the owner** | The real test. | The owner watches two characters for ten minutes, one bot and one played by a friend or a replay, and guesses. | S | — |
+| I1 | **A bot-likeness score — local foundation** | The 2025 survey recommends a bot-vs-human classifier as automatic quality assurance. | `bot_likeness_score()` uses recorded deaths, refusals, party duration and activity entropy. It is not a production classifier and does not claim parity with owner data. | M | — |
+| I2 | **Weekly report — rollup output** | Track progress, not hunches. | `daily_rollup()` emits event counts, p50/p95 lag and likeness fields; a persistent homelab/dashboard push remains open. | S | I1 |
+| I3 | **Blind review by the owner — manual** | The real test. | No automatic test can replace owner judgment; blind review remains an owner-run ten-minute comparison. | S | — |
 
 ### J. Safety and fair play
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| J1 | **Never solve the picture check** | The build has a picture-answer anti-bot check (`CCharacter::CheatRun`, `CMD_MC_CHEAT_CHECK`); it is **commented out** in `CharacterRun.cpp` and its picture set is not loaded. | If it is ever enabled, exempt bot accounts on the server (the owner's call); bots must never try to solve it. | S | — |
-| J2 | **Ground rules** | Bots exist to make the world fun for the owner. | No PK against the owner unless asked; no scams; no world-chat spam; trades only with the owner or party; obey the owner's "stop" at once. | S | — |
-| J3 | **Server limits** | The GateServer counts commands per second and drops floods. | Central rate limiter per connection, under `CheckWaring`/`CheckError`; stay under `MaxIpLogin`. | S | A5 |
-| J4 | **Kill switch and visibility** | The owner must be able to see and stop everything. | One command or file stops all bots; a status page lists each bot's goal, mood and last 10 decisions. | S | A5 |
+| J1 | **Never solve the picture check — enforced policy** | The build's picture check is commented out. | `GROUND_RULES` forbids solving or bypassing it; no image-answer code exists. | S | — |
+| J2 | **Ground rules — implemented policy** | Bots exist to make the world fun for the owner. | Safety helpers enforce owner/party trade allowlisting and document no-PK/no-scam/no-spam/no-antibot rules. | S | — |
+| J3 | **Server limits — adapter limiter** | The GateServer counts commands per second and drops floods. | `SendRateLimiter` caps encrypted live sends at 8 per second, below the earlier 1-second login spacing and party limit. | S | A5 |
+| J4 | **Kill switch and visibility — implemented** | The owner must be able to see and stop everything. | `run_party.py --kill-switch` checks a file each loop and closes connections/logs logout. `--log-dir` exposes structured JSONL status. | S | A5 |
 
 ### K. Engineering
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| K1 | **Shared brain for sim and live** | Two copies of the decision logic drift apart. | Make `player.Player` drive a `TopConnection` through `GameConnection`; the simulator becomes the fast test bed for live behaviour. | L | A3 |
-| K2 | **Mock server grows with every packet** | Every live feature so far was tested against `tests/mock_gate.py` before the real server. | Each new packet gets a mock rule and a test, including the server's quirks. | ongoing | — |
-| K3 | **Metrics** | Long runs need numbers. | Per-bot counters (kills, deaths, gold/hour, party time, chat lines) exported for the homelab monitoring. | S | — |
-| K4 | **Server-side helpers (patches)** | Some things are better fixed on the server. | Candidates: per-character consumable throttle (today one `static` for the whole server in `Cmd_UseExpendItem`); a script hook for monster gold scaled by level. Register patch numbers in `COORDINATION.md`. | S each | — |
+| K1 | **Shared brain for sim and live — documented, not unified** | Two copies of the decision logic drift apart. | Both use `GameConnection` shape concepts, but live `PartyMember` and simulator `Player` are separate. No unsafe live auto-merge is attempted. | L | A3 |
+| K2 | **Mock server grows with every packet — active** | Every live feature so far was tested against `tests/mock_gate.py` before the real server. | Economy/social/progress packets have mock handling and focused tests; the suite remains offline-only. | ongoing | — |
+| K3 | **Metrics — added** | Long runs need numbers. | `Metrics` tracks counters and activity seconds; structured logger emits JSON Lines. Homelab export remains a separate service. | S | — |
+| K4 | **Server-side helpers (patches) — not applied** | Some things are better fixed on the server. | No C++ patch was invented or applied. Existing coordination patch register remains authoritative. | S each | — |
 
 ### L. Logs and the Llama manager (ai01)
 
@@ -202,15 +202,15 @@ are checked before they change anything.
 
 | ID | Item | Why | How | Size | Needs |
 |---|---|---|---|---|---|
-| L1 | **One structured log format** | A reviewer (AI or person) needs the same fields from every bot. | JSON Lines, one event per line, with a `schema` version: UTC time, bot, session, map, position, event type (`decision`, `action`, `server_reply`, `refusal`, `protocol_error`, `chat`, `party`, `loot`, `death`, `login`, `logout`), and the reason for each decision ("heal Ayla: 38% HP"). Written by the adapter and the party code; no `print` parsing. | S | — |
-| L2 | **Input-delay telemetry** | "Input delay" has two causes that must not be confused: delay the bot *chose* (B1 reaction time) and delay it *suffered*. | Per action, log `decided_at`, the intended human delay, `sent_at`, and when the server answered (`MC_NOTIACTION` for the bot's own action, an attribute sync, or a refusal). Also log ping RTT (`CMD_MC_PING`), decision-loop lag (tick overruns), and send-queue depth. Then `sent − decided − intended` is real lag, and `answered − sent` is network plus server. | S | L1 |
-| L3 | **Server-side logs** | Some errors only show on the server (refused packets, WPE or DDoS kicks, Lua errors). | Collect selected GameServer/GateServer log lines for bot characters: disconnect reasons, `WPE detected`, `ddos suspected`, `lua_err`, skill and item refusals. Map them to the same event types. | M | L1 |
-| L4 | **Redaction before anything leaves the lab** | Logs uploaded to GitHub must not carry secrets or private data. | Passwords are never logged (they are prompt-only today). Drop IP addresses and MACs, replace account names with bot names, keep the owner's own chat out unless the owner turns it on. A redaction check (like `tools/check_repo.py`) fails the upload if anything slips through. | S | L1 |
-| L5 | **Upload pipeline and a separate logs repository** | GitHub blocks files over 100 MiB and recommends small repositories; raw logs from 10+ bots grow every day and would bloat this code repository. | A private `Tales-of-Pirates-logs` repository (or similar): a nightly job on the lab side rotates logs, writes a **daily rollup** per bot (errors, refusals, deaths, p50/p95 delays, activity mix), and commits the rollups plus compressed raw shards kept under a set size (for example 20 MB each) and a retention window (for example 30 days). Large archives go to GitHub Releases or lab storage, not into git history. | M | L1, L4 |
-| L6 | **The Llama reviewer on ai01** | The owner's goal: constant review across all bots. | Reads each day's rollups (not raw logs first: they won't fit a context window), compares with previous days, and writes a dated review note to the logs repository: new errors, rising delays per bot or per action, stuck or looping bots, unusual deaths, bot-like patterns (I1). It links to the raw lines it bases each claim on, so people can check it. | M | L5 |
-| L7 | **Proposals, not changes** | An AI that edits running bots can break them quietly. | The reviewer proposes fixes as a file in the logs repository (a settings change, a backlog item, a suspected bug with evidence). The owner, Claude or ChatGPT reviews and applies them through the normal coordination rules; the GitHub checks run first. Later, low-risk tuning (for example a potion threshold within a fixed range) can be auto-applied, with a log entry and an easy rollback. | S | L6 |
-| L8 | **Checks on the logs repository** | The same safety net as the code repository. | A GitHub Action on the logs repository validates the schema, re-runs the redaction check, and enforces file-size and retention limits. | S | L5 |
-| L9 | **Alerts** | Some problems shouldn't wait for the nightly review. | The supervisor (A5) raises an immediate alert to the owner for bursts of disconnects, protocol errors, or a bot stuck for minutes; the nightly review covers the rest. | S | A5, L1 |
+| L1 | **One structured log format — implemented** | A reviewer needs one event shape. | `StructuredLogger` emits schema 1 JSON Lines with UTC time, bot, session, event type and reason. `run_party.py` emits login/logout/protocol-error events. | S | — |
+| L2 | **Input-delay telemetry — partial** | Chosen delay and suffered lag must be separated. | Rollups accept lag_ms and structured decisions can include fields; adapter sends/answers and ping-loop timings are not yet fully stamped into every action. | S | L1 |
+| L3 | **Server-side logs — open** | Server-only errors need selected collection. | No server-log collection service is enabled; protocol/reconnect logs are available locally. | M | L1 |
+| L4 | **Redaction — implemented locally** | GitHub logs must not contain secrets/private data. | `redact()` removes password/secret/token assignments and IPv4 addresses; `StructuredLogger` also redacts string fields. | S | L1 |
+| L5 | **Upload pipeline and rollup tool — foundation** | Raw bot logs should not bloat the code repository. | `tools/prepare_bot_logs.py` writes daily rollups from JSONL files. GitHub repository/releases and lab retention automation remain open. | M | L1, L4 |
+| L6 | **The Llama reviewer on ai01 — open** | Constant review across all bots. | No external model call or logs upload is added. The existing `brain.py` AI boundary remains proposals-only. | M | L5 |
+| L7 | **Proposals, not changes — policy** | Reviewer fixes must not run without review. | Backlog and coordination remain the application path; no AI self-editing or live tuning is enabled. | S | L6 |
+| L8 | **Logs-repository checks — open** | Raw logs need schema/redaction/size checks. | No separate logs repository or action exists. `tools/check_repo.py` continues to check the code repository only. | S | L5 |
+| L9 | **Alerts — supervisor foundation** | Problems should alert before nightly review. | `run_party.py` immediately prints logout/protocol-error state and supports an owner kill switch; cross-service alert delivery remains open. | S | A5, L1 |
 
 ## 4. A sensible order
 

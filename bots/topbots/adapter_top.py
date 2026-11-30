@@ -26,6 +26,7 @@ from .live_items import JOB_NAMES, ItemTable
 from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
 from .terrain import TerrainMap
+from .safety import SendRateLimiter
 
 
 VERSION = 32125
@@ -513,6 +514,7 @@ class TopConnection:
         self._aes_key: bytes | None = None
         self._send_counter = 0
         self._action_id = 1
+        self._send_limiter = SendRateLimiter(per_second=8)
         self._entities: dict[int, Entity] = {}
         self._handles: dict[int, int] = {}
         self._actors: dict[int, dict] = {}
@@ -734,6 +736,8 @@ class TopConnection:
         return base64.b64encode(encrypted) + b"\0" + iv
 
     def _send(self, command: int, payload: bytes = b"", *, encrypt: bool = True) -> None:
+        if encrypt:
+            self._send_limiter.wait()
         is_client_command = 0 < command <= 500 or 6000 <= command <= 6500
         with self._send_lock:
             if command in (CM_SEND_PRIVATE_KEY, 438):

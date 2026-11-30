@@ -20,6 +20,8 @@ from topbots.adapter_top import GATE_PORT, TopConnection
 from topbots.daily_life import PlaySchedule
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
+from topbots.monitoring import StructuredLogger
+from topbots.safety import kill_switch_active
 
 MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
 MAX_RECONNECT_ATTEMPTS = 5
@@ -53,6 +55,9 @@ def main() -> int:
     ap.add_argument("party_file", type=Path)
     ap.add_argument("--same-password", action="store_true", help="ask once and use it for every account")
     ap.add_argument("--minutes", type=float, default=0, help="stop after this long (0 = until Ctrl+C)")
+    ap.add_argument("--log-dir", type=Path, default=Path("logs"), help="structured JSONL log directory")
+    ap.add_argument("--kill-switch", type=Path, default=Path("STOP_BOTS"),
+                    help="stop immediately if this file exists")
     args = ap.parse_args()
     cfg = load(args.party_file)
     server = cfg.get("server", {})
@@ -90,11 +95,14 @@ def main() -> int:
     reconnect_due: dict[str, float] = {}
     reconnect_attempts: dict[str, int] = {}
     next_login_at = 0.0
+    loggers: dict[str, StructuredLogger] = {}
 
     def schedule_disconnect(character: str, now: float) -> None:
         bot = by_character[character]
         bot.conn.close()
         reconnect_due[character] = now + _reconnect_delay(reconnect_attempts.get(character, 0) + 1)
+        if character in loggers:
+            loggers[character].emit("logout", "connection lost")
         print(f"{character}: connection lost; reconnect scheduled", file=sys.stderr)
 
     try:
@@ -112,6 +120,11 @@ def main() -> int:
             bot = PartyMember(conn, leader=leader, members=others, settings=settings, kit=kit)
             bots.append(bot)
             by_character[m["character"]] = bot
+            loggers[m["character"]] = StructuredLogger(
+                m["character"], args.log_dir / f"{m['character']}.jsonl",
+                session=f"{host}:{port}")
+            loggers[m["character"]].emit("login", "scheduled login completed",
+                                         map=conn.map_name)
             print(f"{m['character']} is in {conn.map_name} at ({int(conn.me().x)}, {int(conn.me().y)})")
             time.sleep(1.0)          # keep logins apart; the GateServer counts commands per second
         shared = ""
@@ -122,6 +135,12 @@ def main() -> int:
         last_report = 0.0
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
+            if kill_switch_active(args.kill_switch):
+                print(f"Kill switch active: {args.kill_switch}", file=sys.stderr)
+                for character, bot in by_character.items():
+                    loggers[character].emit("logout", "owner kill switch")
+                    bot.conn.close()
+                return 0
             fatal = False
             for character, bot in by_character.items():
                 due = reconnect_due.get(character)
@@ -190,6 +209,9 @@ def main() -> int:
                     b.conn.team_events.clear()
                     if b.conn.protocol_errors:
                         print(f"      protocol: {b.conn.protocol_errors[-1]}")
+                        loggers[character].emit("protocol_error",
+                                                "server or adapter protocol error",
+                                                error=b.conn.protocol_errors[-1])
             time.sleep(0.25)
     except KeyboardInterrupt:
         print("\nStopping the party.")
