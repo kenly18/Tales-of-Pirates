@@ -1,0 +1,592 @@
+diff --git a/Client/map/garner.obj b/Client/map/garner.obj
+index b7ce88d2955a0d721bf466bbb60fb1a1d0a662bb..17d9d8db83dab312672fd26752c9217a971a7e58 100644
+GIT binary patch
+delta 897
+zcmWl|cXthT007WDJ2v&~y=sfSrS=M~y{dNXy*KqEiM=CF(AFqwREuZty|<jhpT2-k
+zz;(~L=_fwtOLujMgj^wa$P@C0d?9}*5E4VdP$(1*MMBX~EEEqVLdoz$D0MDcAS03|
+zo|qB+S}amDEio%<Y0FsFa+bG(6|H1tt60@)R=0*Vtz~V0w2pPHXMG#k&_*^k$tE_n
+znayosOIz96Hnz2$?d@Pkll{p~cD9RM?Phm-*wbG2wvQ?HwVyxxi~SwoKnFS4Ar5tz
+z!yVyBe|40<IodIfb)4g!;6ziM<YcEf)oD(5hBKYzZ09)FdCqr%3ti-5m$=krE_a11
+zUFB-m_`7Qju5-O<rkmjgH@eBqZgH#I-0lu{y35_}F*BZ+wRhu_Qpu5M!mwNk37-<a
+z`||Ze*B#5xHaQ$gOG(X&r=-SOx5(VPFE$}FDHe-n)*iI$V_Hsj%zb9N-vb`>5C8Np
+z4|&)l9`$dJdE68J<4I3>+B5#^S^x8Y&w1Vp#=YnzFMGwSUh}#)yy-1(d&j%p^S%#!
+g=p!Hd#HT*<xi5U_D_{G@x4!eeAL2RLIZ2DZ0Y}N11poj5
+
+delta 1055
+zcmXxeSyT*A9LMoHEmKpdMx(NXVq{OG5Rp{Kk~M2ZB}>^8CPkMfg%*sNhEmq-#EdN2
+zMV9RI;K74OFJ3sDI{8lLc=+6V{=fhKp8wU?eOKy{FBQ^3I!Y($ES1tlx=NLFlkT#U
+z>@2%T59ukrq*`{B-t`*SB89U>RitV6P<R!pj2d)<4}9T=?&yJ@=mmfDMj!M=00Pku
+z{h`GG1YsZsVK9bZD28D;f-wRi7>Q8`#b|^f9AhvR;}C)In1D!3#3V#vGNLgBF^EMR
+zreYeVBOWs_6SFWI37CVqn1}gTfQ3lJA}q!dEX6V`M-q~ef)!YaRHPvttB`@!ScA1#
+zhfHK)JvLw?HeoZiU@Nk*4LR739oPvSa<L0}$j5H%K>;N8Vjl{jM-ld;7$rD>gE)jz
+zl%X6IIE*7W3WG&uJXYKss8tA2B7|sh;1EfoI>bjrDl{UI`l~$>KP^=m#x#XvhPBMl
+zSdbauZY@)aZ*6%(gt`^RryDKt>89{dZ>>Tt{xTla@hG9)^Osr}WTh$9-@YP-w7#R$
+z&@S?`qQe!XQTDYF!k{&ovg7nMO)kE_)uJu9Lgz+quZ3t8wvJnfAM_kz%XQW;f8`&)
+z3Z1L6RpiE$>ykx^aH?hY|A%a5Q=!dV2{Vr41gcPtlc+&0PT@4p;4IGJJnC=(7jX%f
+zaRpa#4cBo4^|*;!u)vDjXuuuZ#Xa0dBOc%(9^o;b;3=NrIhybSFVT!wc#SuBix#}Y
+Sdwjr0e8OjZvDnPE;GBO4eZsB)
+
+diff --git a/server/GameServer/resource/abandonedcity/ctrl.lua b/server/GameServer/resource/abandonedcity/ctrl.lua
+index 5e09ae67..4347af04 100644
+--- a/server/GameServer/resource/abandonedcity/ctrl.lua
++++ b/server/GameServer/resource/abandonedcity/ctrl.lua
+@@ -14,12 +14,12 @@ function config(map)
+ end
+ 
+ function get_map_entry_pos_abandonedcity()
+-	return 1509,3666
++	return 2299,2754
+ end
+ 
+ function init_entry(map)
+-    SetMapEntryMapName(map, "magicsea")
+-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
++    SetMapEntryMapName(map, "garner")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_abandonedcity(role, map_copy)
+@@ -47,9 +47,5 @@ function map_copy_before_close_abandonedcity(map_copy)
+ end
+ 
+ function can_open_entry_abandonedcity(map)
+-	local Hour = GetNowTime()
+-	if Hour == 02 or Hour == 06 or Hour == 10 or Hour == 14 or Hour == 18 or Hour == 22 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/abandonedcity2/ctrl.lua b/server/GameServer/resource/abandonedcity2/ctrl.lua
+index 859183c6..d5627897 100644
+--- a/server/GameServer/resource/abandonedcity2/ctrl.lua
++++ b/server/GameServer/resource/abandonedcity2/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "abandonedcity")
+-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_abandonedcity2(role, map_copy)
+diff --git a/server/GameServer/resource/abandonedcity3/ctrl.lua b/server/GameServer/resource/abandonedcity3/ctrl.lua
+index 1c732698..80146729 100644
+--- a/server/GameServer/resource/abandonedcity3/ctrl.lua
++++ b/server/GameServer/resource/abandonedcity3/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "abandonedcity2")
+-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_abandonedcity3(role, map_copy)
+diff --git a/server/GameServer/resource/binglang2/ctrl.lua b/server/GameServer/resource/binglang2/ctrl.lua
+index 563bf435..151d18f6 100644
+--- a/server/GameServer/resource/binglang2/ctrl.lua
++++ b/server/GameServer/resource/binglang2/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "darkblue")
+-    SetMapEntryTime(map, "2005/8/30/13/0", "0/6/0", "0/4/0", "0/4/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_binglang2(role, map_copy)
+@@ -47,9 +47,5 @@ function map_copy_before_close_binglang2(map_copy)
+ end
+ 
+ function can_open_entry_binglang2(map)
+-	local Hour = GetNowTime()
+-	if Hour == 13 or Hour == 19 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/darkswamp/ctrl.lua b/server/GameServer/resource/darkswamp/ctrl.lua
+index 200e61cf..133a0681 100644
+--- a/server/GameServer/resource/darkswamp/ctrl.lua
++++ b/server/GameServer/resource/darkswamp/ctrl.lua
+@@ -14,12 +14,12 @@ function config(map)
+ end
+ 
+ function get_map_entry_pos_darkswamp()
+-	return 2037,2779
++	return 2299,2744
+ end
+ 
+ function init_entry(map)
+-    SetMapEntryMapName(map, "magicsea")
+-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
++    SetMapEntryMapName(map, "garner")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_darkswamp(role, map_copy)
+@@ -47,9 +47,5 @@ function map_copy_before_close_darkswamp(map_copy)
+ end
+ 
+ function can_open_entry_darkswamp(map)
+-	local Hour = GetNowTime()
+-	if Hour == 02 or Hour == 06 or Hour == 10 or Hour == 14 or Hour == 18 or Hour == 22 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/garner/garnernpc.txt b/server/GameServer/resource/garner/garnernpc.txt
+index 038cb5d0..d97aabf2 100644
+--- a/server/GameServer/resource/garner/garnernpc.txt
++++ b/server/GameServer/resource/garner/garnernpc.txt
+@@ -153,4 +153,12 @@
+ 151	Hatred Shrub	1	221	0	214138,270471	214138,270471	175	Belmont Plains	3	0	ync_talk	0
+ 152	Weird Hat Seller	1	449	0	224000,276932	224000,276932	180	Argent City	1	0	dina_talk08	0
+ //153	CTF Waiting Room	1	760	8	221075,288175	221075,288175	270	Argent City	1	0	CTF_NPC	0
+-//152	Jackpot Machine	1	838	0	221075,270525	221075,270525	480	Argent Bar	1	0	JackpotMachine	0
+\ No newline at end of file
++//152	Jackpot Machine	1	838	0	221075,270525	221075,270525	480	Argent Bar	1	0	JackpotMachine	0
++
++// BEGIN GO-LIVE APPAREL VENDORS (generated by apply-vendors.ps1)
++153	Lance's Apparel Seller	1	20	0	225600,275800	225600,275800	180	Argent City	1	0	golive_lance_apparel	0
++156	Carsise's Apparel Seller	1	17	0	225700,275800	225700,275800	180	Argent City	1	0	golive_carsise_apparel	0
++154	Phyllis's Apparel Seller	1	18	0	225800,275800	225800,275800	180	Argent City	1	0	golive_phyllis_apparel	0
++155	Ami's Apparel Seller	1	19	0	225900,275800	225900,275800	180	Argent City	1	0	golive_ami_apparel	0
++157	Weapons Seller - All Weapons	1	13	0	226000,275800	226000,275800	180	Argent City	1	0	golive_weapons_apparel	0
++// END GO-LIVE APPAREL VENDORS
+diff --git a/server/GameServer/resource/garner2/ctrl.lua b/server/GameServer/resource/garner2/ctrl.lua
+index 16df8673..c91af185 100644
+--- a/server/GameServer/resource/garner2/ctrl.lua
++++ b/server/GameServer/resource/garner2/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+ 	SetMapEntryMapName(map, "darkblue")
+-	SetMapEntryTime(map, "2006/10/18/4/0", "0/12/0", "0/0/30", "0/0/45")
++	SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ ChaosArgentAlt = {}
+@@ -812,11 +812,7 @@ function map_copy_before_close_garner2(map_copy)
+ end
+ 
+ function can_open_entry_garner2(map)
+-	local Hour = GetNowTime()
+-	if Hour == 04 or Hour == 16 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+ 
+ function ChaosArgentRewards(Player)
+diff --git a/server/GameServer/resource/hell/ctrl.lua b/server/GameServer/resource/hell/ctrl.lua
+index 789d5fc5..856fd52a 100644
+--- a/server/GameServer/resource/hell/ctrl.lua
++++ b/server/GameServer/resource/hell/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+ 	SetMapEntryMapName(map, "jialebi")
+-	SetMapEntryTime(map, "2005/8/30/15/0", "1/0/0", "0/1/0", "0/6/0")
++	SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_hell(role, map_copy)
+@@ -47,7 +47,7 @@ function map_copy_run_hell(map_copy)
+ 	if Abaddon.Tick == 8 then
+ 		if Abaddon.Time[5] == 0 then
+ 			MapCopyNotice(map_copy, "Warning: [Abaddon 5 - 8] has collapsed!")
+-			CloseMapEntry("hell")
++			-- Kept open for Go-Live test access.
+ 			CloseMapCopy("hell")
+ 		elseif Abaddon.Time[5] <= 15 then
+ 			MapCopyNotice(map_copy, "Warning: [Abaddon 5 - 8] will collapse in "..Abaddon.Time[5].." second(s)!")
+@@ -75,12 +75,5 @@ function map_copy_before_close_heilong(map_copy)
+ end
+ 
+ function can_open_entry_hell(map)
+-	local Week = tonumber(os.date("%w"))
+-	local Hour = tonumber(os.date("%H"))
+-	if Week == 6 or Week == 0 then
+-		if Hour == 15 then
+-			return 1
+-		end
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/hell2/ctrl.lua b/server/GameServer/resource/hell2/ctrl.lua
+index 1429a9e6..adf45612 100644
+--- a/server/GameServer/resource/hell2/ctrl.lua
++++ b/server/GameServer/resource/hell2/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+ 	SetMapEntryMapName(map, "hell")
+-	SetMapEntryTime(map, "2007/1/19/15/0", "1/0/0", "0/1/0", "0/6/0")
++	SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_hell2(role, map_copy)
+@@ -45,7 +45,7 @@ function map_copy_run_hell2(map_copy)
+ 	if Abaddon.Tick == 9 then
+ 		if Abaddon.Time[9] == 0 then
+ 			MapCopyNotice(map_copy, "Warning:[Abaddon 9] has collapsed!")
+-			CloseMapEntry("hell2")
++			-- Kept open for Go-Live test access.
+ 			CloseMapCopy("hell2")
+ 		elseif Abaddon.Time[9] <= 15 then
+ 			MapCopyNotice(map_copy, "Warning:[Abaddon 9] will collapse in "..Abaddon.Time[9].." second(s)!")
+@@ -73,5 +73,5 @@ function map_copy_before_close_hell2(map)
+ end
+ 
+ function can_open_entry_hell2(map)
+-	return 1
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/hell3/ctrl.lua b/server/GameServer/resource/hell3/ctrl.lua
+index f40c3555..9f6f01e6 100644
+--- a/server/GameServer/resource/hell3/ctrl.lua
++++ b/server/GameServer/resource/hell3/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+ 	SetMapEntryMapName(map, "hell2")
+-	SetMapEntryTime(map, "2007/1/19/15/0", "1/0/0", "0/1/0", "0/6/0")
++	SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_hell3(role, map_copy)
+@@ -99,7 +99,7 @@ function map_copy_run_hell3(map_copy)
+ 	if Abaddon.Tick == 17 then
+ 		if Abaddon.Time[10] == 0 then
+ 			MapCopyNotice(map_copy, "Warning:[Abaddon Haven] has collapsed!")
+-			CloseMapEntry("hell3")
++			-- Kept open for Go-Live test access.
+ 			CloseMapCopy("hell3")
+ 		elseif Abaddon.Time[10] <= 15 then
+ 			MapCopyNotice(map_copy, "Warning:[Abaddon Haven] will collapse in "..Abaddon.Time[10].." second(s)!")
+@@ -127,5 +127,5 @@ function map_copy_before_close_hell3(map_copy)
+ end
+ 
+ function can_open_entry_hell3(map)
+-	return 1
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/hell4/ctrl.lua b/server/GameServer/resource/hell4/ctrl.lua
+index daef3dcd..04353220 100644
+--- a/server/GameServer/resource/hell4/ctrl.lua
++++ b/server/GameServer/resource/hell4/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "hell3")
+-    SetMapEntryTime(map, "2007/1/20/0/0", "1/0/0", "0/1/0", "0/3/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_hell4(role, map_copy)
+@@ -45,7 +45,7 @@ function map_copy_run_hell4(map_copy)
+ 	if Abaddon.Tick == 18 then
+ 		if Abaddon.Time[18] == 0 then
+ 			MapCopyNotice(map_copy, "Warning: [Abaddon 18] has collapsed!")
+-			CloseMapEntry("hell4")
++			-- Kept open for Go-Live test access.
+ 			CloseMapCopy("hell4")
+ 		elseif Abaddon.Time[18] <= 15 then
+ 			MapCopyNotice(map_copy, "Warning: [Abaddon 18] will collapse in "..Abaddon.Time[18].." second(s)!")
+@@ -71,5 +71,5 @@ function map_copy_before_close_hell4(map_copy)
+ end
+ 
+ function can_open_entry_hell4(map)
+-	return 1
+-end 
++    return 1
++end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/hell5/ctrl.lua b/server/GameServer/resource/hell5/ctrl.lua
+index 8ad618de..6137d165 100644
+--- a/server/GameServer/resource/hell5/ctrl.lua
++++ b/server/GameServer/resource/hell5/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+ 	SetMapEntryMapName(map, "hell4")
+-	SetMapEntryTime(map, "2007/1/20/0/30", "1/0/0", "0/2/0", "0/2/30")
++	SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_hell5(Player, map_copy)
+@@ -55,7 +55,7 @@ function map_copy_run_hell5(map_copy)
+ 	if Abaddon.Tick == 19 then
+ 		if Abaddon.Time[19] == 0 then
+ 			MapCopyNotice(map_copy, "Warning:[Eternal Abaddon] has collapsed!")
+-			CloseMapEntry("hell5")
++			-- Kept open for Go-Live test access.
+ 			CloseMapCopy("hell5")
+ 			Abaddon_Init()
+ 		elseif Abaddon.Time[19] <= 15 then
+@@ -84,5 +84,5 @@ function map_copy_before_close_hell5(map_copy)
+ end
+ 
+ function can_open_entry_hell5(map)
+-	return 1
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/leiting2/ctrl.lua b/server/GameServer/resource/leiting2/ctrl.lua
+index fc785d25..abf99b1d 100644
+--- a/server/GameServer/resource/leiting2/ctrl.lua
++++ b/server/GameServer/resource/leiting2/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "garner")
+-    SetMapEntryTime(map, "2005/8/30/13/0", "0/6/0", "0/4/0", "0/4/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_leiting2(role, map_copy)
+@@ -47,9 +47,5 @@ function map_copy_before_close_leiting2(map_copy)
+ end
+ 
+ function can_open_entry_leiting2(map)
+-	local Hour = GetNowTime()
+-	if Hour == 13 or Hour == 19 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/puzzleworld/ctrl.lua b/server/GameServer/resource/puzzleworld/ctrl.lua
+index 4d22a2b0..8e762b27 100644
+--- a/server/GameServer/resource/puzzleworld/ctrl.lua
++++ b/server/GameServer/resource/puzzleworld/ctrl.lua
+@@ -14,12 +14,12 @@ function config(map)
+ end
+ 
+ function get_map_entry_pos_puzzleworld()
+-	return 910,1069
++	return 2174,2804
+ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "garner")
+-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/0/40", "0/2/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_puzzleworld(role, map_copy)
+@@ -47,9 +47,5 @@ function map_copy_before_close_puzzleworld(map_copy)
+ end
+ 
+ function can_open_entry_puzzleworld(map)
+-	local Hour = GetNowTime()
+-	if Hour == 02 or Hour == 06 or Hour == 10 or Hour == 14 or Hour == 18 or Hour == 22 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/puzzleworld2/ctrl.lua b/server/GameServer/resource/puzzleworld2/ctrl.lua
+index bb4fc305..7f143d51 100644
+--- a/server/GameServer/resource/puzzleworld2/ctrl.lua
++++ b/server/GameServer/resource/puzzleworld2/ctrl.lua
+@@ -39,7 +39,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "puzzleworld")
+-    SetMapEntryTime(map, "2005/8/30/2/0", "0/4/0", "0/1/0", "0/2/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_puzzleworld2(role, map_copy)
+@@ -67,5 +67,5 @@ function map_copy_before_close_puzzleworld2(map_copy)
+ end
+ 
+ function can_open_entry_puzzleworld2(map)
+-	return 1
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/script/MisScript/NpcScript08.lua b/server/GameServer/resource/script/MisScript/NpcScript08.lua
+index 8d3b1420..abf45942 100644
+--- a/server/GameServer/resource/script/MisScript/NpcScript08.lua
++++ b/server/GameServer/resource/script/MisScript/NpcScript08.lua
+@@ -654,4 +654,115 @@ function dream_talk43()
+ 	Text( 17 ,"Return",JumpPage, 1)
+ end
+ dofile(GetResPath("../addons/_index.lua"))
+-dofile(GetResPath("script/shop/init.lua"))
+\ No newline at end of file
++dofile(GetResPath("script/shop/init.lua"))
++-- BEGIN GO-LIVE APPAREL VENDORS (generated by apply-vendors.ps1)
++local go_live_vendor_stock = {
++    lance_equip = {
++        5378, 5379, 5380, 5415, 5416, 5417, 5419, 5420, 5421, 5423, 5424, 5425, 5450, 5451, 5452,
++        5453, 5454, 5455, 5456, 5457, 5458, 5582, 5583, 5584, 5756, 5757, 5758, 5769, 5770, 5771,
++        5773, 5774, 5775, 5971, 5972, 5973, 5992, 5993, 5994, 8537, 8538, 8539, 8553, 8554, 8555,
++        8569, 8570, 8571, 8585, 8586, 8587, 8601, 8602, 8603, 8617, 8618, 8619, 8633, 8634, 8635,
++        8653, 8654, 8655, 8884, 8885, 8886, 8950, 8951, 8952, 9060, 9061, 9062, 9448, 9449, 9450,
++        9456, 9457, 9458
++    },
++    lance_other = {
++        5414, 5418, 5422, 5581, 5755, 5768, 5772, 5970, 8536, 8552, 8568, 8584, 8600, 8616, 8632,
++        8652, 8883, 8949, 9059, 9447, 9455
++    },
++    phyllis_equip = {
++        5343, 5347, 5351, 5355, 5359, 5363, 5378, 5379, 5380, 5384, 5385, 5386, 5387, 5389, 5390,
++        5391, 5392, 5393, 5394, 5395, 5396, 5397, 5398, 5399, 5400, 5401, 5439, 5441, 5443, 5444,
++        5445, 5447, 5448, 5450, 5451, 5452, 5453, 5454, 5455, 5462, 5463, 5464, 5544, 5545, 5546,
++        5683, 5684, 5685, 5706, 5707, 5708, 5728, 5729, 5730, 5731, 5732, 5733, 5734, 5735, 5736,
++        5745, 5746, 5747, 5762, 5763, 5764, 5851, 5852, 5853, 5979, 5980, 5981, 7009, 7010, 7011,
++        7017, 7018, 7019, 8545, 8546, 8547, 8561, 8562, 8563, 8577, 8578, 8579, 8593, 8594, 8595,
++        8609, 8610, 8611, 8625, 8626, 8627, 8641, 8642, 8643, 8661, 8662, 8663, 8841, 8842, 8843,
++        8892, 8893, 8894, 9056, 9057, 9058, 9420, 9421, 9422, 9428, 9429, 9430, 9432, 9433, 9434
++    },
++    phyllis_other = {
++        5430, 5438, 5446, 5682, 5705, 5727, 5765, 5850, 5978, 7008, 7016, 7741, 7747, 8544, 8560,
++        8576, 8592, 8608, 8624, 8640, 8660, 8840, 8891, 9055, 9427, 9431, 9443, 9444, 9445, 9446,
++        9451, 9452, 9453, 9454
++    },
++    ami_equip = {
++        5427, 5428, 5429, 5431, 5432, 5433, 5435, 5436, 5437, 5453, 5454, 5455, 5469, 5470, 5471,
++        5473, 5474, 5475, 5477, 5478, 5479, 5481, 5482, 5483, 5508, 5509, 5510, 5544, 5545, 5546,
++        5683, 5684, 5685, 5690, 5691, 5692, 5706, 5707, 5708, 5728, 5729, 5730, 5734, 5735, 5736,
++        5859, 5860, 5861, 5863, 5864, 5865, 5983, 5984, 5985, 6466, 6467, 6468, 7013, 7014, 7015,
++        7017, 7018, 7019, 7481, 7482, 7483, 8496, 8497, 8549, 8550, 8551, 8565, 8566, 8567, 8581,
++        8582, 8583, 8597, 8598, 8599, 8613, 8614, 8615, 8629, 8630, 8631, 8645, 8646, 8647, 8665,
++        8868, 8869, 8870, 9424, 9425, 9426, 9436, 9437, 9438, 9440, 9441, 9442
++    },
++    ami_other = {
++        5426, 5430, 5434, 5472, 5476, 5480, 5484, 5507, 5682, 5689, 5705, 5727, 5858, 5862, 5982,
++        6469, 7012, 7016, 7480, 7742, 7748, 8548, 8564, 8580, 8596, 8612, 8628, 8644, 8664, 8867,
++        9033, 9423, 9435, 9439
++    },
++    carsise_equip = {
++        5387, 5389, 5390, 5391, 5392, 5393, 5394, 5395, 5396, 5397, 5398, 5399, 5400, 5401, 5403,
++        5404, 5405, 5407, 5408, 5409, 5411, 5412, 5413, 5504, 5505, 5506, 5734, 5735, 5736, 5769,
++        5770, 5771, 5975, 5976, 5977, 8541, 8542, 8543, 8557, 8558, 8559, 8573, 8574, 8575, 8589,
++        8590, 8591, 8605, 8606, 8607, 8621, 8622, 8623, 8637, 8638, 8639, 8657, 8658, 8659, 8848,
++        8849, 8850, 8888, 8889, 8890
++    },
++    carsise_other = {
++        5402, 5406, 5410, 5503, 5768, 5974, 8540, 8556, 8572, 8588, 8604, 8620, 8636, 8656, 8847,
++        8887
++    },
++    weapons = {
++        5001, 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5009, 5010, 5011, 5012, 5013, 5014, 5015,
++        5016, 5017, 5018, 5019, 5020, 5021, 5022, 5023, 5024, 5025, 5026, 5027, 5028, 5029, 5030,
++        5031, 5032, 5033, 5044, 5045, 5046, 5047, 5048, 5049, 5050, 5051, 5052, 5053, 5054, 5055,
++        5056, 5057, 5058, 5059, 5060, 5061, 5062, 5063, 5064, 5065, 5066, 5067, 5068, 5069, 5070,
++        5071, 5072, 5073, 5074, 5075, 5076, 5077, 5078, 5079, 5080, 5081, 5082, 5083, 5084, 5085,
++        5087, 5088, 5089, 5090, 5091, 5092, 5094, 5095, 5096, 5097, 5098, 5276, 5277, 5278, 5279,
++        5280, 5281, 5282, 5283, 5284, 5285, 5286, 7025, 7034, 9401, 9402, 9403, 9404, 9405, 9406,
++        9407, 9409, 9410, 9411, 9412, 9413, 9414, 9415, 9418, 9419
++    }
++}
++
++local function go_live_lance_apparel()
++    Talk(1, "Lance: Apparel for your class. Everything is free.")
++    Text(1, "Browse apparel", BuyPage)
++    InitTrade()
++    for _, id in ipairs(go_live_vendor_stock.lance_equip) do Defence(id) end
++    for _, id in ipairs(go_live_vendor_stock.lance_other) do Other(id) end
++end
++
++local function go_live_phyllis_apparel()
++    Talk(1, "Phyllis: Apparel for your class. Everything is free.")
++    Text(1, "Browse apparel", BuyPage)
++    InitTrade()
++    for _, id in ipairs(go_live_vendor_stock.phyllis_equip) do Defence(id) end
++    for _, id in ipairs(go_live_vendor_stock.phyllis_other) do Other(id) end
++end
++
++local function go_live_ami_apparel()
++    Talk(1, "Ami: Apparel for your class. Everything is free.")
++    Text(1, "Browse apparel", BuyPage)
++    InitTrade()
++    for _, id in ipairs(go_live_vendor_stock.ami_equip) do Defence(id) end
++    for _, id in ipairs(go_live_vendor_stock.ami_other) do Other(id) end
++end
++
++local function go_live_carsise_apparel()
++    Talk(1, "Carsise: Apparel for your class. Everything is free.")
++    Text(1, "Browse apparel", BuyPage)
++    InitTrade()
++    for _, id in ipairs(go_live_vendor_stock.carsise_equip) do Defence(id) end
++    for _, id in ipairs(go_live_vendor_stock.carsise_other) do Other(id) end
++end
++
++local function go_live_weapons_apparel()
++    Talk(1, "Weapons Seller: All weapon apparel is free.")
++    Text(1, "Browse all weapon apparel", BuyPage)
++    InitTrade()
++    for _, id in ipairs(go_live_vendor_stock.weapons) do Weapon(id) end
++end
++
++function golive_lance_apparel() go_live_lance_apparel() end
++function golive_phyllis_apparel() go_live_phyllis_apparel() end
++function golive_ami_apparel() go_live_ami_apparel() end
++function golive_carsise_apparel() go_live_carsise_apparel() end
++function golive_weapons_apparel() go_live_weapons_apparel() end
++-- END GO-LIVE APPAREL VENDORS
+diff --git a/server/GameServer/resource/shalan2/ctrl.lua b/server/GameServer/resource/shalan2/ctrl.lua
+index 40df07e6..67869891 100644
+--- a/server/GameServer/resource/shalan2/ctrl.lua
++++ b/server/GameServer/resource/shalan2/ctrl.lua
+@@ -19,7 +19,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "magicsea")
+-    SetMapEntryTime(map, "2005/8/30/13/0", "0/6/0", "0/4/0", "0/4/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ end
+ 
+ function after_enter_shalan2(role, map_copy)
+@@ -47,9 +47,5 @@ function map_copy_before_close_shalan2(map_copy)
+ end
+ 
+ function can_open_entry_shalan2(map)
+-	local Hour = GetNowTime()
+-	if Hour == 13 or Hour == 19 then
+-		return 1
+-	end
+-	return 0
++    return 1
+ end
+\ No newline at end of file
+diff --git a/server/GameServer/resource/teampk/ctrl.lua b/server/GameServer/resource/teampk/ctrl.lua
+index 0bb9a17a..6f651bd8 100644
+--- a/server/GameServer/resource/teampk/ctrl.lua
++++ b/server/GameServer/resource/teampk/ctrl.lua
+@@ -16,7 +16,7 @@ end
+ 
+ function init_entry(map)
+     SetMapEntryMapName(map, "garner")
+-    SetMapEntryTime(map, "2005/8/30/13/0", "0/0/0", "0/0/0", "0/0/0")
++    SetMapEntryTime(map, "2000/1/1/0/0", "0/0/0", "0/0/0", "0/0/0")
+ 
+ end
+ 
+@@ -334,4 +334,7 @@ function map_copy_close_teampk(map)
+ end
+ 
+ function map_copy_first_run_teampk(map)
++end
++function can_open_entry_teampk(map)
++    return 1
+ end
+\ No newline at end of file
