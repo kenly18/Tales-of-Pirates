@@ -2,6 +2,10 @@
 
     python run_party.py party.toml            # asks for each account's password
     python run_party.py party.toml --same-password
+    python run_party.py party.toml --minutes 30   # owner test: everyone now, for 30 minutes
+
+Without --minutes the runner keeps going and follows the [schedule]: the leader logs in
+for each session, the others join a little later and may leave early.
 
 Passwords are read with a hidden prompt and never written anywhere. Close the normal game
 client for these accounts first: an account can only be logged in once.
@@ -13,13 +17,46 @@ import getpass
 import sys
 import time
 import tomllib
+from datetime import datetime
 from pathlib import Path
 
-from topbots.adapter_top import GATE_PORT, TopConnection
+from topbots.adapter_top import GATE_PORT, RETRYABLE_LOGIN_CODES, LoginRejected, TopConnection
+from topbots.daily_life import PlaySchedule, party_plan
 from topbots.live_kit import KitSettings
 from topbots.live_party import PartyMember, PartySettings
 
 MAX_IP_LOGIN = 5   # GateServer.cfg MaxIpLogin in the go-live setup
+MAX_RECONNECT_ATTEMPTS = 5
+RECONNECT_DELAYS = (5, 10, 20, 40, 60)
+
+
+def attempt_reconnect(connect, attempts_so_far: int):
+    """Try one re-login. Returns ("ok", connection), ("retry", delay seconds, reason)
+    or ("give_up", reason).
+
+    Network errors and the server's "account still online / still saving / logged in
+    again" refusals (ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE) clear on their own
+    after a drop, so they are retried. Any other refusal (a wrong password, a banned
+    account) is not.
+    """
+    try:
+        return ("ok", connect())
+    except LoginRejected as exc:
+        if exc.code not in RETRYABLE_LOGIN_CODES:
+            return ("give_up", str(exc))
+        reason = str(exc)
+    except (ConnectionError, OSError, TimeoutError) as exc:
+        reason = type(exc).__name__
+    attempts = attempts_so_far + 1
+    if attempts >= MAX_RECONNECT_ATTEMPTS:
+        return ("give_up", f"reconnect limit reached ({reason})")
+    return ("retry", _reconnect_delay(attempts + 1), reason)
+
+
+def _reconnect_delay(attempt: int) -> float:
+    if attempt < 1:
+        raise ValueError("reconnect attempt numbers start at 1")
+    return RECONNECT_DELAYS[min(attempt - 1, len(RECONNECT_DELAYS) - 1)]
 
 
 def load(path: Path) -> dict:
@@ -38,11 +75,24 @@ def load(path: Path) -> dict:
     return cfg
 
 
+def schedule_changes(plan: dict, online: set[str], busy: set[str], leader: str) -> tuple[list[str], list[str]]:
+    """From a party plan ({character: session or None}), who to log in and who to log out.
+
+    ``busy`` holds characters that are retired or waiting on a reconnect. The leader logs
+    in first, so the party can form when the others arrive."""
+    logins = [n for n, sess in plan.items() if sess is not None and n not in online and n not in busy]
+    logins.sort(key=lambda n: n.casefold() != leader.casefold())
+    logouts = [n for n in online if plan.get(n) is None]
+    return logins, logouts
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("party_file", type=Path)
     ap.add_argument("--same-password", action="store_true", help="ask once and use it for every account")
-    ap.add_argument("--minutes", type=float, default=0, help="stop after this long (0 = until Ctrl+C)")
+    ap.add_argument("--minutes", type=float, default=0,
+                    help="owner test session: everyone logs in now and stops after this long "
+                         "(0 = follow the play schedule)")
     args = ap.parse_args()
     cfg = load(args.party_file)
     server = cfg.get("server", {})
@@ -52,43 +102,147 @@ def main() -> int:
         raise SystemExit("set [server] resource_dir to the GameServer resource folder; "
                          "the leader only attacks actors that monsterlist.txt confirms are monsters")
     members = cfg["member"]
-    leader = cfg.get("party", {}).get("leader", members[0]["character"])
+    names = [m["character"] for m in members]
+    leader = cfg.get("party", {}).get("leader", names[0])
     if len(members) > MAX_IP_LOGIN:
         print(f"Note: the GateServer allows {MAX_IP_LOGIN} logins per IP address.", file=sys.stderr)
     settings = PartySettings(**cfg.get("settings", {}))
     kit = KitSettings(**cfg.get("kit", {}))
+    schedule_cfg = cfg.get("schedule", {})
+    schedule = PlaySchedule(
+        profile=schedule_cfg.get("profile", "evening"),
+        always_on=bool(schedule_cfg.get("always_on", False)),
+        seed=schedule_cfg.get("seed", leader),
+    )
+    # C1: with no --minutes, the runner keeps running and logs each bot in and out on its
+    # own schedule (members join a little after the leader and may leave early).
+    scheduled = not args.minutes and not schedule.always_on
 
     shared = getpass.getpass("Password for all accounts: ") if args.same_password else None
-    bots: list[PartyMember] = []
+    credentials: dict[str, tuple[str, str]] = {}
+    for m in members:
+        pw = shared if shared is not None else getpass.getpass(f"Password for {m['account']}: ")
+        credentials[m["character"]] = (m["account"], pw)
+        pw = ""
+    shared = ""
+
+    bots: dict[str, PartyMember] = {}          # every bot created so far, online or not
+    online: set[str] = set()
+    reconnect_due: dict[str, float] = {}
+    reconnect_attempts: dict[str, int] = {}
+    retired: set[str] = set()
+    next_login_at = 0.0
+
+    def connect(character: str):
+        account, password = credentials[character]
+        return TopConnection(host, port, account, password, character, resource_dir=resource_dir)
+
+    def bring_online(character: str, conn) -> None:
+        bot = bots.get(character)
+        if bot is None:
+            bots[character] = PartyMember(conn, leader=leader, members=names, settings=settings, kit=kit)
+        else:
+            bot.replace_connection(conn)
+        online.add(character)
+        print(f"{character} is in {conn.map_name} at ({int(conn.me().x)}, {int(conn.me().y)})")
+
+    def schedule_disconnect(character: str, now: float) -> None:
+        bots[character].conn.close()
+        online.discard(character)
+        reconnect_due[character] = now + _reconnect_delay(reconnect_attempts.get(character, 0) + 1)
+        print(f"{character}: connection lost; reconnect scheduled", file=sys.stderr)
+
+    def retire(character: str, why: str) -> None:
+        # Only this bot stops; the rest of the party keeps playing.
+        print(f"{character}: stopped: {why}", file=sys.stderr)
+        retired.add(character)
+        online.discard(character)
+        reconnect_due.pop(character, None)
+        credentials.pop(character, None)
+
+    def log_out(character: str) -> None:
+        bot = bots[character]
+        bot.say_goodbye()
+        bot.conn.close()
+        online.discard(character)
+        print(f"{character} logged off (session over)")
+
     try:
-        for m in members:
-            pw = shared or getpass.getpass(f"Password for {m['account']}: ")
-            try:
-                conn = TopConnection(host, port, m["account"], pw, m["character"], resource_dir=resource_dir)
-            except Exception as exc:
-                print(f"{m['character']}: could not log in: {exc}", file=sys.stderr)
-                return 1
-            finally:
-                pw = ""
-            others = [x["character"] for x in members]
-            bots.append(PartyMember(conn, leader=leader, members=others, settings=settings, kit=kit))
-            print(f"{m['character']} is in {conn.map_name} at ({int(conn.me().x)}, {int(conn.me().y)})")
-            time.sleep(1.0)          # keep logins apart; the GateServer counts commands per second
-        shared = None
+        if not scheduled:
+            for character in names:
+                try:
+                    bring_online(character, connect(character))
+                except Exception as exc:
+                    print(f"{character}: could not log in: {exc}", file=sys.stderr)
+                    return 1
+                time.sleep(1.0)      # keep logins apart; the GateServer counts commands per second
 
         stop_at = time.monotonic() + args.minutes * 60 if args.minutes else None
-        last_report = 0.0
+        last_report = last_plan = 0.0
+        waiting_note = ""
         while stop_at is None or time.monotonic() < stop_at:
-            for b in bots:
+            now = time.monotonic()
+            if scheduled and now - last_plan >= 20:
+                last_plan = now
+                local = datetime.now().astimezone()
+                plan = party_plan(schedule, leader, [n for n in names if n not in retired], local)
+                for character in list(reconnect_due):
+                    if plan.get(character) is None:
+                        reconnect_due.pop(character)              # its session ended meanwhile
+                        reconnect_attempts.pop(character, None)
+                logins, logouts = schedule_changes(plan, online, retired | set(reconnect_due), leader)
+                for character in logouts:
+                    log_out(character)
+                for i, character in enumerate(logins):
+                    reconnect_due[character] = now + i * 1.5    # through the login queue below
+                if not online and not reconnect_due:
+                    nxt = schedule.next_session(local)
+                    note = f"next session {nxt.start:%a %H:%M}" if nxt else "no session in the next week"
+                    if note != waiting_note:
+                        waiting_note = note
+                        print(f"Nobody is scheduled to play now; {note}.")
+
+            for character in sorted(reconnect_due, key=reconnect_due.get):
+                if now < reconnect_due[character] or now < next_login_at:
+                    break
+                result = attempt_reconnect(lambda: connect(character), reconnect_attempts.get(character, 0))
+                next_login_at = now + 1.0
+                if result[0] == "ok":
+                    reconnect_due.pop(character, None)
+                    reconnect_attempts.pop(character, None)
+                    bring_online(character, result[1])
+                elif result[0] == "retry":
+                    reconnect_attempts[character] = reconnect_attempts.get(character, 0) + 1
+                    reconnect_due[character] = now + result[1]
+                    print(f"{character}: login failed ({result[2]}); retry in {result[1]}s", file=sys.stderr)
+                else:
+                    retire(character, result[1])
+                break
+            if len(retired) == len(names):
+                print("Every bot has stopped.", file=sys.stderr)
+                return 1
+
+            for character in sorted(online):
+                b = bots[character]
                 try:
                     b.tick()
+                except (ConnectionError, OSError):
+                    schedule_disconnect(character, now)
                 except (ValueError, RuntimeError) as exc:
-                    print(f"{b.conn.me().name}: {exc}", file=sys.stderr)
-            if time.monotonic() - last_report >= 15:
+                    print(f"{character}: {exc}", file=sys.stderr)
+            if online and time.monotonic() - last_report >= 15:
                 last_report = time.monotonic()
-                for b in bots:
-                    me = b.conn.me()
-                    roster = ", ".join(b.conn.party_roster()) or "no party"
+                for character in sorted(reconnect_due):
+                    print(f"  {character:12} logging in in "
+                          f"{max(0.0, reconnect_due[character] - time.monotonic()):.1f}s")
+                for character in sorted(online):
+                    b = bots[character]
+                    try:
+                        me = b.conn.me()
+                        roster = ", ".join(b.conn.party_roster()) or "no party"
+                    except (ConnectionError, OSError):
+                        schedule_disconnect(character, time.monotonic())
+                        continue
                     bag = f"bag {me.slots_used()}/{me.bag_size}" if me.bag_known else "bag unknown"
                     print(f"  {me.name:12} {me.job:10} HP {me.hp}/{me.max_hp} SP {me.sp}/{me.max_sp}  {bag}"
                           f"  gold {me.gold}  party: {roster}  target: {b.state.target}")
@@ -104,8 +258,10 @@ def main() -> int:
         print(f"Connection lost: {exc}", file=sys.stderr)
         return 1
     finally:
-        for b in bots:
+        for b in bots.values():
             b.conn.close()
+        credentials.clear()
+        shared = ""
     return 0
 
 

@@ -33,7 +33,8 @@ DEFAULT_SKILL = 25          # a basic-attack skill number; 0 is not a valid skil
 MONSTER_ID, MONSTER_HANDLE = 0x50000001, 777
 
 # Items used by the mock (ID: (name, type)); tests write the same rows to ItemInfo.txt.
-ITEMS = {1: ("Short Sword", 1), 1847: ("Health Potion", 31), 3141: ("Ship Deed", 43),
+ITEMS = {1: ("Short Sword", 1), 1847: ("Health Potion", 31), 3141: ("Old Ticket", 36),
+         3142: ("Ship Deed", 43),
          4407: ("Wolf Fang", 41), 4999: ("Pirate Crest", 42), 5100: ("Unpickable Rock", 41)}
 DROPS = [(4407, 3), (4999, 1)]          # what the monster drops when it dies
 HEAL, BOLT, TEMPEST = 97, 99, 101       # real skill IDs: Heal, Spiritual Bolt, Tempest Boost
@@ -41,6 +42,7 @@ KITS = {"Bram": {HEAL: (1, 5, 2000), BOLT: (1, 5, 3000), TEMPEST: (1, 5, 30000)}
 RESTORE = {1847: 20, 1848: 80}          # Apple and Bread heal this much HP
 BAG_SIZE = 24
 PICKUP_DISTANCE = 700
+NPC_ID = 0x70000001
 
 _KEY = None
 _KEY_LOCK = threading.Lock()
@@ -125,7 +127,7 @@ class Actor:
         self.sp, self.job = 50, 0
         self.leader = 0
         self.skills = {DEFAULT_SKILL: (1, 0, 0)}
-        self.bag: dict[int, tuple[int, int]] = {0: (1847, 5), 1: (3141, 1), 2: (1, 1)} if is_player else {}
+        self.bag: dict[int, tuple[int, int]] = {0: (1847, 5), 1: (3142, 1), 2: (1, 1)} if is_player else {}
 
 
 class Session(threading.Thread):
@@ -138,6 +140,18 @@ class Session(threading.Thread):
         self.send_lock = threading.Lock()
         self.alive = True
         self.heartbeats_seen = 0
+
+    def map_entry_payload(self, map_name: str, skill_bag: bytes | None = None) -> bytes:
+        a = self.actor
+        skills = skill_bag
+        if skills is None:
+            skills = (u16(DEFAULT_SKILL) + u8(0) + u16(len(a.skills)) + b"".join(
+                u16(sid) + u8(1) + u8(lv) + u16(sp) + u16(0) + u16(0) + u32(resume) + u16(0)
+                for sid, (lv, sp, resume) in sorted(a.skills.items())))
+        return (u16(0) + u8(0) + u8(0) + u8(0) + u8(0) + string(map_name) + u8(1) + u32(0)
+                + base(a) + skills + skill_state() + attrs(a)
+                + kitbag(0, [(g, i, n) for g, (i, n) in sorted(a.bag.items())], BAG_SIZE)
+                + b"\x00" * 40)
 
     # ---- transport ----
     def send(self, command: int, payload: bytes = b"") -> None:
@@ -222,6 +236,9 @@ class Session(threading.Thread):
             if magic != 911 or version != 32125 or digest != expected:
                 self.send(931, u16(1001) + string("bad login"))
                 return
+            if g.login_refusals:
+                self.send(931, u16(g.login_refusals.pop(0)) + string("account still online"))
+                return
             name = g.characters[account]
             slots = u8(1) + string(name) + string("Newbie") + u16(10) + u16(1) + b"".join(u16(0) for _ in range(34))
             self.send(931, u16(0) + u8(3) + u8(2) + slots + u8(0) + u8(0))  # 3 max, 2 slots (one empty)
@@ -232,6 +249,7 @@ class Session(threading.Thread):
                 return
             self.send(933, u16(0))
             self.actor = g.join(self)
+            self.map_name = "garner"
             a = self.actor
             a.skills.update(KITS.get(a.name, {}))
             if a.name in KITS:
@@ -239,11 +257,7 @@ class Session(threading.Thread):
             bag = u16(DEFAULT_SKILL) + u8(0) + u16(len(a.skills)) + b"".join(
                 u16(sid) + u8(1) + u8(lv) + u16(sp) + u16(0) + u16(0) + u32(resume) + u16(0)
                 for sid, (lv, sp, resume) in sorted(a.skills.items()))
-            payload = (u16(0) + u8(0) + u8(0) + u8(0) + u8(0) + string("garner") + u8(1) + u32(0)
-                       + base(a) + bag + skill_state() + attrs(a)
-                       + kitbag(0, [(g, i, n) for g, (i, n) in sorted(a.bag.items())], BAG_SIZE)
-                       + b"\x00" * 40)                 # shortcut bar and boats follow
-            self.send(516, payload)
+            self.send(516, self.map_entry_payload("garner", bag))
             g.introduce(self)
         elif cmd == 15:
             g.pings += 1
@@ -259,6 +273,19 @@ class Session(threading.Thread):
             g.team_leave(self)
         elif cmd == 1:
             g.log.append(f"say {self.actor.name}: {r.string()}")
+        elif cmd == 301:
+            npc_id, nested = r.u32(), r.u16()
+            if npc_id != NPC_ID:
+                return
+            if nested == 302:
+                r.u8()
+                self.send(801, u32(npc_id) + u8(0) + string("Where would you like to go?"))
+                self.send(802, u32(npc_id) + u8(0) + string("Choose a destination.")
+                          + u8(2) + string("Travel to Ascaron") + string("Cancel") + u8(0))
+            elif nested == 303:
+                page, index = r.u8(), r.u8()
+                if page == 0 and index == 0:
+                    self.gate.switch_map(self, "ascaron")
 
 
 class Reader:
@@ -285,11 +312,16 @@ class MockGate:
         self.lock = threading.RLock()
         self.log: list[str] = []
         self.actions: list[tuple] = []
+        self.move_requests: list[str] = []
+        self.fail_next_move = False
+        self.move_fail_reason = 2                  # EFailedActionReason: 2 MOVEPATH, 0 ACTFORBID
+        self.login_refusals: list[int] = []        # NetRetCode codes for the next logins
         self.pings = 0
         self.invites: dict[int, int] = {}          # invitee chaid -> inviter chaid
         self.team: list[Session] = []              # one party is enough here
         self.monster = Actor(9999, MONSTER_ID, MONSTER_HANDLE, "Forest Spirit", 1200, 1000,
                              is_player=False, level=5, hp=monster_hp)
+        self.npc = Actor(8888, NPC_ID, 778, "Shipyard Keeper", 1050, 1000, is_player=False)
         self.ground: dict[int, dict] = {}          # world ID -> {id, n, x, y, handle, owner_team}
         self.picks: list[tuple[str, int]] = []
         self.next_ground = 0x60000001
@@ -348,12 +380,25 @@ class MockGate:
 
     def introduce(self, s: Session) -> None:
         with self.lock:
-            if self.monster.hp > 0:
+            if s.map_name == "garner" and self.monster.hp > 0:
                 self.see(s, self.monster)
+            if s.map_name == "garner":
+                self.see(s, self.npc)
             for other in self.players():
-                if other is not s:
+                if other is not s and other.map_name == s.map_name:
                     self.see(s, other.actor)
                     self.see(other, s.actor)
+
+    def switch_map(self, s: Session, map_name: str) -> None:
+        s.map_name = map_name
+        s.actor.x, s.actor.y = 500, 500
+        s.send(516, s.map_entry_payload(map_name))
+        self.introduce(s)
+
+    def give_item(self, s: Session, grid: int, item_id: int, count: int = 1) -> None:
+        s.actor.bag[grid] = (item_id, count)
+        s.send(508, u32(s.actor.world_id) + u32(0) + u8(6)
+               + kitbag(3, [(grid, item_id, count)]))
 
     def leave(self, s: Session) -> None:
         with self.lock:
@@ -414,9 +459,15 @@ class MockGate:
             return
         if kind == 1:
             pts = r.seq()
+            self.move_requests.append(s.actor.name)
+            if self.fail_next_move:
+                self.fail_next_move = False
+                return s.send(520, u32(s.actor.world_id) + u8(1) + u8(self.move_fail_reason))  # FAILEDACTION
             x, y = struct.unpack_from("<ii", pts, len(pts) - 8)
             s.actor.x, s.actor.y = x, y
-            self.actions.append((s.actor.name, "move", x, y))
+            points = tuple(struct.unpack_from("<ii", pts, offset)
+                           for offset in range(0, len(pts), 8))
+            self.actions.append((s.actor.name, "move", x, y, points))
             note = u32(s.actor.world_id) + u32(0) + u8(1) + u16(0) + seq(pts)
             for p in self.players():
                 p.send(508, note)
@@ -441,6 +492,9 @@ class MockGate:
             for p in self.players():
                 p.send(508, note)
             self.damage_monster(s)
+        elif kind == 19:
+            angle, pose = r.u16(), r.u16()
+            self.actions.append((s.actor.name, "emote", pose, angle))
 
     # ---- ground items (Cmd_PickupItem rules) ----
     def team_of(self, s: Session) -> set:
@@ -542,6 +596,16 @@ class MockGate:
         self._last_use = now
         a = s.actor
         item, n = a.bag.get(grid, (0, 0))
+        if item == 3141 and target_grid == -1:
+            if n > 1:
+                a.bag[grid] = (item, n - 1)
+                entry = (grid, item, n - 1)
+            else:
+                del a.bag[grid]
+                entry = (grid, 0, 0)
+            s.send(508, u32(a.world_id) + u32(0) + u8(6) + kitbag(9, [entry]))
+            self.actions.append((a.name, "return", item))
+            return self.switch_map(s, "ascaron")
         if item not in RESTORE or target_grid != -1:
             return self.fail(s, 3)
         if a.hp <= 0 or a.sp <= 0:                      # ItemMedKit: UseItemFailed at 0 HP or SP

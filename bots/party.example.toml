@@ -10,6 +10,18 @@ resource_dir = "C:/top/server/GameServer/resource"
 [party]
 leader = "BotLeader"
 
+# Optional daily-life schedule. Without --minutes, run_party.py keeps running and logs
+# each bot in and out on its own: the leader per this profile, the others join a little
+# later, may leave early and sometimes skip a night. Every day is different.
+#   evening:   weekdays from 17:30-20:30, weekends from 11:00-21:00, some days off
+#   weekend:   mostly weekends from 10:00-20:00, sometimes a weekday evening
+#   night_owl: from 21:30-00:30, often past midnight
+# Sessions run 15 minutes to 6 hours (usually about 2). always_on is owner-pinned testing.
+[schedule]
+profile = "evening"
+always_on = false
+seed = "BotLeader"
+
 [[member]]
 account = "bot01"
 character = "BotLeader"
@@ -24,6 +36,7 @@ follow_distance = 350
 hunt_radius = 900
 max_level_gap = 5
 hp_floor_pct = 35
+# chat_lines = false     # turn off the short local "hi" / "brb" / "back" / "bye" lines
 
 # Optional: potions and skills (percentages of max HP/SP; seconds)
 [kit]

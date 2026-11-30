@@ -127,8 +127,10 @@ def main() -> int:
                     connection.attack(int(parts[1], 0))
                     print("Sent one basic-attack request.")
                 elif parts[0].casefold() == "move" and len(parts) >= 3:
-                    connection.move_to(float(parts[1]), float(parts[2]))
-                    print("Sent a direct move request. Paths around obstacles are not calculated.")
+                    if connection.move_to(float(parts[1]), float(parts[2])):
+                        print("Sent the move request.")
+                    else:
+                        print("Move not sent: terrain is unavailable or no safe route exists.")
                 elif parts[0].casefold() == "invite" and len(parts) >= 2:
                     ok = connection.invite_name(command.split(maxsplit=1)[1])
                     print("Invite sent." if ok else "Name is too long or the party is full.")

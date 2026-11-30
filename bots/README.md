@@ -10,11 +10,13 @@ Plain Python 3.11 or newer, standard library only: nothing to install.
 The bot decision system still runs in a **simulator** of the game. A separate,
 source-specific Mothanna DX9 live adapter connects characters to the local GateServer,
 and `run_party.py` runs a first live party (leader invites, followers accept, follow and
-assist). It is not yet wired into the autonomous `Player` loop. It passes offline tests
-against a mock GateServer built from the same source, but no session against the real
-server has been verified yet.
+assist). With `--resource-dir`, live movement routes around blocked terrain; without it,
+movement remains direct. It is not yet wired into the autonomous `Player` loop. It
+passes offline tests against a mock GateServer built from the same source, but no session
+against the real server has been verified yet.
 See [`LIVE-ADAPTER-STATUS.md`](LIVE-ADAPTER-STATUS.md) for implemented features and
-limits. The simulator's `catalog.py` still needs to be rebuilt from the real data tables.
+limits. With a full Mothanna resource folder, the adapter also loads a source-backed world
+catalog; simulator defaults remain separate and unchanged.
 
 ## Run it
 
@@ -148,10 +150,12 @@ game it thinks in the background.
 | `topbots/live_party.py` | Live party behaviour: invite, accept only the leader, follow, assist, fight with skills, drink, heal, loot. |
 | `topbots/live_items.py` | The server's `ItemInfo.txt`, job names, and the careful live appraiser. |
 | `topbots/live_kit.py` | Potions (`variable.lua`), class skills (`skillinfo.txt` + effect scripts) and the live fighter. |
+| `topbots/terrain.py` | Mothanna `.blk` obstacles, `.atr` area attributes, bounded A*, and safe smoothed routes for live movement. |
 | `run_live.py` | Manual live login, world view, explicit actions and party commands. |
 | `run_party.py`, `party.example.toml` | Logs 2–5 bot accounts in and runs them as one party. |
 | `tests/mock_gate.py`, `tests/test_live.py` | Offline GateServer stand-in and live-adapter tests. |
 | `LIVE-ADAPTER-REVIEW-2026-11-29.md` | Claude's source review of the adapter: bugs found and fixed. |
+| `A1-A6-REVIEW-2026-11-29.md` | Claude's review of Copilot's A1–A6: what was verified, four fixes, what is still open. |
 | `ENHANCEMENTS.md` | The backlog for making bots play like people: research, principles, and claimable items. |
 | `requirements-live.txt` | Optional `cryptography` dependency for the live protocol layer. |
 | `LIVE-ADAPTER-STATUS.md` | Source references, run instructions, verification state, and unsupported features. |

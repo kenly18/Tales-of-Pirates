@@ -23,7 +23,9 @@ from pathlib import Path
 
 from .game import Entity, Me
 from .live_items import JOB_NAMES, ItemTable
+from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
+from .terrain import TerrainMap
 
 
 VERSION = 32125
@@ -51,9 +53,16 @@ MC_TEAM = 519
 MC_FAILEDACTION = 520
 MC_PING = 515
 MC_ENTERMAP = 516
+MC_TALK_PAGE = 801
+MC_FUNC_PAGE = 802
+MC_CLOSE_TALK = 803
 MC_LOGIN = 931
 MC_BGNPLAY = 933
 MC_SEND_SERVER_PUBLIC_KEY = 943
+
+CM_REQUEST_TALK = 301
+CM_TALK_PAGE = 302
+CM_FUNC_ITEM = 303
 
 # GroupServer team (party) commands, forwarded by the GateServer (NetCommand.h).
 CP_TEAM_INVITE = 6001
@@ -71,6 +80,7 @@ HEARTBEAT_FRAME = b"\x00\x02"
 HEARTBEAT_SECONDS = 2.0
 INSTANCE_ATTR_COUNT = 5  # defITEM_INSTANCE_ATTR_NUM in ItemContent.h
 PICKUP_DISTANCE = 700    # defPICKUP_DISTANCE in CompCommand.h
+MOVE_SEARCH_BUDGET = 40_000  # A* cells per move request (well under a second in CPython)
 KITBAG_INIT = 0          # ESynKitbagType: enumSYN_KITBAG_INIT
 ITEM_APPEAR_MONSTER = 0  # EItemAppearType: enumITEM_APPE_MONS
 ACTION_FAILURES = {0: "actions forbidden now", 1: "still busy", 2: "bad path", 3: "can't move",
@@ -89,6 +99,19 @@ ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
+ACTION_FACE = 19
+POSE_WAVE = 18
+# CharacterAction.h marks poses 18-22 as usable by every character ("通用"):
+POSE_CRY, POSE_JUMP, POSE_ANGER, POSE_DARE = 19, 20, 21, 22
+UNIVERSAL_POSES = frozenset({POSE_WAVE, POSE_CRY, POSE_JUMP, POSE_ANGER, POSE_DARE})
+
+
+def facing_toward(from_x: float, from_y: float, to_x: float, to_y: float) -> int | None:
+    """Facing in degrees, as the client's CCharacter::_GetTargetAngle computes it."""
+    dx, dy = to_x - from_x, to_y - from_y
+    if dx == 0 and dy == 0:
+        return None
+    return int(180.0 - math.degrees(math.atan2(dx, dy))) % 360
 
 ATTR_LEVEL = 0
 ATTR_HP = 1
@@ -107,8 +130,31 @@ ATTR_MAX_HP = 31
 ATTR_MAX_SP = 32
 
 
+class LoginRejected(RuntimeError):
+    """The AccountServer/GateServer refused a login; ``code`` is from NetRetCode.h."""
+
+    def __init__(self, code: int, detail: str = ""):
+        super().__init__(f"server rejected login (code {code}) {detail}".strip())
+        self.code = code
+
+
+# NetRetCode.h: the account is still online, still being saved, or logged in again
+# elsewhere. All three clear on their own after a drop, so a reconnect should wait.
+ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE = 1104, 1105, 1106
+RETRYABLE_LOGIN_CODES = frozenset({ERR_AP_ONLINE, ERR_AP_SAVING, ERR_AP_LOGINTWICE})
+
+
 class ProtocolError(RuntimeError):
     """The server sent a packet that does not match the selected DX9 protocol."""
+
+
+@dataclass(frozen=True)
+class NpcDialogue:
+    npc_id: int
+    page: int
+    text: str
+    options: tuple[str, ...] = ()
+    missions: tuple[tuple[str, int], ...] = ()
 
 
 class _Reader:
@@ -250,7 +296,7 @@ def _read_actor_base(r: _Reader) -> dict:
     actor["x"] = r.i32()
     actor["y"] = r.i32()
     r.i32()     # sight radius
-    r.u16()     # angle
+    actor["angle"] = r.u16()  # facing in degrees (the client's _nYaw)
     actor["leader_id"] = r.u32()
     actor["is_player"] = bool(r.u8())
     r.u8()      # side ID
@@ -431,11 +477,17 @@ class TopConnection:
         self.items = ItemTable()
         self.skills = SkillTable()
         self.restores = RestoreTable()
+        self.world_catalog: LiveWorldCatalog | None = None
+        self.resource_dir = Path(resource_dir) if resource_dir is not None else None
+        self.terrain: TerrainMap | None = None
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
             self.skills = SkillTable.load(resource_dir)
             self.restores = RestoreTable.load(resource_dir)
+            self.world_catalog = LiveWorldCatalog.load(
+                resource_dir, self.items, self.skills, self.restores
+            )
 
         self.host, self.port, self.account = host, int(port), account
         self._socket = socket.create_connection((host, int(port)), timeout=timeout)
@@ -450,12 +502,16 @@ class TopConnection:
         self._handles: dict[int, int] = {}
         self._actors: dict[int, dict] = {}
         self._chat: list[tuple[float, str, str, str]] = []
+        self.dialogues: list[NpcDialogue] = []
+        self.closed_talks: list[int] = []
+        self.map_events: list[tuple[float, str, str]] = []
         self.protocol_errors: list[str] = []
         self._started = time.monotonic()
         self.map_name = ""
         self.character_slots: list[dict] = []
         self._skills: tuple[str, ...] = ()
         self._default_skill = 0
+        self._facing = 0
         self._skill_info: dict[int, dict] = {}
         self._skill_ready_at: dict[int, float] = {}
         self._team_status: dict[int, dict] = {}        # world ID -> hp, max_hp, sp, max_sp, level, at
@@ -580,7 +636,7 @@ class TopConnection:
         status = r.u16()
         if status:
             detail = r.string() if r.pos < len(r.data) else ""
-            raise RuntimeError(f"server rejected login (code {status}) {detail}".strip())
+            raise LoginRejected(status, detail)
         max_slots = r.u8()
         slot_count = r.u8()
         if max_slots > 32 or slot_count > max_slots:
@@ -625,6 +681,12 @@ class TopConnection:
         r.u8()  # map-entry type
         r.u8()  # new character flag
         self.map_name = r.string()
+        if self.resource_dir is not None:
+            try:
+                self.terrain = TerrainMap.cached(self.resource_dir, self.map_name)
+            except (OSError, ValueError) as exc:
+                self.terrain = None
+                self.protocol_errors.append(f"terrain unavailable: {exc}")
         r.u8()  # can team
         r.u32()  # IMPs
         actor = _read_actor_base(r)
@@ -632,6 +694,7 @@ class TopConnection:
         _read_skill_state(r)
         self._attrs = _read_attrs(r)
         self._self_actor = actor
+        self._facing = int(actor.get("angle", 0)) % 360
         if len(self.items):
             try:
                 self._apply_kitbag(r, announce=False)
@@ -703,8 +766,14 @@ class TopConnection:
         self._actors[actor_id] = actor
         name_key = actor["name"].strip().casefold()
         kind = "player" if actor["is_player"] else "unknown"
-        if not actor["is_player"] and name_key in self._monster_names and name_key not in self._npc_names:
-            kind = "monster"
+        if not actor["is_player"]:
+            catalog_npcs = (self.world_catalog.npcs_for_map(self.map_name)
+                            if self.world_catalog is not None else ())
+            if name_key in self._npc_names or any(
+                    npc.name.strip().casefold() == name_key for npc in catalog_npcs):
+                kind = "npc"
+            elif name_key in self._monster_names:
+                kind = "monster"
         entity = Entity(
             id=actor_id,
             kind=kind,
@@ -768,7 +837,35 @@ class TopConnection:
     def _handle_packet(self, message: _Message) -> None:
         command, payload = message.command, message.payload
         r = _Reader(payload)
-        if command == MC_CHABEGINSEE:
+        if command == MC_ENTERMAP:
+            previous_map = self.map_name
+            self._parse_enter_map(payload)
+            if previous_map and previous_map != self.map_name:
+                self._entities.clear()
+                self._actors.clear()
+                self._handles.clear()
+                self.map_events.append((self.now(), previous_map, self.map_name))
+                del self.map_events[:-50]
+        elif command == MC_TALK_PAGE:
+            npc_id, page, text = r.u32(), r.u8(), r.string()
+            self.dialogues.append(NpcDialogue(npc_id, page, text))
+            del self.dialogues[:-50]
+        elif command == MC_FUNC_PAGE:
+            npc_id, page, text = r.u32(), r.u8(), r.string()
+            option_count = r.u8()
+            if option_count > 64:
+                raise ProtocolError(f"implausible NPC option count: {option_count}")
+            options = tuple(r.string() for _ in range(option_count))
+            mission_count = r.u8()
+            if mission_count > 64:
+                raise ProtocolError(f"implausible NPC mission count: {mission_count}")
+            missions = tuple((r.string(), r.u8()) for _ in range(mission_count))
+            self.dialogues.append(NpcDialogue(npc_id, page, text, options, missions))
+            del self.dialogues[:-50]
+        elif command == MC_CLOSE_TALK:
+            self.closed_talks.append(r.u32())
+            del self.closed_talks[:-50]
+        elif command == MC_CHABEGINSEE:
             actor, npc_type, attrs = self._actor_from_packet(r)
             if actor["id"] != getattr(self._me, "id", None):
                 self._entities[actor["id"]] = self._make_entity(actor, attrs, npc_type=npc_type)
@@ -1077,6 +1174,7 @@ class TopConnection:
                 return False
             tx, ty, tid = target.x, target.y, target.id
         points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(tx), int(ty))
+        self.face_toward(tx, ty)
         self._begin_action(ACTION_SKILL, bytes((2, 0)) + _sequence(points) + _u32(sid) + _u32(tid) + _u32(handle))
         resume = self._skill_info[sid]["resume"] / 1000
         self._skill_ready_at[sid] = self.now() + max(1.0, resume)
@@ -1104,18 +1202,102 @@ class TopConnection:
         # default skill from its skill bag (CCharacter::m_sDefSkillNo).
         data = (bytes((2, 0)) + _sequence(points) + _u32(self._default_skill)
                 + _u32(target.id) + _u32(handle))
+        self.face_toward(target.x, target.y)
         self._begin_action(ACTION_SKILL, data)
 
-    def move_to(self, x: float, y: float) -> None:
+    def walkable(self, x: float, y: float) -> bool:
+        """Return whether the loaded terrain permits the block at this world position."""
+        return self.terrain is not None and self.terrain.walkable(x, y)
+
+    def area(self, x: float, y: float) -> int:
+        """Return the source area's raw 16-bit attribute mask."""
+        if self.terrain is None:
+            return 0
+        return self.terrain.area(x, y)
+
+    def area_info(self, x: float, y: float):
+        if self.terrain is None:
+            return None
+        return self.terrain.area_info(x, y)
+
+    def move_to(self, x: float, y: float) -> bool:
         me = self.me()
-        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
+        if self.resource_dir is not None:
+            if self.terrain is None:
+                return False
+            # A bounded search keeps one route from freezing every bot in the loop; on a
+            # long trip it returns the first leg and the bot re-plans as it goes.
+            route = self.terrain.find_path(me.x, me.y, x, y, max_expansions=MOVE_SEARCH_BUDGET,
+                                           partial=True)
+            if route is None:
+                return False
+            points = b"".join(struct.pack("<ii", px, py) for px, py in route)
+            if len(route) >= 2:
+                angle = facing_toward(*route[-2], *route[-1])
+                if angle is not None:
+                    self._facing = angle
+        else:
+            points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(x), int(y))
+            angle = facing_toward(me.x, me.y, x, y)
+            if angle is not None:
+                self._facing = angle
         self._begin_action(ACTION_MOVE, _sequence(points))
+        return True
+
+    def request_talk(self, npc_id: int, command: int = 0) -> None:
+        """Request a dialogue page from a currently visible, table-confirmed NPC."""
+        self.poll()
+        npc = self._entities.get(int(npc_id))
+        if npc is None or npc.kind != "npc":
+            raise ValueError("request_talk requires a currently visible NPC")
+        if not 0 <= command <= 0xFF:
+            raise ValueError("NPC dialogue command must fit in one byte")
+        self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_TALK_PAGE) + bytes((command,)))
+
+    def select_talk_option(self, npc_id: int, page: int, index: int) -> None:
+        """Select an option only if the server has supplied that page and option."""
+        self.poll()
+        npc = self._entities.get(int(npc_id))
+        if npc is None or npc.kind != "npc":
+            raise ValueError("select_talk_option requires a currently visible NPC")
+        if not 0 <= page <= 0xFF or not 0 <= index <= 0xFF:
+            raise ValueError("NPC page and option index must fit in one byte")
+        menu = next((d for d in reversed(self.dialogues)
+                     if d.npc_id == npc.id and d.page == page and d.options), None)
+        if menu is None or index >= len(menu.options):
+            raise ValueError("NPC option was not present in the received dialogue page")
+        self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_FUNC_ITEM) + bytes((page, index)))
+
+    def return_to_spawn(self) -> bool:
+        """Use the source-defined Old Ticket only when its item-table type is verified."""
+        ticket = self.items.get(3141)
+        if ticket is None or ticket.type != 36 or ticket.name.casefold() != "old ticket":
+            return False
+        return self.use_item(ticket.id)
 
     def sit(self) -> None:
         return None  # pose state and map-safe resting are not exposed yet
 
+    def facing(self) -> int:
+        """The bot's current facing in degrees: from the server at login, then updated
+        like the client does whenever the bot walks or turns to a target."""
+        return self._facing
+
+    def face_toward(self, x: float, y: float) -> None:
+        me = self.me()
+        angle = facing_toward(me.x, me.y, x, y)
+        if angle is not None:
+            self._facing = angle
+
+    def emote(self, pose: int = POSE_WAVE) -> None:
+        """Send a universal face pose (18-22) with the current facing, as STPose.cpp does
+        (``face.sAngle = getYaw()``), so the character doesn't snap to face north."""
+        if pose not in UNIVERSAL_POSES:
+            raise ValueError("only the universal poses 18-22 are verified for every character")
+        self._begin_action(ACTION_FACE, struct.pack(">hh", self._facing, pose))
+
     def go_to_town(self) -> None:
-        return None  # no invented map coordinates or teleport requests
+        self.return_to_spawn()
 
     def revive(self) -> None:
         self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY
