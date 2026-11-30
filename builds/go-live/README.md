@@ -60,13 +60,13 @@ Three first-floor portals now appear in Argent City:
 
 | Destination | Argent portal coordinates | First-floor spawn from `MapInfo.txt` |
 |---|---:|---:|
-| Forsaken City (`abandonedcity`) | `2299,2754` | `50,50` |
-| Dark Swamp (`darkswamp`) | `2299,2744` | `50,50` |
+| Forsaken City (`abandonedcity`) | `2299,2754` | `312,317` beside Seaport Commander |
+| Dark Swamp (`darkswamp`) | `2299,2744` | `304,345` beside southeast Seaport Commander |
 | Demonic World (`puzzleworld`) | `2174,2804` | `1,1` |
 
 The Forsaken and Dark Swamp entry maps were moved from Magical Ocean to Argent; Demonic World was already assigned to Argent. All 16 map-entry scripts with scheduled portals use an always-open schedule. Patch 011 sets the Forsaken and Dark Swamp effect to `SetMapEntryEntiID(entry, 193, 1)`, matching Demonic World's visible blue portal, and updates the three portal notices to say Argent City. Abaddon cleanup also no longer closes its portal after a copy collapses.
 
-Patches 010→011 passed sequential `git apply --check` in a locally reconstructed pre-010 snapshot. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings. These portal, NPC, collision, and shop changes still need an in-game check after restarting the server groups and client. The patch check is not a full pinned-source chain check.
+Patches 010→011 passed sequential `git apply --check` in a locally reconstructed pre-010 snapshot. Patch 008 enables GameServer00–03; the local launcher builds per-instance configs from the local GameServer00 settings. Patch 012 moves both map entry defaults from ocean-corner `(50,50)` to the Seaport Commander shore coordinates. These portal, landing, NPC, collision, and shop changes still need an in-game check after restarting the server groups and client. The patch check is not a full pinned-source chain check.
 
 Three weapon styles have unresolved client model/texture files in the reviewed candidate trees: IDs **5080, 5081, and 5083**. They remain in the shop list, but their in-game appearance may be missing.
 
@@ -91,7 +91,8 @@ The solo check passed. Still verify: (1) when a party member lands the final hit
 - `patches/002-lua-no-os.patch`: Claude's Lua hardening (no `os.execute`, `io.popen` and friends).
 - `patches/003-monster-kill-gold.patch`: experimental direct 1,000-gold monster-kill reward.
 - `patches/005-gm-boots-speed-and-permanent-make.patch`: permanent zero-duration `/make` behavior; its intended +1500 row was mistakenly written to HP Recovery and is corrected by patch 009.
-- `patches/006-argent-city-layout-and-open-portals.patch`: removes the Argent table and three seats, adds the three first-floor portals, and opens scheduled map entries continuously for testing.
+- `patches/006-argent-city-layout-and-open-portals.patch`: removes the Argent table and three seats, places the three first-floor portals, and opens scheduled map entries continuously for testing.
+- `patches/012-map-boat-landing-spawns.patch`: sets Forsaken City and Dark Swamp entry and return positions beside their Seaport Commanders.
 - `patches/007-argent-walkability-and-vendor-spacing.patch`: clears the 33 blocked cells left by the furniture and spaces the five vendors, with short callback names.
 - `patches/008-start-all-map-servers.patch` and `start-local.ps1`: enables the four GameServer map groups and starts them with safe local configs.
 - `patches/009-gm-boots-correct-mspd-field.patch`: moves ID 9000's +1500,1500 into the actual MSPD field in server and client ItemInfo.
@@ -132,7 +133,7 @@ Use these PKO Dev discussions as references when a new source/build/runtime bloc
 ## Next checks
 
 1. In regular desktop PowerShell, run the local `start-local.ps1 -Restart` launcher so GameServer00–03 load the corrected resource files.
-2. Close and reopen Tales of Pirates from the desktop shortcut. Verify the five sellers appear at `(2255,2758)`, `(2258,2758)`, `(2261,2758)`, `(2264,2758)`, `(2267,2758)` in the requested order, and that Forsaken City arrivals appear beside the seaport at `(31175,31675)` and Dark Swamp arrivals land on shore at `(30425,34375)`.
+2. Close and reopen Tales of Pirates from the desktop shortcut. Verify the five sellers appear at `(2255,2758)`, `(2258,2758)`, `(2261,2758)`, `(2264,2758)`, `(2267,2758)` in the requested order, and that Forsaken City arrivals appear beside the Seaport Commander at `(312,317)` and Dark Swamp arrivals land beside the southeast Seaport Commander at `(304,345)`.
 3. As a GM, run `/make 9000,1,0,0` after the restart. A new pair should show +1500 movement speed; old copies do not prove the updated template loaded.
 4. Check the custom apparel and weapon sellers, then confirm Marriam's Fairy shop and Senna's Mall categories display and charge 1 Gold; verify Peter's level/class gates.
 5. Verify the 1,000-gold party final-hit rule, no gold item drop, and gold cap before wider deployment.
