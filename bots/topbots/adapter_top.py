@@ -871,8 +871,11 @@ class TopConnection:
         self._me = self._make_me()
 
     def _decrypt(self, body: bytes) -> bytes:
-        if len(body) < 18 or body[-17] != 0:
-            raise ProtocolError("encrypted packet is missing its base64/IV separator")
+        # GateServer::DecryptAES uses the final 16 bytes as the IV and subtracts
+        # one spacer byte before them, but never checks the spacer's value. On
+        # outbound server packets that byte can retain data from the packet buffer.
+        if len(body) < 18:
+            raise ProtocolError("encrypted packet is shorter than its base64/IV framing")
         encoded, iv = body[:-17], body[-16:]
         try:
             return gcm_decrypt(self._aes_key, iv, base64.b64decode(encoded, validate=True))
