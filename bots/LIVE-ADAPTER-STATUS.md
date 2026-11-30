@@ -148,13 +148,9 @@ and `WpeProtection=1`.
 
 ## Limits to keep in mind
 
-- No run against the real server has been performed yet. `tests/test_live.py` runs the
-  adapter against `tests/mock_gate.py`, an offline GateServer stand-in built from the
-  same source (RSA/AES-GCM, strict packet counter, keep-alives, actor and team packets).
-  The first real login is still the integration check.
-- `terrain.py` is format-verified against synthetic files and the pinned Mothanna Garner
-  `.blk`/`.atr` dimensions. A route was exercised against the pinned map data, but no
-  real-server movement session has been performed.
+- **Live session verified (2026-11-30):** through `run_world.py`, all 20 test characters logged in, then cleanly logged out using the client logout command, and all 20 logged back in without error 1104. This verifies session cleanup and relogin only. It does not certify every combat, travel, shop, party, or long-session behavior; see [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md).
+- `tests/test_live.py` continues to exercise the adapter offline against `tests/mock_gate.py`, a GateServer stand-in built from the same source (RSA/AES-GCM, strict packet counter, keep-alives, actor and team packets).
+- `terrain.py` is format-verified against synthetic files and the pinned Mothanna Garner `.blk`/`.atr` dimensions. The short live session was not a controlled A*/terrain or map-travel test.
 - Fixed on 2026-11-29 after source review (see `LIVE-ADAPTER-REVIEW-2026-11-29.md`):
   missing see-type byte in `CMD_MC_CHABEGINSEE`, 10 instead of 5 item instance
   attributes, skill ID 0 for basic attacks, and keep-alive frames closing the reader.
@@ -170,8 +166,7 @@ and `WpeProtection=1`.
   types, 1,649 bounded map/monster clusters, and 454 NPC records. Drop-list inconsistencies and
   unknown source references are retained as catalog diagnostics. Spawn calls generated
   dynamically by Lua are not executed or inferred.
-- The adapter is not yet wired into the autonomous `Player` bot loop; the live runner
-  loads the catalog but does not yet use it to choose goals or targets.
+- The offline simulator's `Player` remains separate from the live character brain. Live goal and party choices come from `live_character.py` and `live_society.py`; sharing the same decision core with the simulator remains backlog item K1.
 - Equipment, safe navigation, quests, shops, storage, trades, stalls, and the AI
   advisor are not wired to this live protocol layer. Buff upkeep is by timer: the
   skill-state packets that say which buffs are active are not read yet. Gear stats
@@ -192,21 +187,14 @@ and `WpeProtection=1`.
 
 ## Run
 
-From the `bots` folder, install the optional dependency and start the local GateServer
-connection tool:
+## Offline checks and protocol diagnostics
+
+From the `bots/` folder, install the optional protocol dependency and run the offline suite:
 
 ```text
 python -m pip install -r requirements-live.txt
-python run_live.py --account YOUR_ACCOUNT --character "Your Character"
-python run_party.py party.toml            # copy party.example.toml first
-python -m unittest discover -s tests      # offline checks, including the mock server
+python -m unittest discover -s tests -v
 ```
 
-The password is requested in a hidden prompt. Stop the regular client session for that
-account before connecting the tool, because the account may be limited to one active
-session. `--host` and `--port` can override the local defaults. Use `list` to inspect
-visible IDs; `attack <id>` sends one explicit basic attack. To map server actor names
-and item IDs, pass the path to `server/GameServer/resource` with `--resource-dir`. An
-optional, limited hunt loop can be started with `--auto-hunt --resource-dir <path>`;
-it pauses when HP reaches 35% and stops when you press Ctrl+C.
+The retained `run_live.py` command-line tool can inspect the protocol, but it is not the Rule 0 live bot runner. Do not use it or `run_party.py` to run bot characters. Live bot characters must use `run_world.py` while an AI manager holds an active lease. See [`INDEX.md`](INDEX.md) for navigation and [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md) for dated live evidence.
 
