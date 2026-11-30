@@ -29,6 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .brain import clean_line
+from .game_knowledge import planning_guide_context
 from .mind import Intent
 
 VERBS = ("set_goal", "prefer_spot", "avoid_spot", "seek_party", "leave_party", "go_to_town",
@@ -301,11 +302,16 @@ class StateWriter:
 
 PLANNER_SYSTEM = """You are the manager of characters in the online game Tales of Pirates.
 Each character is a bot with its own personality that plays like a person. You see one
-character's state. Suggest at most two changes that a real player in its position might
-make next: a goal, a hunting area, looking for a party, leaving a party, going to town, a
-break, or one short chat line in its voice. Only use hunting area keys listed. Prefer areas
-at or below the level of the weakest party member. If things are fine, suggest nothing.
-Reply with JSON only: {"intents": [{"verb": ..., "args": {...}, "reason": "...", "minutes": 30}]}"""
+character's state and a supplemental game_guide. Suggest at most two changes that a real
+player in its position might make next: a goal, a hunting area, looking for a party, leaving
+a party, going to town, a break, or one short chat line in its voice. Only use hunting area
+keys listed in areas_here. Prefer areas at or below the level of the weakest party member.
+The live server state and current area list are authoritative; game_guide describes other
+server versions and is qualitative context. Never invent coordinates, map areas, drops,
+portal schedules, or stat ratios. Never recommend ACC/dexterity allocation for Cleric.
+The owner's phase plan is guidance, not proof a level cap is enforced; an open test portal
+does not mean progression is approved. If things are fine, suggest nothing. Reply with JSON
+only: {"intents": [{"verb": ..., "args": {...}, "reason": "...", "minutes": 30}]}"""
 
 
 class LlamaPlanner:
@@ -350,8 +356,24 @@ class LlamaPlanner:
             return
         self.next_at[name] = now + self.every * random.uniform(0.8, 1.2)
         state = character_state(ch, now)
+        guide = planning_guide_context(state["job"], state["map"], state["level"])
+        # Keep the guide at the front of the payload so optional telemetry trimming can
+        # never silently cut off the class/map rules. The list still contains live area keys.
+        state = {"game_guide": guide, **state}
         state["areas_here"] = [{k: a[k] for k in ("key", "monster", "level")} for a in areas]
-        user = json.dumps(state, default=str)[:6000]
+        user = json.dumps(state, default=str, separators=(",", ":"))
+        if len(user) > 6000:
+            state["recent"] = state.get("recent", [])[-3:]
+            state["friends"] = state.get("friends", [])[:3]
+            state["best_spots"] = state.get("best_spots", [])[:3]
+            user = json.dumps(state, default=str, separators=(",", ":"))
+        if len(user) > 6000:
+            # Preserve current state, guide, and area keys; history is optional.
+            for key in ("recent", "friends", "best_spots", "intents"):
+                state.pop(key, None)
+                user = json.dumps(state, default=str, separators=(",", ":"))
+                if len(user) <= 6000:
+                    break
         self.pending[name] = self.pool.submit(self.ai.chat, PLANNER_SYSTEM, user, "json", 300, 0.4)
 
 
@@ -436,3 +458,4 @@ def write_lease(path: Path, manager: str, hours: float, note: str = "",
             "note": clean_line(note, 200) if note else ""}
     _write_json(Path(path), data)
     return data
+
