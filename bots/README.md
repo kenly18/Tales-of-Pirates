@@ -69,6 +69,11 @@ You need Python 3.11 or newer.
 6. **Watch them:** the leader logs in first and invites the other four, and every 15 seconds
    the runner prints each bot's HP, bag, gold and party. Ctrl+C logs them all out.
 
+For a live test party that should leave its spawn point, set `hunt_map`, `hunt_x`, and
+`hunt_y` under `[settings]`. The leader walks to that same-map waypoint and hunts nearby;
+followers use it as a rally point when they cannot yet see the leader. This does not
+guess portal routes or change maps.
+
 Without `--minutes`, the runner follows the `[schedule]` instead: bots log in and out on
 their own over the evening, so nothing may happen right away (it says when the next
 session starts).
