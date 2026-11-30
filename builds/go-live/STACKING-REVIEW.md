@@ -33,7 +33,7 @@ There is no item named `Ticket to Argent Bar` in the reviewed Go-Live item table
 - The server source text table, runtime server text table, and client text table contain the same 99 stack caps for the 108 listed target records.
 - The client `iteminfo.bin` was rebuilt after the stack-table edits.
 - Existing item piles may not merge automatically. Check with newly summoned or acquired items after restarting the GameServer and reopening the client.
-- The local launcher restarted AccountServer, GateServer, GroupServer, and GameServer00–03 at approximately 02:22 on 2026-11-30. Startup logs were written for all four GameServer groups. In-game stacking has not yet been rechecked; reopen the client to load its rebuilt binary and check with newly summoned/acquired items.
+- The local launcher restarted AccountServer, GateServer, GroupServer, and GameServer00–03 at approximately 03:34 on 2026-11-30. Startup logs were written for all four GameServer groups. In-game stacking has not yet been rechecked; reopen the client to load its rebuilt binary and check with newly summoned/acquired items.
 
-To repeat the item-table update, run [`patches/014-stack-gems-vouchers-upgrades.ps1`](patches/014-stack-gems-vouchers-upgrades.ps1) with `-CandidateRoot` set to the Go-Live folder and `-RuntimeResourceRoot` set to `go-live/runtime-local/GameServer/resource`, then rebuild the client table with `Client/compiler_table.bat`.
+To repeat the item-table update, run [`stacking/apply-stackable-items.ps1`](stacking/apply-stackable-items.ps1) with `-CandidateRoot` set to the Go-Live folder and `-RuntimeResourceRoot` set to `go-live/runtime-local/GameServer/resource`, then rebuild the client table with `Client/compiler_table.bat`.
 
