@@ -8,7 +8,7 @@ Newest first. (Started 2026-11-29 by Claude.)
 - **Seen:** after the spacer fix, the configured `BotLeader` account received the public key (943) and login reply (931), then the server sent map packets including `MC_ENTERMAP` (516). The bot timed out waiting for command 933.
 - **Cause:** GateServer `ToClient::CM_BGNPLAY` sends `CMD_MC_BGNPLAY` only for error cases. On success it sets the connection to Playing and calls GameServer `EnterMap`; the success signal is `CMD_MC_ENTERMAP`. The mock incorrectly sent an `MC_BGNPLAY` success packet, so the tests hid this mismatch.
 - **Fix:** the adapter now accepts either an `MC_BGNPLAY` error or a direct `MC_ENTERMAP` success; the mock no longer sends a success ACK.
-- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.14 s**. The next step is to rerun the configured party against the server.
+- **Verification:** `python -m pytest -q tests/test_live.py --tb=short` — **44 passed in 106.14 s**. Reran the configured party with the merged adapter: all five bots logged into `garner`, and all four followers accepted the leader's party invite. `Start-Bots.bat` remains running for live testing; press Ctrl+C in its window to stop the bots.
 
 ## 2026-11-29 — real GateServer reply spacer byte fixed
 
