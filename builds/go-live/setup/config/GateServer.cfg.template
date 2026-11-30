@@ -21,7 +21,7 @@ CheckSpan = 2
 CheckWaring = 20
 CheckError = 40
 FloodControl = 0 //new method to check if server got fake tcp connect or not to store bots ips
-MaxIpLogin = 5 //max login per ip 
+MaxIpLogin = 100 //max login per ip (the pinned source never reads this key; only the shipped GateServer.exe did)
 LoadBlackListIPS=0
 
 [ToGameServer]
