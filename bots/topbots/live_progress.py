@@ -20,21 +20,66 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-STATS = ("str", "dex", "agi", "con", "sta", "luk")
+# Game-facing names used here are STR, ACC, AGI, CON, SPR. The source protocol uses
+# legacy field names: ACC is sent as "dex" and SPR as "sta". Keep that translation
+# at the edge so build logic never mistakes ACC for a generic Dexterity build.
+STAT_WIRE_NAME = {"str": "str", "acc": "dex", "agi": "agi", "con": "con", "spr": "sta"}
+STAT_LABEL = {wire: label.upper() for label, wire in STAT_WIRE_NAME.items()}
+STATS = tuple(STAT_WIRE_NAME)
 
-# Common builds per base class (STR, ACC=dex, AGI, CON, SPR=sta, LUK).
+# These are emphasis weights, not fixed stat ratios. The per-character seed chooses
+# a playstyle variant, then points are apportioned with small randomness. The choices
+# reflect class roles and common build directions; gear and server metas still vary.
 BUILDS: dict[str, list[dict[str, float]]] = {
-    "Swordsman": [{"str": 5, "con": 3, "agi": 1}, {"str": 4, "agi": 4, "con": 1}, {"con": 5, "str": 3}],
-    "Hunter": [{"dex": 5, "agi": 3, "con": 1}, {"dex": 4, "con": 3, "agi": 2}],
-    "Herbalist": [{"sta": 5, "con": 3}, {"sta": 4, "con": 4, "agi": 1}],
-    "Explorer": [{"sta": 5, "con": 3}, {"sta": 4, "con": 2, "agi": 2}],
+    "Swordsman": [
+        {"str": 5, "agi": 4, "con": 1},  # damage / speed
+        {"str": 5, "con": 3, "agi": 1},  # sturdier damage
+        {"str": 4, "agi": 3, "con": 3},  # balanced
+    ],
+    "Crusader": [
+        {"str": 5, "agi": 4, "con": 1},  # damage / speed
+        {"str": 5, "agi": 3, "con": 2},
+        {"str": 4, "con": 4, "agi": 1},  # safer
+    ],
+    "Champion": [
+        {"con": 5, "str": 3, "agi": 1},  # tank
+        {"con": 4, "str": 4, "agi": 1},  # hybrid
+        {"str": 5, "con": 3, "agi": 1},  # damage
+    ],
+    "Hunter": [
+        {"acc": 5, "agi": 4, "con": 1},  # ranged damage / speed
+        {"acc": 5, "con": 3, "agi": 1},  # safer
+    ],
+    "Sharpshooter": [
+        {"acc": 5, "agi": 4, "con": 1},  # ACC/AGI damage
+        {"acc": 4, "agi": 4, "con": 2},
+        {"acc": 4, "con": 5, "agi": 1},  # ACC/CON durable support
+    ],
+    "Herbalist": [
+        {"spr": 5, "con": 3},
+        {"spr": 4, "con": 4},
+    ],
+    "Cleric": [
+        {"spr": 5, "con": 2},  # magic damage / healing
+        {"spr": 4, "con": 4},  # hybrid
+        {"con": 5, "spr": 3},  # tank/support
+    ],
+    "Seal Master": [
+        {"con": 5, "spr": 3},  # control / tank
+        {"con": 4, "spr": 4},  # hybrid support
+        {"spr": 5, "con": 3},  # battle variant
+    ],
+    "Explorer": [
+        {"spr": 5, "con": 3},
+        {"spr": 4, "con": 4},
+    ],
+    "Voyager": [
+        {"spr": 5, "con": 2},  # magic/coral damage
+        {"spr": 4, "con": 4},  # hybrid
+        {"con": 5, "spr": 3},  # tank
+    ],
 }
-FAMILY = {
-    "Swordsman": "Swordsman", "Champion": "Swordsman", "Crusader": "Swordsman",
-    "Hunter": "Hunter", "Sharpshooter": "Hunter",
-    "Herbalist": "Herbalist", "Cleric": "Herbalist", "Seal Master": "Herbalist",
-    "Explorer": "Explorer", "Voyager": "Explorer",
-}
+NEWBIE_FAMILIES = ("Swordsman", "Hunter", "Herbalist", "Explorer")
 GEAR_SLOTS = {0, 2, 3, 4, 6, 9}        # head, body, gloves, shoes, left hand, right hand
 
 
@@ -68,22 +113,25 @@ class LiveProgress:
         self.rng = rng or random.Random(f"progress:{name}")
         seeded = random.Random(f"build:{name}")
         self._build_index = seeded.randrange(6)
+        self._newbie_family = NEWBIE_FAMILIES[self._build_index % len(NEWBIE_FAMILIES)]
         self._noise = {k: seeded.uniform(0.8, 1.2) for k in STATS}
-        self._luck_lover = seeded.random() < 0.10
         self._skill_taste = random.Random(f"skills:{name}")
         self._skill_weights: dict[int, float] = {}
 
     # ---------------- build ----------------
     def build(self) -> dict[str, float]:
-        job = self.conn.me().job
-        family = FAMILY.get(job)
-        if family is None:                                     # Newbie: aim at a class anyway
-            family = sorted(BUILDS)[self._build_index % len(BUILDS)]
+        job = str(self.conn.me().job or "").strip()
+        if job.casefold() == "newbie":
+            family = self._newbie_family
+        else:
+            family = next((name for name in BUILDS if name.casefold() == job.casefold()), None)
+            if family is None:
+                # Unknown/custom jobs get a conservative CON fallback instead of an
+                # unrelated class build that could put points into ACC or SPR by mistake.
+                return {"con": 1.0}
         options = BUILDS[family]
         weights = dict(options[self._build_index % len(options)])
         weights = {k: v * self._noise[k] for k, v in weights.items()}
-        if self._luck_lover:
-            weights["luk"] = weights.get("luk", 0) + 0.8
         return weights
 
     def plan_points(self, points: int) -> dict[str, int]:
@@ -93,7 +141,7 @@ class LiveProgress:
         for _ in range(points):
             k = self.rng.choices(keys, w)[0]
             out[k] = out.get(k, 0) + 1
-        return out
+        return {STAT_WIRE_NAME[k]: value for k, value in out.items()}
 
     # ---------------- one decision ----------------
     def act(self, now: float, busy: bool) -> str | None:
@@ -124,7 +172,8 @@ class LiveProgress:
         plan = self.plan_points(spend)
         st.stat_due = None if spend == points else now + self._delay()
         if c.add_stat_points(plan):
-            return "put points into " + ", ".join(f"{k.upper()} +{v}" for k, v in sorted(plan.items()))
+            return "put points into " + ", ".join(
+                f"{STAT_LABEL.get(k, k.upper())} +{v}" for k, v in sorted(plan.items()))
         return None
 
     def _skills(self, now: float) -> str | None:
@@ -191,3 +240,4 @@ class LiveProgress:
         if c.equip(best.id):
             return f"put on {best.name}"
         return None
+
