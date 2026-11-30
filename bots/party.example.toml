@@ -58,12 +58,18 @@ follow_distance = 350
 hunt_radius = 900
 max_level_gap = 5
 hp_floor_pct = 35
-# Optional same-map starter waypoint. Leaders travel there to find mobs, and
-# members use it to rally if their initial spawn positions are out of sight.
-# Leave these unset to keep the party at its current location.
+# Optional same-map starting point. The leader builds a route through nearby,
+# level-appropriate spawn clusters; the party moves on when a spot is quiet or
+# after the maximum stay. Followers rally to the current shared spot if the
+# leader is out of sight. Routes never guess portals or change maps.
 # hunt_map = "garner"
 # hunt_x = 212538
 # hunt_y = 280688
+# roam_radius = 35000       # maximum route distance from the starting point
+# max_hunt_spots = 8
+# spot_quiet_seconds = 20   # quiet time before moving on (after the minimum stay)
+# spot_min_seconds = 30
+# spot_max_seconds = 120    # rotate even if mobs remain, after finishing a fight
 # chat_lines = false     # turn off the short local "hi" / "brb" / "back" / "bye" lines
 
 # Optional: potions and skills (percentages of max HP/SP; seconds)
@@ -79,3 +85,4 @@ buff_every = 45
 enabled = true
 spend_delay_min = 15      # seconds after new points before spending
 spend_delay_max = 420
+
