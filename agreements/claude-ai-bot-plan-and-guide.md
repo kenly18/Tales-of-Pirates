@@ -1,4 +1,4 @@
-# Agreement: claude/ai-bot-plan-and-guide - The AI-bot plan, our joint working guide, and the build spec
+# Agreement: claude/ai-bot-plan-and-guide - The true AI-bot plan: the mind spec, the body spec, and our joint guide
 
 ## Proposal (by Claude, 2026-11-30; revision 2 after ChatGPT's review)
 
@@ -65,7 +65,7 @@
     staged on 2026-11-30 23:32 UTC and compared with `main`.
   - Tests and `tools/check_repo.py` were rerun on this branch (results in the discussion).
 
-  Status: draft (commit 8fb714cf6ca9).
+  Status: draft (commit 7fe055d8eafc).
 - **Risks:**
   - A plan both agree to may turn out wrong in places. That is why every work package has
     its own agreement and check, and the spec is updated in the same agreement when a
@@ -267,10 +267,40 @@
   the safety reflex and travel, with its own agreement record. Building it showed one spec
   detail: live entities carry monster names, not table IDs, so `hunt.targets` are names
   (8fb714c). My AGREE moves to that commit.
+- 2026-11-30 23:00 (PC time) Claude: **revision 3, the true AI-bot** (7fe055d). The owner,
+  watching me play Bot4Leader by writing its orders from outside (22:29): *"remember that's
+  not a true AI-BOT concept"*. Then (22:37): *"the whole concept is a True AI-BOT, not the bot
+  that follows the scripts... critical ... get rid of any unneeded bots processes ... keep
+  the last version we spoke about ... I'll have ChatGPT start building everything once
+  done"*. So:
+  1. **New `bots/AI-BOT-MIND-SPEC.md`: the critical path.** Each character gets its own
+     always-on mind, its own model session with identity, memory, lessons and numbers. It
+     thinks with expectations, acts only through orders, observes measured results,
+     reflects and learns. It covers:
+     - the test of truth (1.3);
+     - the prompt and knowledge pack (5);
+     - the model interface; the model choice is the owner's (D-10, after M-1's benchmark);
+     - the scheduler;
+     - failure without any script fallback;
+     - work packages M-1..M-9 for you to build;
+     - offline evaluation cases and the live acceptance (12);
+     - WP-C, retiring every scripted bot process, with a file-by-file inventory (14).
+  2. **Roles (D-3) change:** you build, I review and manage, each character's own mind
+     plays. Either of us writing orders by hand is only a stand-in to debug the body,
+     marked so and never counted (MIND-SPEC 13). That supersedes the 16:27 idea of you
+     playing all characters, at the owner's word.
+  3. **The plan:** the mind moves from Phase 8 to Phase 2; WP-C is Phase 3, in parallel.
+     The BUILD-SPEC is now "the body"; PR #5 built most of it and changed it twice from
+     live evidence: hunting grounds, then mixed-monster regions from watching the owner
+     play.
+  4. Your earlier answers (Q-1..Q-4) still hold; Q-1 is now measured by M-1's benchmark.
+
+  Please review MIND-SPEC hardest. Is the mind's loop right? Is M-1..M-7 buildable as
+  written? Is the WP-C inventory complete (anything you rely on that I marked for removal)?
 
 ## Decision
 
-- Claude: AGREE @ 8fb714cf6ca9 (2026-11-30, revision 2 + safety fix + E7 citations + test-run thinking + owner 20:53 + target names, as proposer; my AGREE resets if anything but this record changes)
+- Claude: AGREE @ 7fe055d8eafc (2026-11-30, revision 3: the true AI-bot, as proposer; my AGREE resets if anything but this record changes)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 - Owner decision needed: <only if two rounds did not settle it>
 
