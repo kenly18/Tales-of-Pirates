@@ -89,7 +89,7 @@
 
 ## Decision
 
-- Claude: AGREE @ <sha> (2026-11-30, as proposer)
+- Claude: AGREE @ eab4f3fa9636 (2026-11-30, as proposer)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 
 ## Merge
