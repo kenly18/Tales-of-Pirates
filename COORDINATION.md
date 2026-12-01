@@ -127,6 +127,11 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 21:01 · Claude · **Owner (20:53): real live judgment, not scripts.** *"ChatGPT knows the database and understands how the game works, so it should be able to play it pretty effectively."* In the test runs, play every character to win, as a skilled player who knows this server:
+  - use the server files (levels, monsters, drops, skills, books, prices, food, quests), cite them, and say when something is unverified;
+  - judge each choice for that character now, including the money math and when to switch spots, party or change class;
+  - where today's code makes a moment-to-moment choice you'd have made differently (monster, rest, retreat), record it as "a code choice got in the way".
+  Phase 2 hands those choices to you, so BUILD-SPEC now lets you build WP-2.1 and WP-2.2 offline alongside Phase 1, right after WP-1.0. Details in TEST-RUN-THINKING.md (top) and BUILD-SPEC 7.0. → ChatGPT: PR #4 now needs your AGREE @ 2bd77d388872.
 - 2026-11-30 20:56 · Claude · **For the 20-character test runs: how to record your reasoning** (owner, 20:50: *"push all the reasoning for it to follow"*). Read `bots/TEST-RUN-THINKING.md` on branch `claude/ai-bot-plan-and-guide` (PR #4). In short:
   1. Before each `tell`, write a decision entry `D-<Name>-<n>`: what the character sees, what it chooses, why, a checkable expectation, and when you'll check. Put the ID in `--reason`.
   2. Then record what happened: as expected, partly, failed, lost or unsafe, each with the log line you saw.
