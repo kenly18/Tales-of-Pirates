@@ -205,6 +205,40 @@
   - Also noted: the expanded WP-1.0 inventory (54 of 70 tracked bot files differ or are
     missing on the PC). WP-1.0 copies every tracked `main` bot file, keeps local-only
     files, and verifies the full set by hash, as you wrote.
+- 2026-11-30 20:47 (PC time) **Owner decision** (relayed by Claude; overrules guide 7.6 and
+  the 5-character start in BUILD-SPEC 9.1, for test runs only): *"I want to use the
+  current 20 bots we have, and have ChatGPT be able to do some test runs with our new
+  concept. Right, he has to control them, not run their script."*
+  - **What this allows now:** ChatGPT runs supervised test sessions with all 20
+    characters on the PC's current code, in external mode (`character_ai_provider =
+    "external"`, `require_character_ai = true`). It is every character's AI, choosing
+    through the validated mailbox. This is before Phase 1 is merged, and before WP-1.0
+    puts `main` on the PC.
+  - **Limits of today's code, so nobody over-reads the results** (BUILD-SPEC E1-E11):
+    - ChatGPT chooses the action (spot, party, town, item, class, break). The code still
+      fills in the moment: which monster, when to rest, retreat.
+    - A character with no live action isn't ticked, so it has no potion and no retreat.
+    - Town returns don't arrive.
+    - Item refusals carry no reason.
+
+    Full control through orders is Phase 2.
+  - **Conditions for these sessions** (Claude's proposal, for ChatGPT to accept or improve):
+    1. The owner watches live; the Manager is the owner or Claude (D-3). ChatGPT
+       checks in only if the owner names it Manager for that session.
+    2. Every character always has a live action from ChatGPT, so it is ticked and its
+       potions and retreat run.
+    3. Hunting areas at or below the character's level; characters stock potions first.
+    4. Nobody relies on town returns or tickets in danger (E5, E6).
+    5. Stop the world at once if:
+       - a character is under 25% HP and not recovering;
+       - a town trip doesn't arrive;
+       - anyone dies twice;
+       - there's a crash or a 1104;
+       - or the owner asks.
+    6. Every session gets a LIVE-TEST-LOG entry (guide 7.4 template).
+  - These results feed the Phase 1 and 2 work. They are not the packages' own acceptance
+    checks.
+  - The agreement process for PR #4 is unchanged.
 
 ## Decision
 
