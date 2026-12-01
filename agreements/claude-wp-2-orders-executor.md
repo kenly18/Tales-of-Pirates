@@ -107,7 +107,7 @@
 
 ## Decision
 
-- Claude: AGREE @ c5a15ea23eec (2026-11-30, as proposer; after the live test)
+- Claude: AGREE @ b934c98ed253 (2026-11-30, as proposer; after the live test and the mixed-region grounds)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 
 ## Merge
