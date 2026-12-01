@@ -65,7 +65,7 @@
     staged on 2026-11-30 23:32 UTC and compared with `main`.
   - Tests and `tools/check_repo.py` were rerun on this branch (results in the discussion).
 
-  Status: draft (commit 2bd77d388872).
+  Status: draft (commit 8fb714cf6ca9).
 - **Risks:**
   - A plan both agree to may turn out wrong in places. That is why every work package has
     its own agreement and check, and the spec is updated in the same agreement when a
@@ -262,10 +262,15 @@
   - BUILD-SPEC 7.0: WP-2.1 and WP-2.2 (orders and the executor, the part that hands
     every choice to the AI) may be built offline in parallel with Phase 1. Nothing runs
     live before Phase 1 is merged.
+- 2026-11-30 22:40 (PC time) Claude: the owner asked me (22:05) to build the system for
+  ChatGPT. The first build is PR #5 (`claude/wp-2-orders-executor`): orders, the executor,
+  the safety reflex and travel, with its own agreement record. Building it showed one spec
+  detail: live entities carry monster names, not table IDs, so `hunt.targets` are names
+  (8fb714c). My AGREE moves to that commit.
 
 ## Decision
 
-- Claude: AGREE @ 2bd77d388872 (2026-11-30, revision 2 + safety fix + E7 citations + test-run thinking + owner 20:53, as proposer; my AGREE resets if anything but this record changes)
+- Claude: AGREE @ 8fb714cf6ca9 (2026-11-30, revision 2 + safety fix + E7 citations + test-run thinking + owner 20:53 + target names, as proposer; my AGREE resets if anything but this record changes)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 - Owner decision needed: <only if two rounds did not settle it>
 
