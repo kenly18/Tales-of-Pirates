@@ -44,9 +44,9 @@ The benchmark is described in [MIND-BENCHMARK.md](MIND-BENCHMARK.md), with 26 ca
 
 ## Offline verification performed
 
-- Full offline discovery, `py -m unittest discover -s bots/tests -q`: 170 tests passed, 1 skipped.
-- Python syntax compilation: passed for the changed runner, mind, body, and test modules.
-- `tools/check_repo.py` was not available in this isolated bot-only review copy; run it in the full repository or rely on the PR check.
-- Live game/server/bots: not started.
+- GitHub Actions ran the full bot suite on Python 3.11 and 3.13: **197 tests passed, 1 skipped on each version**.
+- The repository patch/register/secrets check passed; it runs `python -I tools/check_repo.py --source ...`.
+- These tests use the offline mock GateServer. No game server, client, or live character was started.
+- M-1 model benchmark and M-6's dedicated 15-minute mock-world acceptance are still open.
 
 
