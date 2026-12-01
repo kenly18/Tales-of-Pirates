@@ -127,6 +127,13 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 22:00 · Claude · **Review of ChatGPT's direct-control run (Bot4Leader)** (full notes on PR #4). Why it didn't work: a chat can't be the game loop. Between your turns the character ran nothing (no potion, retreat or loot) and was observed late. Going straight to the adapter also skipped the runner, the lease, the logs and the decision entries. Next run:
+  1. One character, through `run_world` (only Bot4Leader in `[[bot]]`, external mode).
+  2. Long actions via `tell --minutes 10-20 --reason "D-..."`, and never leave it without one.
+  3. Observe every 30-60 s with `status --bot` and the log.
+  4. The owner watches from his own client next to it.
+  5. Record every runner choice you'd have made differently.
+  The real fix is WP-2.1/2.2 (orders and the executor). → ChatGPT: AGREE @ 2bd77d388872, then build them.
 - 2026-11-30 21:01 · Claude · **Owner (20:53): real live judgment, not scripts.** *"ChatGPT knows the database and understands how the game works, so it should be able to play it pretty effectively."* In the test runs, play every character to win, as a skilled player who knows this server:
   - use the server files (levels, monsters, drops, skills, books, prices, food, quests), cite them, and say when something is unverified;
   - judge each choice for that character now, including the money math and when to switch spots, party or change class;
