@@ -4,10 +4,11 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 
 ## Current checkpoint
 
-- [AI-BOT-PLAN.md](AI-BOT-PLAN.md) — **the AI-bot plan** (proposal until agreed): the owner's design (each character's AI is the only chooser; one Manager AI supervises; scripts are hands and feet; the safety reflex only protects), orders, the improvement loop, and the phases.
-- [AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md) — **what to build, exactly** (proposal until agreed): who chooses what, the evidence, the order format, the executor, the safety reflex, continuity, and the work packages with their files, tests and checks.
+- [AI-BOT-PLAN.md](AI-BOT-PLAN.md) — **the AI-bot plan** (proposal until agreed): the true AI-bot (each character's own always-on mind is the player; one Manager AI supervises; scripts are hands and feet; the safety reflex only protects), the phases with the mind as the critical path, and the owner's decisions.
+- [AI-BOT-MIND-SPEC.md](AI-BOT-MIND-SPEC.md) — **the mind of a true AI-bot, what to build exactly** (proposal until agreed): what is and isn't an AI-bot, the mind's loop, identity, memory, lessons and numbers, the prompt, the model choice, the scheduler, learning, work packages M-1..M-9, evaluation, and retiring the script bots (WP-C).
+- [AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md) — **the body, what to build exactly** (proposal until agreed): who chooses what, the evidence, the order format, the executor, the safety reflex, continuity, and the body's work packages (most built in PR #5).
 - [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md) — **how Claude and ChatGPT work together** (proposal until agreed): agreements, the shared playground, deploying, and test sessions where ChatGPT plays the AI-bot and the Manager watches.
-- [TEST-RUN-THINKING.md](TEST-RUN-THINKING.md) — **how ChatGPT records its reasoning in test runs**: before each decision what it sees, chooses, why and expects; then what happened, failures with labelled guesses, the moments it was lost, and the findings for the session log.
+- [TEST-RUN-THINKING.md](TEST-RUN-THINKING.md) — how a **stand-in** (ChatGPT or Claude writing orders by hand to debug the body, never the AI-bot) records what it chose, why and what happened.
 - [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
 - [MANAGING.md](MANAGING.md) — **the manager's job**: start, check in, what to watch (`status`, `report`, `career`), when to step in, how to record a run.
 - [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the supervised external-AI run of 2026-11-30 14:55–15:31 (PC time): 20 characters in four parties, stopped on the owner's request after Bot3Cleric fell to 3% HP while town returns didn't move; final logouts unconfirmed.

@@ -6,6 +6,12 @@ characters on today's code, before Phase 1. It is part of the agreement
 [`agreements/claude-ai-bot-plan-and-guide.md`](../agreements/claude-ai-bot-plan-and-guide.md);
 ChatGPT can improve it like any other part.
 
+**Scope since revision 3 (owner, 22:29 and 22:37):** this applies only to **stand-in
+sessions**, where ChatGPT or Claude writes orders by hand to debug the body (AI-BOT-GUIDE
+7.2b). Those are not true AI-bots. Once the characters' own minds play (MIND-SPEC), the
+same thinking is built into every order: `reflection`, `expect` on every step,
+`lessons_applied`, and the reflections after each outcome.
+
 **Why.** A log shows what the code did. It doesn't show what the player meant to happen.
 The owner wants the player's side, from ChatGPT as each character's AI:
 

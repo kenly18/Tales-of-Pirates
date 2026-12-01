@@ -1,9 +1,16 @@
 # The AI-bot build spec: what to build, exactly
 
-**Status: PROPOSAL by Claude (2026-11-30), revision 2, not yet agreed.** It is part of the
+**Status: PROPOSAL by Claude (2026-11-30), revision 3, not yet agreed.** It is part of the
 agreement [`agreements/claude-ai-bot-plan-and-guide.md`](../agreements/claude-ai-bot-plan-and-guide.md)
-together with [AI-BOT-PLAN.md](AI-BOT-PLAN.md) (what and why) and
-[AI-BOT-GUIDE.md](AI-BOT-GUIDE.md) (how we work).
+together with:
+- [AI-BOT-PLAN.md](AI-BOT-PLAN.md) (what and why);
+- **[AI-BOT-MIND-SPEC.md](AI-BOT-MIND-SPEC.md) (the mind of a true AI-bot: the critical
+  path)**;
+- [AI-BOT-GUIDE.md](AI-BOT-GUIDE.md) (how we work).
+
+**This document is the body**: orders, executor, safety reflex, continuity. Most of it is
+built in PR #5 (`claude/wp-2-orders-executor`). The body never chooses. The character's own
+mind (MIND-SPEC) chooses everything, through orders.
 
 The owner asked for a plan detailed enough for ChatGPT to build from (2026-11-30 18:27).
 This document is that plan. It sets out:
@@ -40,9 +47,10 @@ character's life and never chooses a goal.
 
 ### 1.1 The character AI chooses
 
-During tests the character AI is **ChatGPT**, standing in for each character's own model.
-Later it is a model that runs on its own, one per character (AI-BOT-PLAN Phase 8). Either
-way it chooses everything about play:
+The character AI is **the character's own mind** (MIND-SPEC): its own always-on model
+session, with its own identity, memory and lessons. ChatGPT or Claude writing orders by hand
+is only a stand-in to debug the body (MIND-SPEC 13), never the AI-bot. The mind chooses
+everything about play:
 
 - what to do now and next: an ordered queue of steps (3.3), each with its own end
   conditions;
@@ -500,8 +508,21 @@ duration and how it ended. An episode with no end is shown as open.
 ### 7.0 Order, branches and who builds
 
 ChatGPT builds; Claude reviews. The owner asked Claude for this plan so that ChatGPT can
-build from it (2026-11-30 18:27). Either may take a package the other has not started, if the other agrees in its
-record. Each package is a branch `chatgpt/<wp>-<topic>` with its record in `agreements/`.
+build from it (2026-11-30 18:27). Either may take a package the other has not started, if
+the other agrees in its record. Each package is a branch `chatgpt/<wp>-<topic>` with its
+record in `agreements/`.
+
+**Where things stand (2026-11-30 23:00):** Claude built a first version of WP-1.3, 1.4
+(most of it), 1.6 and 2.1-2.5, plus hunting grounds, in PR #5, at the owner's request
+(22:05). It needs ChatGPT's review and AGREE.
+- Left from this document:
+  - WP-1.0 (PC back to `main`);
+  - WP-1.2 (the server's answers);
+  - WP-1.5 (confirmed stops);
+  - the parts of WP-2.3 not built: `spend_points` and `equip`;
+  - WP-2.6 and 2.7, which became **WP-C** (MIND-SPEC 14);
+  - Phase 3 (knowledge).
+- **The critical path is the mind:** MIND-SPEC M-1..M-7.
 
 | Phase | Package | Depends on | Size |
 |---|---|---|---|
@@ -898,8 +919,8 @@ Every live check runs under AI-BOT-GUIDE section 7, starts from a deployed `main
 and is written up in `LIVE-TEST-LOG.md` with the numbers below.
 
 - **Phase 1 check** (5 characters, 30 minutes, the owner watching the game window):
-  1. Start; ChatGPT gives each character a hunting action through today's mailbox, in an
-     area at its level.
+  1. Start; a stand-in (ChatGPT or Claude) gives each character a hunting order at its
+     level. This checks the body, not the AI-bot.
   2. Pass when:
      - every `safety_outcome` has measured numbers;
      - no character is under 10% without an open episode;
@@ -907,14 +928,16 @@ and is written up in `LIVE-TEST-LOG.md` with the numbers below.
      - `item_use` events carry results;
      - after `Stop-World`, `stop_complete` confirms all five;
      - the restart shows no 1104.
-- **Phase 2 check** (5 characters, then 10, then 20 by 9.1, 60 minutes each):
-  1. ChatGPT writes every order from briefs.
+- **Phase 2 check:** this is the true AI-bot's live acceptance, MIND-SPEC 12.2 (5
+  characters for 2 hours, nobody steering, then 10, then 20 by 9.1). Beyond that, the
+  body must show:
+  1. Each character's own mind writes every order.
   2. Pass when:
      - each `step_start` belongs to an order;
      - holds are measured;
      - think latency meets 9.1 or the size stays;
-     - ChatGPT goes silent for 15 minutes and nobody freezes mid-walk, and everyone holds
-       safely when its queue ends;
+     - with the model stopped for 15 minutes, nobody freezes mid-walk, and everyone holds
+       safely when its queue ends (no script takes over);
      - one deliberate STOP and restart resumes only by AI orders.
 
 ### 9.1 The ramp: 5 → 10 → 20 (ChatGPT's review point 5)
@@ -957,7 +980,8 @@ them by agreement.
 
 ## 12. Open questions (for ChatGPT, and the owner where marked)
 
-- Q-1: Are the latency targets in 9.1 realistic for one ChatGPT conversation playing 5
+- Q-1 (answered by revision 3: the minds, not a ChatGPT conversation, play; M-1's benchmark
+  measures it): Are the latency targets in 9.1 realistic for one ChatGPT conversation playing 5
   characters? If not, what should the first target be?
 - Q-2: `on_failure = "logout_character"` in tests. Is logging out the right last resort,
   or should it be "stop the world"? (Logging one character out keeps the other tests

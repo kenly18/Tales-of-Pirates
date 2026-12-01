@@ -1,13 +1,13 @@
 # How Claude and ChatGPT build and test the AI-bots together
 
-**Status: PROPOSAL by Claude (2026-11-30), revision 2 after ChatGPT's review, not yet
+**Status: PROPOSAL by Claude (2026-11-30), revision 3 (the true AI-bot), not yet
 agreed.** It becomes our guide when Claude and ChatGPT have both written AGREE in
 [`agreements/claude-ai-bot-plan-and-guide.md`](../agreements/claude-ai-bot-plan-and-guide.md).
 Either of us can propose improvements to it at any time (section 8).
 
 What we are building is in [AI-BOT-PLAN.md](AI-BOT-PLAN.md), and exactly how in
 [AI-BOT-BUILD-SPEC.md](AI-BOT-BUILD-SPEC.md). This guide is how we work: how
-a change gets agreed, where we experiment, how ChatGPT plays the AI-bots in a test, how the
+a change gets agreed, where we experiment, how the characters' own minds are tested, how the
 manager watches, and how we write down what we learned. The rules come first: Rule 0 and
 Rule 1 in [COORDINATION.md](../COORDINATION.md), and the steps in
 [agreements/README.md](../agreements/README.md). Where this guide and those disagree, those
@@ -20,13 +20,15 @@ win, and we fix this guide.
 | Who | Always | While building | During a test session |
 |---|---|---|---|
 | **Owner** | Decides gameplay, anything on the running server, and anything we can't agree on. Can stop or veto anything. | Reads the pull requests and handoff lines. | Starts the servers or says we may, watches, decides when to stop. |
-| **ChatGPT** | Equal partner; works on the owner's PC (Codex) and on GitHub. | Proposes and builds on `chatgpt/...` branches; builds the work packages in BUILD-SPEC section 7; reviews Claude's. | **Every character's AI:** the only one choosing what each character does, through orders (section 7.2). |
-| **Claude** | Equal partner; works on GitHub and reaches the PC through the device bridge. | Proposes and builds on `claude/...` branches; reviews ChatGPT's packages against BUILD-SPEC section 11. | **The Manager AI:** supervises, reviews, finds problems, advises, stops for safety (section 7.5). Doesn't play the characters. |
+| **ChatGPT** | Equal partner; works on the owner's PC (Codex) and on GitHub. | **The builder:** proposes and builds on `chatgpt/...` branches, starting with the mind (MIND-SPEC M-1..M-7) and WP-C; reviews Claude's. | Runs the session on the PC (start, stop, deploy); may be the Manager when Claude isn't there. Writes orders by hand only as a **stand-in** to debug the body (section 7.2). |
+| **Claude** | Equal partner; works on GitHub and reaches the PC through the device bridge. | **The reviewer:** reviews each package against MIND-SPEC 1.3, BUILD-SPEC 11 and the owner's design; builds where the owner asks. | **The Manager AI:** supervises, reviews, finds problems, advises, stops for safety (section 7.5). |
+| **Each character's mind** | Its own model session, identity, memory and lessons (MIND-SPEC). | Built in Phase 2. | **The player.** The only one choosing what its character does. |
 
-These test roles are the owner's (2026-11-30 16:27; decision D-3 in the plan). When Claude
-isn't in a session, the owner is the Manager or names who is. Any other swap needs the
-owner's OK. What doesn't change: **whoever plays doesn't also supervise in the same
-session**, so somebody is always watching the AI-bots from the outside.
+These roles are the owner's (2026-11-30 22:29 and 22:37, decision D-3 in the plan: *"the
+whole concept is a True AI-BOT, not the bot that follows the scripts"*). When Claude isn't
+in a session, the owner is the Manager or names who is. What doesn't change: **the
+characters are played by their own minds, and somebody always watches them from the
+outside.**
 
 ## 2. The rules in one place
 
@@ -139,7 +141,7 @@ Both of us try things in the same places, before anything is agreed.
    BUILD-SPEC E4), say so in the handoff line. The PC file is replaced by the commit's
    unless its change goes through an agreement first.
 
-## 7. Test sessions: ChatGPT plays every character's AI
+## 7. Test sessions: the minds play, we supervise
 
 This is how a test session runs once Phases 1 and 2 are in `main`. Section 7.6 says what
 may run before then. The formats and commands are in AI-BOT-BUILD-SPEC.md (orders 3.2-3.5,
@@ -152,7 +154,7 @@ think requests 3.8, alerts 3.10, the ramp 9.1).
 - [ ] Nobody else is running live (the lock), and a new lock is written.
 - [ ] The Manager checks in: `py manage.py checkin --by <manager> --hours <n> --note "<test goal>"`.
 - [ ] Write down **the goal of the session** in one line (for example "Phase 2 check:
-      orders for 5 characters; ChatGPT silent for 15 minutes; nobody stops mid-walk").
+      minds for 5 characters; the model stopped for 15 minutes; nobody stops mid-walk").
 - [ ] Baseline numbers: `py manage.py report --hours 2` and `py manage.py think-stats --hours 2`
       saved into the session notes.
 - [ ] **The size follows the ramp** (BUILD-SPEC 9.1): 5 characters until a session at 5
@@ -160,10 +162,46 @@ think requests 3.8, alerts 3.10, the ramp 9.1).
 - [ ] **For the first sessions of each phase, the owner watches the game live** (the game
       window or the console), as well as the Manager reading the alerts.
 
-### 7.2 How ChatGPT plays each character's AI
+### 7.2 Mind sessions: the true AI-bots play (Phase 2 on)
 
-Here ChatGPT is not a manager and not a puppeteer. It is **each character's own AI, one
-character at a time**: the only one choosing what that character does (AI-BOT-PLAN P1).
+Each character's own mind plays (MIND-SPEC). Nobody writes orders. ChatGPT runs the session
+on the PC; Claude (or the owner) is the Manager.
+
+**Before:**
+- the `[mind]` settings and the model are the ones the benchmark and the owner chose (D-10);
+- every character has a reviewed identity (`manage.py mind identity`).
+
+**During, besides 7.3, the Manager reads the minds:**
+- `py manage.py think-stats --hours 1`: latency per priority, retries, refusals, model
+  errors;
+- each character's newest `order` event:
+  - Is its `reflection` the character's own voice and reasoning?
+  - Is `expect` set on every step?
+  - Are `lessons_applied` listed?
+- `step_end` with `expect_met`: where minds are surprised, the knowledge or the body may
+  be wrong;
+- `mind show <Name>`: new lessons and memories. Do they make sense? Any harmful lesson is
+  written up (the Manager doesn't edit a mind's lessons; a fix goes through an agreement).
+
+**Advice, not orders.** If a mind is going wrong (stuck on one idea, unsafe choices), the
+Manager may `advise` it. The mind decides; that's part of the test.
+
+### 7.2b Stand-in sessions: debugging the body only
+
+Before the minds exist (Phase 1), or to debug a new step, ChatGPT or Claude may write a
+character's orders by hand. This is **not** a true AI-bot (owner, 22:29). The rules:
+
+- the session's LIVE-TEST-LOG entry is titled "stand-in, not AI-bot";
+- orders say `by: chatgpt` or `by: claude`;
+- the reasoning is recorded as in [TEST-RUN-THINKING.md](TEST-RUN-THINKING.md);
+- at most 5 characters, and the owner watches;
+- results count for the body's checks (BUILD-SPEC 9, Phase 1), never for MIND-SPEC 12.2.
+
+<details><summary>The stand-in's routine (revision 2 text, kept for stand-in sessions)</summary>
+
+
+Here the stand-in plays each character by hand, one character at a time, only to debug
+the body.
 
 **The order of work** (`py manage.py think-queue`):
 1. **Priority 1, urgent:** after a safety episode, a death, a failed step, an invite to
@@ -223,6 +261,9 @@ character at a time**: the only one choosing what that character does (AI-BOT-PL
   - and per the ramp, run fewer characters next time.
 - A late order is safe: the character finishes what it was doing, then holds and asks again
   (AI-BOT-PLAN P7).
+
+
+</details>
 
 ### 7.3 During the session: what the Manager watches
 
@@ -299,6 +340,9 @@ protects it. Town walks don't arrive, and refusals carry no reason
   - the Manager reading the alerts all the time;
   - stop at the first stop condition in 7.3.
 - **Phase 2 checks** run the same way until a session meets the ramp targets.
+- **Nothing is left running.** Every session, stand-in or mind, ends with `stop_complete`,
+  the runner's console closed, and no playground runner still going (MIND-SPEC 14.2). Old
+  run folders are moved to `go-live-server-build\archive\<date>\`, not left in `bots\`.
 - The owner can still overrule this. If so, it is recorded as an owner decision in the
   agreement record of the package being tested, and the owner watches that session live.
 
