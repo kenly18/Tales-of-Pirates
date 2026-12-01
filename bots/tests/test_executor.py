@@ -114,6 +114,10 @@ class ExecutorTests(unittest.TestCase):
         c = self.connect()
         ex = self.executor(c)
         ex.restore(None)
+        # The mock announces actors asynchronously after login. Wait for the incoming
+        # actor packet instead of racing the receiver thread (notably on Python 3.13).
+        self.assertTrue(_until(lambda: any(e.name == "Forest Spirit" for e in c.nearby(1500)),
+                               lambda: None, 3.0), "Forest Spirit was not visible after login")
         monster = next(e for e in c.nearby(1500) if e.name == "Forest Spirit")
         monster.kind = "unknown"        # live name-table mismatch must not disable protection
         monster.target_id = c.me().id
