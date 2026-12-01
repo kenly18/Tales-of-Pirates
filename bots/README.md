@@ -2,7 +2,20 @@
 
 This repository contains an offline Tales of Pirates simulator and a source-specific Mothanna DX9 live character system. The simulator uses Python 3.11+ standard library; the live GateServer adapter also needs the optional dependency in `requirements-live.txt`.
 
-The approved live runner is `run_world.py`: each character has its own mind, and an AI manager steers through a checked lease and validated intents. The owner’s Rule 0 prohibits bot play without that active management. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, or party scenario. Low HP at login remains under investigation.
+## Continuous character AI status — 2026-12-01
+
+The model-owned candidate is `run_ai_world.py`: each character has its own persistent
+model mind, chooses its goals and game actions, and continues a safe accepted order while
+the model thinks. The runner only validates and carries out the character's choice; there
+is no scripted chooser or manual-order fallback. This is a separate candidate, not yet
+the approved live runner. It is not connected to `Start-World.bat`, and progression
+actions, provider benchmarking, lease renewal, and live acceptance remain open. Read
+[`AI-BOT-READINESS.md`](AI-BOT-READINESS.md) before any live use.
+
+`run_world.py` remains the current managed runner under Rule 0. The 2026-11-30 managed
+session is historical supervised evidence, not proof that this candidate is ready. It
+does not certify every behavior, map transition, shop, or party scenario. Low HP at login
+remains under investigation.
 
 Use [`INDEX.md`](INDEX.md) to find the right guide, code area, tests, and current evidence. [`COORDINATION.md`](../COORDINATION.md) records active work ownership.
 
@@ -21,7 +34,14 @@ python3 -m unittest discover -s tests    # the tests
 
 `run_live.py` is retained for explicit protocol diagnostics. It is not the managed bot world and must not be used to run live bot characters under Rule 0. Keep live character sessions on `run_world.py` with an active AI-manager lease. Offline adapter behavior is covered by the mock GateServer tests; the live session evidence is recorded in [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md).
 
-### A world of characters with their own minds (the way forward)
+### Current live runner: `run_world.py`
+
+This is the previously approved managed path: it combines per-character rules and state
+with an external manager's validated suggestions (and an optional planner). It is not the
+new continuous model-owned design where each character's own model selects its complete
+orders. The model-owned candidate is `run_ai_world.py`; it remains blocked from live use
+until the readiness checklist passes and the owner approves acceptance. The details below
+describe `run_world.py` only.
 
 `run_world.py` replaces the fixed leader-and-followers party (see `AGENCY-PLAN.md`). Every
 character in `world.toml` has its own personality (achiever, socializer or explorer,

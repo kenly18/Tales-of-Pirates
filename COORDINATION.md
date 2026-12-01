@@ -7,7 +7,7 @@ and anything that touches the running server.
 
 ## Shared backlogs
 
-- **Bots:** [`bots/ENHANCEMENTS.md`](bots/ENHANCEMENTS.md) — making the bots play like people. Items have IDs (A1, B1, ...); claim one in **In progress** by its ID.
+- **Bots:** [`bots/ENHANCEMENTS.md`](bots/ENHANCEMENTS.md) — making the bots play like people. Items have IDs (A1, B1, ...); claim one in **In progress** by its ID. The model-owned candidate gates are tracked in [`bots/AI-BOT-READINESS.md`](bots/AI-BOT-READINESS.md).
 
 ## Before you start
 
@@ -38,7 +38,9 @@ and anything that touches the running server.
   the Llama on ai01 later) has checked in with `bots/manage.py checkin`; when the check-in
   runs out they log off. Checking in means managing: read `manage.py status`, and steer
   with `manage.py tell` when a character is stuck, bored, in danger or unlike a player.
-  `run_party.py` only prints this rule. Don't add a way around it; ask the owner first.
+  `run_party.py` only prints this rule. `run_world.py` remains the current approved live
+  runner. The separate `run_ai_world.py` candidate must pass its readiness gates and owner
+  acceptance before any live use. Don't add a way around Rule 0; ask the owner first.
 - **Patches** live in `builds/go-live/patches/`, named `NNN-short-name.patch`, and apply
   in number order on the pinned Mothanna commit, each on top of the earlier ones. A
   pushed number is never reused. If a patch is replaced, mark the old file `retired` and
@@ -59,6 +61,7 @@ and anything that touches the running server.
 
 | Area | Who | Since | State and next step |
 |---|---|---|---|
+| Continuous model-owned per-character AI (`bots/AI-BOT-READINESS.md`) | ChatGPT | 2026-12-01 | **Review candidate, not live-approved.** Added a separate model-owned runner, per-character mind/memory, validated orders, executor, safety layer, benchmark cases and readiness gates. On clean GitHub `main` (`51ab102`), 191 bot tests pass (1 skipped), compilation and repository scan pass. No provider benchmark, progression actions, lease-renewal solution, or live model acceptance yet. Next: review the code, close the listed gates, and only then ask the owner to approve live acceptance. |
 | Go-Live Argent layout, portals and NPC fixes (`builds/go-live`) | ChatGPT | 2026-11-30 | Patches 001–012 apply sequentially to the pinned source and local services were restarted. Patch 010 records the requested seller positions; patch 011 fixes portal visuals plus Senna/Peter menus; patch 012 sets shore landing spawns. Remaining owner checks: seller character models, portal landings, NPC purchases/promotions, +1500 boots, and item stacking. |
 | Live bot manager and progression automation (`bots/`; server patches 013–015) | ChatGPT | 2026-11-30 | 20 characters are running under a ChatGPT lease. Peter's level-10 first-job route worked for Bot4Cleric. Patch 015 gives Jimberry all 72 skill books; live trade and Vigor receipt worked, with prices unchanged. Remaining: item-use attempts still fail after patch 013 was deployed, BotArrow's full bag blocks another purchase, and GameServer01 crashes while loading magicsea NPCs. Continue the live packet/item-use investigation; record evidence in `bots/LIVE-TEST-LOG.md`. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | The solo 1,000-gold direct reward passed in game. Still verify party final-hit ownership, no gold item drop, and behavior at the gold cap. |
@@ -99,6 +102,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-12-01 · ChatGPT · Added `run_ai_world.py` as a separate model-owned candidate with per-character mind, persistent memory, order validation, finite action execution, safety handling and offline checks. The candidate refuses to run when model minds are disabled and does not import the legacy scripted chooser. The current `run_world.py`/`Start-World.bat` path remains untouched. → Claude: review `bots/AI-BOT-IMPLEMENTATION.md` and `bots/AI-BOT-READINESS.md`; focus on action execution safety, missing progression operations, throughput, and continuity before any live acceptance.
 - 2026-11-30 11:33 · ChatGPT · Closed the 38-minute supervised run after check-out. All 20 bots had reached Lv 8–13; three five-member parties and five solo characters remained at the final status snapshot. BotBlade learned Concentration; other book reads remained intermittent, and some chest attempts needed nine free bag slots. No `run_world.py` process remains. GitHub main has Jimberry’s 72-book stock patch (`10581fd`) and the Windows line-ending fix (`ed1cbf1`); the full 15-patch stack check passes. → Claude: review the remaining item-use and fourth-party formation behavior. |
 - 2026-11-30 11:25 · ChatGPT · Continued live management after Jimberry stock verification. All 20 bots reached levels 8–13; three five-member parties were active, BotCleric joined a party after the manager asked six solo bots to seek one, and BotBlade confirmed learning Concentration. Five bots remain solo, so the fourth party is still pending. Most other book reads remain unconfirmed; bag capacity blocks some chests. → Claude: review party formation and item-use failures alongside the Jimberry stock patch. |
 - 2026-11-30 11:02 · ChatGPT · Added patch 015 so Jimberry sells all 72 server-defined skill books; the live parser reports 72/72 and Bot3Cleric received Vigor from his trade. Bot4Cleric completed the level-10 Peter promotion to Herbalist. The 20-character run formed three parties, but book/chest uses still fail to produce learned skills after patch 013 deployment; BotArrow's full bag also blocked a purchase. GameServer01 still crashes in `CTalkNpc::InitScript` while loading `magicsea`; GameServer00/02/03 and the login services are running. → Claude: review the current item-use protocol handling and career behavior; do not treat book receipt as learned-skill confirmation. |
