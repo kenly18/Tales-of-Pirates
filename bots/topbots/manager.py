@@ -366,6 +366,16 @@ def character_state(ch, now: float) -> dict:
         "sp_pct": round(100 * me.sp / me.max_sp) if me.max_sp else None, "gold": me.gold,
         "bag": f"{me.slots_used()}/{me.bag_size}" if getattr(me, "bag_known", False) else "unknown",
         "dead": me.dead, "party": ch.conn.party_roster(),
+        "xp": me.xp, "sp": me.sp, "max_sp": me.max_sp, "hp": me.hp, "max_hp": me.max_hp,
+        "bag_items": ({str(i): {"name": ch.conn.items.name(i) if hasattr(ch.conn, "items") else str(i), "n": n}
+                       for i, n in (getattr(me, "bag_ids", None) or {}).items()}
+                      if getattr(me, "bag_known", False) else None),
+        "skills": (sorted(ch.conn.skill_levels()) if hasattr(ch.conn, "skill_levels") else None),
+        "nearby": [{"name": e.name, "kind": e.kind, "level": e.level, "hp_pct": round(e.hp_pct()),
+                    "dist": int(((e.x - me.x) ** 2 + (e.y - me.y) ** 2) ** 0.5),
+                    "attacking_me": e.target_id == me.id}
+                   for e in sorted(ch.conn.nearby(1500), key=lambda e: (e.x - me.x) ** 2 + (e.y - me.y) ** 2)[:15]
+                   if e.kind in ("monster", "player")],
         "pending_party_invites": invitations,
         "decision": {"activity": d.activity, "spot": d.spot, "reason": d.reason, "scores": d.scores,
                      "wants_party": d.wants_party} if d else None,
@@ -379,6 +389,7 @@ def character_state(ch, now: float) -> dict:
         "career": ch.career.summary() if getattr(ch, "knowledge", None) is not None else None,
         "self_care": ch.selfcare.summary() if getattr(ch, "selfcare", None) is not None else None,
         "character_ai": getattr(ch, "character_ai_status", {"enabled": False}),
+        "executor": ch.executor.summary() if getattr(ch, "executor", None) is not None else None,
     }
 
 
@@ -564,7 +575,8 @@ class StateWriter:
                                                "request_seconds")
                           if k in ai}
             world["online"].append({k: state[k] for k in ("bot", "level", "job", "map", "hp_pct", "party")}
-                                   | {"activity": (state["decision"] or {}).get("activity"),
+                                   | {"activity": ((state["executor"] or {}).get("status") if state.get("executor")
+                                                 else (state["decision"] or {}).get("activity")),
                                       "character_ai": ai_summary})
             world["areas"].setdefault(state["map"], [
                 {k: a[k] for k in ("key", "monster", "level", "x", "y", "spawns")} for a in ch.areas()])

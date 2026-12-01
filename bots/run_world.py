@@ -22,6 +22,7 @@ its own daily schedule (daily_life.PlaySchedule, seeded by its name).
 from __future__ import annotations
 
 import argparse
+import json
 import getpass
 import sys
 import time
@@ -39,7 +40,9 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
+from topbots.executor import Executor, load_town_points
 from topbots.manager import EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter, read_lease
+from topbots.orders import OrderBox, ThinkQueue
 
 SAVE_EVERY = 300
 
@@ -198,6 +201,47 @@ def main() -> int:
                                character_names=[b["character"] for b in cfg["bot"]])
         print(f"Character AI: {ollama.model}, each character plans about every {plan_seconds:.0f}s; "
               f"fast mind/society review every {think_every:.0f}/{society_every:.0f}s.")
+    # control = "orders": each character's AI plays through orders (AI-BOT-BUILD-SPEC); the
+    # executor carries them out exactly and the safety reflex always runs. No coded mind.
+    control = str(mgr.get("control", "actions")).strip().casefold()
+    orders_mode = control == "orders"
+    if control not in ("actions", "orders"):
+        raise SystemExit(f"unknown manager.control: {control!r} (actions or orders)")
+    if orders_mode:
+        print("Control: orders. Each character runs only its own AI's order; it holds safely and asks "
+              "when it has none (manage.py think-queue / brief / order).")
+    think = ThinkQueue(data_dir / "think", events=events) if orders_mode else None
+    towns = load_town_points(resource_dir)
+    execs: dict = {}
+    order_boxes: dict = {}
+    offline_reason: dict[str, str] = {}
+    alerts_path = data_dir / "alerts.jsonl"
+
+    def alert(name: str, level: str, what: str, **detail) -> None:
+        row = {"ts": datetime.now().astimezone().isoformat(timespec="seconds"), "level": level,
+               "bot": name, "what": what, **detail}
+        print(f"ALERT [{level}] {name}: {what} {detail}", file=sys.stderr)
+        try:
+            alerts_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(alerts_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    def why_code(why: str) -> str:
+        w = why.casefold()
+        if w.startswith("connection lost"):
+            return "disconnect"
+        if w.startswith("no ai manager"):
+            return "lease_expired"
+        if "stop file" in w or w == "owner stop":
+            return "owner_stop"
+        if w.startswith("safety"):
+            return "safety_failed"
+        if w.startswith("session over"):
+            return "session_over"
+        return "runner_exit"
+
     sched_cfg = cfg.get("schedule", {})
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
@@ -265,12 +309,28 @@ def main() -> int:
                 "pending": False, "last_result": "waiting for character action",
                 "active_plan": False, "last_plan": [],
             }
+        if orders_mode:
+            def town(conn=conn):
+                return towns.get(str(conn.map_name).casefold())
+            ex = Executor(conn, name, events, think, state_dir=data_dir / "orders",
+                          areas_fn=ch.areas, town_fn=town,
+                          alerts=lambda level, what, _n=name, **d: alert(_n, level, what, **d))
+            ex.restore(offline_reason.get(name))
+            execs[name] = ch.executor = ex
+            order_boxes.setdefault(name, OrderBox(data_dir / "orders", name, events=events))
         ch.offline = False
         online.add(name)
         print(f"{name} ({ch.profile.summary()}) is in {conn.map_name}, level {conn.me().level}")
 
     def go_offline(name: str, why: str, say_bye: bool = False) -> None:
         ch = chars.get(name)
+        if orders_mode and name in execs:
+            code = why_code(why)
+            offline_reason[name] = code
+            try:
+                execs[name].pause_for(code)
+            except Exception as exc:          # going offline must not fail on bookkeeping
+                print(f"{name}: could not save its order state: {exc}", file=sys.stderr)
         if planner is not None:
             planner.mark_offline(name)
         if ch is not None:
@@ -297,6 +357,7 @@ def main() -> int:
     last_stop_check = 0.0
     was_managed: bool | None = None
     last_wait_note = -1e9
+    stop_reason = "runner stopped"
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
@@ -319,11 +380,18 @@ def main() -> int:
                 if stop_file.exists():
                     print("\nSTOP file found: logging everyone out.")
                     stop_file.unlink(missing_ok=True)
+                    stop_reason = "owner stop"
                     break
             if now - last_sched >= 20 or not (online or due):
                 last_sched = now
                 local = datetime.now().astimezone()
                 for name in names:
+                    clear_file = data_dir / "orders" / f"{name}.clear"
+                    if name in retired and clear_file.exists():
+                        clear_file.unlink(missing_ok=True)
+                        retired.discard(name)
+                        events.log(name, "cleared", why="manage.py clear")
+                        print(f"{name}: cleared for login again")
                     if name in retired:
                         continue
                     wanted = managed and schedules[name].active_at(local)
@@ -360,6 +428,16 @@ def main() -> int:
             for name in sorted(online):
                 ch = chars[name]
                 try:
+                    if orders_mode:
+                        ex = execs[name]
+                        order_boxes[name].poll(now, ex.context, ex.load)
+                        ex.tick(now)
+                        if ex.wants_logout:
+                            go_offline(name, "safety failed", say_bye=True)
+                            retired.add(name)
+                            print(f"{name}: safety failed; logged out for review "
+                                  f"(manage.py clear {name} to allow it back)", file=sys.stderr)
+                        continue
                     boxes[name].poll(now)
                     if planner is not None:
                         planner.step(now, ch, boxes[name], ch.areas())
@@ -397,7 +475,8 @@ def main() -> int:
                       file=sys.stderr)
                 events.log("world", "character_ai_unavailable", characters=stale_ai, error=why)
                 break
-            society.step(now)
+            if not orders_mode:
+                society.step(now)
             states.write(now, [chars[n] for n in sorted(online)], society)
             if now - last_save >= SAVE_EVERY:
                 last_save = now
@@ -411,7 +490,12 @@ def main() -> int:
                         me = ch.conn.me()
                     except Exception:
                         continue
-                    d = ch.decision.summary() if ch.decision else "starting"
+                    if orders_mode and name in execs:
+                        x = execs[name].summary()
+                        d = (f"{x['status']} {x['step']['do']} ({x['step']['id']})" if x["step"]
+                             else f"{x['status']} {x['hold_reason'] or ''} waiting {x['waiting_for_ai_s']}s")
+                    else:
+                        d = ch.decision.summary() if ch.decision else "starting"
                     party = ", ".join(ch.conn.party_roster()) or "solo"
                     print(f"  {name:12} lv{me.level:<3} HP {me.hp_pct():3.0f}%  [{party}]  {d}")
                 if states.errors:
@@ -421,7 +505,7 @@ def main() -> int:
         print("\nLogging everyone out.")
     finally:
         for name in list(online):
-            go_offline(name, "runner stopped", say_bye=True)
+            go_offline(name, stop_reason, say_bye=True)
         credentials.clear()
         if planner is not None:
             planner.close()

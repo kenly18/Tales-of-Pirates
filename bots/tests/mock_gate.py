@@ -408,6 +408,7 @@ class MockGate:
         self.actions: list[tuple] = []
         self.move_requests: list[str] = []
         self.fail_next_move = False
+        self.freeze_moves: set[str] = set()       # characters whose move requests are ignored
         self.move_fail_reason = 2                  # EFailedActionReason: 2 MOVEPATH, 0 ACTFORBID
         self.login_refusals: list[int] = []        # NetRetCode codes for the next logins
         self.logouts: list = []                    # accounts that sent CMD_CM_LOGOUT
@@ -586,6 +587,8 @@ class MockGate:
         if kind == 1:
             pts = r.seq()
             self.move_requests.append(s.actor.name)
+            if s.actor.name in self.freeze_moves:
+                return                              # dropped by the server: nothing moves
             if self.fail_next_move:
                 self.fail_next_move = False
                 return s.send(520, u32(s.actor.world_id) + u8(1) + u8(self.move_fail_reason))  # FAILEDACTION

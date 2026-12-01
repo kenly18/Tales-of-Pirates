@@ -1,0 +1,143 @@
+"""Orders: the character AI's decisions, validated field by field (AI-BOT-BUILD-SPEC 3, WP-2.1)."""
+import ast
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from topbots.orders import RULE_KEYS, Context, ThinkQueue, validate  # noqa: E402
+
+AREAS = [{"key": "garner:seasnail:1", "monster": "Sea Snail", "level": 5, "x": 1000, "y": 1000},
+         {"key": "garner:oyster:4", "monster": "Oyster", "level": 13, "x": 5000, "y": 5000}]
+RULES = {"safety": {"retreat_hp": 40, "after_safety": "hold_and_ask"},
+         "heal_items": [{"item_id": 1848, "at_hp": 55, "in_fight": True}],
+         "rest": {"below_hp": 45, "until_hp": 85}, "when_attacked": "fight_back",
+         "invites": {"accept_from": ["Bot3Leader"], "others": "decline"}, "loot": "own_kills",
+         "combat": {"skills": [475]}, "on_death": "revive_town", "gold_reserve": 100}
+
+
+def ctx(**kw):
+    base = dict(name="Bot3Cleric", areas=AREAS, restores={1847: 20, 1848: 80, 1849: 180}, level=8,
+                skills={25, 475}, bag={1848: 5, 6050: 1})
+    base.update(kw)
+    return Context(**base)
+
+
+def order(**kw):
+    o = {"schema": 1, "character": "Bot3Cleric", "by": "chatgpt", "mode": "replace",
+         "reflection": "Snails are my level; I heal with Bread.", "think_again": {"after_minutes": 15},
+         "rules": dict(RULES),
+         "queue": [{"do": "travel", "args": {"to": "garner:seasnail:1"}, "why": "my level"},
+                   {"do": "hunt", "args": {"area": "garner:seasnail:1", "targets": ["Sea Snail"]},
+                    "until": {"minutes": 20, "kills": 30}, "why": "xp"},
+                   {"do": "return_town", "args": {"via": "walk"}, "why": "sell later"}]}
+    o.update(kw)
+    return o
+
+
+class OrderValidationTests(unittest.TestCase):
+    def test_a_good_order_is_accepted_whole(self):
+        o, refused = validate(order(), ctx())
+        self.assertEqual(refused, [])
+        self.assertEqual([s["id"] for s in o.queue], ["s1", "s2", "s3"])
+        self.assertEqual(set(o.rules), set(RULE_KEYS))
+
+    def test_first_order_must_set_every_rule(self):
+        rules = dict(RULES)
+        del rules["invites"]
+        o, refused = validate(order(rules=rules), ctx())
+        self.assertIsNone(o)
+        self.assertIn("first order", refused[-1]["why"])
+        o, refused = validate(order(rules={"loot": "all"}), ctx(has_rules=True))
+        self.assertIsNotNone(o)                                  # later orders change what they name
+
+    def test_hunt_targets_must_spawn_in_the_area_and_respect_levels(self):
+        bad = order(queue=[{"do": "hunt", "args": {"area": "garner:seasnail:1", "targets": ["Oyster"]},
+                            "until": {"minutes": 10}, "why": "x"}])
+        o, refused = validate(bad, ctx())
+        self.assertIsNone(o)                                     # first step of a replace order
+        self.assertTrue(any("don't spawn" in r["why"] for r in refused))
+        high = order(queue=[{"do": "hunt", "args": {"area": "garner:oyster:4", "targets": ["Oyster"]},
+                             "until": {"minutes": 10}, "why": "x"}])
+        o, refused = validate(high, ctx())
+        self.assertTrue(any("above the weakest" in r["why"] for r in refused))
+
+    def test_hunt_and_idle_need_a_minutes_cap(self):
+        o, refused = validate(order(queue=[{"do": "hunt", "args": {"area": "garner:seasnail:1",
+                                            "targets": ["Sea Snail"]}, "until": {"kills": 5}, "why": "x"}]),
+                              ctx())
+        self.assertIsNone(o)
+        self.assertTrue(any("minutes cap" in r["why"] for r in refused))
+
+    def test_use_needs_the_bag_and_counts_down(self):
+        q = [{"do": "use_item", "args": {"item_id": 6050}, "why": "learn Newbie Strike"},
+             {"do": "use_item", "args": {"item_id": 6050}, "why": "again?"}]
+        o, refused = validate(order(queue=q), ctx())
+        self.assertEqual(len(o.queue), 1)                        # only one book in the bag
+        self.assertIn("not enough", refused[0]["why"])
+
+    def test_heal_item_needs_a_restore_row_cake_is_verified(self):
+        rules = dict(RULES, heal_items=[{"item_id": 1849, "at_hp": 50, "in_fight": True}])
+        o, refused = validate(order(rules=rules), ctx())
+        self.assertEqual(refused, [])                            # Cake: 180 HP (variable.lua 360)
+        rules = dict(RULES, heal_items=[{"item_id": 9999, "at_hp": 50}])
+        o, refused = validate(order(rules=rules), ctx())
+        self.assertIsNone(o)
+        self.assertIn("restore table", refused[0]["why"])
+
+    def test_buy_and_sit_are_refused_until_verified(self):
+        q = [{"do": "buy", "args": {"npc": "x", "item_id": 1849, "count": 5, "max_gold": 900}, "why": "cakes"}]
+        o, refused = validate(order(queue=q), ctx())
+        self.assertIsNone(o)
+        self.assertIn("not built yet", refused[0]["why"])
+        rules = dict(RULES, rest={"below_hp": 40, "until_hp": 90, "sit": True})
+        o, refused = validate(order(rules=rules), ctx())
+        self.assertTrue(any("unverified: sitting" in r["why"] for r in refused))
+
+    def test_safety_line_bounds(self):
+        rules = dict(RULES, safety={"retreat_hp": 10})
+        o, refused = validate(order(rules=rules), ctx())
+        self.assertIsNone(o)
+        self.assertIn("20 and 60", refused[0]["why"])
+
+    def test_every_step_needs_a_reason(self):
+        q = [{"do": "idle", "until": {"minutes": 5}}]
+        o, refused = validate(order(queue=q), ctx())
+        self.assertIsNone(o)
+        self.assertIn("reason", refused[0]["why"])
+
+    def test_resume_needs_a_suspended_order(self):
+        o, refused = validate(order(mode="resume", queue=[]), ctx())
+        self.assertIsNone(o)
+        o, refused = validate(order(mode="resume", queue=[]), ctx(has_suspended=True, has_rules=True))
+        self.assertIsNotNone(o)
+
+
+class ThinkQueueTests(unittest.TestCase):
+    def test_one_open_request_per_character_highest_priority(self):
+        q = ThinkQueue(None)
+        q.request("A", "queue_low", 0.0)
+        q.request("A", "death", 1.0)
+        self.assertEqual(len(q.open), 1)
+        self.assertEqual(q.open["A"]["priority"], 1)
+        self.assertEqual(q.open["A"]["reasons"], ["queue_low", "death"])
+        rid, latency = q.answered("A", "order-1", 31.0)
+        self.assertEqual(latency, 31.0)
+        self.assertNotIn("A", q.open)
+
+
+class NoChoiceRandomnessTests(unittest.TestCase):
+    def test_live_path_uses_random_only_for_timing(self):
+        root = Path(__file__).resolve().parent.parent / "topbots"
+        for name in ("executor.py", "safety.py", "travel.py", "orders.py"):
+            tree = ast.parse((root / name).read_text(encoding="utf-8"))
+            for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef,))]:
+                uses = [n for n in ast.walk(fn) if isinstance(n, ast.Attribute)
+                        and isinstance(n.value, ast.Name) and n.value.id == "random"]
+                if uses:
+                    self.assertEqual(fn.name, "jitter", f"{name}:{fn.name} uses random for something")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -26,6 +26,10 @@ character_ai_provider = "external"
 ollama_url = ""
 model = "llama3.2:3b"
 require_character_ai = true # no character moves without its own AI action
+# control = "orders": each character plays only by its own AI's orders (AI-BOT-BUILD-SPEC,
+# ORDERS-HOWTO.md). The executor carries them out exactly, the safety reflex always runs,
+# and a character with no order holds safely and asks its AI. "actions" is the older mailbox.
+control = "actions"
 plan_seconds = 60            # used only with character_ai_provider = "ollama"
 planner_workers = 4          # used only with character_ai_provider = "ollama"
 timeout = 45                 # used only with character_ai_provider = "ollama"

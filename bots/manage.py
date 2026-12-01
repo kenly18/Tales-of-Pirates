@@ -201,6 +201,232 @@ def cmd_acks(d: Path, a) -> int:
     return 0
 
 
+
+# ---------------- orders: the character AI's way to play (AI-BOT-BUILD-SPEC section 3) ----------------
+def _state(d: Path, bot: str) -> dict:
+    try:
+        return json.loads((d / "state" / f"{bot}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _context(d: Path, bot: str):
+    from topbots.orders import Context
+    st = _state(d, bot)
+    world = {}
+    try:
+        world = json.loads((d / "state" / "world.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    ex_state = {}
+    try:
+        ex_state = json.loads((d / "orders" / f"{bot}.state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    areas = (world.get("areas") or {}).get(st.get("map"), []) if st else []
+    rules = ex_state.get("rules") or {}
+    bag = st.get("bag_items")
+    return Context(
+        name=bot, areas=areas, level=st.get("level"),
+        skills=set(st["skills"]) if st.get("skills") is not None else None,
+        bag={int(k): v["n"] for k, v in bag.items()} if isinstance(bag, dict) else None,
+        has_rules=bool(rules) and all(k in rules for k in ("safety", "rest")),
+        has_suspended=bool(ex_state.get("queue")) and ex_state.get("offline_reason") not in (None, "disconnect", "server_down"),
+    )
+
+
+def _load_draft(path: Path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"can't read {path}: {exc}")
+        return None
+
+
+def cmd_check_order(d: Path, a) -> int:
+    from topbots.orders import validate
+    raw = _load_draft(a.file)
+    if raw is None:
+        return 1
+    raw["character"] = a.bot
+    raw.setdefault("schema", 1)
+    raw.setdefault("by", "check")
+    order, refusals = validate(raw, _context(d, a.bot))
+    for r in refusals:
+        print(f"  REFUSED {r['path']}: {r['why']}")
+    if order is None:
+        print("The whole order would be refused.")
+        return 1
+    print(f"OK: {len(order.queue)} step(s) would be accepted"
+          + (f", {len(refusals)} field(s) refused" if refusals else "") + ".")
+    print("(The runner checks again against the live state when it arrives.)")
+    return 0
+
+
+def cmd_order(d: Path, a) -> int:
+    from topbots.orders import new_order_id, validate, write_json_atomic
+    ok, who, _, why = read_lease(d / "manager.json")
+    if not ok:
+        print(f"Not managed ({why}): Rule 0, a manager must be checked in first.")
+        return 1
+    raw = _load_draft(a.file)
+    if raw is None:
+        return 1
+    raw["character"] = a.bot
+    raw["by"] = a.by
+    raw.setdefault("schema", 1)
+    path = d / "orders" / f"{a.bot}.json"
+    prev = None
+    try:
+        prev = json.loads(path.read_text(encoding="utf-8")).get("order_id")
+    except (OSError, ValueError, AttributeError):
+        pass
+    raw["order_id"] = new_order_id(a.bot, prev)
+    from topbots.orders import utc_now
+    raw["written_at"] = utc_now()
+    order, refusals = validate(raw, _context(d, a.bot))
+    for r in refusals:
+        print(f"  REFUSED {r['path']}: {r['why']}")
+    if order is None and not a.force:
+        print("Not sent: the whole order would be refused. Fix it (or --force to let the runner say so).")
+        return 1
+    write_json_atomic(path, raw)
+    print(f"Sent {raw['order_id']} to {a.bot}. Check `manage.py order-show {a.bot}` in a few seconds.")
+    return 0
+
+
+def cmd_order_show(d: Path, a) -> int:
+    for name in (f"{a.bot}.json", f"{a.bot}.ack.json", f"{a.bot}.state.json"):
+        p = d / "orders" / name
+        print(f"--- {name}")
+        print(p.read_text(encoding="utf-8") if p.is_file() else "(none)")
+    ex = _state(d, a.bot).get("executor")
+    print("--- now")
+    print(json.dumps(ex, indent=2) if ex else "(not online, or not in orders mode)")
+    return 0
+
+
+def cmd_think_queue(d: Path, a) -> int:
+    try:
+        rows = json.loads((d / "think" / "queue.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = []
+    if not rows:
+        print("Nobody is waiting for its AI.")
+        return 0
+    for r in rows:
+        print(f"P{r['priority']}  {r['character']:12} {', '.join(r['reasons']):40} since {r['opened_at']}  "
+              f"{json.dumps(r.get('detail') or {})[:120]}")
+    return 0
+
+
+def _recent_events(d: Path, bot: str, n: int = 25) -> list[dict]:
+    files = sorted((d / "logs").glob(f"{bot}-*.jsonl"))
+    rows = []
+    for f in files[-2:]:
+        try:
+            for line in f.read_text(encoding="utf-8").splitlines():
+                try:
+                    rows.append(json.loads(line))
+                except ValueError:
+                    continue
+        except OSError:
+            continue
+    keep = {"order", "step_start", "step_end", "hold", "pause", "resume", "safety_start", "safety_outcome",
+            "safety_phase", "item_use", "struggle", "died", "revived", "level_up", "travel", "party",
+            "rule_skipped", "rest_start", "rest_end", "login", "logout", "think_request"}
+    rows = [r for r in rows if r.get("type") in keep and not (r.get("type") == "travel" and r.get("phase") == "leg")]
+    return rows[-n:]
+
+
+def cmd_brief(d: Path, a) -> int:
+    """Everything one character's AI needs to think (WP-2.4, first version)."""
+    st = _state(d, a.bot)
+    if not st:
+        print(f"No state for {a.bot}: is it online and is the runner writing bot-data/state?")
+        return 1
+    world = {}
+    try:
+        world = json.loads((d / "state" / "world.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    req = None
+    try:
+        req = next((r for r in json.loads((d / "think" / "queue.json").read_text(encoding="utf-8"))
+                    if r["character"] == a.bot), None)
+    except (OSError, ValueError):
+        pass
+    inbox = []
+    try:
+        inbox = [json.loads(x) for x in (d / "inbox" / f"{a.bot}.jsonl").read_text(encoding="utf-8").splitlines()][-10:]
+    except (OSError, ValueError):
+        pass
+    me = {k: st.get(k) for k in ("bot", "profile", "level", "job", "map", "position", "hp", "max_hp", "hp_pct",
+                                  "sp", "max_sp", "xp", "gold", "bag", "dead", "party", "session_minutes")}
+    areas = [x for x in (world.get("areas") or {}).get(st.get("map"), [])
+             if x.get("level", 0) <= (st.get("level") or 0) + 3]
+    brief = {
+        "you": me, "personality": st.get("traits"),
+        "now": st.get("executor"), "open_think_request": req,
+        "bag": st.get("bag_items"), "skills": st.get("skills"),
+        "nearby": st.get("nearby"),
+        "career": st.get("career"), "self_care": st.get("self_care"),
+        "best_spots": st.get("best_spots"), "friends": st.get("friends"),
+        "areas_on_this_map_at_most_3_levels_above_you": sorted(areas, key=lambda x: x.get("level", 0)),
+        "recent_events": _recent_events(d, a.bot),
+        "inbox": inbox,
+        "server_facts": {
+            "old_ticket": "refused below 50% HP or SP (ItemEffect.lua Ticket()) - verified",
+            "food": {"1847 Apple": "20 HP, 15 s cooldown, base price 10",
+                     "1848 Bread": "80 HP, 1 s cooldown, base price 55",
+                     "1849 Cake": "180 HP, 1 s cooldown, base price 180; vendor and trade price unverified"},
+            "food_refused": "at 0 SP, in a stall or on a boat (ItemMedKit) - verified",
+            "sitting": "skill 202 claims 3x HP recovery - unverified; `sit` refused for now",
+        },
+        "how_to_answer": "write an order (BUILD-SPEC 3.2) and send it: manage.py check-order / order",
+    }
+    text = json.dumps(brief, indent=1, ensure_ascii=False)
+    if len(text) > 24000:
+        brief["recent_events"] = brief["recent_events"][-10:]
+        text = json.dumps(brief, indent=1, ensure_ascii=False)
+    print(text)
+    return 0
+
+
+def cmd_advise(d: Path, a) -> int:
+    from topbots.orders import utc_now
+    ok, who, _, why = read_lease(d / "manager.json")
+    if not ok:
+        print(f"Not managed ({why}).")
+        return 1
+    p = d / "inbox" / f"{a.bot}.jsonl"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"at": utc_now(), "by": a.by, "text": a.text}, ensure_ascii=False) + "\n")
+    print(f"Advice left in {a.bot}'s inbox; its AI reads it in the brief and decides.")
+    return 0
+
+
+def cmd_alerts(d: Path, a) -> int:
+    p = d / "alerts.jsonl"
+    seen = 0
+    while True:
+        lines = p.read_text(encoding="utf-8").splitlines() if p.is_file() else []
+        for line in lines[seen:] if a.follow else lines[-a.last:]:
+            print(line)
+        if not a.follow:
+            return 0
+        seen = len(lines)
+        time.sleep(2)
+
+
+def cmd_clear(d: Path, a) -> int:
+    p = d / "orders" / f"{a.bot}.clear"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"by": a.by, "reason": a.reason}), encoding="utf-8")
+    print(f"{a.bot} may log in again at the runner's next schedule pass (within 20 s).")
+    return 0
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--world", type=Path, default=HERE / "world.toml", help="world file (default world.toml)")
@@ -228,12 +454,38 @@ def main(argv=None) -> int:
     p = sub.add_parser("report")
     p.add_argument("--hours", type=float, default=None, help="only the last N hours")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("order", help="send a character's AI order (BUILD-SPEC 3.2)")
+    p.add_argument("bot")
+    p.add_argument("--file", type=Path, required=True)
+    p.add_argument("--by", required=True)
+    p.add_argument("--force", action="store_true")
+    p = sub.add_parser("check-order", help="validate an order without sending it")
+    p.add_argument("bot")
+    p.add_argument("--file", type=Path, required=True)
+    p = sub.add_parser("order-show")
+    p.add_argument("bot")
+    p = sub.add_parser("think-queue")
+    p = sub.add_parser("brief")
+    p.add_argument("bot")
+    p = sub.add_parser("advise")
+    p.add_argument("bot")
+    p.add_argument("--by", required=True)
+    p.add_argument("--text", required=True)
+    p = sub.add_parser("alerts")
+    p.add_argument("--follow", action="store_true")
+    p.add_argument("--last", type=int, default=20)
+    p = sub.add_parser("clear")
+    p.add_argument("bot")
+    p.add_argument("--by", required=True)
+    p.add_argument("--reason", required=True)
     a = ap.parse_args(argv)
     d = data_dir(a.world)
     try:
         return {"checkin": cmd_checkin, "checkout": cmd_checkout, "status": cmd_status,
                 "tell": cmd_tell, "acks": cmd_acks, "career": cmd_career,
-                "report": cmd_report}[a.cmd](d, a)
+                "report": cmd_report, "order": cmd_order, "check-order": cmd_check_order,
+                "order-show": cmd_order_show, "think-queue": cmd_think_queue, "brief": cmd_brief,
+                "advise": cmd_advise, "alerts": cmd_alerts, "clear": cmd_clear}[a.cmd](d, a)
     except ValueError as exc:
         print(exc)
         return 1
