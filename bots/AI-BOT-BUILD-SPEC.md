@@ -633,8 +633,15 @@ record.
     at start), `burst_pct`, `burst_seconds`.
   - `manage.py clear <Name> --by <who> --reason <text>`.
 - **Tests (mock):** the mock gets `attacker(name, dps)`, a monster that keeps hitting.
-  - `test_safety_heals_and_measures`: owns Bread; HP 30%; `healed` with
-    `hp_end > hp_start`.
+  - `test_safety_heals_and_measures`: `retreat_hp` 40; owns Bread with `at_hp` 55 and
+    `in_fight`; an `attacker` brings HP from 50% under 40%; the episode opens with trigger
+    `retreat_hp` and ends `healed` with `hp_end > hp_start`.
+  - `test_safety_triggers_exactly`: one case per trigger in 5.2, and the cases that must
+    **not** open an episode:
+    - attacked under `retreat_hp` → opens (trigger `retreat_hp`);
+    - under 15% with no attacker → opens (`hard_floor`);
+    - a fall of 20 points within 5 s → opens (`burst`);
+    - at 25% falling slowly with no attacker and `retreat_hp` 20 → no episode.
   - `test_safety_escapes`: no heal items; `escaped` with `moved ≥ 150`.
   - `test_safety_walks_to_town_when_cornered`: escape fails; phase C `arrived_town`.
   - `test_safety_failed_logs_out`: `freeze_moves` plus an attacker; within 30 s:
@@ -644,9 +651,14 @@ record.
     holds; no travel to any area starts.
 - **Done when:**
   - Mock: all pass.
-  - Live (5 characters, 30 minutes, the owner watching, AI-BOT-GUIDE 7.6): every time HP
-    goes under 30%, a `safety_start` follows within 1 s and a `safety_outcome` with
-    measured numbers within 120 s. No character is under 10% without an open episode.
+  - Live (5 characters, 30 minutes, the owner watching, AI-BOT-GUIDE 7.6):
+    - every time one of 5.2's triggers is met (checked from the logged HP, attackers and
+      the character's `retreat_hp`), a `safety_start` with that trigger follows within 1 s
+      and a `safety_outcome` with measured numbers within 120 s;
+    - no character is under 10% without an open episode;
+    - for this first run every character's `retreat_hp` is at least 40 (ChatGPT's Q-3
+      answer: a conservative line while attacked; the 15% floor stays provisional and is
+      tuned only from observed damage and response times).
   - Any `failed` result logged the character out. An attempted action without an outcome
     counts as a failure of this package.
 
@@ -944,5 +956,8 @@ them by agreement.
   running.)
 - Q-3 (owner): the hard floor of 15% and the burst rule are the only safety the code
   applies without the AI's say. Are those numbers right for this server?
+  *ChatGPT (2026-12-01): provisional for mock work; the first live test uses a conservative
+  `retreat_hp` while attacked (at least 40, WP-1.4) and tunes the floor only from observed
+  damage and response times.* Q-1, Q-2 and Q-4 are answered in the agreement record.
 - Q-4: Should `idle` be able to log a character out for a while (a real player's break),
   or does that wait for Phase 7?
