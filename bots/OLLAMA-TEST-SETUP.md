@@ -46,6 +46,12 @@ After the test, inspect:
 
 Before interpreting the run, compare requested orders with measured movement, attacks, skill use, healing, level progress, disconnects, and decision latency. Save a dated summary to `LIVE-TEST-LOG.md` only after observing the files; do not claim success from startup alone.
 
+## Gameplay scope of this first test
+
+The current order contract allows `travel`, `hunt`, `rest`, `return_town`, `use_item`, `party`, `say`, and `idle`. The mind may receive server-derived skill-book and class-promotion facts, but the live body does not yet implement NPC `talk`, `buy`, `sell`, point spending, or equipping as model-issued orders. Those actions are explicitly listed as later work in the order validator.
+
+That means an existing level-9 character cannot yet complete Peter's class dialogue or shop for Jimberry's books in this build. Use the first smoke to verify AI login, observations, safe model orders, movement/combat, event response, memory, and clean stop. Do not count it as class-progression or shop acceptance.
+
 ## Benchmark and remaining gates
 
 The offline mind benchmark does not connect to the game or move a character. Run it after Ollama is installed and the private profile has the model settings:
