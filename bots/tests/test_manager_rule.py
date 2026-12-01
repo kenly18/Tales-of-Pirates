@@ -85,25 +85,28 @@ class ManageToolTests(unittest.TestCase):
             code = manage.main(["--world", str(self.world), *argv])
         return code, out.getvalue()
 
-    def test_tell_needs_a_check_in_first(self):
-        code, text = self.run_tool("tell", "Ayla", "seek_party", "--by", "ChatGPT", "--reason", "x")
+    def test_advice_needs_a_check_in_first(self):
+        code, text = self.run_tool("advise", "Ayla", "--by", "ChatGPT", "--text", "Consider a safer route")
         self.assertEqual(code, 1)
-        self.assertIn("check in first", text)
+        self.assertIn("Not managed", text)
+        self.assertFalse((self.dir / "data" / "inbox" / "Ayla.jsonl").exists())
 
-    def test_check_in_status_tell_and_check_out(self):
+    def test_check_in_status_advice_and_check_out(self):
         self.assertEqual(self.run_tool("checkin", "--by", "ChatGPT", "--hours", "1")[0], 0)
         code, text = self.run_tool("status")
         self.assertIn("MANAGED", text)
-        code, _ = self.run_tool("tell", "Ayla", "prefer_spot", "spot=garner:bubbleclam:2",
-                                "--by", "ChatGPT", "--reason", "Snails are crowded")
+        code, text = self.run_tool("advise", "Ayla", "--by", "ChatGPT", "--text", "Snails are crowded")
         self.assertEqual(code, 0)
-        data = json.loads((self.dir / "data" / "intents" / "Ayla.json").read_text())
-        entry = data["intents"][-1]
-        self.assertEqual((entry["verb"], entry["args"], entry["source"]),
-                         ("prefer_spot", {"spot": "garner:bubbleclam:2"}, "ChatGPT"))
+        self.assertIn("its AI reads it in the brief and decides", text)
+        inbox = self.dir / "data" / "inbox" / "Ayla.jsonl"
+        entry = json.loads(inbox.read_text(encoding="utf-8").splitlines()[-1])
+        self.assertEqual((entry["text"], entry["by"]), ("Snails are crowded", "ChatGPT"))
+        # Advice informs the character. It never writes a command into its intent queue.
+        self.assertFalse((self.dir / "data" / "intents" / "Ayla.json").exists())
         self.assertEqual(self.run_tool("checkout", "--by", "Claude")[0], 1)   # not Claude's
         self.assertEqual(self.run_tool("checkout", "--by", "ChatGPT")[0], 0)
         self.assertIn("NOT MANAGED", self.run_tool("status")[1])
+
 
 
 class IntentMemoryTests(unittest.TestCase):

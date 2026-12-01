@@ -1,0 +1,36 @@
+# Copy this to world.ollama-smoke.toml and edit the local values.
+# The private destination and bot-data directory are ignored by Git.
+# Use exactly one existing character for the authorized initial smoke test.
+
+[server]
+host = "127.0.0.1"
+port = 1973
+resource_dir = "C:/CHANGE/THIS/TO/GameServer/resource"
+
+[world]
+data_dir = "bot-data-ollama-smoke"
+state_every = 1
+
+[schedule]
+profile = "evening"
+always_on = true
+
+[manager]
+control = "orders"
+
+[mind]
+enabled = true
+provider = "ollama"
+model = "llama3.2:3b"
+url = "http://127.0.0.1:11434"
+workers = 1
+think_timeout = 90
+min_think_gap_seconds = 2
+reflect_every_minutes = 30
+temperature = 0.6
+max_input_tokens = 8000
+max_output_tokens = 1800
+
+[[bot]]
+account = "REPLACE_WITH_ONE_EXISTING_ACCOUNT"
+character = "REPLACE_WITH_ITS_EXISTING_CHARACTER"

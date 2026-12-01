@@ -1,0 +1,11 @@
+# Local live accounts, profiles, and runtime data
+/bot-accounts.toml
+/accounts-created.txt
+/world.toml
+/world.*.toml
+!/world.example.toml
+!/world.ollama-smoke.example.toml
+/bot-data*/
+/logs/
+*.key
+*.secret

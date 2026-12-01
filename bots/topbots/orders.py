@@ -14,6 +14,7 @@ Files under the runner's data folder:
 from __future__ import annotations
 
 import json
+import math
 import os
 import time
 from dataclasses import dataclass, field
@@ -30,6 +31,10 @@ RULE_KEYS = ("safety", "heal_items", "rest", "when_attacked", "invites", "loot",
              "gold_reserve")
 PICK_RULES = ("nearest", "lowest_hp", "assist_party")
 LOOT_RULES = ("all", "own_kills", "none")
+EXPECT_BOUNDS = {"kills_min": (0, 10000), "kills_max": (0, 10000),
+                 "hp_min_pct": (0, 100), "xp_per_min_min": (0, 1_000_000),
+                 "gold_min": (0, 1_000_000_000), "arrive_s_max": (0, 86400),
+                 "deaths_max": (0, 100), "rest_share_max": (0, 1)}
 HARD_FLOOR_PCT = 15.0          # code's safety floor, not an AI rule (BUILD-SPEC 5.2)
 MAX_STEPS = 12
 VERIFIED_SIT = False           # WP-3.3 verifies sitting; until then `sit` is refused
@@ -66,6 +71,7 @@ class Context:
     has_rules: bool = False                               # an earlier order already set every rule
     has_suspended: bool = False
     town_known: bool = True
+    map_name: str | None = None
 
 
 @dataclass
@@ -86,6 +92,8 @@ class Order:
 
 def _num(v, lo=None, hi=None) -> bool:
     if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return False
+    if isinstance(v, float) and not math.isfinite(v):
         return False
     return (lo is None or v >= lo) and (hi is None or v <= hi)
 
@@ -152,7 +160,12 @@ def _check_rules(rules: dict, ctx: Context, refuse) -> dict:
             if not isinstance(value, dict) or not isinstance(value.get("skills", []), list):
                 refuse(path, "{skills: [skill IDs], support: null|{heal_skill, mate_hp_below}}")
                 continue
-            missing = [s for s in value.get("skills", []) if ctx.skills is not None and int(s) not in ctx.skills]
+            skills = value.get("skills", [])
+            invalid = [s for s in skills if not _num(s, 1) or (isinstance(s, float) and not s.is_integer())]
+            if invalid:
+                refuse(path + ".skills", f"skill IDs must be positive integers: {invalid}")
+                continue
+            missing = [s for s in skills if ctx.skills is not None and int(s) not in ctx.skills]
             if missing:
                 refuse(path + ".skills", f"not learned: {missing}")
                 continue
@@ -218,6 +231,22 @@ def _check_step(step, i: int, ctx: Context, refuse, bag_after: dict | None) -> b
     if not isinstance(args, dict):
         refuse(path + ".args", "an object")
         return False
+    expect = step.get("expect")
+    if expect is not None:
+        if not isinstance(expect, dict):
+            refuse(path + ".expect", "an object of measurable expectations")
+            return False
+        for key, value in expect.items():
+            if key not in EXPECT_BOUNDS:
+                refuse(f"{path}.expect.{key}", "unknown measurable expectation")
+                return False
+            lo, hi = EXPECT_BOUNDS[key]
+            if not _num(value, lo, hi):
+                refuse(f"{path}.expect.{key}", f"must be between {lo} and {hi}")
+                return False
+        if "kills_min" in expect and "kills_max" in expect and expect["kills_min"] > expect["kills_max"]:
+            refuse(path + ".expect", "kills_min cannot exceed kills_max")
+            return False
     why = step.get("why")
     if not isinstance(why, str) or not 1 <= len(why.strip()) <= 200:
         refuse(path + ".why", "every step needs a reason (1-200 characters)")
@@ -225,8 +254,14 @@ def _check_step(step, i: int, ctx: Context, refuse, bag_after: dict | None) -> b
     if do == "travel":
         to = args.get("to")
         if isinstance(to, dict):
-            if not _num(to.get("x")) or not _num(to.get("y")):
+            map_name = to.get("map")
+            if (not isinstance(map_name, str) or not map_name.strip()
+                    or not _num(to.get("x"), 0, 5_000_000)
+                    or not _num(to.get("y"), 0, 5_000_000)):
                 refuse(path + ".args.to", "{map, x, y}")
+                return False
+            if ctx.map_name and map_name.casefold() != ctx.map_name.casefold():
+                refuse(path + ".args.to.map", f"must be the current map {ctx.map_name!r}")
                 return False
         elif to == "town":
             if not ctx.town_known:
@@ -355,7 +390,10 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
         refuse("reflection", "1-600 characters of first-person reasoning")
         return None, refusals
     by = raw.get("by")
-    if not isinstance(by, str) or not by.strip():
+    if (not isinstance(by, str) or not by.strip()
+            or not (by.casefold() in ("chatgpt", "claude", "test")
+                    or any(by.casefold().startswith(prefix) and len(by) > len(prefix)
+                           for prefix in ("mind:", "ollama:", "api:")))):
         refuse("by", "who thought it: chatgpt, claude, ollama:<model>, api:<model>")
         return None, refusals
     think = raw.get("think_again")
@@ -378,6 +416,11 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
             refuse("queue", f"1-{MAX_STEPS} steps")
             return None, refusals
     bag_after = dict(ctx.bag) if ctx.bag is not None else None
+    if by.casefold().startswith("mind:") and isinstance(queue, list):
+        for i, step in enumerate(queue):
+            if not isinstance(step, dict) or not isinstance(step.get("expect"), dict) or not step["expect"]:
+                refuse(f"queue[{i}].expect", "a character mind's every step must state a measurable expectation")
+                return None, refusals
     steps = []
     for i, step in enumerate(queue if isinstance(queue, list) else []):
         if _check_step(step, i, ctx, refuse, bag_after):
@@ -541,3 +584,5 @@ class ThinkQueue:
                     self.events.log(name, "think_request_retry", id=req["id"], reasons=req["reasons"],
                                     priority=req["priority"], attempt=req["attempt"],
                                     waiting_s=round(now - req["opened_mono"]))
+
+

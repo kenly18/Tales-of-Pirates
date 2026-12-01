@@ -12,12 +12,13 @@ States: NO_ORDER, RUNNING, HOLD, SAFETY, DEAD (4.1).
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 import random
 import time
 from pathlib import Path
 
-from .orders import (HARD_FLOOR_PCT, Context, Order, ThinkQueue, utc_now, write_json_atomic)
+from .orders import (HARD_FLOOR_PCT, RULE_KEYS, Context, Order, ThinkQueue, utc_now, write_json_atomic)
 from .safety import SafetyReflex
 from .travel import ARRIVED, NO_PROGRESS, Travel
 
@@ -28,6 +29,23 @@ HOLD_ALERT = 120.0
 AI_ABSENT = 600.0
 CHAT_EVERY = 60.0
 TRANSIENT = ("disconnect", "server_down")
+_TRANSIENT_RUNTIME_KEYS = {"travel", "search", "retreat", "b_travel", "c_travel"}
+
+
+def _saved_runtime(value):
+    """Keep progress data while dropping live route objects that must be rebuilt after login."""
+    if isinstance(value, Travel):
+        return None
+    if isinstance(value, set):
+        return sorted(value)
+    if isinstance(value, dict):
+        return {str(k): saved for k, v in value.items()
+                if (saved := _saved_runtime(v)) is not None}
+    if isinstance(value, (list, tuple)):
+        return [saved for v in value if (saved := _saved_runtime(v)) is not None]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return None
 
 
 def jitter(lo: float = 0.3, hi: float = 1.5) -> float:
@@ -74,10 +92,18 @@ class Executor:
         self.asked_queue_low = False
         self.asked_think_again = False
         self.memory: list[str] = []
+        self.rule_heal_pending: dict | None = None
 
     # ---------------- logging ----------------
     def _event(self, kind: str, **fields) -> None:
         if self.events is not None:
+            try:
+                encoded = json.dumps(self.rules, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+                fields.setdefault("rules_hash", hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16])
+            except (TypeError, ValueError):
+                fields.setdefault("rules_hash", "unknown")
+            if self.index < len(self.queue):
+                fields.setdefault("area", self.queue[self.index].get("args", {}).get("area"))
             self.events.log(self.name, kind, **fields)
 
     def _ask(self, reason: str, **detail) -> None:
@@ -101,17 +127,41 @@ class Executor:
         queue, index = data.get("queue") or [], int(data.get("index", 0))
         reason = data.get("offline_reason") or offline_reason
         age = time.time() - float(data.get("saved_wall", 0))
+        self.suspended = data.get("suspended")
+        order_data = data.get("order")
+        if isinstance(order_data, dict):
+            try:
+                self.order = Order(**order_data)
+            except (TypeError, ValueError):
+                self.order = None
         if queue and index < len(queue) and reason in TRANSIENT and age <= RESUME_WINDOW:
             self.queue, self.index = queue, index
-            self.order = None
             self.status = RUNNING
-            self.step_rt = {}
+            self.order_loaded_at = self.conn.now()
+            self.step_rt = data.get("step_rt") or {}
+            now = self.conn.now()
+            elapsed = max(0.0, min(float(data.get("step_elapsed", 0.0)), 60 * 120))
+            self.step_rt["started"] = now - elapsed
+            self.step_rt["last_tick"] = now
+            self.step_rt["counted"] = {int(v) for v in self.step_rt.get("counted", [])}
+            self.step_rt["fought"] = {int(k): v for k, v in self.step_rt.get("fought", {}).items()}
+            if "skills_before" in self.step_rt:
+                self.step_rt["skills_before"] = set(self.step_rt["skills_before"])
+            # Relative timers from the old process are stale. The next tick rechecks the
+            # server; it must not inherit a timeout caused only by being offline.
+            for key in ("sent", "sent_at", "ticket_at", "last_pick", "quiet_since", "next_try", "rest_at"):
+                if key in self.step_rt:
+                    self.step_rt[key] = now
+            for key in _TRANSIENT_RUNTIME_KEYS:
+                self.step_rt.pop(key, None)
             self._event("resume", episode=data.get("episode"), how="auto_transient", after_s=round(age),
                         step=queue[index].get("id"))
-            self._start_step()
+            if not self.step_rt:
+                self._start_step()
             return
         if queue and index < len(queue):
             self.suspended = {"queue": queue, "index": index, "reason": reason, "order_id": data.get("order_id")}
+        self.order = None
         self.status = NO_ORDER
         self.hold_reason = "session_start"
         self.hold_since = self.conn.now()
@@ -142,7 +192,17 @@ class Executor:
                 "index": self.index, "rules": self.rules, "status": self.status,
                 "hold_reason": self.hold_reason if self.status in (HOLD, NO_ORDER) else None,
                 "offline_reason": offline_reason, "episode": episode,
-                "needs_review": self.safety.failed, "saved_at": utc_now(), "saved_wall": time.time()}
+                "needs_review": self.safety.failed, "saved_at": utc_now(), "saved_wall": time.time(),
+                "suspended": self.suspended,
+                "order": ({"raw": self.order.raw, "order_id": self.order.order_id, "mode": self.order.mode,
+                           "queue": self.order.queue, "rules": self.order.rules,
+                           "think_again_minutes": self.order.think_again_minutes,
+                           "reflection": self.order.reflection, "answers": self.order.answers,
+                           "by": self.order.by, "memory": self.order.memory, "career": self.order.career,
+                           "experiment": self.order.experiment} if self.order else None),
+                "step_rt": _saved_runtime(self.step_rt),
+                "step_elapsed": max(0.0, now - float(self.step_rt.get("started", now)))
+                if self.step_rt else 0.0}
         try:
             write_json_atomic(self.state_path, data)
         except OSError:
@@ -164,9 +224,10 @@ class Executor:
                       level=me.level, skills=skills,
                       bag=dict(getattr(me, "bag_ids", None) or {}) if getattr(me, "bag_known", False) else None,
                       party=self.conn.party_roster() if hasattr(self.conn, "party_roster") else None,
-                      has_rules=bool(self.rules) and all(k in self.rules for k in ("safety", "rest")),
+                      has_rules=bool(self.rules) and all(k in self.rules for k in RULE_KEYS),
                       has_suspended=self.suspended is not None,
-                      town_known=self.town_fn() is not None)
+                      town_known=self.town_fn() is not None,
+                      map_name=str(getattr(self.conn, "map_name", "")) or None)
         for k, v in self.context_extra().items():
             setattr(ctx, k, v)
         return ctx
@@ -249,7 +310,10 @@ class Executor:
         attackers = self._attackers(me)
         if not attackers:
             return False
-        how = self.rules.get("when_attacked", "fight_back")
+        how = self.rules.get("when_attacked")
+        if how not in ("fight_back", "retreat"):
+            self._ask("safety", attackers=[e.name for e in attackers[:5]], hp_pct=round(me.hp_pct()))
+            return True
         if how == "fight_back":
             self._fight(min(attackers, key=lambda e: _dist(me, e)), now)
         else:
@@ -264,6 +328,26 @@ class Executor:
     def _heal_rule(self, now: float, me, fighting: bool) -> bool:
         hp = me.hp_pct()
         bag = getattr(me, "bag_ids", None) or {}
+        pending = self.rule_heal_pending
+        if pending is not None:
+            item = pending["item_id"]
+            current_bag = bag.get(item, 0)
+            if hp > pending["hp_before"] + 0.5 or current_bag < pending["bag_before"]:
+                self.safety.item_used_at[item] = now
+                self._event("item_use", item_id=item, result="ok", why="heal rule",
+                            hp_before=round(pending["hp_before"]), hp_after=round(hp))
+                self.rule_heal_pending = None
+                return True
+            refusal = self.safety._last_refusal(pending["sent_at"])
+            if refusal:
+                self._event("item_use", item_id=item, result="refused", server=refusal, why="heal rule")
+                self.rule_heal_pending = None
+                return False
+            if now - pending["sent_at"] > 6:
+                self._event("item_use", item_id=item, result="no_answer", why="heal rule")
+                self.rule_heal_pending = None
+                return False
+            return True
         for h in self.rules.get("heal_items", []):
             item = int(h["item_id"])
             if hp >= float(h["at_hp"]) or (fighting and not h.get("in_fight", True)):
@@ -277,8 +361,8 @@ class Executor:
             if now - self.safety.item_used_at.get(item, -1e9) < self.safety._cooldown(item):
                 continue
             if self.conn.use_item(item):
-                self.safety.item_used_at[item] = now
-                self._event("item_use", item_id=item, why="heal rule", hp=round(hp))
+                self.rule_heal_pending = {"item_id": item, "sent_at": now,
+                                          "hp_before": hp, "bag_before": bag.get(item, 0)}
                 return True
         return False
 
@@ -372,9 +456,10 @@ class Executor:
         step = self._step()
         me = self.conn.me()
         self.step_rt = {"started": self.conn.now(), "xp0": me.xp, "gold0": me.gold, "level0": me.level,
-                        "kills": 0, "rest_s": 0.0, "fought": {}}
+                        "kills": 0, "rest_s": 0.0, "fought": {}, "hp_min_pct": me.hp_pct()}
         self._event("step_start", order_id=self.order.order_id if self.order else None, step=step.get("id"),
-                    do=step["do"], args=step.get("args", {}), why=step.get("why"))
+                    do=step["do"], args=step.get("args", {}), why=step.get("why"),
+                    expect=step.get("expect"))
         if self.index == len(self.queue) - 1 and not self.asked_queue_low:
             self.asked_queue_low = True
             self._ask("queue_low", step=step.get("id"))
@@ -385,10 +470,27 @@ class Executor:
         rt = self.step_rt
         measures = {"kills": rt.get("kills", 0), "xp": me.xp - rt.get("xp0", me.xp),
                     "gold": me.gold - rt.get("gold0", me.gold), "levels": me.level - rt.get("level0", me.level),
-                    "rest_s": round(rt.get("rest_s", 0.0))}
+                    "rest_s": round(rt.get("rest_s", 0.0)), "deaths": rt.get("deaths", 0)}
+        if "first_kill_s" in rt:
+            measures["first_kill_s"] = round(float(rt["first_kill_s"]), 1)
+        seconds = max(1.0, self.conn.now() - rt.get("started", self.conn.now()))
+        expect = step.get("expect") or {}
+        observed = {**measures, "hp_min_pct": rt.get("hp_min_pct", me.hp_pct()),
+                    "xp_per_min": 60.0 * measures["xp"] / seconds,
+                    "arrive_s": rt.get("arrive_s", seconds),
+                    "deaths": rt.get("deaths", 0),
+                    "rest_share": measures["rest_s"] / seconds}
+        checks = {}
+        for key, target in expect.items():
+            metric, op = {"kills_min": ("kills", ">="), "kills_max": ("kills", "<="),
+                          "hp_min_pct": ("hp_min_pct", ">="), "xp_per_min_min": ("xp_per_min", ">="),
+                          "gold_min": ("gold", ">="), "arrive_s_max": ("arrive_s", "<="),
+                          "deaths_max": ("deaths", "<="), "rest_share_max": ("rest_share", "<=")}[key]
+            checks[key] = observed[metric] >= target if op == ">=" else observed[metric] <= target
         self._event("step_end", order_id=self.order.order_id if self.order else None, step=step.get("id"),
                     do=step["do"], result=result, why=why, seconds=round(self.conn.now() - rt.get("started", 0), 1),
-                    measures=measures)
+                    measures=measures, area=step.get("args", {}).get("area"),
+                    expect=expect, expect_met=checks)
         replace = rt.get("replace_with")
         if replace is not None:
             self.queue, self.index = list(replace), 0
@@ -453,6 +555,7 @@ class Executor:
             return
         result = self._travel_to(now, point, radius, f"{step.get('id')}: {step.get('why', '')}")
         if result == ARRIVED:
+            self.step_rt["arrive_s"] = max(0.0, now - self.step_rt.get("started", now))
             self._end_step("done")
         elif result == NO_PROGRESS:
             self._event("struggle", what="route_no_progress", step=step.get("id"), to=to)
@@ -475,6 +578,8 @@ class Executor:
             e = seen.get(mid)
             if (e is None or e.hp <= 0) and mid not in rt.setdefault("counted", set()):
                 rt["counted"].add(mid)
+                if rt.get("kills", 0) == 0:
+                    rt["first_kill_s"] = max(0.0, now - rt.get("started", now))
                 rt["kills"] = rt.get("kills", 0) + 1
         if self._support(now, me):
             return
@@ -525,7 +630,8 @@ class Executor:
         party = {m.id for m in (self.conn.party_members() if hasattr(self.conn, "party_members") else [])}
         taken = {e.target_id for e in self.conn.nearby(1500)
                  if e.kind == "player" and e.id != me.id and e.id not in party and e.target_id}
-        visible = [e for e in self.conn.nearby(leash + 600) if e.kind == "monster" and e.hp > 0
+        visible = [e for e in self.conn.nearby(leash + 600)
+                   if e.kind in ("monster", "unknown") and e.hp > 0
                    and e.name.casefold() in targets and e.id not in taken and near_ground(e.x, e.y)]
         if visible:
             pick = args.get("pick", "nearest")
@@ -600,8 +706,12 @@ class Executor:
             sp_ok = (100.0 * me.sp / me.max_sp >= 50) if me.max_sp else False
             if bag.get(3141, 0) > 0 and me.hp_pct() >= 50 and sp_ok:
                 rt["ticket_at"], rt["map0"] = now, str(self.conn.map_name)
-                self.conn.use_item(3141)
-                self._event("item_use", item_id=3141, why="return_town ticket")
+                if not self.conn.use_item(3141):
+                    self._event("item_use", item_id=3141, result="refused", why="return_town ticket")
+                    rt["ticket_at"] = None
+                    if via == "ticket":
+                        self._end_step("failed", "ticket_use_refused")
+                    return
                 return
             why = "no Old Ticket" if bag.get(3141, 0) <= 0 else "HP or SP under 50% (server rule, ItemEffect.lua Ticket())"
             if via == "ticket":
@@ -610,8 +720,12 @@ class Executor:
             self._event("travel", phase="ticket_skipped", why=why)
         if rt.get("ticket_at") is not None:
             if str(self.conn.map_name) != rt["map0"]:
+                self._event("item_use", item_id=3141, result="ok", why="return_town ticket")
                 self._end_step("done", "ticket: map changed")
             elif now - rt["ticket_at"] > 10:
+                refusal = self.safety._last_refusal(rt["ticket_at"])
+                self._event("item_use", item_id=3141, result="refused" if refusal else "no_answer",
+                            server=refusal, why="return_town ticket")
                 if via == "ticket":
                     self._end_step("failed", f"ticket_refused: {self.safety._last_refusal(rt['ticket_at'])}")
                 else:
@@ -636,7 +750,7 @@ class Executor:
         bag = getattr(me, "bag_ids", None) or {}
         skills = set(self.conn.skill_levels()) if hasattr(self.conn, "skill_levels") else set()
         if "sent_at" in rt:
-            changed = bag.get(item, 0) < rt["bag_before"] or len(skills) > rt["skills_before"]
+            changed = bag.get(item, 0) < rt["bag_before"] or bool(skills - rt["skills_before"])
             if changed:
                 rt["done"] = rt.get("done", 0) + 1
                 self._event("item_use", item_id=item, result="ok", n=rt["done"])
@@ -662,7 +776,7 @@ class Executor:
             return
         if now < rt.get("next_try", 0):
             return
-        rt["bag_before"], rt["skills_before"], rt["sent_at"] = bag.get(item, 0), len(skills), now
+        rt["bag_before"], rt["skills_before"], rt["sent_at"] = bag.get(item, 0), skills, now
         if not self.conn.use_item(item):
             rt.pop("sent_at")
             self._end_step("failed", "not_in_bag")
@@ -735,6 +849,8 @@ class Executor:
             self.level_seen = me.level
             self._event("level_up", level=me.level)
             self._ask("level_up", level=me.level)
+        if self.status == RUNNING and self.index < len(self.queue):
+            self.step_rt["hp_min_pct"] = min(self.step_rt.get("hp_min_pct", me.hp_pct()), me.hp_pct())
         # The safety reflex comes first, always (BUILD-SPEC 5).
         result = self.safety.step(now, self.rules)
         if result == "active":
@@ -838,3 +954,5 @@ def load_town_points(resource_dir) -> dict[str, tuple[float, float]]:
             continue
         out[f[1].strip().casefold()] = (x * 100.0, y * 100.0)
     return out
+
+

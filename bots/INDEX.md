@@ -1,47 +1,45 @@
-# Bot system index
+# AI-bot system index
 
-A short map of bot operations, code, test coverage, and current live evidence. Start with [COORDINATION.md](../COORDINATION.md) before changing shared work.
+Read [COORDINATION.md](../COORDINATION.md) first when changing shared work. The current plan is [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md); PR #4 contains the agreed mind spec, and PR #5 contains the executor body.
 
-## Current checkpoint
+## Start here
 
-- [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
-- [MANAGING.md](MANAGING.md) — **the manager's job**: start, check in, what to watch (`status`, `report`, `career`), when to step in, how to record a run.
-- [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the 20-character logout/relogin check.
-- [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) — source-backed protocol scope, verified behavior, and unsupported features.
-- [AGENCY-PLAN.md](AGENCY-PLAN.md) — per-character local AI, one-second mind, Society, supervisor, and current deployment gap.
-- [ENHANCEMENTS.md](ENHANCEMENTS.md) — researched backlog; claim work by ID in the coordination register.
-- [knowledge/GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) — cited class, map, leveling, and progression notes sent to each character's planner.
+- [OLLAMA-TEST-SETUP.md](OLLAMA-TEST-SETUP.md) — prepare Ollama and run the authorized one-character smoke test.
 
-## Operate the managed world
+- [README.md](README.md) — project split between offline simulation and the live AI-bot path.
+- [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md) — M-1 through M-9 status, benchmark, and remaining gates.
+- [PR #4 AI-BOT-MIND-SPEC.md](https://github.com/kenly18/Tales-of-Pirates/blob/claude/ai-bot-plan-and-guide/bots/AI-BOT-MIND-SPEC.md) — design contract.
+- [ORDERS-HOWTO.md](ORDERS-HOWTO.md) — mind-to-order-to-body flow and diagnostic stand-in.
+- [MANAGING.md](MANAGING.md) — manager lease, observation, intervention, and run log.
+- [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated evidence only.
+- [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) — protocol support and limitations.
+- [knowledge/GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) — sourced game knowledge used to ground prompts.
 
-Rule 0: live characters run only through `run_world.py` while a named AI supervisor holds an active lease and each character's configured local model is ready. Each character AI chooses its own play; the supervisor checks status, reports and careers, intervening only when needed. Follow the complete steps in [README.md](README.md) and [MANAGING.md](MANAGING.md).
+## Live mind and body
 
-- `world.example.toml` — safe world-settings template. `bot-accounts.toml` contains local secrets and stays ignored; do not copy credentials into GitHub.
-- `Start-World.bat` / `Stop-World.bat` — managed runner controls.
-- `manage.py` — manager lease, status, intent, acknowledgement, and checkout commands.
-- `run_world.py` — the only approved live character runner under Rule 0.
-
-Do not use the retired `run_party.py` or direct `run_live.py` as live bot runners.
-
-## Code map
-
-| Area | Entry points |
+| Responsibility | Files |
 |---|---|
-| Simulation | `run_sim.py`; `topbots/sim.py`, `player.py`, `society.py`, `brain.py` |
-| Live mind and social behavior | `topbots/mind.py`, `live_character.py`, `live_society.py`, `manager.py` |
-| GateServer connection | `topbots/adapter_top.py`; packet/logout details in [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) |
-| Live world data and movement | `topbots/live_catalog.py`, `live_items.py`, `live_kit.py`, `live_progress.py`, `terrain.py` |
-| Character AI and guide knowledge | `topbots/manager.py`, `topbots/game_knowledge.py`, `topbots/knowledge.py` and [GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) |
-| Test support | `tests/mock_gate.py`; offline tests under `tests/test_*.py` |
+| Model provider and test double | topbots/mind_model.py |
+| Identity, remembered episodes, evidence-based lessons, measured numbers | topbots/mind_memory.py |
+| Game facts and current character context | topbots/knowledge_pack.py, topbots/brief.py |
+| Per-character asynchronous thinking, order validation, and reflection | topbots/mind_service.py |
+| Minimal live character record | topbots/world_character.py |
+| Order validation and think requests | topbots/orders.py |
+| Movement, combat, safety, measurements, continuity | topbots/executor.py, topbots/safety.py |
+| Managed live entry point | run_world.py |
+| Manager observation and advice | manage.py, topbots/manager.py |
 
-## Checks
+The mind is the only chooser. The body may only perform actions in the accepted order, apply explicit safety rules, and mechanically choose among targets the mind allowed.
 
-From the `bots/` folder, run the offline suite with:
+## Offline checks
 
-```sh
-python -m unittest discover -s tests -v
-```
+Run from bots/:
 
-From the repository root, `python tools/check_repo.py` checks patch numbering/register entries and scans tracked files for local secrets. When server patches change, also run it against the pinned Mothanna source; see [COORDINATION.md](../COORDINATION.md).
+- python -m unittest discover -s tests -v
+- python tools/bench_mind.py world.toml
 
-GitHub Actions runs repository checks plus the offline bot suite on pushes and pull requests. It does not start the local server or bot accounts.
+The benchmark requires a configured provider and key when the provider uses a key. It does not connect to GateServer. A successful offline suite is not the M-7 live acceptance.
+
+Never run a live world while the M-7 gate is open. Keep credentials and bot-data local and ignored.
+
+
