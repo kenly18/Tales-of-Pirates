@@ -114,6 +114,8 @@ class ExecutorTests(unittest.TestCase):
         c = self.connect()
         ex = self.executor(c)
         ex.restore(None)
+        self.assertTrue(_until(lambda: any(e.name == "Forest Spirit" for e in c.nearby(1500)),
+                               c.poll, 5), "the mock monster did not arrive before the assertion")
         monster = next(e for e in c.nearby(1500) if e.name == "Forest Spirit")
         monster.kind = "unknown"        # live name-table mismatch must not disable protection
         monster.target_id = c.me().id
