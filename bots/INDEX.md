@@ -4,6 +4,8 @@ Read [COORDINATION.md](../COORDINATION.md) first when changing shared work. The 
 
 ## Start here
 
+- [OLLAMA-TEST-SETUP.md](OLLAMA-TEST-SETUP.md) — prepare Ollama and run the authorized one-character smoke test.
+
 - [README.md](README.md) — project split between offline simulation and the live AI-bot path.
 - [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md) — M-1 through M-9 status, benchmark, and remaining gates.
 - [PR #4 AI-BOT-MIND-SPEC.md](https://github.com/kenly18/Tales-of-Pirates/blob/claude/ai-bot-plan-and-guide/bots/AI-BOT-MIND-SPEC.md) — design contract.

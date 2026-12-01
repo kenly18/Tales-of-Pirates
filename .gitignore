@@ -9,3 +9,9 @@ bots/bot-data/
 *.key
 *.secret
 
+# Local AI test profiles and runtime evidence must stay on the game PC.
+bots/world.*.toml
+!bots/world.example.toml
+!bots/world.ollama-smoke.example.toml
+bots/bot-data*/
+bots/logs/

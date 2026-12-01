@@ -6,16 +6,17 @@ The local server has been compiled and the owner has logged in. On 2026-11-30, a
 
 ## Read this first
 
-0. **[COORDINATION.md](COORDINATION.md)** — shared ownership, patch register, review rules, and current handoffs. Read it before editing.
+0. **[COORDINATION.md](COORDINATION.md)** — shared ownership, patch register, review rules, and current handoffs.
 1. **[bots/INDEX.md](bots/INDEX.md)** — bot operations, code map, tests, and current live evidence.
 2. **[bots/README.md](bots/README.md)** — simulation guide and Rule 0 live-world runbook.
-3. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)** — game systems, server families, ports, databases, security notes, troubleshooting, and roadmap.
-4. **[knowledge/research-notes.md](knowledge/research-notes.md)** — source research notes.
-5. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)** and [candidate comparison](knowledge/corsairs-dx9-candidate-comparison.md) — deguix readiness, Alexxst/Mothanna comparison, and the Drive config reference.
-6. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)** — pinned repositories, tracked-file inventory, and clone instructions.
-7. **[builds/go-live/README.md](builds/go-live/README.md)** — separate Go-Live setup, overlays, patch status, and remaining in-game checks.
-8. **[builds/go-live/PROGRESSION-PLAN.md](builds/go-live/PROGRESSION-PLAN.md)** and [drop/gem/rate plan](builds/go-live/DROPS-GEMS-AND-RATES.md) — level 45–100 progression and map rewards.
-9. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)** and [bots/LIVE-TEST-LOG.md](bots/LIVE-TEST-LOG.md) — protocol limits and dated live evidence.
+3. **[bots/OLLAMA-TEST-SETUP.md](bots/OLLAMA-TEST-SETUP.md)** — Ollama setup and the one-character first smoke run.
+4. **[knowledge/tales-of-pirates.md](knowledge/tales-of-pirates.md)** — game systems, server families, ports, databases, security notes, troubleshooting, and roadmap.
+5. **[knowledge/research-notes.md](knowledge/research-notes.md)** — source research notes.
+6. **[knowledge/deguix-build-readiness.md](knowledge/deguix-build-readiness.md)** and [candidate comparison](knowledge/corsairs-dx9-candidate-comparison.md) — deguix readiness, Alexxst/Mothanna comparison, and the Drive config reference.
+7. **[knowledge/candidate-source-inventory.md](knowledge/candidate-source-inventory.md)** — pinned repositories, tracked-file inventory, and clone instructions.
+8. **[builds/go-live/README.md](builds/go-live/README.md)** — separate Go-Live setup, overlays, patch status, and remaining in-game checks.
+9. **[builds/go-live/PROGRESSION-PLAN.md](builds/go-live/PROGRESSION-PLAN.md)** and [drop/gem/rate plan](builds/go-live/DROPS-GEMS-AND-RATES.md) — level 45–100 progression and map rewards.
+10. **[bots/LIVE-ADAPTER-STATUS.md](bots/LIVE-ADAPTER-STATUS.md)** and [bots/LIVE-TEST-LOG.md](bots/LIVE-TEST-LOG.md) — protocol limits and dated live evidence.
 
 ## Repository map
 

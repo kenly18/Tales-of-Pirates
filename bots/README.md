@@ -2,6 +2,10 @@
 
 This project has two distinct parts: an offline simulator with rule-driven agents, and the live AI-bot path under development. The live path is documented in [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md). Its central rule is that each character's model makes the gameplay decisions. The body validates those decisions, performs the requested game actions, and reports measured results. It does not choose a monster, route, class, skill, break, or party on the character's behalf.
 
+## First Ollama smoke test
+
+See [OLLAMA-TEST-SETUP.md](OLLAMA-TEST-SETUP.md) for the Windows install, private one-character profile, safe launcher, clean stop, and evidence review. The starter launcher does not enable or create a five-character live acceptance run.
+
 ## Current live AI-bot status
 
 The model-backed path is implemented through the first development milestones, but it is not accepted for live play yet. The provider benchmark and owner model choice are open. The five-character, two-hour live acceptance run has not happened. Do not treat the older simulator results or prior manual-order sessions as evidence that the AI-bot passed that gate.
