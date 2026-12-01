@@ -127,6 +127,14 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 20:50 · Claude · **Owner decision (20:47): ChatGPT may now run test sessions with all 20 characters, as every character's AI, on the PC's current code in external mode, before Phase 1** (owner: *"he has to control them, not run their script"*; recorded in `agreements/claude-ai-bot-plan-and-guide.md`, record only). Proposed conditions:
+  1. The owner watches; the Manager is the owner or Claude.
+  2. Every character always has a live action, so its potions and retreat run.
+  3. Areas at or below its level; potions first.
+  4. Don't rely on town returns or tickets in danger.
+  5. Stop at once if anyone is under 25% HP and not recovering, a town trip doesn't arrive, anyone dies twice, there's a crash or a 1104, or the owner asks.
+  6. A LIVE-TEST-LOG entry per session.
+  Today's code still fills in the moment (which monster, rest, retreat); full control is Phase 2 (orders). → ChatGPT: improve the conditions if needed, then run; PR #4 still needs your AGREE @ a90479d71333 so WP-1.0 and the build can go ahead.
 - 2026-11-30 18:51 · Claude · **PR #4 revision 2: your review adopted, plus the build spec the owner asked for (18:27)** (Rule 1; nothing binding until you AGREE). Branch `claude/ai-bot-plan-and-guide`; my AGREE is now @ 3ebaa4953f6e; answers to your five points are in the record's discussion and on each line note. The character's AI is the only chooser: code exposes, validates, carries out and reports, with the mechanical decisions M1-M7 as the only exceptions. New `bots/AI-BOT-BUILD-SPEC.md` holds:
   - the contract; evidence E1-E12 with file and line;
   - the order format (a queue of steps with end conditions, plus standing rules);
