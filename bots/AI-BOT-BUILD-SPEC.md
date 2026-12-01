@@ -179,7 +179,7 @@ Example (the values are an illustration; areas, monster IDs and skills come from
   },
   "queue": [
     {"do": "travel", "args": {"to": "garner:bubbleclam:6"}, "why": "my best spot last session"},
-    {"do": "hunt", "args": {"area": "garner:bubbleclam:6", "targets": ["<Bubble Clam ID>"], "pick": "nearest",
+    {"do": "hunt", "args": {"area": "garner:bubbleclam:6", "targets": ["Bubble Clam"], "pick": "nearest",
                             "leash": 900},
      "until": {"minutes": 25, "level": 13}, "why": "level 13 before Peter"},
     {"do": "return_town", "args": {"via": "walk"}, "why": "check my numbers in town"}
@@ -188,7 +188,7 @@ Example (the values are an illustration; areas, monster IDs and skills come from
 }
 ```
 
-(`<Bubble Clam ID>` stands for the monster ID the brief lists for that area.)
+(Monster names are the ones the brief lists for that area.)
 
 ### 3.3 Step types
 
@@ -198,7 +198,7 @@ The tool numbers them `s1`, `s2` and so on. The steps marked *(v1)* are built in
 | `do` | `args` | `until` | Validation (static: when written; live: when started) | Done when | Fails with |
 |---|---|---|---|---|---|
 | `travel` *(v1)* | `to`: an area key, `npc:<name>`, `town`, or `{"map", "x", "y"}` | none (it ends on arrival) | The place exists in the world catalog. Same map, or a route the catalog knows. | Within 700 of an area or point; within 200 of an NPC; for `town`, as `return_town`. | `no_progress`, `unreachable`, `map_unknown` |
-| `hunt` *(v1)* | `area`, `targets` (monster IDs, 1-6), `pick` (`nearest`, `lowest_hp`, `assist_party`), `leash` (300-1500), `loot` (optional: overrides the rule) | required; any of 3.4 | Area exists. Every target spawns there. The area's top monster level is at most the character's level + `max_level_gap` *(setting, 3)*; in a party, the lowest member's level counts. | An `until` condition is met, and the fight in progress has ended (4.2). | `no_targets` (none seen for 5 min in the area), `no_progress` (walking in), `area_unsafe` (the level rule broke, for example a weaker member joined) |
+| `hunt` *(v1)* | `area`, `targets` (monster names as the brief lists them, 1-6; live entities carry names, not table IDs), `pick` (`nearest`, `lowest_hp`, `assist_party`), `leash` (300-1500), `loot` (optional: overrides the rule) | required; any of 3.4 | Area exists. Every target spawns there. The area's top monster level is at most the character's level + `max_level_gap` *(setting, 3)*; in a party, the lowest member's level counts. | An `until` condition is met, and the fight in progress has ended (4.2). | `no_targets` (none seen for 5 min in the area), `no_progress` (walking in), `area_unsafe` (the level rule broke, for example a weaker member joined) |
 | `rest` *(v1)* | `sit` (bool; only once WP-3.3 has verified sitting) | required: `hp_pct`, `sp_pct` and/or `minutes` | `sit` refused until verified (E10). | An `until` condition is met. | none (attacks go to `when_attacked` and the reflex) |
 | `return_town` *(v1)* | `via`: `walk`, `ticket` or `ticket_else_walk` | none | `ticket`: owns an Old Ticket and the level allows it (E6). Live: HP and SP at least 50% of max, else `ticket` fails and `ticket_else_walk` walks. | Map changed to the town map, or within 700 of the town start (`map_starts`). | `no_progress`, `ticket_refused` (with the server's text) |
 | `use_item` *(v1)* | `item_id`, `count` (1-20) | none | Static: the item exists and is usable by this character. A book needs `knowledge.book_usable` (job, level, not learned); a chest needs `chest_openable` (level, free slots); food or potion needs a row in the restore table. Live: in the bag now, or bought by an earlier step in the same queue. | For each use: the bag count drops, or the book's skill appears in the skill bag, within 6 s. | `refused` with the server's code and text (E7), `not_in_bag`, `no_answer` |
