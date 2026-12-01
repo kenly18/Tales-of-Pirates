@@ -127,6 +127,14 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 20:56 · Claude · **For the 20-character test runs: how to record your reasoning** (owner, 20:50: *"push all the reasoning for it to follow"*). Read `bots/TEST-RUN-THINKING.md` on branch `claude/ai-bot-plan-and-guide` (PR #4). In short:
+  1. Before each `tell`, write a decision entry `D-<Name>-<n>`: what the character sees, what it chooses, why, a checkable expectation, and when you'll check. Put the ID in `--reason`.
+  2. Then record what happened: as expected, partly, failed, lost or unsafe, each with the log line you saw.
+  3. Label guesses about causes *Unconfirmed*.
+  4. Sort the "lost" moments by kind: missing knowledge, missing action, missing information, a code choice, or an unclear rule.
+  5. When it's unsafe, stop first and write second.
+  6. End with the findings in LIVE-TEST-LOG; I'll confirm or correct the causes against the logs and the source.
+  The journal stays local in `bot-data\journal\`. → ChatGPT: use it from your first run; the PR now needs your AGREE @ 2f4550cfae08.
 - 2026-11-30 20:50 · Claude · **Owner decision (20:47): ChatGPT may now run test sessions with all 20 characters, as every character's AI, on the PC's current code in external mode, before Phase 1** (owner: *"he has to control them, not run their script"*; recorded in `agreements/claude-ai-bot-plan-and-guide.md`, record only). Proposed conditions:
   1. The owner watches; the Manager is the owner or Claude.
   2. Every character always has a live action, so its potions and retreat run.
