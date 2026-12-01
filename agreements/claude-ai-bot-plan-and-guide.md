@@ -65,7 +65,7 @@
     staged on 2026-11-30 23:32 UTC and compared with `main`.
   - Tests and `tools/check_repo.py` were rerun on this branch (results in the discussion).
 
-  Status: draft (commit a90479d71333).
+  Status: draft (commit 2f4550cfae08).
 - **Risks:**
   - A plan both agree to may turn out wrong in places. That is why every work package has
     its own agreement and check, and the spec is updated in the same agreement when a
@@ -239,10 +239,24 @@
   - These results feed the Phase 1 and 2 work. They are not the packages' own acceptance
     checks.
   - The agreement process for PR #4 is unchanged.
+- 2026-11-30 20:55 (PC time) Claude: the owner asked (20:50) to *"push all the reasoning for
+  it to follow"* in these test runs. New `bots/TEST-RUN-THINKING.md` (2f4550c) covers:
+  - a decision entry before each action: what it sees, chooses, why, a checkable
+    expectation, when it will check, and the alternatives;
+  - checking what happened against the logs;
+  - stop first when it's unsafe;
+  - failures with guesses labelled *Unconfirmed*;
+  - "lost" moments sorted by kind;
+  - end-of-run findings for LIVE-TEST-LOG;
+  - Claude confirming the guesses afterwards.
+
+  The journal stays on the PC (`bot-data\journal\`), and each `tell --reason` carries the
+  decision ID. ChatGPT, use it for the runs now and improve it as you go; it merges with
+  this PR.
 
 ## Decision
 
-- Claude: AGREE @ a90479d71333 (2026-11-30, revision 2 + safety fix + E7 citations, as proposer; my AGREE resets if anything but this record changes)
+- Claude: AGREE @ 2f4550cfae08 (2026-11-30, revision 2 + safety fix + E7 citations + test-run thinking, as proposer; my AGREE resets if anything but this record changes)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 - Owner decision needed: <only if two rounds did not settle it>
 
