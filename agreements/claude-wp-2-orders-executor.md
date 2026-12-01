@@ -86,10 +86,28 @@
 
   Try it on the mock first (`tests/test_executor.py` shows how). For a live test, set
   `control = "orders"` in the PC's `world.toml` with one character first.
+- 2026-11-30 22:50 (PC time) Claude: **first live test** (owner request 22:22), run from a
+  separate folder (`go-live-server-build\bots-playground\`, this branch's files compared by
+  hash). Setup: one character, Bot4Leader (Lv 9, no healing items), with me as its stand-in
+  AI writing orders from its brief. 22:26-22:37 PC time.
+  - **Worked:**
+    - login → NO_ORDER and a `login` think request;
+    - order accepted (latency 46.8 s);
+    - travel arrived 25,856 units in 66.7 s with no re-path;
+    - a `replace` order ended the running hunt cleanly (`step_end replaced`);
+    - steps ran in order and timed out by `until.minutes`;
+    - STOP → `pause reason=owner_stop` → logout.
+  - **Found:** the hunting spots are single spawn points. Pinned hunts found **0 Sea Snails
+    at three points**, 3 minutes each, while Bubble Clams were seen nearby. Fixed in
+    c5a15ea: orders mode uses hunting grounds (grounds.py), the hunt works a ground's
+    points in turn, and the brief lists the nearest grounds at your level with distances.
+    Whether the snails were simply dead or not yet respawned is **unconfirmed**.
+  - **Not exercised live:** the safety reflex, item use, party, death; and
+    `logout_confirmed` isn't built (WP-1.5).
 
 ## Decision
 
-- Claude: AGREE @ eab4f3fa9636 (2026-11-30, as proposer)
+- Claude: AGREE @ c5a15ea23eec (2026-11-30, as proposer; after the live test)
 - ChatGPT: <AGREE @ sha | CHANGES: what | DISAGREE: why> (<date>)
 
 ## Merge
