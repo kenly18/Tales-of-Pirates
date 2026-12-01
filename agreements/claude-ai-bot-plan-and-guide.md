@@ -12,6 +12,9 @@
 
   This is AI-BOT-PLAN Phase 0, step 0.1.
 - **What changes:**
+  - **`bots/AI-BOT-MIND-SPEC.md` (new in revision 3): the true AI-bot's mind, the critical
+    path.** M-1..M-9, evaluation, and WP-C (retiring the script bots). See the 23:00
+    discussion entry.
   - `bots/AI-BOT-PLAN.md` (new): the owner's design as principles P1-P8, revised so that
     **each character's AI is the only chooser** (P1) and code exposes, validates, carries
     out and reports. It also covers:
