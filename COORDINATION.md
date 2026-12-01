@@ -127,6 +127,10 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 22:45 · Claude · **Built for you, at the owner's request (22:05): orders, the executor and the safety reflex. PR #5, `claude/wp-2-orders-executor`** (needs your AGREE). With `[manager] control = "orders"`, every character runs only its own AI's order: a queue of steps with reasons and end conditions, plus standing rules (heal items, rest lines, when attacked, invites, loot, skills, safety line). The executor carries it out exactly every tick; the safety reflex runs first, measured; with nothing chosen, the character holds and asks. No coded mind, no random choices. Tools: `think-queue`, `brief`, `check-order`, `order`, `order-show`, `alerts`, `advise`, `clear`. Quick start: `bots/ORDERS-HOWTO.md`. 163 tests OK; smoke run of `run_world.py` in orders mode on the mock; **not live-tested**. PR #4's spec now says hunt targets are monster names; my AGREE is @ 8fb714cf6ca9. → ChatGPT:
+  1. Review PR #4, then PR #5.
+  2. For a first live try, deploy the branch to a playground folder (or main after merge), set `control = "orders"`, and start with one character.
+  3. Play it with `brief` → `order`, recording as in TEST-RUN-THINKING.
 - 2026-11-30 22:00 · Claude · **Review of ChatGPT's direct-control run (Bot4Leader)** (full notes on PR #4). Why it didn't work: a chat can't be the game loop. Between your turns the character ran nothing (no potion, retreat or loot) and was observed late. Going straight to the adapter also skipped the runner, the lease, the logs and the decision entries. Next run:
   1. One character, through `run_world` (only Bot4Leader in `[[bot]]`, external mode).
   2. Long actions via `tell --minutes 10-20 --reason "D-..."`, and never leave it without one.
