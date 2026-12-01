@@ -170,7 +170,15 @@ class MindService:
     def _finish(self, name: str, job: dict, now: float) -> None:
         if job.get("kind") == "think":
             current = self.think_queue.open.get(name)
-            if current and self._request_signature(current) != job.get("request_signature"):
+            if current is None:
+                # Another accepted order may have answered/closed this request while the
+                # model was still responding. Never let a late reply replace that order.
+                if self.events is not None:
+                    self.events.log(name, "mind_stale_reply_discarded", job_kind="think",
+                                    reason="request_closed",
+                                    request_id=job.get("request", {}).get("id"))
+                return
+            if self._request_signature(current) != job.get("request_signature"):
                 # Refresh after a level-up, failed step, safety notice, or advice arrived
                 # during inference. Never execute an order for a request that has changed.
                 if self.events is not None:
