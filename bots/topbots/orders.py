@@ -246,16 +246,18 @@ def _check_step(step, i: int, ctx: Context, refuse, bag_after: dict | None) -> b
             refuse(path + ".args.targets", "1-6 monster names from the area")
             return False
         if area is not None:
-            here = {str(area.get("monster", "")).casefold()}
-            wrong = [t for t in targets if str(t).casefold() not in here]
+            levels = {str(m["name"]).casefold(): m.get("level", 0) for m in area.get("monsters", [])} or \
+                {str(area.get("monster", "")).casefold(): area.get("level", 0)}
+            wrong = [t for t in targets if str(t).casefold() not in levels]
             if wrong:
                 refuse(path + ".args.targets", f"don't spawn in {area['key']}: {wrong}")
                 return False
             if ctx.level is not None:
                 weakest = min([ctx.level] + list(ctx.party_levels))
-                if area.get("level", 0) > weakest + ctx.max_level_gap:
-                    refuse(path + ".args.area", f"level {area['level']} is above the weakest member's "
-                                                f"{weakest} + {ctx.max_level_gap}")
+                top = max(levels[str(t).casefold()] for t in targets)
+                if top > weakest + ctx.max_level_gap:
+                    refuse(path + ".args.targets", f"level {top} is above the weakest member's "
+                                                   f"{weakest} + {ctx.max_level_gap}")
                     return False
         if args.get("pick", "nearest") not in PICK_RULES:
             refuse(path + ".args.pick", f"one of {', '.join(PICK_RULES)}")

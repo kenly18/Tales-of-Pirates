@@ -67,7 +67,7 @@ The brief holds:
   },
   "queue": [
     {"do": "travel", "args": {"to": "garner:seasnail:g4"}, "why": "my level, close"},
-    {"do": "hunt", "args": {"area": "garner:seasnail:g4", "targets": ["Sea Snail"], "pick": "nearest", "leash": 900},
+    {"do": "hunt", "args": {"area": "garner:seasnail:g4", "targets": ["Sea Snail", "Bubble Clam"], "pick": "nearest", "leash": 900},
      "until": {"minutes": 20, "level": 10}, "why": "a level before switching spots"},
     {"do": "return_town", "args": {"via": "walk"}, "why": "check gold and bag in Argent"}
   ],
@@ -79,11 +79,16 @@ The brief holds:
   - `replace`: the current step stops at its next safe point; a fight finishes first.
   - `append`: add steps after the current queue.
   - `resume`: continue an order that a stop suspended.
-- **Hunting grounds, not spawn points.** In orders mode a place is a *ground*: one
-  monster type's spawn points that are within about 30 s' walk of each other, chained
-  (`topbots/grounds.py`). The brief lists the 20 nearest grounds at your level, with their
-  number of spawns and their distance. Most single spawn points hold one monster, so a hunt
-  on a ground works its points in turn (live finding, 2026-11-30).
+- **Hunting grounds, not spawn points.** In orders mode a place is a *ground*: a region
+  where monsters within 3 levels of each other spawn, chained by about 30 s' walk
+  (`topbots/grounds.py`). That's the way the owner hunts: Balcent Plains, with Little Squidy
+  on the beach and Bubble Clams and Grass Tortoises inland.
+  - The brief lists the 20 nearest grounds for your level, with their monsters (name,
+    level, spawns) and their distance.
+  - `targets` picks which of a ground's monsters you fight; the level rule checks the
+    ones you pick.
+  - A hunt works the ground's spawn points in turn and keeps moving (live finding,
+    2026-11-30).
 - **Steps built now:**
   - `travel`: to a ground key, `town`, or `{"x", "y"}`;
   - `hunt`: area, `targets` are monster names from the brief, `pick` is

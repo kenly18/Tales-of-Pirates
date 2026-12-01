@@ -367,7 +367,7 @@ def cmd_brief(d: Path, a) -> int:
     lvl = st.get("level") or 0
     areas = [dict(x, distance=int(((x["x"] - pos[0]) ** 2 + (x["y"] - pos[1]) ** 2) ** 0.5))
              for x in (world.get("areas") or {}).get(st.get("map"), [])
-             if lvl - 4 <= x.get("level", 0) <= lvl + 3]
+             if x.get("level_min", x.get("level", 0)) <= lvl + 3 and x.get("level", 0) >= lvl - 4]
     areas = sorted(areas, key=lambda x: x["distance"])[:20]
     brief = {
         "you": me, "personality": st.get("traits"),

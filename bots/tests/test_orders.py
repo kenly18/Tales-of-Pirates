@@ -139,23 +139,42 @@ class NoChoiceRandomnessTests(unittest.TestCase):
                     self.assertEqual(fn.name, "jitter", f"{name}:{fn.name} uses random for something")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class GroundTests(unittest.TestCase):
-    def test_single_spawn_points_chain_into_grounds(self):
+    def test_spawn_points_chain_into_mixed_regions_within_a_level_band(self):
         from types import SimpleNamespace
         from topbots.grounds import distance_to, hunting_grounds
-        # The live Sea Snail spots from 2026-11-30 (single spawns along the coast).
-        snails = [(25742, 252266), (26639, 235838), (27000, 259463), (27976, 280381), (34416, 280399),
-                  (172310, 306820), (172428, 295979), (177720, 298777), (187260, 299964), (198473, 290338),
-                  (198636, 296405), (198970, 283800)]
-        spots = [SimpleNamespace(monster_name="Sea Snail", level=8, x=x, y=y, spawn_count=1) for x, y in snails]
-        catalog = SimpleNamespace(spots_for_map=lambda m: spots)
-        grounds = hunting_grounds(catalog, "garner")
-        self.assertLessEqual(len(grounds), 4)
-        west_of_argent = next(g for g in grounds if any(p == (198970.0, 283800.0) for p in g["points"]))
-        self.assertGreaterEqual(west_of_argent["spawns"], 5)       # 172k-199k chain is one ground
-        self.assertEqual(distance_to(west_of_argent, 198970, 283800), 0)
-        self.assertTrue(west_of_argent["key"].startswith("garner:seasnail:g"))
+        # Live Sea Snail spots from 2026-11-30 (single spawns along the coast), the Bubble Clams
+        # beside them, and level-3 Little Squirts that must not join a level 8-9 region.
+        snails = [(172310, 306820), (172428, 295979), (177720, 298777), (187260, 299964), (198473, 290338),
+                  (198636, 296405), (198970, 283800), (25742, 252266), (27000, 259463)]
+        clams = [(180143, 298850), (188117, 298891)]
+        squirts = [(173021, 313140), (176739, 297157)]
+        spots = ([SimpleNamespace(monster_name="Sea Snail", level=8, x=x, y=y, spawn_count=1) for x, y in snails]
+                 + [SimpleNamespace(monster_name="Bubble Clam", level=9, x=x, y=y, spawn_count=1) for x, y in clams]
+                 + [SimpleNamespace(monster_name="Little Squirt", level=3, x=x, y=y, spawn_count=1) for x, y in squirts])
+        grounds = hunting_grounds(SimpleNamespace(spots_for_map=lambda m: spots), "garner")
+        east = next(g for g in grounds if (198970.0, 283800.0) in g["points"])
+        names = {m["name"] for m in east["monsters"]}
+        self.assertEqual(names, {"Sea Snail", "Bubble Clam"})           # mixed, like a player's region
+        self.assertEqual((east["level_min"], east["level"]), (8, 9))
+        self.assertEqual(east["spawns"], 9)
+        self.assertTrue(all(m["name"] != "Little Squirt" for g in grounds if g is east for m in g["monsters"]))
+        self.assertEqual(distance_to(east, 198970, 283800), 0)
+        self.assertTrue(east["key"].startswith("garner:seasnail:g"))
+        squirt = next(g for g in grounds if g["monster"] == "Little Squirt")
+        self.assertEqual(squirt["level"], 3)
+
+    def test_hunt_targets_may_be_any_monster_of_the_ground_at_a_safe_level(self):
+        ground = {"key": "garner:seasnail:g1", "monster": "Sea Snail", "level": 13, "x": 0, "y": 0,
+                  "monsters": [{"name": "Sea Snail", "level": 8, "spawns": 5}, {"name": "Oyster", "level": 13, "spawns": 2}]}
+        q = [{"do": "hunt", "args": {"area": "garner:seasnail:g1", "targets": ["Sea Snail"]}, "until": {"minutes": 9}, "why": "x"}]
+        o, refused = validate(order(queue=q), ctx(areas=[ground]))
+        self.assertEqual(refused, [])                                   # Oysters there, but not chosen
+        q[0]["args"]["targets"] = ["Sea Snail", "Oyster"]
+        o, refused = validate(order(queue=q), ctx(areas=[ground]))
+        self.assertIsNone(o)
+        self.assertIn("above the weakest", refused[0]["why"])
+
+
+if __name__ == "__main__":
+    unittest.main()
