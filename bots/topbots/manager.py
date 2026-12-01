@@ -579,7 +579,8 @@ class StateWriter:
                                                  else (state["decision"] or {}).get("activity")),
                                       "character_ai": ai_summary})
             world["areas"].setdefault(state["map"], [
-                {k: a[k] for k in ("key", "monster", "level", "x", "y", "spawns")} for a in ch.areas()])
+                {k: a[k] for k in ("key", "monster", "level", "x", "y", "spawns")}
+                | ({"points": len(a["points"])} if "points" in a else {}) for a in ch.areas()])
             try:
                 _write_json(self.dir / f"{ch.name}.json", state)
             except OSError as exc:

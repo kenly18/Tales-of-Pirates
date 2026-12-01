@@ -363,8 +363,12 @@ def cmd_brief(d: Path, a) -> int:
         pass
     me = {k: st.get(k) for k in ("bot", "profile", "level", "job", "map", "position", "hp", "max_hp", "hp_pct",
                                   "sp", "max_sp", "xp", "gold", "bag", "dead", "party", "session_minutes")}
-    areas = [x for x in (world.get("areas") or {}).get(st.get("map"), [])
-             if x.get("level", 0) <= (st.get("level") or 0) + 3]
+    pos = st.get("position") or [0, 0]
+    lvl = st.get("level") or 0
+    areas = [dict(x, distance=int(((x["x"] - pos[0]) ** 2 + (x["y"] - pos[1]) ** 2) ** 0.5))
+             for x in (world.get("areas") or {}).get(st.get("map"), [])
+             if lvl - 4 <= x.get("level", 0) <= lvl + 3]
+    areas = sorted(areas, key=lambda x: x["distance"])[:20]
     brief = {
         "you": me, "personality": st.get("traits"),
         "now": st.get("executor"), "open_think_request": req,
@@ -372,7 +376,7 @@ def cmd_brief(d: Path, a) -> int:
         "nearby": st.get("nearby"),
         "career": st.get("career"), "self_care": st.get("self_care"),
         "best_spots": st.get("best_spots"), "friends": st.get("friends"),
-        "areas_on_this_map_at_most_3_levels_above_you": sorted(areas, key=lambda x: x.get("level", 0)),
+        "hunting_grounds_near_your_level_nearest_first": areas,
         "recent_events": _recent_events(d, a.bot),
         "inbox": inbox,
         "server_facts": {

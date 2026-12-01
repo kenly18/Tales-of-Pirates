@@ -21,7 +21,8 @@ if cryptography is not None:
     from topbots.orders import Context, ThinkQueue, validate  # noqa: E402
     from topbots.travel import NO_PROGRESS, Travel  # noqa: E402
 
-AREA = {"key": "garner:forestspirit:1", "monster": "Forest Spirit", "level": 5, "x": 1200, "y": 1000}
+AREA = {"key": "garner:forestspirit:g1", "monster": "Forest Spirit", "level": 5, "x": 1200, "y": 1000,
+        "points": [(1200, 1000), (3000, 1000)]}
 RULES = {"safety": {"retreat_hp": 30, "after_safety": "hold_and_ask"},
          "heal_items": [{"item_id": 1847, "at_hp": 20, "in_fight": True}],
          "rest": {"below_hp": 15, "until_hp": 25}, "when_attacked": "fight_back",

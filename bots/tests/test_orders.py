@@ -141,3 +141,21 @@ class NoChoiceRandomnessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GroundTests(unittest.TestCase):
+    def test_single_spawn_points_chain_into_grounds(self):
+        from types import SimpleNamespace
+        from topbots.grounds import distance_to, hunting_grounds
+        # The live Sea Snail spots from 2026-11-30 (single spawns along the coast).
+        snails = [(25742, 252266), (26639, 235838), (27000, 259463), (27976, 280381), (34416, 280399),
+                  (172310, 306820), (172428, 295979), (177720, 298777), (187260, 299964), (198473, 290338),
+                  (198636, 296405), (198970, 283800)]
+        spots = [SimpleNamespace(monster_name="Sea Snail", level=8, x=x, y=y, spawn_count=1) for x, y in snails]
+        catalog = SimpleNamespace(spots_for_map=lambda m: spots)
+        grounds = hunting_grounds(catalog, "garner")
+        self.assertLessEqual(len(grounds), 4)
+        west_of_argent = next(g for g in grounds if any(p == (198970.0, 283800.0) for p in g["points"]))
+        self.assertGreaterEqual(west_of_argent["spawns"], 5)       # 172k-199k chain is one ground
+        self.assertEqual(distance_to(west_of_argent, 198970, 283800), 0)
+        self.assertTrue(west_of_argent["key"].startswith("garner:seasnail:g"))

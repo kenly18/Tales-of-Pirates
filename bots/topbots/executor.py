@@ -464,7 +464,7 @@ class Executor:
         if area is None:
             self._end_step("failed", f"area {args['area']} isn't on this map")
             return
-        center = (area["x"], area["y"])
+        points = area.get("points") or [(area["x"], area["y"])]
         leash = float(args.get("leash", 900))
         targets = {str(t).casefold() for t in args["targets"]}
         attackers = self._attackers(me)
@@ -505,21 +505,28 @@ class Executor:
                     self._event("rest_start", hp=round(me.hp_pct()), rule=rest)
                 rt["rest_s"] = rt.get("rest_s", 0.0) + (now - rt.get("last_tick", now))
                 return
-        if math.hypot(me.x - center[0], me.y - center[1]) > leash and not rt.get("arrived"):
-            result = self._travel_to(now, center, min(ARRIVE_AREA, leash * 0.8),
-                                     f"{step.get('id')}: to {args['area']}")
-            if result == NO_PROGRESS:
-                self._event("struggle", what="route_no_progress", step=step.get("id"), to=args["area"])
-                self._end_step("failed", "no_progress")
-            return
-        rt["arrived"] = True
-        rt.pop("travel", None)
+
+        def near_ground(x, y) -> bool:
+            return any(math.hypot(x - px, y - py) <= leash for px, py in points)
+
+        if not rt.get("arrived"):
+            if near_ground(me.x, me.y):
+                rt["arrived"] = True
+                rt.pop("travel", None)
+                self._event("hunt_arrived", step=step.get("id"), area=args["area"], pos=[int(me.x), int(me.y)],
+                            seconds=round(now - rt["started"], 1))
+            else:
+                goal = min(points, key=lambda p: math.hypot(p[0] - me.x, p[1] - me.y))
+                result = self._travel_to(now, goal, min(ARRIVE_AREA, leash * 0.8), f"{step.get('id')}: to {args['area']}")
+                if result == NO_PROGRESS:
+                    self._event("struggle", what="route_no_progress", step=step.get("id"), to=args["area"])
+                    self._end_step("failed", "no_progress")
+                return
         party = {m.id for m in (self.conn.party_members() if hasattr(self.conn, "party_members") else [])}
         taken = {e.target_id for e in self.conn.nearby(1500)
                  if e.kind == "player" and e.id != me.id and e.id not in party and e.target_id}
         visible = [e for e in self.conn.nearby(leash + 600) if e.kind == "monster" and e.hp > 0
-                   and e.name.casefold() in targets and e.id not in taken
-                   and math.hypot(e.x - center[0], e.y - center[1]) <= leash]
+                   and e.name.casefold() in targets and e.id not in taken and near_ground(e.x, e.y)]
         if visible:
             pick = args.get("pick", "nearest")
             if pick == "lowest_hp":
@@ -531,23 +538,35 @@ class Executor:
             else:
                 target = min(visible, key=lambda e: (_dist(me, e), e.id))
             rt["quiet_since"] = None
+            rt.pop("search", None)
             self._fight(target, now)
             return
-        if math.hypot(me.x - center[0], me.y - center[1]) > leash * 0.8:
-            rt["arrived"] = False                           # drifted out while looting: walk back
+        if not near_ground(me.x, me.y):
+            rt["arrived"] = False                           # drifted off while looting: walk back
             return
-        # Nothing in sight: search the area in a fixed pattern (mechanical, M2).
+        # Nothing in sight: work the ground's spawn points in a fixed order, nearest first,
+        # then round and round (mechanical, BUILD-SPEC M2).
         if rt.get("quiet_since") is None:
             rt["quiet_since"] = now
         if now - rt["quiet_since"] > 300:
             self._end_step("failed", "no_targets: none of the listed monsters seen for 5 minutes")
             return
-        if now - rt.get("search_at", -1e9) > 8:
-            k = rt.get("search_k", 0)
-            ang = (k % 6) * math.pi / 3
-            r = leash * 0.6
-            self.conn.move_to(center[0] + r * math.cos(ang), center[1] + r * math.sin(ang))
-            rt["search_k"], rt["search_at"] = k + 1, now
+        order = rt.get("search_order")
+        if order is None:
+            order = rt["search_order"] = sorted(points, key=lambda p: math.hypot(p[0] - me.x, p[1] - me.y))
+            rt["search_i"] = 0
+        goal = order[rt["search_i"] % len(order)]
+        search = rt.get("search")
+        if search is None or search.target != (float(goal[0]), float(goal[1])):
+            search = rt["search"] = Travel(self.conn, goal, radius=400, label=f"{step.get('id')}: search {args['area']}",
+                                           event=self._event)
+        result = search.step(now)
+        if result in (ARRIVED, NO_PROGRESS):
+            if len(order) > 1:
+                rt["search_i"] += 1
+                rt.pop("search", None)
+            elif now - rt.get("search_wait", now) > 8:
+                rt.pop("search", None)                   # one point only: wait here for the respawn
 
     def _do_rest(self, step, now, me) -> None:
         if self.step_rt.get("replace_with") is not None:

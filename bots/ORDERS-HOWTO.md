@@ -52,7 +52,7 @@ The brief holds:
 ```json
 {
   "mode": "replace",
-  "reflection": "Level 9, full HP, 3 Apples. Sea Snails here are level 8 and gave me a level last time; I have Newbie Strike and 47 SP. I'll hunt 20 minutes, use Apples under 35%, then walk to Argent to check my gold.",
+  "reflection": "Level 9, full HP, 3 Apples. The Sea Snail ground west of Argent is level 8 and 7 spawn points long; I have Newbie Strike and 47 SP. I'll hunt 20 minutes, use Apples under 35%, then walk to Argent to check my gold.",
   "think_again": {"after_minutes": 15},
   "rules": {
     "safety": {"retreat_hp": 40, "after_safety": "hold_and_ask"},
@@ -66,8 +66,8 @@ The brief holds:
     "gold_reserve": 0
   },
   "queue": [
-    {"do": "travel", "args": {"to": "garner:seasnail:3"}, "why": "my level, close"},
-    {"do": "hunt", "args": {"area": "garner:seasnail:3", "targets": ["Sea Snail"], "pick": "nearest", "leash": 900},
+    {"do": "travel", "args": {"to": "garner:seasnail:g4"}, "why": "my level, close"},
+    {"do": "hunt", "args": {"area": "garner:seasnail:g4", "targets": ["Sea Snail"], "pick": "nearest", "leash": 900},
      "until": {"minutes": 20, "level": 10}, "why": "a level before switching spots"},
     {"do": "return_town", "args": {"via": "walk"}, "why": "check gold and bag in Argent"}
   ],
@@ -79,8 +79,13 @@ The brief holds:
   - `replace`: the current step stops at its next safe point; a fight finishes first.
   - `append`: add steps after the current queue.
   - `resume`: continue an order that a stop suspended.
+- **Hunting grounds, not spawn points.** In orders mode a place is a *ground*: one
+  monster type's spawn points that are within about 30 s' walk of each other, chained
+  (`topbots/grounds.py`). The brief lists the 20 nearest grounds at your level, with their
+  number of spawns and their distance. Most single spawn points hold one monster, so a hunt
+  on a ground works its points in turn (live finding, 2026-11-30).
 - **Steps built now:**
-  - `travel`: to an area key, `town`, or `{"x", "y"}`;
+  - `travel`: to a ground key, `town`, or `{"x", "y"}`;
   - `hunt`: area, `targets` are monster names from the brief, `pick` is
     `nearest`, `lowest_hp` or `assist_party`, `leash`, optional `loot`; `until` must include
     `minutes`;

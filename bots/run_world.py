@@ -41,6 +41,7 @@ from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
 from topbots.executor import Executor, load_town_points
+from topbots.grounds import hunting_grounds
 from topbots.manager import EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter, read_lease
 from topbots.orders import OrderBox, ThinkQueue
 
@@ -213,6 +214,7 @@ def main() -> int:
     think = ThinkQueue(data_dir / "think", events=events) if orders_mode else None
     towns = load_town_points(resource_dir)
     execs: dict = {}
+    grounds_by_map: dict = {}
     order_boxes: dict = {}
     offline_reason: dict[str, str] = {}
     alerts_path = data_dir / "alerts.jsonl"
@@ -312,8 +314,16 @@ def main() -> int:
         if orders_mode:
             def town(conn=conn):
                 return towns.get(str(conn.map_name).casefold())
+
+            def grounds(conn=conn):
+                key = str(conn.map_name)
+                if key not in grounds_by_map:
+                    grounds_by_map[key] = hunting_grounds(getattr(conn, "world_catalog", None), key,
+                                                          getattr(conn, "walkable", None))
+                return grounds_by_map[key]
+            ch.areas = grounds          # orders mode: the AI picks among hunting grounds (grounds.py)
             ex = Executor(conn, name, events, think, state_dir=data_dir / "orders",
-                          areas_fn=ch.areas, town_fn=town,
+                          areas_fn=grounds, town_fn=town,
                           alerts=lambda level, what, _n=name, **d: alert(_n, level, what, **d))
             ex.restore(offline_reason.get(name))
             execs[name] = ch.executor = ex
