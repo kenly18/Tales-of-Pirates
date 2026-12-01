@@ -4,6 +4,12 @@ This repository contains an offline Tales of Pirates simulator and a source-spec
 
 The approved live runner is `run_world.py`: each character has its own local-model AI planner, one-second mind, memory, and goals. The AI supervisor checks the world through a lease and intervenes only when needed. The owner’s Rule 0 prohibits live play without AI management. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, party scenario, or the local-model AI.
 
+The separate [`run_ai_world.py`](run_ai_world.py) proposal implements a model-owned mind
+for each character, with its own memory, lessons, and validated action queue. It is not
+wired into `Start-World.bat` or approved for live play. Its readiness gates include the
+provider benchmark, NPC/shop/class progression operations, sustained manager lease, and
+mock then live acceptance. Passing the offline suite alone does not make it operational.
+
 Use [`INDEX.md`](INDEX.md) to find the right guide, code area, tests, and current evidence. [`COORDINATION.md`](../COORDINATION.md) records active work ownership.
 
 ## Run it
@@ -21,7 +27,7 @@ python3 -m unittest discover -s tests    # the tests
 
 `run_live.py` is retained for explicit protocol diagnostics. It is not the managed bot world and must not be used to run live bot characters under Rule 0. Keep live character sessions on `run_world.py` with an active AI-manager lease. Offline adapter behavior is covered by the mock GateServer tests; the live session evidence is recorded in [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md).
 
-### A world of characters with their own minds (the way forward)
+### Current managed world path: `run_world.py`
 
 `run_world.py` replaces the fixed leader-and-followers party (see `AGENCY-PLAN.md`). Every
 character in `world.toml` has its own personality, memory, career and AI player. That AI

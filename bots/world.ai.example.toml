@@ -1,0 +1,61 @@
+# Candidate settings for run_ai_world.py. Do not use this until the readiness gates pass.
+# No passwords here: use --secrets bot-accounts.toml (git-ignored) or the prompt.
+# There is no leader and no fixed party: characters find each other, form parties for a
+# while, and leave them, each by its own personality (see AGENCY-PLAN.md).
+
+[server]
+host = "127.0.0.1"
+port = 1973
+# Go-Live build: <repo>/builds/go-live/runtime-local/GameServer/resource
+resource_dir = "C:/top/server/GameServer/resource"
+
+[world]
+data_dir = "bot-data"     # minds/, orders/, state/, logs/ (git-ignored)
+state_every = 1            # fresh manager dashboard files
+
+[schedule]
+profile = "evening"       # each character still gets its own days and hours
+always_on = true          # testing: everyone logs in now and stays until stopped
+
+[manager]
+# The manager lease is a supervision gate. It does not choose character actions.
+control = "orders"
+
+[mind]
+enabled = false               # enable only after provider benchmark; the live runner refuses false
+provider = "ollama"            # ollama | openai | anthropic
+model = "qwen2.5:7b-instruct"
+url = "http://127.0.0.1:11434" # Ollama URL; OpenAI/Anthropic can override their API endpoint
+api_key_file = "bot-data/model.key" # local only; do not put a key in this file or GitHub
+workers = 2
+think_timeout = 90
+min_think_gap_seconds = 2    # urgent requests bypass this; the body never chooses actions
+reflect_every_minutes = 30
+temperature = 0.6
+max_input_tokens = 8000
+
+[settings]
+hunt_radius = 900
+max_level_gap = 3
+
+# One [[bot]] per character. Personality comes from the name (and is then remembered);
+# body = "Lance" | "Carsise" | "Phyllis" | "Ami" is only used when creating a character.
+[[bot]]
+account = "bot01"
+character = "BotLeader"
+
+[[bot]]
+account = "bot02"
+character = "BotCleric"
+
+[[bot]]
+account = "bot03"
+character = "BotBlade"
+
+[[bot]]
+account = "bot04"
+character = "BotArrow"
+
+[[bot]]
+account = "bot05"
+character = "BotScout"
