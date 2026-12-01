@@ -1,4 +1,4 @@
-# A world of characters with their own minds (run_world.py). Copy to world.toml.
+# Each character is played by its own model-backed mind (run_world.py). Copy to world.toml.
 # No passwords here: use --secrets bot-accounts.toml (git-ignored) or the prompt.
 # There is no leader and no fixed party: characters find each other, form parties for a
 # while, and leave them, each by its own personality (see AGENCY-PLAN.md).
@@ -10,9 +10,7 @@ port = 1973
 resource_dir = "C:/top/server/GameServer/resource"
 
 [world]
-data_dir = "bot-data"     # minds/, state/, logs/, intents/ (git-ignored)
-think_every_seconds = 1   # each character re-evaluates its own live situation
-society_every_seconds = 1 # parties and nearby group opportunities are reviewed each second
+data_dir = "bot-data"     # minds/, orders/, state/, logs/ (git-ignored)
 state_every = 1            # fresh manager dashboard files
 
 [schedule]
@@ -20,19 +18,21 @@ profile = "evening"       # each character still gets its own days and hours
 always_on = true          # testing: everyone logs in now and stays until stopped
 
 [manager]
-# ChatGPT/Claude can play each character through the validated intent mailbox.
-# Set to "ollama" to have this runner call an installed local model instead.
-character_ai_provider = "external"
-ollama_url = ""
-model = "llama3.2:3b"
-require_character_ai = true # no character moves without its own AI action
-# control = "orders": each character plays only by its own AI's orders (AI-BOT-BUILD-SPEC,
-# ORDERS-HOWTO.md). The executor carries them out exactly, the safety reflex always runs,
-# and a character with no order holds safely and asks its AI. "actions" is the older mailbox.
-control = "actions"
-plan_seconds = 60            # used only with character_ai_provider = "ollama"
-planner_workers = 4          # used only with character_ai_provider = "ollama"
-timeout = 45                 # used only with character_ai_provider = "ollama"
+# The manager lease is a supervision gate. It does not choose character actions.
+control = "orders"
+
+[mind]
+enabled = false               # set true after choosing a provider; false is body-debug stand-in mode
+provider = "ollama"            # ollama | openai | anthropic
+model = "qwen2.5:7b-instruct"
+url = "http://127.0.0.1:11434" # Ollama URL; OpenAI/Anthropic can override their API endpoint
+api_key_file = "bot-data/model.key" # local only; do not put a key in this file or GitHub
+workers = 2
+think_timeout = 90
+min_think_gap_seconds = 2    # urgent requests bypass this; the body never chooses actions
+reflect_every_minutes = 30
+temperature = 0.6
+max_input_tokens = 8000
 
 [settings]
 hunt_radius = 900
@@ -59,3 +59,4 @@ character = "BotArrow"
 [[bot]]
 account = "bot05"
 character = "BotScout"
+

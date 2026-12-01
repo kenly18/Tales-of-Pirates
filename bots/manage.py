@@ -1,29 +1,8 @@
-"""The AI manager's controls for the world of characters (Rule 0: no AI manager, no bots).
+"""Supervise the live AI-bot world under Rule 0.
 
-Whoever manages the characters (Claude, ChatGPT, later the Llama on ai01) uses this:
-
-    python manage.py checkin --by ChatGPT --hours 2 --note "watching the new parties"
-    python manage.py status                      # who's online, doing what, which parties
-    python manage.py status --bot Bot3Cleric     # one character in detail
-    python manage.py tell Bot3Cleric prefer_spot spot=garner:bubbleclam:2 --by ChatGPT \\
-        --reason "Snails are crowded" --minutes 30
-    python manage.py acks Bot3Cleric             # did she take it?
-    python manage.py career Bot3Cleric           # her class, plan, focus and struggles
-    python manage.py tell Bot3Cleric choose_class class=Herbalist --by ChatGPT --reason "..."
-    python manage.py report --hours 2            # does each one play like a person?
-    python manage.py checkout --by ChatGPT       # done: everyone logs off
-
-While a check-in is valid (at most 12 hours, renew it any time) the characters play;
-when it runs out they say goodbye and log off, and come back at the next check-in. A
-check-in is a promise to actually manage: read the status now and then, and steer with
-`tell` when a character is stuck, bored, in danger or doing something no player would.
-
-Verbs for `tell` (the character weighs them with its own reasons; survival comes first):
-    set_goal kind=level|explore|social|gold|rest value=...
-    prefer_spot spot=<area key>     avoid_spot spot=<area key>
-    seek_party   leave_party   go_to_town   retreat
-    say text="one short line"       take_break minutes=5..30
-    choose_class class=<Swordsman|Hunter|Explorer|Herbalist|Crusader|...>  (body type permitting)
+The manager checks in, observes state/logs, and may leave advice. Each character's own mind
+chooses its actions; the manager must not puppeteer it with hand-written gameplay orders.
+Order commands remain for body-only diagnostics and are not AI-bot results. See MANAGING.md.
 """
 from __future__ import annotations
 
@@ -320,6 +299,56 @@ def cmd_think_queue(d: Path, a) -> int:
     return 0
 
 
+def cmd_think_stats(d: Path, a) -> int:
+    p = d / "think" / "requests.jsonl"
+    rows = []
+    try:
+        rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    except (OSError, ValueError):
+        pass
+    answered = [r for r in rows if r.get("event") == "answered" and isinstance(r.get("latency_s"), (int, float))]
+    waits = {}
+    for row in rows:
+        if row.get("event") == "open":
+            waits[row.get("id")] = row
+        elif row.get("event") == "answered":
+            waits.pop(row.get("id"), None)
+    latencies = sorted(float(r["latency_s"]) for r in answered)
+    def percentile(values, p):
+        return values[min(len(values) - 1, max(0, int((len(values) - 1) * p)))] if values else None
+    print(json.dumps({"open_requests": len(waits), "completed": len(answered),
+                      "latency_p50_s": percentile(latencies, 0.5),
+                      "latency_p95_s": percentile(latencies, 0.95),
+                      "recent": rows[-20:]}, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_mind(d: Path, a) -> int:
+    from topbots.mind_memory import Identity, Lessons, MemoryStore, Numbers
+    if a.mind_cmd == "identity":
+        from topbots.personality import Profile
+        identity = Identity.create(d / "minds", a.bot, Profile.for_name(a.bot))
+        print(json.dumps(identity, indent=2, ensure_ascii=False))
+        print(f"Identity saved for review at {Identity.path(d / 'minds', a.bot)}")
+        return 0
+    root = d / "minds"
+    identity = Identity.load(root, a.bot)
+    result = {"identity": identity, "goals": _read_json_file(root / f"{a.bot}.goals.json"),
+              "lessons": Lessons(root, a.bot).active(),
+              "numbers": Numbers(root, a.bot).summary(),
+              "memories": MemoryStore(root, a.bot).entries()[-12:]}
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _read_json_file(path: Path) -> dict:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def _recent_events(d: Path, bot: str, n: int = 25) -> list[dict]:
     files = sorted((d / "logs").glob(f"{bot}-*.jsonl"))
     rows = []
@@ -444,15 +473,6 @@ def main(argv=None) -> int:
     p.add_argument("--force", action="store_true")
     p = sub.add_parser("status")
     p.add_argument("--bot")
-    p = sub.add_parser("tell")
-    p.add_argument("bot")
-    p.add_argument("verb")
-    p.add_argument("args", nargs="*", help="key=value arguments")
-    p.add_argument("--by", required=True)
-    p.add_argument("--reason", required=True)
-    p.add_argument("--minutes", type=float, default=30)
-    p = sub.add_parser("acks")
-    p.add_argument("bot")
     p = sub.add_parser("career")
     p.add_argument("bot")
     p = sub.add_parser("report")
@@ -469,6 +489,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("order-show")
     p.add_argument("bot")
     p = sub.add_parser("think-queue")
+    p = sub.add_parser("think-stats")
     p = sub.add_parser("brief")
     p.add_argument("bot")
     p = sub.add_parser("advise")
@@ -482,13 +503,20 @@ def main(argv=None) -> int:
     p.add_argument("bot")
     p.add_argument("--by", required=True)
     p.add_argument("--reason", required=True)
+    p = sub.add_parser("mind")
+    mind_sub = p.add_subparsers(dest="mind_cmd", required=True)
+    q = mind_sub.add_parser("identity", help="create the character's editable identity seed")
+    q.add_argument("bot")
+    q = mind_sub.add_parser("show", help="show identity, goals, lessons, numbers and memories")
+    q.add_argument("bot")
     a = ap.parse_args(argv)
     d = data_dir(a.world)
     try:
         return {"checkin": cmd_checkin, "checkout": cmd_checkout, "status": cmd_status,
-                "tell": cmd_tell, "acks": cmd_acks, "career": cmd_career,
+                "career": cmd_career,
                 "report": cmd_report, "order": cmd_order, "check-order": cmd_check_order,
-                "order-show": cmd_order_show, "think-queue": cmd_think_queue, "brief": cmd_brief,
+                "order-show": cmd_order_show, "think-queue": cmd_think_queue, "think-stats": cmd_think_stats,
+                "mind": cmd_mind, "brief": cmd_brief,
                 "advise": cmd_advise, "alerts": cmd_alerts, "clear": cmd_clear}[a.cmd](d, a)
     except ValueError as exc:
         print(exc)
@@ -497,3 +525,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

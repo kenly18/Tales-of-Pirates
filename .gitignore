@@ -6,3 +6,6 @@ bots/bot-accounts.toml
 bots/accounts-created.txt
 bots/world.toml
 bots/bot-data/
+*.key
+*.secret
+

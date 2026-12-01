@@ -1,14 +1,12 @@
-"""Run a world of characters with their own minds (AGENCY-PLAN.md).
+"""Run a world of characters through their own mind -> order -> body path.
 
     python run_world.py world.toml --secrets bot-accounts.toml
     python run_world.py world.toml --secrets bot-accounts.toml --minutes 120   # everyone now, 2 h
     python run_world.py world.toml --check
 
-Every [[bot]] in the file is its own character: no leader, no fixed party. Its local AI
-planner makes strategic choices from that character's own state and game knowledge;
-live_character + mind handle immediate reactions, and live_society coordinates parties.
-The supervisor can suggest a change only through the same validated intent mailbox.
-All characters run in this one process so they can meet each other.
+Every [[bot]] is an independent character mind. Its model chooses goals and actions through
+validated orders; the runner carries them out and records what happened. This live path does
+not import the scripted Mind or instantiate LiveCharacter/PartyMember decision behavior.
 
 Files (under [world] data_dir, git-ignored):
   minds/    each character's profile and memory, kept between sessions
@@ -32,18 +30,15 @@ from pathlib import Path
 
 from run_party import (LOGIN_SPACING, _reconnect_delay, attempt_reconnect, load_secrets)
 from topbots.adapter_top import GATE_PORT, TopConnection, new_character_look
-from topbots.brain import Ollama
 from topbots.daily_life import PlaySchedule
 from topbots.knowledge import GameKnowledge
-from topbots.live_character import LiveCharacter
-from topbots.live_kit import KitSettings
-from topbots.live_party import PartySettings
-from topbots.live_progress import ProgressSettings
-from topbots.live_society import Society
 from topbots.executor import Executor, load_town_points
 from topbots.grounds import hunting_grounds
-from topbots.manager import EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter, read_lease
+from topbots.runtime import EventLog, ManagerLease, StateWriter, read_lease
+from topbots.mind_model import create_model
+from topbots.mind_service import MindService
 from topbots.orders import OrderBox, ThinkQueue
+from topbots.world_character import WorldCharacter
 
 SAVE_EVERY = 300
 
@@ -85,32 +80,23 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
         except ValueError as exc:
             print(f"  BAD {b['character']}: {exc}")
             ok = False
-    mgr = cfg.get("manager", {})
-    ai_url = mgr.get("ollama_url", "").strip()
-    ai_required = bool(mgr.get("require_character_ai", True))
-    ai_provider = str(mgr.get("character_ai_provider", "ollama")).strip().casefold()
-    if ai_provider in ("external", "chatgpt", "claude"):
-        print("  ok  external character AI selected; no Ollama is required. Characters wait for "
-              "their own validated action from the active AI manager.")
-    elif ai_provider != "ollama":
-        print(f"  FAIL unknown manager.character_ai_provider: {ai_provider!r}")
-        ok = False
-    elif not ai_url:
-        if ai_required:
-            print("  FAIL per-character AI is required, but manager.ollama_url is empty")
-            ok = False
-        else:
-            print("  WARN no character AI provider is configured; characters will stay stopped")
-    else:
+    mind = cfg.get("mind", {})
+    if bool(mind.get("enabled", False)):
         try:
-            names = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
-                           timeout=float(mgr.get("timeout", 45))).require_model()
-            print(f"  ok  character AI model {mgr.get('model', 'llama3.2:3b')} is ready "
-                  f"({len(names)} local model(s) available)")
+            create_model(mind, str(world_file.resolve().parent))
+            provider = str(mind.get("provider", "ollama")).casefold()
+            if provider != "ollama":
+                key_file = Path(str(mind.get("api_key_file", "")))
+                if not key_file.is_absolute():
+                    key_file = world_file.resolve().parent / key_file
+                if not key_file.is_file() or not key_file.read_text(encoding="utf-8").strip():
+                    raise ValueError("API key file is missing or empty")
+            print(f"  ok  per-character mind configured ({provider}:{mind.get('model', '')})")
         except (OSError, ValueError, RuntimeError) as exc:
-            print(f"  FAIL character AI model is not ready: {exc}")
-            if ai_required:
-                ok = False
+            print(f"  FAIL character mind configuration: {exc}")
+            ok = False
+    else:
+        print("  WARN model-backed minds are disabled; orders mode will be manual stand-in only")
     try:
         with socket.create_connection((host, port), timeout=5):
             print(f"  ok  GateServer answers at {host}:{port}")
@@ -163,54 +149,20 @@ def main() -> int:
         print(f"Game knowledge not loaded ({exc}); characters won't read books or follow a career")
     events = EventLog(data_dir / "logs")
     states = StateWriter(data_dir / "state", every=float(world.get("state_every", 1)))
-    society_every = float(world.get("society_every_seconds", 1))
-    if society_every <= 0:
-        raise SystemExit("world.society_every_seconds must be positive")
-    society = Society(log=print, events=events, every=(society_every, society_every))
-    settings = PartySettings(**cfg.get("settings", {}))
-    kit = KitSettings(**cfg.get("kit", {}))
-    progress = ProgressSettings(**cfg.get("progress", {}))
     mgr = cfg.get("manager", {})
-    planner = None
-    ai_url = mgr.get("ollama_url", "").strip()
-    ai_required = bool(mgr.get("require_character_ai", True))
-    ai_provider = str(mgr.get("character_ai_provider", "ollama")).strip().casefold()
-    external_ai = ai_provider in ("external", "chatgpt", "claude")
-    think_every = float(world.get("think_every_seconds", 1))
-    if think_every <= 0:
-        raise SystemExit("world.think_every_seconds must be positive")
-    if external_ai:
-        print("Character AI: external assistant; characters wait for their own validated action. "
-              f"Fast safety/body loop {think_every:.0f}s, manager review {society_every:.0f}s.")
-    elif ai_provider != "ollama":
-        raise SystemExit(f"unknown manager.character_ai_provider: {ai_provider!r}")
-    elif not ai_url:
-        if ai_required:
-            raise SystemExit("per-character AI is required; set [manager] ollama_url and install the configured model")
-        print("WARNING: no character AI provider is configured; characters will stay stopped.")
-    else:
-        ollama = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
-                        timeout=float(mgr.get("timeout", 45)))
-        if ai_required:
-            try:
-                ollama.require_model()
-            except (OSError, ValueError, RuntimeError) as exc:
-                raise SystemExit(f"per-character AI is required but not ready: {exc}") from exc
-        plan_seconds = float(mgr.get("plan_seconds", float(mgr.get("plan_minutes", 1)) * 60))
-        planner = LlamaPlanner(ollama, every_seconds=plan_seconds,
-                               max_workers=int(mgr.get("planner_workers", 4)), events=events,
-                               character_names=[b["character"] for b in cfg["bot"]])
-        print(f"Character AI: {ollama.model}, each character plans about every {plan_seconds:.0f}s; "
-              f"fast mind/society review every {think_every:.0f}/{society_every:.0f}s.")
-    # control = "orders": each character's AI plays through orders (AI-BOT-BUILD-SPEC); the
-    # executor carries them out exactly and the safety reflex always runs. No coded mind.
-    control = str(mgr.get("control", "actions")).strip().casefold()
+    control = str(mgr.get("control", "orders")).strip().casefold()
     orders_mode = control == "orders"
-    if control not in ("actions", "orders"):
-        raise SystemExit(f"unknown manager.control: {control!r} (actions or orders)")
-    if orders_mode:
-        print("Control: orders. Each character runs only its own AI's order; it holds safely and asks "
-              "when it has none (manage.py think-queue / brief / order).")
+    if not orders_mode:
+        raise SystemExit("the live runner only supports control = 'orders'; scripted actions are retired")
+    mind_cfg = cfg.get("mind", {})
+    mind_enabled = bool(mind_cfg.get("enabled", False))
+    society = None
+    if mind_enabled:
+        print("Character AI: one model-backed mind per character; the runner only validates and carries out orders.")
+        print("Control: each character's own mind chooses; the manager may advise, not puppeteer.")
+    else:
+        print("Stand-in mode: the body waits for manually written orders; this is not a true AI-bot run.")
+        print("Control: no character mind is active; use this mode only for body diagnostics.")
     think = ThinkQueue(data_dir / "think", events=events) if orders_mode else None
     towns = load_town_points(resource_dir)
     execs: dict = {}
@@ -229,6 +181,23 @@ def main() -> int:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
         except OSError:
             pass
+
+    mind_service = None
+    if mind_enabled:
+        try:
+            model = create_model(mind_cfg, str(args.world_file.resolve().parent))
+            mind_service = MindService(
+                model, data_dir, think, events=events,
+                alerts=lambda name, level, what, **d: alert(name, level, what, **d),
+                workers=int(mind_cfg.get("workers", 2)), timeout=float(mind_cfg.get("think_timeout", 90)),
+                temperature=float(mind_cfg.get("temperature", 0.6)),
+                max_input_tokens=int(mind_cfg.get("max_input_tokens", 8000)),
+                min_think_gap_seconds=float(mind_cfg.get("min_think_gap_seconds", 2)),
+                reflect_every_minutes=float(mind_cfg.get("reflect_every_minutes", 30)),
+                game_knowledge=knowledge, references=HERE / "knowledge" / "GAME-REFERENCE.md")
+            events.subscribe(mind_service.observe_event)
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise SystemExit(f"character minds could not start: {exc}") from exc
 
     def why_code(why: str) -> str:
         w = why.casefold()
@@ -275,8 +244,7 @@ def main() -> int:
             asked.append(first)
         return asked[0]
 
-    chars: dict[str, LiveCharacter] = {}
-    boxes: dict[str, IntentBox] = {}
+    chars: dict[str, WorldCharacter] = {}
     online: set[str] = set()
     due: dict[str, float] = {}
     attempts: dict[str, int] = {}
@@ -291,25 +259,14 @@ def main() -> int:
     def bring_online(name: str, conn) -> None:
         ch = chars.get(name)
         if ch is None:
-            ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
-                                             data_dir=data_dir / "minds", society=society, events=events,
-                                             think_every=(think_every, think_every), knowledge=knowledge)
-            boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
+            ch = chars[name] = WorldCharacter(conn, events=events)
         else:
             ch.replace_connection(conn)
-        ch.character_ai_managed = ai_required and (planner is not None or external_ai)
-        if planner is not None:
+        if mind_enabled:
             ch.character_ai_status = {
-                "enabled": True, "provider": "ollama", "model": planner.ai.model,
-                "interval_seconds": planner.every, "pending": False,
-                "last_result": "waiting", "last_plan": [],
-            }
-            planner.mark_online(name, time.monotonic())
-        elif external_ai:
-            ch.character_ai_status = {
-                "enabled": True, "provider": "external", "model": None,
-                "pending": False, "last_result": "waiting for character action",
-                "active_plan": False, "last_plan": [],
+                "enabled": True, "provider": mind_service.model.name, "pending": False,
+                "last_result": "waiting for this character's mind", "active_plan": False,
+                "last_plan": [],
             }
         if orders_mode:
             def town(conn=conn):
@@ -330,6 +287,7 @@ def main() -> int:
             order_boxes.setdefault(name, OrderBox(data_dir / "orders", name, events=events))
         ch.offline = False
         online.add(name)
+        events.log(name, "login", map=str(conn.map_name), level=conn.me().level)
         print(f"{name} ({ch.profile.summary()}) is in {conn.map_name}, level {conn.me().level}")
 
     def go_offline(name: str, why: str, say_bye: bool = False) -> None:
@@ -341,11 +299,10 @@ def main() -> int:
                 execs[name].pause_for(code)
             except Exception as exc:          # going offline must not fail on bookkeeping
                 print(f"{name}: could not save its order state: {exc}", file=sys.stderr)
-        if planner is not None:
-            planner.mark_offline(name)
         if ch is not None:
             if say_bye:
-                ch.say_goodbye()
+                if hasattr(ch, "say_goodbye"):
+                    ch.say_goodbye()
             ch.save()
             ch.offline = True
             events.log(name, "logout", reason=why)
@@ -440,7 +397,8 @@ def main() -> int:
                 try:
                     if orders_mode:
                         ex = execs[name]
-                        order_boxes[name].poll(now, ex.context, ex.load)
+                        if not mind_enabled:
+                            order_boxes[name].poll(now, ex.context, ex.load)
                         ex.tick(now)
                         if ex.wants_logout:
                             go_offline(name, "safety failed", say_bye=True)
@@ -448,45 +406,18 @@ def main() -> int:
                             print(f"{name}: safety failed; logged out for review "
                                   f"(manage.py clear {name} to allow it back)", file=sys.stderr)
                         continue
-                    boxes[name].poll(now)
-                    if planner is not None:
-                        planner.step(now, ch, boxes[name], ch.areas())
-                        # A live character does not move under a fallback strategy while its
-                        # own AI is thinking, has failed, or has let its plan expire.
-                        if planner.has_plan(name, now):
-                            ch.tick()
-                    elif external_ai:
-                        # ChatGPT/Claude can operate the same characters through the validated
-                        # mailbox. A character waits in place until its own action arrives.
-                        active = boxes[name].has_character_ai_action(now)
-                        ch.character_ai_status = {
-                            **getattr(ch, "character_ai_status", {}),
-                            "enabled": True, "provider": "external", "active_plan": active,
-                            "last_result": (getattr(ch, "character_ai_status", {}).get("last_result")
-                                            if active else "waiting for character action"),
-                        }
-                        if active:
-                            ch.tick()
-                    else:
-                        # No player logic is permitted when no character-AI provider exists.
-                        pass
                 except (ConnectionError, OSError) as exc:
                     go_offline(name, f"connection lost: {exc}")
                     due[name] = now + _reconnect_delay(attempts.get(name, 0) + 1)
                     print(f"{name}: connection lost; reconnecting", file=sys.stderr)
                 except (ValueError, RuntimeError) as exc:
                     print(f"{name}: {exc}", file=sys.stderr)
-            stale_ai = (planner.stale_characters(sorted(online), now, world_started_at)
-                        if planner is not None and ai_required else [])
-            if stale_ai:
-                why = planner.last_error or "these characters have no recent individual AI plan"
-                names_text = ", ".join(stale_ai)
-                print(f"Character AI is stale for {names_text} ({why}); logging the world out for safety.",
-                      file=sys.stderr)
-                events.log("world", "character_ai_unavailable", characters=stale_ai, error=why)
-                break
-            if not orders_mode:
-                society.step(now)
+            if mind_service is not None:
+                try:
+                    mind_service.tick(now, chars, execs)
+                except (OSError, ValueError, RuntimeError) as exc:
+                    events.log("world", "mind_scheduler_error", error=type(exc).__name__)
+                    print(f"Character mind scheduler error: {type(exc).__name__}", file=sys.stderr)
             states.write(now, [chars[n] for n in sorted(online)], society)
             if now - last_save >= SAVE_EVERY:
                 last_save = now
@@ -517,10 +448,12 @@ def main() -> int:
         for name in list(online):
             go_offline(name, stop_reason, say_bye=True)
         credentials.clear()
-        if planner is not None:
-            planner.close()
+        if mind_service is not None:
+            mind_service.close()
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

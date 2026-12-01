@@ -72,6 +72,11 @@ class EventLog:
         self.dir = Path(directory) if directory else None
         self.lock = threading.Lock()
         self.errors = 0
+        self.listeners = []
+
+    def subscribe(self, callback) -> None:
+        if callable(callback):
+            self.listeners.append(callback)
 
     def log(self, bot: str, kind: str, **fields) -> None:
         if self.dir is None:
@@ -86,6 +91,12 @@ class EventLog:
                     f.write(json.dumps(row, default=str) + "\n")
         except OSError:
             self.errors += 1
+        for callback in tuple(self.listeners):
+            try:
+                callback(dict(row))
+            except Exception:
+                # Observers must never interrupt the live game loop.
+                continue
 
 
 class IntentBox:
@@ -346,6 +357,35 @@ class IntentBox:
 
 def character_state(ch, now: float) -> dict:
     me = ch.conn.me()
+    if getattr(ch, "executor", None) is not None:
+        conn = ch.conn
+        profile = getattr(ch, "profile", None)
+        traits = ({key: getattr(profile, key) for key in
+                   ("achievement", "social", "immersion", "caution", "aggression", "chattiness", "patience")}
+                  if profile is not None else {})
+        nearby = []
+        for entity in sorted(conn.nearby(1500), key=lambda e: (e.x - me.x) ** 2 + (e.y - me.y) ** 2)[:15]:
+            nearby.append({"name": entity.name, "kind": entity.kind, "level": entity.level,
+                           "hp_pct": round(entity.hp_pct()) if entity.max_hp else None,
+                           "dist": int(((entity.x - me.x) ** 2 + (entity.y - me.y) ** 2) ** 0.5),
+                           "attacking_me": entity.target_id == me.id})
+        bag_known = bool(getattr(me, "bag_known", False))
+        bag_items = ({str(i): {"name": conn.items.name(i) if hasattr(conn, "items") else str(i), "n": n}
+                      for i, n in (getattr(me, "bag_ids", None) or {}).items()} if bag_known else None)
+        return {"bot": ch.name, "profile": profile.summary() if profile else "individual character",
+                "traits": traits, "level": me.level, "job": me.job, "map": str(conn.map_name),
+                "position": [int(me.x), int(me.y)], "hp_pct": round(me.hp_pct()),
+                "sp_pct": round(100 * me.sp / me.max_sp) if me.max_sp else None, "gold": me.gold,
+                "bag": (f"{me.slots_used()}/{me.bag_size}" if bag_known else "unknown"),
+                "dead": me.dead, "party": conn.party_roster(), "xp": me.xp, "sp": me.sp,
+                "max_sp": me.max_sp, "hp": me.hp, "max_hp": me.max_hp, "bag_items": bag_items,
+                "skills": sorted(conn.skill_levels()) if hasattr(conn, "skill_levels") else None,
+                "nearby": nearby, "pending_party_invites": [], "decision": None, "target": None,
+                "goals": {}, "intents": [],
+                "session_minutes": round((now - getattr(ch, "session_started", now)) / 60, 1),
+                "best_spots": [], "friends": [], "recent": [], "career": None, "self_care": None,
+                "character_ai": getattr(ch, "character_ai_status", {"enabled": False}),
+                "executor": ch.executor.summary()}
     d = ch.decision
     mem = ch.mind.memory
     invitations = []
@@ -959,4 +999,6 @@ def write_lease(path: Path, manager: str, hours: float, note: str = "",
             "note": clean_line(note, 200) if note else ""}
     _write_json(Path(path), data)
     return data
+
+
 

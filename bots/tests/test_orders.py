@@ -1,5 +1,6 @@
 """Orders: the character AI's decisions, validated field by field (AI-BOT-BUILD-SPEC 3, WP-2.1)."""
 import ast
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -101,6 +102,26 @@ class OrderValidationTests(unittest.TestCase):
         self.assertIsNone(o)
         self.assertIn("20 and 60", refused[0]["why"])
 
+    def test_non_finite_numbers_are_refused(self):
+        for value in (math.nan, math.inf, -math.inf):
+            with self.subTest(value=value):
+                o, refused = validate(order(rules=dict(RULES, gold_reserve=value)), ctx())
+                self.assertIsNone(o)
+                self.assertTrue(any(r["path"] == "rules.gold_reserve" for r in refused))
+
+    def test_malformed_skill_ids_are_refused_without_raising(self):
+        rules = dict(RULES, combat={"skills": ["not-an-id"]})
+        o, refused = validate(order(rules=rules), ctx())
+        self.assertIsNone(o)
+        self.assertTrue(any(r["path"] == "rules.combat.skills" for r in refused))
+
+    def test_coordinate_travel_requires_current_map(self):
+        raw = order(queue=[{"do": "travel", "args": {"to": {"map": "dark", "x": 100, "y": 200}},
+                            "why": "test map guard"}])
+        o, refused = validate(raw, ctx(map_name="garner"))
+        self.assertIsNone(o)
+        self.assertTrue(any(r["path"] == "queue[0].args.to.map" for r in refused))
+
     def test_every_step_needs_a_reason(self):
         q = [{"do": "idle", "until": {"minutes": 5}}]
         o, refused = validate(order(queue=q), ctx())
@@ -178,3 +199,4 @@ class GroundTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

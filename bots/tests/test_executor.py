@@ -110,6 +110,18 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(len(self.gate.actions), before)          # it chose nothing by itself
         self.assertIn("login", self.think.open[ex.name]["reasons"])
 
+    def test_no_order_waits_for_the_ai_when_an_unknown_actor_attacks(self):
+        c = self.connect()
+        ex = self.executor(c)
+        ex.restore(None)
+        monster = next(e for e in c.nearby(1500) if e.name == "Forest Spirit")
+        monster.kind = "unknown"        # live name-table mismatch must not disable protection
+        monster.target_id = c.me().id
+        before = len(self.gate.actions)
+        self.assertTrue(ex._when_attacked(c.now(), c.me()))
+        self.assertEqual(len(self.gate.actions), before)       # no code-selected attack/retreat
+        self.assertIn("safety", self.think.open[ex.name]["reasons"])
+
     def test_walk_with_frozen_moves_ends_in_no_progress(self):
         c = self.connect()
         self.gate.freeze_moves.add(c.me().name)
@@ -172,6 +184,24 @@ class ExecutorTests(unittest.TestCase):
         self.send(ex3, [], rules={}, mode="resume")
         self.assertEqual(ex3.status, RUNNING)
 
+    def test_transient_resume_keeps_order_identity_and_measured_progress(self):
+        c = self.connect()
+        ex = self.executor(c)
+        order = self.send(ex, [{"do": "idle", "until": {"minutes": 5}, "why": "wait"},
+                               {"do": "idle", "until": {"minutes": 5}, "why": "wait more"}])
+        ex.step_rt["kills"] = 7
+        ex.step_rt["fought"] = {123: c.now()}
+        ex.step_rt["counted"] = {122}
+        ex.pause_for("disconnect")
+        ex2 = self.executor(c)
+        ex2.restore(None)
+        self.assertEqual(ex2.status, RUNNING)
+        self.assertEqual(ex2.order.order_id, order.order_id)
+        self.assertEqual(ex2.step_rt["kills"], 7)
+        self.assertEqual(ex2.step_rt["fought"], {123: ex2.step_rt["fought"][123]})
+        self.assertEqual(ex2.step_rt["counted"], {122})
+
 
 if __name__ == "__main__":
     unittest.main()
+

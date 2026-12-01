@@ -47,7 +47,10 @@ class SafetyReflex:
 
     # ---------------- helpers ----------------
     def attackers(self, me) -> list:
-        return [e for e in self.conn.nearby(1500) if e.kind == "monster" and e.hp > 0
+        # The live adapter can only label an actor as a monster when its optional name
+        # table matches. A non-player actor already targeting us is an attacker even if
+        # that label is "unknown"; ignoring it would disable the safety reflex.
+        return [e for e in self.conn.nearby(1500) if e.kind not in ("player", "npc", "item") and e.hp > 0
                 and e.target_id == me.id]
 
     def _restore_hp(self, item_id: int) -> float:
@@ -208,7 +211,8 @@ class SafetyReflex:
             self._start_away(me, now) if self.attackers(me) else None
 
     def _away_point(self, me, angle: float = 0.0):
-        threats = self.attackers(me) or [e for e in self.conn.nearby(900) if e.kind == "monster" and e.hp > 0]
+        threats = self.attackers(me) or [e for e in self.conn.nearby(900)
+                                         if e.kind not in ("player", "npc", "item") and e.hp > 0]
         mates = [m for m in (self.conn.party_members() if hasattr(self.conn, "party_members") else [])
                  if m.hp > 0]
         if threats:
@@ -274,3 +278,4 @@ class SafetyReflex:
             self.event("struggle", what="safety_failed", episode=ep["id"], why=why)
         self.last_result = (result, ep["id"])
         return result
+
