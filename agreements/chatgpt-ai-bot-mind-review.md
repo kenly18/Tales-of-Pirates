@@ -18,11 +18,14 @@
 4. The default normal thought gap was 20 seconds. It is now configurable and defaults to two seconds; urgent requests bypass it. The active order continues during an asynchronous model call.
 5. The manager was described as issuing gameplay commands in old docs/tests. The current manager API offers advice; tests and docs now reflect that each character's mind chooses.
 6. The runner now records successful login events, needed for an auditable session record.
+7. A late model response could still arrive after another accepted order had closed its request. The scheduler now discards closed-request replies, with a regression test.
+8. CI exposed stale tests that still expected manager-issued `tell` commands and a mock actor visibility race. Tests now require advice-only behavior and wait for the actor packet.
 
 ## Evidence and remaining gates
 
-- Full offline discovery passed: 170 tests, 1 skipped. Python syntax compilation also passed.
-- `tools/check_repo.py` was unavailable in this isolated bot-only review copy; run it in the full repository or through the PR check.
+- GitHub Actions full bot discovery passed on Python 3.11 and 3.13: 197 tests, 1 skipped on each version.
+- The repository patch/register/secrets workflow passed; it runs `python -I tools/check_repo.py --source ...`.
+- These are offline mock GateServer tests, not a live game run.
 - No configured model was available, so the two-model benchmark was not run and D-10 remains open.
 - No game server, client, or live character was started. M-7 remains open, as do M-8 and M-9.
 
