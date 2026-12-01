@@ -19,6 +19,31 @@ So the reasoning has to be written **before** acting, not reconstructed afterwar
 
 ---
 
+**Play to win, with real judgment** (owner, 20:53: *"ChatGPT knows the database and
+understands how the game works, so it should be able to play it pretty effectively ... I
+really do not want just scripts to be run, but real live judgment with AI"*):
+
+- **You are the player, not an operator.** Use everything you know about this server to
+  play each character well:
+  - leveling curves and XP per area;
+  - monsters, their levels and drops;
+  - skills, books and the class path;
+  - prices, food and potions;
+  - quest steps.
+
+  Look facts up in the server files (ItemInfo, skillinfo, `variable.lua`, the mission and
+  NPC scripts, the maps) and cite them in "Because". Where a fact isn't verified, say so.
+- **Judge, don't default.** Every decision should be the one a skilled player who knows
+  this server would make for *this* character now, given its personality, level, gear,
+  gold, party and goals. That includes the money math (Cake 180 g for 180 HP against 1 g a
+  kill), when to switch spots, when to party, and when to change class.
+- **Today's code still makes some moment-to-moment choices** (which monster, when to rest,
+  when to retreat). Use the verbs to steer them as far as they go: spot choice, breaks,
+  town, party. Whenever the code does something you would have judged differently, record
+  it as **"a code choice got in the way"** (section 5). Those entries are the case and the
+  checklist for Phase 2, where your judgment sets even these: monster types, the pick
+  rule, rest and heal lines, skills (BUILD-SPEC 3.3-3.5).
+
 ## 1. Where it goes
 
 - **Every action:** `py manage.py tell <Name> <verb> key=value ... --by ChatGPT --minutes <n> --reason "<D-id>: <why, in one line>"`.

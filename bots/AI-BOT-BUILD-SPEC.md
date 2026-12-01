@@ -512,7 +512,7 @@ record. Each package is a branch `chatgpt/<wp>-<topic>` with its record in `agre
 | 1 | WP-1.4 Safety reflex with measured outcomes | 1.1, 1.2, 1.3 | L |
 | 1 | WP-1.5 Stops that are confirmed | 1.0 | S |
 | 1 | WP-1.6 An AI-started walk finishes | 1.3 | S |
-| 2 | WP-2.1 Orders: format, validator, tools | Phase 1 | M |
+| 2 | WP-2.1 Orders: format, validator, tools | none to build (offline); used live after Phase 1. **Owner priority: may be built in parallel with Phase 1** | M |
 | 2 | WP-2.2 Executor core | 2.1 | L |
 | 2 | WP-2.3 Item, party and character steps | 2.2 | M |
 | 2 | WP-2.4 Think requests, brief and inbox | 2.1 | M |
@@ -520,6 +520,11 @@ record. Each package is a branch `chatgpt/<wp>-<topic>` with its record in `agre
 | 2 | WP-2.6 Retire code discretion from live play | 2.2, 2.3 | M |
 | 2 | WP-2.7 Align the other docs and settings | 2.6 | S |
 | 3 | WP-3.1 Shops; 3.2 Selling; 3.3 Sitting; 3.4 Class quests as data; 3.5 Book and chest fixes | Phase 2 (3.5 needs only 1.2) | M each |
+
+**Owner priority (2026-11-30 20:53): real live judgment by the AI, not scripts.** Phase 2 is
+what gives the AI every choice, so after WP-1.0 the builder MAY work on WP-2.1 and WP-2.2
+offline (mock tests only) alongside Phase 1. Nothing from Phase 2 runs live before Phase 1
+is merged.
 
 Every package MUST: keep the full test suite green (`cd bots && py -3 -m unittest discover
 -s tests`); keep `py -3 tools/check_repo.py` OK; say which E-findings and contract sections
