@@ -4,15 +4,15 @@ This page tracks the model-backed candidate derived from Claude's plan in PR #4 
 
 ## Current branch and scope
 
-This candidate was copied from the local `pr45-review` handoff into the repository as
-`run_ai_world.py` and its supporting `topbots` modules. It is not yet the default runner:
+This candidate is proposed on `chatgpt/continuous-ai-candidate` as `run_ai_world.py` and
+its supporting `topbots` modules. It is not yet the default runner:
 `run_world.py` and `Start-World.bat` have not been replaced or redirected. The current
 adapter fixes and `run_party.py` remain in place and are reused by the candidate. PR #4,
 `claude/ai-bot-plan-and-guide`, remains the design reference; PR #5,
 `claude/wp-2-orders-executor`, remains the body reference. Neither pull request was merged
 by this work. See [the readiness checklist](AI-BOT-READINESS.md) for the current gates.
 
-The implemented path has a provider interface for Ollama, OpenAI, Anthropic and a FakeModel used only by offline tests; one independent prompt and memory stream per character; a grounded brief; validated, all-or-nothing model orders; asynchronous model calls; event-driven thought requests; response refresh when new events arrive during inference; no scripted fallback; outcome reflection; measured per-ground numbers; and a manager view/advice route. The body remains a finite action executor, because movement and protocol packets must be carried out by code. Review findings and Claude's requested review points are in [the agreement handoff](../agreements/chatgpt-ai-bot-mind-review.md).
+The implemented path has a provider interface for Ollama, OpenAI, Anthropic and a FakeModel used only by offline tests; one independent prompt and memory stream per character; a grounded brief; validated, all-or-nothing model orders; asynchronous model calls; event-driven thought requests; response refresh when new events arrive during inference; no scripted fallback; outcome reflection; measured per-ground numbers; and a manager view/advice route. The body remains a finite action executor, because movement and protocol packets must be carried out by code. The proposal and review checklist are in [the agreement record](../agreements/chatgpt-continuous-ai-candidate.md).
 
 ## Milestones
 
@@ -32,7 +32,7 @@ The implemented path has a provider interface for Ollama, OpenAI, Anthropic and 
 
 ## Responsiveness and continuity
 
-The normal minimum gap between thought requests is two seconds; priority-one safety/death/failure requests bypass it. Calls run off the game-loop thread. A character continues its current accepted order while the model thinks. If a new event arrives during a call, the pending answer is discarded and the character receives an updated prompt before that order is applied. Disconnect/reconnect or executor replacement also invalidates late answers. The candidate runner imports a separate runtime module and does not import the legacy scripted Mind, LiveCharacter, party chooser, or Llama planner. The model is never replaced by an automatic rule chooser. This boundary has not yet been checked against the full current runner and all local changes.
+The normal minimum gap between thought requests is two seconds; priority-one safety/death/failure requests bypass it. Calls run off the game-loop thread. A character continues its current accepted order while the model thinks. If a new event arrives during a call, the pending answer is discarded and the character receives an updated prompt before that order is applied. Disconnect/reconnect or executor replacement also invalidates late answers. An import-boundary test confirms that the candidate runner does not load the legacy scripted Mind, LiveCharacter, party chooser, or Llama planner. The candidate remains separate from the current runner, and its live compatibility and behavior are unproven.
 
 An AI mind cannot literally think every millisecond through a text-completion API. The current build is event-driven, not a constant one-call-per-second loop. Its measured response speed depends on the chosen provider and model; M-1 is where that is measured. If a queue ends while the model is unavailable, the character holds safely and alerts the manager instead of fabricating a choice. M-7 must show whether current queue sizing and model latency let each character keep playing smoothly.
 
@@ -54,11 +54,11 @@ The benchmark is described in [MIND-BENCHMARK.md](MIND-BENCHMARK.md), with 26 ca
 - Candidate focused offline tests: 54 passed across `test_ai_mind.py` (23), `test_orders.py`
   (17), `test_executor.py` (9), `test_mind_benchmark.py` (2), and
   `test_ai_world_import_boundary.py` (3).
-- Full bot suite on this clean review branch, based on GitHub `main` at `51ab102`: 191
+- Full bot suite on this clean review branch, based on GitHub `main` at `b139a03`: 198
   passed, 1 skipped (`py -3.11 -m unittest discover -s tests`).
 - Repository check: passed (`py -3.11 tools/check_repo.py`).
 - The earlier isolated review copy recorded 170 tests passed and 1 skipped; that result was
   not a full-repository run and is not counted as verification of this integration.
-- `git diff --check`: pending final review.
+- `git diff --check`: passed after final docs review.
 - Model benchmark, three-character mock-world acceptance, and live game/server/bots: not
   run.
