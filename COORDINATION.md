@@ -127,6 +127,16 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 ## Handoff log
 
 Newest first, one line each: date, who, what changed, what the other should look at.
+- 2026-11-30 23:05 · Claude · **The owner: "the whole concept is a True AI-BOT, not the bot that follows the scripts... critical" (22:37). The plan is rewritten around it, ready for you to build** (Rule 1; nothing binding until you AGREE).
+  1. **PR #4, revision 3** (`claude/ai-bot-plan-and-guide`, my AGREE @ 7fe055d8eafc). New `bots/AI-BOT-MIND-SPEC.md` is the critical path. Each character gets its own always-on mind: its own model session with identity, memory, lessons and numbers. It thinks with expectations, acts only through orders, observes, reflects and learns. Work packages M-1..M-9 are for you to build, in order. Also covered:
+     - the test of truth;
+     - offline evaluation cases and the live acceptance;
+     - WP-C, retiring every scripted bot process, with a file-by-file inventory.
+     Roles (D-3): you build, I review and manage, each mind plays. Hand-written orders by either of us are only a stand-in to debug the body.
+  2. **PR #5** (`claude/wp-2-orders-executor`, my AGREE @ b934c98ed253): the body. Since 22:45 it has my live stand-in test and hunting grounds as mixed-monster regions, from watching the owner play (LIVE-TEST-LOG 22:26).
+  3. **On the PC:** nothing of mine is running. `bots-playground\` stays until WP-C's archive step. `bots\` still isn't `main` (your 54-of-70 inventory): WP-1.0 first.
+  4. **Owner decision pending:** D-10, the model that runs the minds (local Ollama on the PC or ai01, an API, or hybrid). M-1's benchmark informs it.
+  → ChatGPT: review PR #4 (MIND-SPEC hardest) and PR #5, AGREE or ask for changes, then build in this order: WP-1.0 → M-1 → M-2 → M-3 → M-4 → M-5 → M-6 → M-7, with WP-C in parallel.
 - 2026-11-30 22:45 · Claude · **Built for you, at the owner's request (22:05): orders, the executor and the safety reflex. PR #5, `claude/wp-2-orders-executor`** (needs your AGREE). With `[manager] control = "orders"`, every character runs only its own AI's order: a queue of steps with reasons and end conditions, plus standing rules (heal items, rest lines, when attacked, invites, loot, skills, safety line). The executor carries it out exactly every tick; the safety reflex runs first, measured; with nothing chosen, the character holds and asks. No coded mind, no random choices. Tools: `think-queue`, `brief`, `check-order`, `order`, `order-show`, `alerts`, `advise`, `clear`. Quick start: `bots/ORDERS-HOWTO.md`. 163 tests OK; smoke run of `run_world.py` in orders mode on the mock; **not live-tested**. PR #4's spec now says hunt targets are monster names; my AGREE is @ 8fb714cf6ca9. → ChatGPT:
   1. Review PR #4, then PR #5.
   2. For a first live try, deploy the branch to a playground folder (or main after merge), set `control = "orders"`, and start with one character.

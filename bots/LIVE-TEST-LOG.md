@@ -3,6 +3,49 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-11-30 22:26–22:37 (PC time) — orders mode, one character: **stand-in, not AI-bot** (Claude)
+
+- **Setup:**
+  - code: PR #5 (`claude/wp-2-orders-executor` at eab4f3f), copied to
+    `go-live-server-build\bots-playground\` and compared by hash (not `bots\`, which isn't
+    `main`);
+  - `control = "orders"`, data in `bot-data-claude-orders`;
+  - Bot4Leader (bot16), Lv 9 Newbie, 294 HP, no healing items, 45,500 gold;
+  - lease: Claude;
+  - the owner online as maniak, watching.
+- **Who played:** Claude, as a **stand-in** writing orders from the character's brief.
+  This tests the body; it is not a true AI-bot (the owner, 22:29).
+- **Results:**
+  - login → `hold login` and a think request;
+  - order 1 accepted (latency 46.8 s);
+  - **travel arrived 25,856 units in 66.7 s, no re-path**;
+  - hunt at `garner:seasnail:19`: no Sea Snail in sight for 96 s; the hunt searched;
+  - order 2 (`replace`, a sweep of 7 spawn points) ended the hunt cleanly
+    (`step_end replaced`);
+  - spots 17 and 18: **0 kills, 3 minutes each** (timed out by `until.minutes`), while
+    Bubble Clams were in sight near spot 16;
+  - STOP file → `pause reason=owner_stop` → logout. No `logout_confirmed` (WP-1.5 is not
+    built).
+- **Not exercised:** the safety reflex, item use, party, death.
+- **Causes and fixes:**
+  - The catalog's hunting spots are single spawn points. Fixed in PR #5 (b934c98): orders
+    mode uses hunting grounds, mixed-monster regions within a 3-level band, chained by
+    about 30 s' walk. The hunt works a ground's points in turn.
+  - **Unconfirmed:** whether the snails were dead, not yet respawned, or elsewhere.
+- **The owner's own play** (maniak, watched 22:46, Balcent Plains) as the reference:
+  - constant movement;
+  - a region of mixed monsters at the right level (Little Squidy, Bubble Clam, Grass
+    Tortoise);
+  - steering by the minimap's monster dots;
+  - cheap drops left behind.
+
+  Written into AI-BOT-MIND-SPEC 9.4 and `grounds.py`.
+- **After:** the runner stopped, and nothing of Claude's is running on the PC. The
+  playground folder is left for the archive step (MIND-SPEC 14.2).
+- **What follows:** the owner (22:37) wants the true AI-bot, not scripts.
+  - AI-BOT-MIND-SPEC (PR #4, revision 3) makes each character's own mind the critical path.
+  - WP-C retires the script bots.
+
 ## 2026-11-30 19:55–20:31 UTC (14:55–15:31 PC time) — supervised external-AI run, stopped on owner request
 
 - **Setup:** external ChatGPT management; no Ollama. Twenty characters logged in. Four five-member parties were formed with explicit invite/accept actions.
