@@ -359,6 +359,18 @@ class MindServiceTests(unittest.TestCase):
         self.assertTrue(any(row["type"] == "mind_stale_reply_discarded" for row in self.events.rows))
         service.close()
 
+    def test_late_model_reply_is_discarded_after_request_was_closed(self):
+        service = self.service([order_json()])
+        self.think.request("A", "login", time.monotonic())
+        service.tick(time.monotonic(), self.characters, self.executors)
+        # An external accepted order can close this request while inference is running.
+        self.think.answered("A", "external-order", self.conn.now())
+        self.drive(service)
+        self.assertEqual(self.executor.loaded, [])
+        self.assertTrue(any(row["type"] == "mind_stale_reply_discarded"
+                            and row.get("reason") == "request_closed" for row in self.events.rows))
+        service.close()
+
     def test_new_event_refreshes_the_prompt_before_an_inflight_order_is_used(self):
         class DelayedModel:
             name = "fake:delayed"
