@@ -21,11 +21,11 @@ goal, route, target, or hunting spot.
 | ID | Readiness point | Current evidence | Status |
 |---|---|---|---|
 | AI-1 | Put the model-backed mind and executor on the repository's supported live path. | The candidate is proposed on `chatgpt/continuous-ai-candidate` as `run_ai_world.py` plus its mind, order, executor, and runtime modules. It is additive: `Start-World.bat` and `run_world.py` have not been switched over. The current adapter and connection retry helpers are reused. Against current `main` (`b139a03`), 198 bot tests pass (1 skipped) and the repository check passes; live compatibility is still unproven. | In progress |
-| AI-2 | Select a provider using measured results. | The prototype supports Ollama, OpenAI, and Anthropic; its 26-case benchmark is documented but has no results or selected model. | Open |
+| AI-2 | Select a provider using measured results. | The prototype supports Ollama, OpenAI, and Anthropic; its 26-case benchmark is documented but has no results or selected model. The PC had no active Ollama endpoint during the 2026-12-01 live attempt. | Open |
 | AI-3 | Make core progression actions executable through verified game operations. | The order schema explicitly defers `buy`, `sell`, `talk`, `spend_points`, and `equip`; live adapter methods for some operations remain stubs. The adapter can request dialogue and select a menu option that the server actually sent, but there is no model order or executor step for it yet. This blocks class changes, books, and shop errands. | Open |
 | AI-4 | Prove response speed and continuity at the intended roster size. | Prototype notes specify two workers, a 90-second timeout, and a two-second ordinary thought gap. There is no measured provider throughput or live queue acceptance. | Open |
 | AI-5 | Keep the supervision lease valid during a long run without a human chat session. | Rule 0 still logs characters out when the manager lease expires. An always-on supervisor must renew it, or the owner must revise Rule 0. | Open |
-| AI-6 | Complete live acceptance with the model actually choosing. | This branch passes 198 bot tests (1 skipped), but no provider benchmark, three-character 15-minute mock-world acceptance, or live model-backed run has been completed. The prior ChatGPT-guided run is not this acceptance test. | Open |
+| AI-6 | Complete live acceptance with the model actually choosing. | This branch passes 198 bot tests (1 skipped), but no provider benchmark, three-character 15-minute mock-world acceptance, or live model-backed run has been completed. The 2026-12-01 live Bot4Leader attempt used the installed runner with `mind.enabled=false`; ChatGPT sent three orders from this chat. It is explicitly not autonomous acceptance. | Open |
 
 ## Work sequence
 

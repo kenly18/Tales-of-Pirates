@@ -24,7 +24,7 @@ The implemented path has a provider interface for Ollama, OpenAI, Anthropic and 
 | M-4 Mind decisions and safe delivery | Implemented for offline path | The model creates the complete order; validation rejects invalid output and retries with corrections. After retries fail, it holds and alerts. No model output means no new gameplay choice. |
 | M-5 Learning from outcomes | Implemented for offline path | Step metrics, expectation checks, death and safety events feed reflection. The mind may add memories/lessons; lesson confidence is not increased just because an order cites it. |
 | M-6 Scheduler and mock run | Partial | Per-character asynchronous scheduling, stale-connection and stale-request protection, retry behavior, FakeModel tests, and a three-character scheduler test are present. The planned three-character, 15-minute mock-world acceptance still needs run and review. |
-| M-7 Live acceptance | Not run | Requires the accepted provider/model, 5 characters, 2 hours, monitored logs, and owner/Claude/ChatGPT review. No live session was started for this work. |
+| M-7 Live acceptance | Not accepted | Requires the accepted provider/model, 5 characters, 2 hours, monitored logs, and owner/Claude/ChatGPT review. A 2026-12-01 single-character run used the installed legacy runner with its mind disabled; ChatGPT supplied three orders externally. It ended cleanly but is not a model-backed or continuous-mind run. |
 | M-8 Communication and social response | Deferred | Complete only after M-7. |
 | M-9 Independent play schedules | Deferred | Complete only after M-7. |
 
