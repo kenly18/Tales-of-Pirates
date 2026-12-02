@@ -93,7 +93,7 @@ COMPACT_ORDER_SCHEMA = {
         "queue": {"type": "array", "minItems": 1, "maxItems": 1, "items": {
             "type": "object", "properties": {
                 "do": {"type": "string", "enum": ["travel", "hunt", "rest", "return_town",
-                    "use_item", "party", "say", "idle"]},
+                    "use_item", "party", "say", "idle", "follow"]},
                 "args": {"type": "object", "properties": {
                     "area": {"type": "string"},
                     "targets": {"type": "array", "items": {"type": "string"}},
@@ -109,7 +109,9 @@ COMPACT_ORDER_SCHEMA = {
                     "who": {"type": "string"},
                     "text": {"type": "string", "maxLength": 80},
                     "channel": {"type": "string", "enum": ["local"]},
-                    "emote": {"type": "integer", "enum": [18, 19, 20, 21, 22]}},
+                    "emote": {"type": "integer", "enum": [18, 19, 20, 21, 22]},
+                    "distance": {"type": "integer", "enum": [200, 300, 500, 800]},
+                    "assist": {"type": "boolean"}},
                     "additionalProperties": False},
                 "why": {"type": "string", "minLength": 1, "maxLength": 120},
                 "until": {"type": "object", "properties": {
@@ -129,6 +131,30 @@ COMPACT_ORDER_SCHEMA = {
     },
     "required": ["schema", "character", "mode", "reflection", "think_again", "rules", "queue"],
     "additionalProperties": False,
+}
+
+
+# A reply in conversation (MindService quick think). Small on purpose: fast on any model.
+CHAT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "reflection": {"type": "string", "minLength": 1, "maxLength": 200},
+        "queue": {"type": "array", "minItems": 0, "maxItems": 3, "items": {
+            "type": "object", "properties": {
+                "do": {"type": "string", "enum": ["say", "follow", "party"]},
+                "args": {"type": "object", "properties": {
+                    "text": {"type": "string", "maxLength": 80},
+                    "who": {"type": "string"},
+                    "op": {"type": "string", "enum": ["invite", "accept", "leave"]},
+                    "distance": {"type": "integer", "minimum": 150, "maximum": 1500},
+                    "assist": {"type": "boolean"}}},
+                "until": {"type": "object", "properties": {
+                    "minutes": {"type": "integer", "minimum": 1, "maximum": 60}}}},
+            "required": ["do", "args"]}},
+        "rules": {"type": "object"},
+        "memory": {"type": "array", "maxItems": 2, "items": {"type": "string", "maxLength": 200}},
+    },
+    "required": ["reflection", "queue"],
 }
 
 

@@ -115,6 +115,18 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
     return 0 if ok else 1
 
 
+def remember_friends(minds_dir: Path, name: str, people: list[str]) -> None:
+    """Seed the mind's memory once with the people this character knows (config `friends`)."""
+    from topbots.mind_memory import MemoryStore
+    store = MemoryStore(minds_dir, name)
+    known = {t.casefold() for row in store.entries() if "friend" in row.get("tags", [])
+             for t in row.get("tags", [])}
+    for person in people:
+        if person.casefold() not in known:
+            store.add({"kind": "social", "text": f"{person} is a friend of mine; I like playing with them.",
+                       "tags": [person, "friend", "social"], "importance": 3})
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("world_file", type=Path)
@@ -219,6 +231,9 @@ def main() -> int:
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
     names = [b["character"] for b in bots_cfg]
+    # A character's friends (optional): people it knows and listens to when they talk nearby.
+    friends = {b["character"]: [str(f)[:40] for f in b.get("friends", []) if str(f).strip()][:20]
+               for b in bots_cfg}
     schedules = {b["character"]: PlaySchedule(profile=b.get("schedule", sched_cfg.get("profile", "evening")),
                                               always_on=always_on, seed=b["character"]) for b in bots_cfg}
 
@@ -285,6 +300,9 @@ def main() -> int:
                           areas_fn=grounds, town_fn=town,
                           alerts=lambda level, what, _n=name, **d: alert(_n, level, what, **d))
             ex.restore(offline_reason.get(name))
+            ex.friends = {f.casefold() for f in friends.get(name, [])}
+            if mind_enabled and friends.get(name):
+                remember_friends(data_dir / "minds", name, friends[name])
             execs[name] = ch.executor = ex
             order_boxes.setdefault(name, OrderBox(data_dir / "orders", name, events=events))
         ch.offline = False
@@ -458,4 +476,4 @@ def main() -> int:
 if __name__ == "__main__":
     raise SystemExit(main())
 
-
+

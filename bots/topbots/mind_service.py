@@ -6,14 +6,20 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
-from .brief import build_prompt
+from .brief import build_chat_prompt, build_prompt
 from .mind_memory import Identity, Lessons, MemoryStore, Numbers
-from .mind_model import COMPACT_ORDER_SCHEMA, ORDER_SCHEMA, ModelReply
+from .mind_model import CHAT_SCHEMA, COMPACT_ORDER_SCHEMA, ORDER_SCHEMA, ModelReply
 from .orders import validate, write_json_atomic
 
 REFLECTION_EVENTS = {"step_end", "safety_outcome", "died", "level_up", "logout_confirmed",
                     "order", "item_use"}
 MIN_THINK_GAP = 2.0
+# Someone talking to me, or an invite: answered first with a small, fast "quick think"
+# (same mind, same memory). Any other reasons in the same request are asked again after.
+QUICK_REASONS = {"spoken_to", "invite_ask"}
+QUICK_MAX_TOKENS = 260
+CONVERSATION_STALE_S = 120.0   # a line nobody could answer for this long is let go
+URGENT_RETRY_S = 5.0           # a failing model is retried this often, even for priority 1
 MAX_RETRIES = 2
 
 
@@ -75,6 +81,7 @@ class MindService:
         self.session_started: dict[str, float] = {}
         self.last_session_reflection: dict[str, float] = {}
         self.session_connections: dict[str, object] = {}
+        self.urgent_retry_at: dict[str, float] = {}
 
     def observe_event(self, row: dict) -> None:
         name, kind = row.get("bot"), row.get("type")
@@ -82,6 +89,8 @@ class MindService:
             return
         if kind == "item_use" and row.get("result") not in ("refused", "no_answer"):
             return
+        if kind == "step_end" and (":" in str(row.get("step", "")) or row.get("result") == "interrupted"):
+            return                     # a conversation step or an interruption: nothing to learn from
         if name and kind in REFLECTION_EVENTS:
             if kind == "step_end":
                 Numbers(self.data_dir / "minds", name).update(row)
@@ -111,7 +120,33 @@ class MindService:
                                                self.max_input_tokens)
         return system, prompt, identity, memory, lessons, numbers
 
+    @staticmethod
+    def _is_quick(request: dict, executor) -> bool:
+        return bool(QUICK_REASONS & set(request.get("reasons", []))) and bool(getattr(executor, "rules", None))
+
+    def _submit_quick(self, name, character, executor, request, now, retry=0, prior_refusals=None):
+        identity, memory, lessons, numbers = self._stores(name, character)
+        system, prompt, _brief = build_chat_prompt(character, executor, request, identity, memory)
+        if prior_refusals:
+            prompt += ("\nYour previous answer was refused by the live validator. Fix exactly: "
+                       + json.dumps(prior_refusals, ensure_ascii=False))
+        future = self.pool.submit(self.model.complete, system, prompt, CHAT_SCHEMA,
+                                  QUICK_MAX_TOKENS, max(self.temperature, 0.5), self.timeout)
+        self.jobs[name] = {"kind": "think", "quick": True, "future": future, "character": character,
+                           "connection": character.conn, "executor": executor, "request": dict(request),
+                           "retry": retry, "request_signature": self._request_signature(request),
+                           "started": now, "identity": identity, "memory": memory,
+                           "lessons": lessons, "numbers": numbers}
+        self.last_started[name] = now
+        if self.events is not None:
+            self.events.log(name, "mind_think_start", request_id=request.get("id"), quick=True,
+                            priority=request.get("priority"), reasons=request.get("reasons"),
+                            model=self.model.name, retry=retry)
+
     def _submit_think(self, name, character, executor, request, now, retry=0, prior_refusals=None):
+        if self._is_quick(request, executor):
+            self._submit_quick(name, character, executor, request, now, retry, prior_refusals)
+            return
         system, prompt, identity, memory, lessons, numbers = self._context(character, executor, request)
         correction = ""
         if prior_refusals:
@@ -190,7 +225,7 @@ class MindService:
                                     reason="request_closed",
                                     request_id=job.get("request", {}).get("id"))
                 return
-            if self._request_signature(current) != job.get("request_signature"):
+            if not job.get("quick") and self._request_signature(current) != job.get("request_signature"):
                 # Refresh after a level-up, failed step, safety notice, or advice arrived
                 # during inference. Never execute an order for a request that has changed.
                 if self.events is not None:
@@ -211,6 +246,7 @@ class MindService:
                 self.reflection_cooldown_until[name] = now + 60
             else:
                 self.cooldown_until[name] = now + 60
+                self.urgent_retry_at[name] = now + URGENT_RETRY_S   # even priority 1 waits a moment
             request = self.think_queue.open.get(name) or {}
             age = now - float(request.get("opened_mono", now))
             if age >= 120 and name not in self.wait_alerted:
@@ -224,6 +260,9 @@ class MindService:
             self._apply_reflection(name, job, reply)
             return
         executor = job["executor"]
+        if job.get("quick"):
+            self._finish_quick(name, job, reply, now)
+            return
         try:
             raw = parse_json_object(reply.text)
             raw["schema"] = 1
@@ -276,6 +315,92 @@ class MindService:
                             lessons_applied=raw.get("lessons_applied", []),
                             expects=sum(1 for s in raw.get("queue", [])
                                         if isinstance(s, dict) and s.get("expect")))
+
+    def _finish_quick(self, name: str, job: dict, reply, now: float) -> None:
+        """Apply a reply in conversation as an interjection, remember the exchange, and ask
+        again for anything else the request held (or for lines said while I was thinking)."""
+        executor = job["executor"]
+        current = dict(self.think_queue.open.get(name) or {})
+        try:
+            raw = parse_json_object(reply.text)
+            raw.update({"schema": 1, "character": name, "by": f"mind:{self.model.name}", "mode": "interject",
+                        "order_id": f"{name}-{job['request'].get('id')}-q{job['retry']}"})
+            raw.setdefault("rules", {})
+            if not str(raw.get("reflection") or "").strip():
+                raw["reflection"] = "answering in conversation"
+            queue = raw.get("queue")
+            if not isinstance(queue, list):
+                raise ValueError("queue must be a list")
+            for step in queue:                    # a reply's reason is the reply's reflection
+                if isinstance(step, dict) and not str(step.get("why") or "").strip():
+                    step["why"] = str(raw["reflection"])[:200]
+        except (ValueError, TypeError, KeyError) as exc:
+            raw, queue = {}, None
+            refusals = [{"path": "model_output", "why": str(exc)[:240]}]
+        if queue == []:                                   # the character chose not to answer
+            self.think_queue.answered(name, None, now)
+            if self.events is not None:
+                self.events.log(name, "mind_silent", request_id=job["request"].get("id"),
+                                reflection=str(raw.get("reflection", ""))[:300], seconds=reply.seconds)
+            self._reopen_after_quick(name, job, current, now)
+            return
+        order = None
+        if queue is not None:
+            order, refusals = validate(raw, executor.context())
+            if order is not None and refusals:
+                order = None
+        if order is None:
+            if job["retry"] < MAX_RETRIES:
+                if self.events is not None:
+                    self.events.log(name, "mind_order_refused", request_id=job["request"].get("id"), quick=True,
+                                    retry=job["retry"], refused=refusals[:8], seconds=reply.seconds)
+                self._submit_quick(name, job["character"], executor, job["request"], now,
+                                   retry=job["retry"] + 1, prior_refusals=refusals)
+                return
+            self.think_queue.answered(name, None, now)    # don't hold the body over a failed reply
+            if self.events is not None:
+                self.events.log(name, "mind_failed", request_id=job["request"].get("id"), quick=True,
+                                retries=job["retry"], refused=refusals[:8])
+            self._reopen_after_quick(name, job, current, now)
+            return
+        ack = executor.load(order, refusals, raw)
+        heard = job["request"].get("detail", {}).get("chat") or []
+        said = [s.get("args", {}).get("text") for s in order.queue if s.get("do") == "say"]
+        others = [f"{s['do']} {s.get('args', {}).get('op', '')} {s.get('args', {}).get('who', '')}".strip()
+                  for s in order.queue if s.get("do") != "say"]
+        speakers = sorted({str(r.get("speaker")) for r in heard if isinstance(r, dict) and r.get("speaker")})
+        if heard:
+            last = heard[-1]
+            job["memory"].add({"kind": "social",
+                               "text": (f"{last.get('speaker')} said \"{str(last.get('text', ''))[:120]}\"; I "
+                                        + ("answered \"" + " / ".join(t for t in said if t)[:120] + "\"" if said else "didn't speak")
+                                        + (f" and chose to {', '.join(others)}" if others else "")),
+                               "tags": [*speakers, "chat", "social", str(getattr(job["character"].conn, "map_name", ""))],
+                               "importance": 2})
+        for note in raw.get("memory", [])[:2] if isinstance(raw.get("memory"), list) else []:
+            if isinstance(note, str) and note.strip():
+                job["memory"].add({"kind": "social", "text": note[:200], "tags": [*speakers, "social"], "importance": 3})
+        if self.events is not None:
+            self.events.log(name, "mind_order", order_id=order.order_id, model=self.model.name, quick=True,
+                            request_id=job["request"].get("id"), retry=job["retry"],
+                            input_tokens=reply.input_tokens, output_tokens=reply.output_tokens,
+                            seconds=reply.seconds, steps=[s["do"] for s in order.queue],
+                            said=said, reflection=order.reflection[:300])
+        self._reopen_after_quick(name, job, current, now)
+
+    def _reopen_after_quick(self, name: str, job: dict, current: dict, now: float) -> None:
+        """A quick think answers only the conversation; re-ask any other reason, and the
+        conversation itself if more was said while I was thinking."""
+        if not current:
+            return
+        detail = {k: v for k, v in (current.get("detail") or {}).items() if k not in ("chat", "backpressure")}
+        for reason in current.get("reasons", []):
+            if reason not in QUICK_REASONS:
+                self.think_queue.request(name, reason, now, **detail)
+        seen = job["request"].get("detail", {}).get("chat") or []
+        newer = (current.get("detail") or {}).get("chat") or []
+        if newer and newer != seen:
+            self.think_queue.request(name, "spoken_to", now, chat=newer)
 
     def _apply_order_learning(self, name, job, raw, order):
         applied = [item for item in raw.get("lessons_applied", [])
@@ -391,6 +516,15 @@ class MindService:
                 self.blocked_requests.pop(name, None)
             elif blocked:
                 self.blocked_requests.pop(name, None)
+            if (set(request.get("reasons", [])) <= QUICK_REASONS
+                    and now - request.get("opened_mono", now) > CONVERSATION_STALE_S):
+                self.think_queue.answered(name, None, now)
+                if self.events is not None:
+                    self.events.log(name, "mind_missed_conversation", request_id=request.get("id"),
+                                    waited_s=round(now - request.get("opened_mono", now)))
+                continue
+            if now < self.urgent_retry_at.get(name, 0):
+                continue
             if (now < self.cooldown_until.get(name, 0)
                     and int(request.get("priority", 3)) != 1):
                 continue

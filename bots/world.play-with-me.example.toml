@@ -1,0 +1,59 @@
+# Play with one AI character (PLAY-WITH-ME.md).
+# Copy this to world.play-with-me.toml and edit the local values. That file, the
+# bot-data folder and any *.key file are ignored by Git. Never put a password here.
+
+[server]
+host = "127.0.0.1"
+port = 1973
+resource_dir = "C:/CHANGE/THIS/TO/GameServer/resource"
+
+[world]
+data_dir = "bot-data-play-with-me"
+state_every = 1
+
+[schedule]
+profile = "evening"
+always_on = true
+
+[manager]
+control = "orders"
+
+# ---- The character's mind. Pick ONE of the two blocks and delete the other. ----
+
+# (A) Fast replies (about 1-3 seconds): a hosted model with your own API key.
+#     Put the key alone in mind-api.key next to this file (*.key is git-ignored).
+[mind]
+enabled = true
+provider = "anthropic"
+model = "claude-haiku-5-5"
+api_key_file = "mind-api.key"
+workers = 1
+think_timeout = 60
+min_think_gap_seconds = 2
+reflect_every_minutes = 30
+temperature = 0.6
+max_input_tokens = 8000
+max_output_tokens = 1200
+
+# (B) Free, on this computer (Ollama). Replies take much longer on a CPU
+#     (about 20-60 seconds on the laptop); good enough to try it, not to chat.
+# [mind]
+# enabled = true
+# provider = "ollama"
+# model = "qwen3.5:4b"
+# url = "http://127.0.0.1:11434"
+# num_ctx = 8192
+# workers = 1
+# think_timeout = 120
+# min_think_gap_seconds = 2
+# reflect_every_minutes = 30
+# temperature = 0.4
+# max_input_tokens = 2000
+# max_output_tokens = 600
+
+# Exactly one character. `friends` are the players it already knows: it listens to
+# them when they talk nearby and remembers them as friends. Use your in-game name.
+[[bot]]
+account = "REPLACE_WITH_ONE_EXISTING_ACCOUNT"
+character = "REPLACE_WITH_ITS_EXISTING_CHARACTER"
+friends = ["REPLACE_WITH_YOUR_CHARACTER_NAME"]

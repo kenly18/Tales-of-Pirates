@@ -22,9 +22,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA = 1
-STEP_TYPES = ("travel", "hunt", "rest", "return_town", "use_item", "party", "say", "idle")
+STEP_TYPES = ("travel", "hunt", "rest", "return_town", "use_item", "party", "say", "idle", "follow")
 LATER_STEP_TYPES = ("buy", "sell", "talk", "spend_points", "equip")   # BUILD-SPEC 3.3, not built yet
-MODES = ("replace", "append", "resume")
+MODES = ("replace", "append", "resume", "interject")   # interject: run these now, then carry on
+INTERJECT_MAX_STEPS = 4
 UNTIL_KEYS = ("minutes", "level", "kills", "hp_pct", "sp_pct", "bag_free_at_most", "gold_at_least",
               "item_count")
 RULE_KEYS = ("safety", "heal_items", "rest", "when_attacked", "invites", "loot", "combat", "on_death",
@@ -353,6 +354,21 @@ def _check_step(step, i: int, ctx: Context, refuse, bag_after: dict | None) -> b
             refuse(path + ".args.text", "1-80 characters, no links")
             return False
         return True
+    if do == "follow":
+        who, distance, assist = args.get("who"), args.get("distance", 300), args.get("assist", True)
+        if not isinstance(who, str) or not 1 <= len(who.strip()) <= 40:
+            refuse(path + ".args.who", "the name of the player to follow")
+            return False
+        if who.strip().casefold() == ctx.name.casefold():
+            refuse(path + ".args.who", "you can't follow yourself")
+            return False
+        if not _num(distance, 150, 1500):
+            refuse(path + ".args.distance", "150-1500 (how close to stay, in world units)")
+            return False
+        if not isinstance(assist, bool):
+            refuse(path + ".args.assist", "true (help fight what they fight) or false")
+            return False
+        return _check_until(step, path, refuse, True, True)
     if do == "idle":
         if "emote" in args and args["emote"] not in (18, 19, 20, 21, 22):
             refuse(path + ".args.emote", "a pose 18-22")
@@ -380,7 +396,7 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
         return None, refusals
     mode = raw.get("mode")
     if mode not in MODES:
-        refuse("mode", "replace, append or resume")
+        refuse("mode", "replace, append, resume or interject")
         return None, refusals
     if mode == "resume" and not ctx.has_suspended:
         refuse("mode", "there is no suspended order to resume")
@@ -388,6 +404,10 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
     reflection = raw.get("reflection")
     if not isinstance(reflection, str) or not 1 <= len(reflection.strip()) <= 600:
         refuse("reflection", "1-600 characters of first-person reasoning")
+        return None, refusals
+    interject = mode == "interject"
+    if interject and not ctx.has_rules:
+        refuse("mode", "interject needs a running character; its first order sets every rule")
         return None, refusals
     by = raw.get("by")
     if (not isinstance(by, str) or not by.strip()
@@ -397,6 +417,8 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
         refuse("by", "who thought it: chatgpt, claude, ollama:<model>, api:<model>")
         return None, refusals
     think = raw.get("think_again")
+    if interject and think is None:
+        think = {"after_minutes": 60}            # an interjection keeps the running order's timer
     if not isinstance(think, dict) or not _num(think.get("after_minutes"), 5, 60):
         refuse("think_again", "{after_minutes: 5-60}")
         return None, refusals
@@ -412,11 +434,14 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
             return None, refusals
     queue = raw.get("queue", [])
     if mode != "resume":
-        if not isinstance(queue, list) or not 1 <= len(queue) <= MAX_STEPS:
-            refuse("queue", f"1-{MAX_STEPS} steps")
+        most = INTERJECT_MAX_STEPS if interject else MAX_STEPS
+        if not isinstance(queue, list) or not 1 <= len(queue) <= most:
+            refuse("queue", f"1-{most} steps")
             return None, refusals
     bag_after = dict(ctx.bag) if ctx.bag is not None else None
-    if by.casefold().startswith("mind:") and isinstance(queue, list):
+    # An interjection (a reply in conversation) has nothing measurable to expect;
+    # every planned activity still states its expectation.
+    if by.casefold().startswith("mind:") and isinstance(queue, list) and not interject:
         for i, step in enumerate(queue):
             if not isinstance(step, dict) or not isinstance(step.get("expect"), dict) or not step["expect"]:
                 refuse(f"queue[{i}].expect", "a character mind's every step must state a measurable expectation")
@@ -428,7 +453,7 @@ def validate(raw, ctx: Context) -> tuple[Order | None, list[dict]]:
             s.setdefault("args", {})
             s["id"] = f"s{i + 1}"
             steps.append(s)
-        elif i == 0 and mode == "replace":
+        elif i == 0 and mode in ("replace", "interject"):
             refuse("queue[0]", "the first step of a replace order was refused, so the whole order is "
                                "refused (the character would otherwise start on step 2)")
             return None, refusals
@@ -516,7 +541,7 @@ class OrderBox:
 
 
 # ---------------- think requests (BUILD-SPEC 3.8) ----------------
-PRIORITY = {"safety": 1, "death": 1, "step_failed": 1, "invite_ask": 1, "safety_failed": 1,
+PRIORITY = {"safety": 1, "death": 1, "step_failed": 1, "invite_ask": 1, "safety_failed": 1, "spoken_to": 1,
             "login": 2, "session_start": 2, "queue_empty": 2, "order_refused": 2,
             "queue_low": 3, "think_again": 3, "level_up": 3, "experiment_end": 3, "advice": 3}
 RETRY_AFTER = (60, 120, 240, 300)
@@ -585,4 +610,4 @@ class ThinkQueue:
                                     priority=req["priority"], attempt=req["attempt"],
                                     waiting_s=round(now - req["opened_mono"]))
 
-
+

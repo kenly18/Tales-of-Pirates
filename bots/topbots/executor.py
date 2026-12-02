@@ -15,6 +15,7 @@ import json
 import hashlib
 import math
 import random
+import re
 import time
 from pathlib import Path
 
@@ -27,7 +28,10 @@ ARRIVE_AREA = 700.0
 RESUME_WINDOW = 600.0           # seconds: a transient disconnect resumes the AI's own order
 HOLD_ALERT = 120.0
 AI_ABSENT = 600.0
-CHAT_EVERY = 60.0
+CHAT_EVERY = 4.0             # at least this long between two lines of my chat
+CHAT_PER_MINUTE = 6          # and no more than this many lines a minute (no spam)
+CONVERSATION_S = 120.0       # after I answer someone, their next lines are for me too
+FOLLOW_LOST_S = 30.0         # can't see the player I follow for this long: the step fails
 TRANSIENT = ("disconnect", "server_down")
 _TRANSIENT_RUNTIME_KEYS = {"travel", "search", "retreat", "b_travel", "c_travel"}
 
@@ -84,6 +88,12 @@ class Executor:
         self.paused_episode: str | None = None
         self.next_act = 0.0
         self.last_say = -1e9
+        self.said_at: list[float] = []
+        self.said_log: list[tuple[float, str]] = []  # my own recent lines, for the conversation
+        self.heard_until = conn.now()            # chat before this login isn't mine to answer
+        self.heard: list[dict] = []              # recent lines said to me, newest last
+        self.talking_with: dict[str, float] = {}  # name (casefold) -> conversation open until
+        self.friends: set[str] = set()           # casefold names this character knows (config)
         self.dead_since: float | None = None
         self.pause_count = 0
         self.last_save = -1e9
@@ -246,6 +256,8 @@ class Executor:
         if order is None:
             self._ask("order_refused", refused=refusals[:5])
             return {"think_request_answered": req_id, "latency_s": latency}
+        if order.mode == "interject":
+            return self._interject(order, req_id, latency)
         self.rules = {**self.rules, **order.rules}
         self.order = order
         self.order_loaded_at = now
@@ -275,6 +287,76 @@ class Executor:
         self.save(force=True)
         return {"think_request_answered": req_id, "latency_s": latency,
                 "running": self.queue[self.index].get("id") if self.status == RUNNING and self.index < len(self.queue) else None}
+
+    def _interject(self, order: Order, req_id, latency) -> dict:
+        """Run the mind's quick steps now (a reply, a follow, a party answer), then carry
+        on with the running order. The running order, its think-again timer and its
+        expectations are left as they are; the interrupted step starts again afterwards."""
+        self.rules = {**self.rules, **order.rules}
+        steps = [dict(s, id=f"{order.order_id}:{s.get('id')}", interject=order.order_id) for s in order.queue]
+        if self.status == RUNNING and self.index < len(self.queue):
+            current = self.queue[self.index]
+            self._event("step_end", order_id=self.order.order_id if self.order else None,
+                        step=current.get("id"), do=current["do"], result="interrupted",
+                        why="interject", seconds=round(self.conn.now() - self.step_rt.get("started", self.conn.now()), 1),
+                        measures={"kills": self.step_rt.get("kills", 0)}, expect={}, expect_met={})
+            pending = self.step_rt.get("replace_with")
+            if pending is not None:                   # a replace was waiting: it follows the reply
+                self.queue, self.index = steps + list(pending), 0
+            else:
+                self.queue = self.queue[:self.index] + steps + self.queue[self.index:]
+            self.step_rt = {}
+            self._start_step()
+        elif self.status in (SAFETY, DEAD):
+            self.queue = self.queue[:self.index] + steps + self.queue[self.index:]   # after safety
+        else:                                         # holding or waiting: do these, then ask again
+            self.queue, self.index = steps, 0
+            self.status = RUNNING
+            self.step_rt = {}
+            self._start_step()
+        self._event("interject", order_id=order.order_id, steps=[s["do"] for s in steps],
+                    reflection=order.reflection[:300])
+        self.save(force=True)
+        return {"think_request_answered": req_id, "latency_s": latency, "interject": True,
+                "running": self.queue[self.index].get("id") if self.status == RUNNING and self.index < len(self.queue) else None}
+
+    # ---------------- listening (people talking to me) ----------------
+    def _listen(self, now: float) -> None:
+        """Notice lines said to me and ask my mind to think (priority 1). The words are
+        quoted to the mind as untrusted speech; the mind decides whether and how to answer."""
+        if not hasattr(self.conn, "chat_since"):
+            return
+        try:
+            lines = self.conn.chat_since(self.heard_until)
+        except (OSError, RuntimeError, ValueError):
+            return
+        if not lines:
+            return
+        self.heard_until = max(float(row[0]) for row in lines)
+        me = self.conn.me()
+        mine = str(me.name).casefold()
+        party = {n.casefold() for n in (self.conn.party_roster() if hasattr(self.conn, "party_roster") else [])}
+        step = self.queue[self.index] if self.status == RUNNING and self.index < len(self.queue) else {}
+        following = str(step.get("args", {}).get("who", "")).casefold() if step.get("do") == "follow" else ""
+        named = re.compile(r"(?<![\w])" + re.escape(mine) + r"(?![\w])")
+        new = []
+        for row in lines:
+            if len(row) < 4:
+                continue
+            speaker, text = str(row[2])[:40], str(row[3])[:240]
+            who = speaker.casefold()
+            if who == mine or not text.strip():
+                continue
+            if (named.search(text.casefold()) or who in party or who == following or who in self.friends
+                    or self.talking_with.get(who, -1e9) > now):
+                new.append({"speaker": speaker, "text": text, "kind": str(row[1])})
+        if not new:
+            return
+        self.heard = (self.heard + new)[-8:]
+        for row in new:
+            self.talking_with[row["speaker"].casefold()] = now + CONVERSATION_S
+        self._event("heard", speakers=sorted({r["speaker"] for r in new}), lines=len(new))
+        self._ask("spoken_to", chat=self.heard[-6:])
 
     # ---------------- hold ----------------
     def _hold(self, reason: str, **detail) -> None:
@@ -815,16 +897,84 @@ class Executor:
             self.conn.accept_invite(inviter)
 
     def _do_say(self, step, now, me) -> None:
-        if now - self.last_say < CHAT_EVERY:
-            if now - self.step_rt["started"] > CHAT_EVERY:
+        self.said_at = [t for t in self.said_at if now - t < 60]
+        if now - self.last_say < CHAT_EVERY or len(self.said_at) >= CHAT_PER_MINUTE:
+            if now - self.step_rt["started"] > 75:      # longer than the per-minute window
                 self._end_step("failed", "rate_limited")
             return
         self.conn.say("say", step["args"]["text"])
         self.last_say = now
+        self.said_at.append(now)
+        self.said_log = (self.said_log + [(now, step["args"]["text"])])[-6:]
+        self._event("said", text=step["args"]["text"][:80])
+        for name in self.talking_with:                # an answer keeps the conversation open
+            self.talking_with[name] = max(self.talking_with[name], now + CONVERSATION_S)
         self._end_step("done")
 
+    def _do_follow(self, step, now, me) -> None:
+        """Stay near a named player and (if assist) help fight what they fight."""
+        args, rt = step["args"], self.step_rt
+        if rt.get("replace_with") is not None:
+            self._end_step("replaced")
+            return
+        met = self._until_met(step, now, me)
+        if met:
+            self._end_step("done", f"until {met}")
+            return
+        who = str(args["who"]).casefold()
+        seen = {e.id: e for e in self.conn.nearby(3000)}
+        for mid in list(rt.get("fought", {})):            # kills, measured as in hunt
+            e = seen.get(mid)
+            if (e is None or e.hp <= 0) and mid not in rt.setdefault("counted", set()):
+                rt["counted"].add(mid)
+                rt["kills"] = rt.get("kills", 0) + 1
+        leader = next((e for e in seen.values() if e.kind == "player" and str(e.name).casefold() == who), None)
+        if leader is None:
+            if rt.get("lost_since") is None:
+                rt["lost_since"] = now
+                self._event("follow_lost", who=args["who"])
+            if now - rt["lost_since"] > FOLLOW_LOST_S:
+                self._end_step("failed", f"lost_sight of {args['who']}")
+            elif rt.get("last_seen"):
+                self._travel_to(now, rt["last_seen"], 150, f"{step.get('id')}: to where {args['who']} was")
+            return
+        if rt.get("lost_since") is not None:
+            rt["lost_since"] = None
+            rt.pop("travel", None)
+        rt["last_seen"] = (leader.x, leader.y)
+        if self._support(now, me):
+            return
+        if self._attackers(me):
+            self._when_attacked(now, me)
+            return
+        if args.get("assist", True):
+            current = seen.get(rt.get("attacking")) if rt.get("attacking") else None
+            tid = getattr(leader, "target_id", None)
+            helping = seen.get(tid) if tid else None
+            target = next((t for t in (helping, current)
+                           if t is not None and t.kind in ("monster", "unknown") and t.hp > 0
+                           and _dist(leader, t) <= 1200), None)
+            if target is not None:
+                self._fight(target, now)
+                return
+        stay = float(args.get("distance", 300))
+        gap = _dist(me, leader)
+        if gap > stay:
+            # Walk to a point on my side of them, half the chosen distance away.
+            k = (gap - stay * 0.5) / gap
+            point = (me.x + (leader.x - me.x) * k, me.y + (leader.y - me.y) * k)
+            tr = rt.get("travel")
+            if tr is None or math.hypot(tr.target[0] - point[0], tr.target[1] - point[1]) > stay * 0.5:
+                rt.pop("travel", None)
+            result = self._travel_to(now, point, stay * 0.4, f"{step.get('id')}: follow {args['who']}")
+            if result in (ARRIVED, NO_PROGRESS):
+                rt.pop("travel", None)
+        else:
+            rt.pop("travel", None)
+
     HANDLERS = {"travel": _do_travel, "hunt": _do_hunt, "rest": _do_rest, "idle": _do_idle,
-                "return_town": _do_return_town, "use_item": _do_use_item, "party": _do_party, "say": _do_say}
+                "return_town": _do_return_town, "use_item": _do_use_item, "party": _do_party, "say": _do_say,
+                "follow": _do_follow}
 
     # ---------------- one tick ----------------
     def tick(self, now: float | None = None) -> None:
@@ -898,6 +1048,7 @@ class Executor:
             return
         self.next_act = now + 0.25
         self._invites(now)
+        self._listen(now)
         fighting = bool(self._attackers(me))
         if self._heal_rule(now, me, fighting):
             return
@@ -955,4 +1106,4 @@ def load_town_points(resource_dir) -> dict[str, tuple[float, float]]:
         out[f[1].strip().casefold()] = (x * 100.0, y * 100.0)
     return out
 
-
+
