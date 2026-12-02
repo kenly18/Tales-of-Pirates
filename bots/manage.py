@@ -93,8 +93,15 @@ def cmd_status(d: Path, a) -> int:
     print(f"world.json updated {w.get('updated')} ({age:.0f} s ago{'; the world looks stopped' if age > 60 else ''})")
     for b in w.get("online", []):
         party = ", ".join(b.get("party") or []) or "solo"
-        print(f"  {b['bot']:12} lv{b.get('level', '?'):<3} HP {b.get('hp_pct', '?'):>3}%  "
-              f"{b.get('activity', '?'):9} [{party}]")
+        level = b.get("level")
+        xp = b.get("xp")
+        hp_pct = b.get("hp_pct")
+        level_text = "?" if level is None else str(level)
+        xp_text = "?" if xp is None else str(xp)
+        hp_text = "?" if hp_pct is None else f"{float(hp_pct):3.0f}"
+        activity = b.get("activity") or "starting"
+        print(f"  {b.get('bot', '?'):12} lv{level_text:<3} XP {xp_text:>8} HP {hp_text:>3}%  "
+              f"{activity:9} [{party}]")
         ai = b.get("character_ai") or {}
         if ai.get("enabled"):
             if ai.get("provider") == "external":
@@ -241,3 +248,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
