@@ -36,7 +36,13 @@ The sixth run lasted 10 minutes, 5 seconds from first manager sample to final lo
 
 ## PKODev reference check
 
-The PKODev [Incomplete Autobattle guide](https://www.pkodev.com/threads/incomplete-autobattle.399/) describes a client and GameServer source modification, with limited target support and known rough edges. It is not a drop-in fix for this Python live adapter. No code was copied from it; the fixes here were based on this project's adapter and isolated live-run evidence.
+The PKODev [Incomplete Autobattle guide](https://www.pkodev.com/threads/incomplete-autobattle.399/) describes a GameServer combat loop running on a 250 ms timer. It targets ordinary land monsters, favors targets already in skill range, walks toward out-of-range targets, rotates offensive shortcut skills, waits for the previous move/skill action, and uses an SP item from a configured slot. It requires GameServer source changes and a client source change for the human chat command.
+
+The author labels the work AI-assisted and incomplete, and reports three known defects: no movement animation, a search-range change bug after activation, and no buff automation. The thread's testing checklist is not a record that its builds or performance tests passed. It gives no CPU measurements, concurrent-character limit, XP/hour result, or verified load-test data. At the nominal 250 ms interval, that would mean up to 80 update invocations per second for 20 active characters or 400 for 100, before accounting for variable target scans and pathing cost; these are scheduling estimates, not benchmark results.
+
+This could help us as a low-level combat executor, but it cannot replace the characters' high-level progression decisions. A hybrid could keep the Python manager responsible for leveling, map selection, party composition, skills/books, inventory, NPCs, and safety, while a proven server-side loop handles nearby target selection and combat actions. The current live adapter can send local chat and game action packets, so a command bridge may be possible; it has not been verified against a modified GameServer. First prototype with one development character, confirm commands and stop/death behavior, then measure server CPU, action latency, XP/hour, and stuck/death counts at 1, 5, and 20 characters before scaling. Do not enable it on the live server until those checks pass.
+
+A separate paid "TOP/PKO PlayerBot system" listing also appears in the PKODev marketplace index, but its thread could not be read in this review and the accessible listing provides no usable performance evidence. No code was copied from either listing; the fixes in this PR came from this project's adapter and isolated live-run evidence.
 
 ## Remaining blockers
 
