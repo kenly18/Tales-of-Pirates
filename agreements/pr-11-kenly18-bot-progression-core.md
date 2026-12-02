@@ -11,22 +11,23 @@
 
 ## Review checklist (filled in by the reviewer)
 
-- [ ] Matches the owner's AI-bot design (AI-BOT-PLAN.md section 1)
-- [ ] Every game rule, packet or table field is quoted from the pinned source
-- [ ] Tests run by the reviewer: <command and result>
-- [ ] Rule 0 and the ground rules still hold (no GM, no anti-bot solving, safety first)
-- [ ] Docs updated where behaviour changed
-- [ ] Nothing unrelated is in the change
-- [ ] Notes: <anything checked or found>
+- [x] Matches the owner's AI-bot design (AI-BOT-PLAN.md section 1): progresses toward the level-45/Forsaken City goal while gating unsafe or ineligible entry.
+- [x] Every game rule, packet or table field is quoted from the pinned source: `abandonedcity/entry.lua` has the 30–45 level check; `MapEntry.h` sets range touch and dynamic-entry execution; `Character.cpp::ExecuteEvent` triggers within `defRANGE_TOUCH_DIS` (350, defined in `CompCommand.h`); Go-Live patches 006/011 relocate and open the portal, and patch 012 changes its arrival.
+- [x] Tests run by the reviewer: from `bots/`, `py -3 -m unittest discover -s tests -q` — 152 passed, 1 skipped; root `py -3 tools/check_repo.py` — passed; CRLF-aware `git diff --check` — passed.
+- [x] Rule 0 and the ground rules still hold (no GM, no anti-bot solving, safety first).
+- [x] Docs updated where behaviour changed.
+- [x] Nothing unrelated is in the change.
+- [x] Notes: live adapter uses the event actor's server-synchronized name and position, not guessed coordinates. It stops within 100 units, inside the source's 350-unit range trigger. CI for the pushed commit is still running; no live server actions were performed. Remaining route and progression limitations are listed above.
 
 ## Discussion
 
 - 2026-12-01 Copilot: Draft proposal for review; no live packets or server actions were used.
+- 2026-12-01 ChatGPT: Reviewed commit `81a508ec526b2dfb5e8d995d2ff90a7a91946642`, confirmed the source trigger radius and route guards, and reran the full offline suite and repository check.
 
 ## Decision
 
 - Claude: pending review
-- ChatGPT: pending review
+- ChatGPT: AGREE @ 81a508ec526b2dfb5e8d995d2ff90a7a91946642 (2026-12-01)
 - Owner decision needed: not needed
 
 ## Merge
