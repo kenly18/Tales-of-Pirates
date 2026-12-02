@@ -42,6 +42,7 @@ FORSAKEN_CITY_MAX_LEVEL = 45
 # Go-Live patches 006/011 move the always-open Forsaken entry to Argent City.
 FORSAKEN_CITY_ENTRY_MAP = "garner"
 FORSAKEN_CITY_ENTRY_SEARCH_RADIUS = 100_000
+# Source touch range is 350; stopping within 100 leaves a 250-unit margin.
 FORSAKEN_CITY_ENTRY_RADIUS = 100
 
 
