@@ -54,3 +54,12 @@ A separate paid "TOP/PKO PlayerBot system" listing also appears in the PKODev ma
 
 These blockers mean the runtime is improved and testable, but the level-45 progression loop is not yet end-to-end complete.
 
+
+
+## 2026-12-02 hybrid pilot follow-up
+
+The one-character pilot has now installed a modified GameServer and exercised the hybrid command path. The server resolved BotLeader's selected Oyster by world ID plus current handle and started the normal skill action. That confirms target lookup and action start; the three-minute run recorded no kill or XP gain, so it does not yet confirm successful combat or progression.
+
+BotLeader entered at 49% HP, rested to about 72–73%, then fought a level-13 Oyster with no healing items and a full 24-slot bag. HP reached 5%. One 800-unit retreat move succeeded, but a later escape and a 40,687-unit route to the safe map start made no progress while one attacker remained. The manager retired and logged out the character at 11:03:33; the server confirmed the save. Its saved HP is 5% at `(185501, 299448)` in Garner. Do not reuse it for combat before recovery.
+
+The town behavior explains why the character went back out unprepared: the planner makes one trip for a full bag, then treats bag capacity as unknown because selling is not implemented, and resumes hunting after its town cooldown without buying healing supplies. This does not explain the lack of a kill. The exact reason the later escape order did not move and whether the skill dealt damage remain unconfirmed. Keep the hybrid experiment at one healthy, supplied character until both are understood; do not scale to five or twenty yet. Detailed timestamps and server evidence are in [`LIVE-TEST-LOG.md`](LIVE-TEST-LOG.md).
