@@ -23,11 +23,12 @@
 
 - 2026-12-01 Copilot: Draft proposal for review; no live packets or server actions were used.
 - 2026-12-01 ChatGPT: Reviewed commit `81a508ec526b2dfb5e8d995d2ff90a7a91946642`, confirmed the source trigger radius and route guards, and reran the full offline suite and repository check.
+- 2026-12-01 ChatGPT: Reviewed follow-up `81c8021`, verified the exact pinned-source paths and 350/100-unit trigger margin; it changes only clarification text and a source comment, not runtime behavior.
 
 ## Decision
 
 - Claude: pending review
-- ChatGPT: pending review of the follow-up source-radius clarification
+- ChatGPT: AGREE @ 81c8021e18af0e3e253045927a156e8d0fa2e77c (2026-12-01)
 - Owner decision needed: not needed
 
 ## Merge
