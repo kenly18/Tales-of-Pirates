@@ -28,8 +28,11 @@ from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import LEVEL_GOAL, load_career, save_career
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
+from .safety import SafetyReflex
+from .travel import ARRIVED as TRAVEL_ARRIVED, NO_PROGRESS, Travel
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
+PROGRESS_EVERY = 30.0     # log XP/level even when the character keeps the same decision
 EMERGENCY_RETURN_RETRY = 60.0
 EMERGENCY_RETURN_MAX_ATTEMPTS = 2
 
@@ -99,6 +102,7 @@ class LiveCharacter(PartyMember):
         self.think_every = think_every
         self.decision: Decision | None = None
         self._reset_life()
+        self.safety = self._new_safety()
         self.society = society
         if society is not None:
             society.join(self)
@@ -130,9 +134,12 @@ class LiveCharacter(PartyMember):
         self.area_xp_start = self.conn.me().xp
         self.trip: list | None = None             # [point, closest distance, when it improved]
         self.last_tick_at = now
+        self.next_progress_at = 0.0
         self.retreat_move_at = -1e9
         self.town_trip_at = -1e9
         self.town_until = -1e9
+        self.town_ticket_pending: dict | None = None
+        self.town_travel: Travel | None = None
         self.emergency_return_attempts = 0
         self.emergency_return_until = -1e9
         self.emergency_return_position: tuple[float, float] | None = None
@@ -150,7 +157,17 @@ class LiveCharacter(PartyMember):
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)
         self._reset_life()
+        self.safety = self._new_safety()
         self._event("login", profile=self.profile.summary(), reconnect=True)
+
+    def _new_safety(self) -> SafetyReflex:
+        return SafetyReflex(self.conn, self.name, self._event, town_point=self._map_start,
+                            restores=getattr(self.conn, "restores", None))
+
+    def _map_start(self):
+        catalog = getattr(self.conn, "world_catalog", None)
+        starts = getattr(catalog, "map_starts", {}) if catalog is not None else {}
+        return starts.get(str(self.conn.map_name).casefold())
 
     def _traits(self) -> dict:
         p = self.profile
@@ -301,6 +318,12 @@ class LiveCharacter(PartyMember):
     # ---------------- one tick ----------------
     def tick(self) -> None:
         me = self.conn.me()
+        now = self.conn.now()
+        if now >= self.next_progress_at:
+            self._event("progress", level=me.level, xp=me.xp, xp_next=me.xp_next,
+                        hp=round(me.hp_pct()), map=str(self.conn.map_name),
+                        activity=self.decision.activity if self.decision is not None else "starting")
+            self.next_progress_at = now + PROGRESS_EVERY
         if me.dead and not self.dead_noted:
             self.dead_noted = True
             where = self.area_key or str(self.conn.map_name)
@@ -311,6 +334,17 @@ class LiveCharacter(PartyMember):
             self.death_times = [t for t in self.death_times if time.time() - t < 3600] + [time.time()]
         elif not me.dead:
             self.dead_noted = False
+        restore_rows = getattr(self.safety.restores, "rows", {}) if self.safety.restores else {}
+        heal_items = [{"item_id": item_id, "in_fight": True}
+                      for item_id, row in restore_rows.items()
+                      if getattr(row, "hp", 0) > 0 or getattr(row, "hp_pct", 0) > 0]
+        outcome = self.safety.step(self.conn.now(), {
+            "safety": {"retreat_hp": self.profile.retreat_hp}, "heal_items": heal_items,
+        })
+        # Safety gets first refusal on the action channel. Resume normal play only on
+        # the following tick after an episode ends; death still reaches the base revive.
+        if outcome is not None and outcome != "died":
+            return
         super().tick()
 
     def _in_fight(self) -> bool:
@@ -470,8 +504,10 @@ class LiveCharacter(PartyMember):
         changed = before is None or (before.activity, before.spot) != (d.activity, d.spot)
         if changed:
             self.log(f"{self.name}: {d.summary()}")
+            me = self.conn.me()
             self._event("decision", activity=d.activity, spot=d.spot, reason=d.reason, scores=d.scores,
                         hp=round(sit.hp_pct), sp=round(sit.sp_pct), level=sit.level,
+                        xp=me.xp, xp_next=me.xp_next,
                         party=[m.name for m in sit.party])
             if d.activity == "retreat":
                 self.state.target = None
@@ -684,7 +720,7 @@ class LiveCharacter(PartyMember):
                 self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
                 self.emergency_return_position = (me.x, me.y)
                 self.emergency_return_map = str(self.conn.map_name).casefold()
-                self._event("emergency_town", hp=round(me.hp_pct()), returned=True)
+                self._event("emergency_town_request", hp=round(me.hp_pct()), request_sent=True)
                 return
             self._event("town_return_failed", map=str(self.conn.map_name), emergency=True)
         tx = sum(e.x for e in threats) / len(threats)
@@ -743,7 +779,8 @@ class LiveCharacter(PartyMember):
                 self.emergency_return_attempts += 1
                 self.emergency_return_position = current_position
                 self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
-                self._event("emergency_town_retry", attempt=self.emergency_return_attempts)
+                self._event("emergency_town_retry", attempt=self.emergency_return_attempts,
+                            request_sent=True)
                 return True
             self._event("town_return_failed", map=str(self.conn.map_name), emergency=True)
         self._event("emergency_town_no_progress", attempts=self.emergency_return_attempts)
@@ -756,17 +793,70 @@ class LiveCharacter(PartyMember):
         if now < self.town_until:
             self._maybe_idle_emote(now)
             return
-        if self._in_fight() or now - self.town_trip_at < 120:
+        if self._in_fight():
             return
         me = self.conn.me()
+        ticket_unconfirmed = False
+        if self.town_ticket_pending is not None:
+            pending = self.town_ticket_pending
+            position = (me.x, me.y)
+            moved = math.hypot(position[0] - pending["position"][0],
+                               position[1] - pending["position"][1])
+            arrived = str(self.conn.map_name).casefold() != pending["map"]
+            point = self._map_start()
+            if not arrived and point is not None:
+                arrived = (math.hypot(me.x - point[0], me.y - point[1]) <= ARRIVED
+                           and moved > 200)
+            if arrived:
+                self.town_ticket_pending = None
+                self._finish_town(now, me, "ticket")
+                return
+            if now - pending["at"] < 20:
+                return
+            self._event("town_ticket_unconfirmed", map=str(self.conn.map_name),
+                        seconds=round(now - pending["at"], 1))
+            self.town_ticket_pending = None
+            ticket_unconfirmed = True
+
+        if self.town_travel is not None:
+            result = self.town_travel.step(now)
+            if result == TRAVEL_ARRIVED:
+                self.town_travel = None
+                self._finish_town(now, me, "safe_map_start")
+            elif result == NO_PROGRESS:
+                self.town_travel = None
+                self.town_trip_at = now
+                self._event("town_walk_no_progress", map=str(self.conn.map_name),
+                            position=[int(me.x), int(me.y)])
+            return
+
+        if not ticket_unconfirmed and now - self.town_trip_at < 120:
+            return
         self.town_trip_at = now
-        returned = self.conn.go_to_town()
+        if self.conn.go_to_town():
+            self.town_ticket_pending = {"map": str(self.conn.map_name).casefold(),
+                                        "position": (me.x, me.y), "at": now}
+            self._event("town_ticket_requested", reason=self.decision.reason,
+                        map=str(self.conn.map_name), request_sent=True)
+            self._line(now, "brb town", "going to town", "back to town for a bit", every=60)
+            return
+
+        point = self._map_start()
+        if point is None:
+            self._event("town_return_failed", map=str(self.conn.map_name),
+                        reason="ticket unavailable or below server threshold; no safe map start")
+            return
+        self.town_travel = Travel(self.conn, point, radius=ARRIVED,
+                                  label="town fallback: safe map start", event=self._event)
+        self._event("town_walk_started", map=str(self.conn.map_name),
+                    to=[int(point[0]), int(point[1])], reason=self.decision.reason)
+
+    def _finish_town(self, now: float, me, method: str) -> None:
         self.town_until = now + 90
         if getattr(me, "bag_known", False) and me.bag_free() <= 1:
             self.bag_full_town_done = True
-        self._event("town", reason=self.decision.reason, return_started=bool(returned))
-        if not returned:
-            self._event("town_return_failed", map=str(self.conn.map_name))
+        self._event("town_arrived", method=method, map=str(self.conn.map_name),
+                    position=[int(me.x), int(me.y)])
         self._line(now, "brb town", "going to town", "back to town for a bit", every=60)
 
     def _do_explore(self, now: float) -> None:
@@ -798,3 +888,4 @@ class LiveCharacter(PartyMember):
         if random.random() < 0.02:
             self._emote(POSE_WAVE, now)
         self._line(now, "anyone around?", "nice evening", "what lvl is everyone", "slow night", every=300)
+
