@@ -164,6 +164,17 @@ class LiveWorldCatalog:
         self.monster_ids = monster_ids
         self.monsters_by_id = monsters_by_id
         self.maps = maps
+        # mapinfo's spawn coordinates are in tiles; live positions use 100-unit tiles.
+        # These are safe map starts (for example, the actual harbor landings), not a
+        # promise that every map has a usable route all the way into a city.
+        self.map_starts: dict[str, tuple[float, float]] = {}
+        for fields in _read_rows(self.resource_dir / "mapinfo.txt"):
+            if len(fields) < 5 or not fields[1].strip():
+                continue
+            start = _coordinate(fields[4])
+            if start is not None:
+                self.map_starts[fields[1].strip().casefold()] = (start[0] * 100.0,
+                                                                  start[1] * 100.0)
         self.areas = areas
         self.spots = spots
         self.spots_by_map = spots_by_map
@@ -345,3 +356,4 @@ class LiveWorldCatalog:
     def npcs_for_map(self, map_name: str) -> tuple[LiveNpc, ...]:
         key = next((name for name in self.npcs_by_map if name.casefold() == map_name.casefold()), None)
         return self.npcs_by_map.get(key, ()) if key is not None else ()
+
