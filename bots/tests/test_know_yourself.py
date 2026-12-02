@@ -234,17 +234,23 @@ class ReportTests(unittest.TestCase):
         logs = Path(tempfile.mkdtemp())
         rows = [
             ("10:00:00", "login", {}),
-            ("10:00:00", "decision", {"activity": "rest", "level": 5, "party": []}),
-            ("10:10:00", "decision", {"activity": "hunt", "spot": "garner:snail:1", "level": 5, "party": []}),
+            ("10:00:00", "decision", {"activity": "rest", "level": 5, "xp": 100, "party": []}),
+            ("10:10:00", "decision", {"activity": "hunt", "spot": "garner:snail:1", "level": 5,
+                                      "xp": 120, "party": []}),
             ("10:30:00", "learned", {"book": "Newbie Strike"}),
             ("10:40:00", "decision", {"activity": "hunt", "spot": "garner:clam:2", "level": 6,
-                                      "party": ["Bram"]}),
+                                      "xp": 160, "party": ["Bram"]}),
             ("10:50:00", "death", {}),
             ("10:55:00", "struggle", {"what": "blocked_step", "detail": "class quest: not automated"}),
             ("11:00:00", "logout", {}),
             ("11:30:00", "login", {}),                                      # killed run: no logout
-            ("11:30:00", "decision", {"activity": "explore", "level": 6, "party": []}),
-            ("11:40:00", "decision", {"activity": "hunt", "spot": "garner:clam:2", "level": 6, "party": []}),
+            ("11:30:00", "decision", {"activity": "explore", "level": 6, "xp": 160, "party": []}),
+            ("11:40:00", "decision", {"activity": "hunt", "spot": "garner:clam:2", "level": 6,
+                                      "xp": 210, "party": []}),
+            ("10:00:00", "progress", {"level": 5, "xp": 100, "xp_next": 160}),
+            ("10:30:00", "progress", {"level": 5, "xp": 150, "xp_next": 200}),
+            ("11:35:00", "progress", {"level": 6, "xp": 190, "xp_next": 260}),
+            ("11:40:00", "progress", {"level": 6, "xp": 220, "xp_next": 300}),
         ]
         with open(logs / "Ada-20261130.jsonl", "w", encoding="utf-8") as fh:
             for t, kind, f in rows:
@@ -255,7 +261,11 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(r["online_minutes"], 70.0)
         self.assertEqual((r["share"]["rest"], r["spots"], r["activities"]), (14, 2, 3))
         self.assertEqual(r["levels"], "5 -> 6")
+        self.assertEqual(r["xp_gain"], 120)
+        self.assertAlmostEqual(r["xp_per_hour"], 102.9)
         self.assertEqual(r["learned"], ["Newbie Strike"])
         self.assertEqual(r["struggles"], ["class quest: not automated"])
         self.assertGreater(r["party_pct"], 0)
         self.assertIn("Ada", format_report({"Ada": r}))
+        self.assertIn("XP/h", format_report({"Ada": r}))
+
