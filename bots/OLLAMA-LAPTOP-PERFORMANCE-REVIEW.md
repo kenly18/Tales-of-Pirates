@@ -1,6 +1,6 @@
 # Ollama one-character latency and laptop review
 
-**Status:** prepared for Claude's review. This records the current one-character live evidence and hardware questions. The owner confirmed this computer is a laptop. Exact CPU, system RAM, and GPU model have not been verified in this session.
+**Status:** prepared for Claude's review. This records the current one-character live evidence and hardware questions. The owner confirmed this computer is a laptop. The CPU was verified from Windows as an **11th Gen Intel Core i7-1185G7 @ 3.00 GHz**. Exact installed RAM and GPU model have not yet been verified.
 
 ## What the live test established
 
