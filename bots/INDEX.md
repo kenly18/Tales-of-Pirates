@@ -5,6 +5,7 @@ Read [COORDINATION.md](../COORDINATION.md) first when changing shared work. The 
 ## Start here
 
 - [OLLAMA-TEST-SETUP.md](OLLAMA-TEST-SETUP.md) — prepare Ollama and run the authorized one-character smoke test.
+- [OLLAMA-LAPTOP-PERFORMANCE-REVIEW.md](OLLAMA-LAPTOP-PERFORMANCE-REVIEW.md) — measured Qwen latency, laptop sizing estimates, and follow-up checks for Claude.
 
 - [README.md](README.md) — project split between offline simulation and the live AI-bot path.
 - [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md) — M-1 through M-9 status, benchmark, and remaining gates.
