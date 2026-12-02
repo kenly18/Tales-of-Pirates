@@ -8,6 +8,7 @@ import unittest
 from collections import Counter
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
@@ -215,6 +216,15 @@ class FakeOllama(Ollama):
 
 
 class TheAI(unittest.TestCase):
+    def test_required_ollama_model_must_be_installed(self):
+        response = io.BytesIO(b'{"models":[{"name":"llama3.2:3b"}]}')
+        with patch("topbots.brain.urllib.request.urlopen", return_value=response):
+            self.assertEqual(Ollama(model="llama3.2:3b").require_model(), ["llama3.2:3b"])
+        response = io.BytesIO(b'{"models":[{"name":"other:latest"}]}')
+        with patch("topbots.brain.urllib.request.urlopen", return_value=response):
+            with self.assertRaisesRegex(RuntimeError, "not installed"):
+                Ollama(model="llama3.2:3b").require_model()
+
     def test_validation(self):
         self.assertEqual(validate_plan({"area": "Marsh", "reason": "fits"}, 9)[0], "Marsh")
         for raw, lvl in (({"area": "Moon"}, 9), ({"area": "Solace Quarry"}, 5), (["Marsh"], 9)):
@@ -245,12 +255,4 @@ class TheAI(unittest.TestCase):
 
 class WholeSimulation(unittest.TestCase):
     def test_a_session_runs(self):
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = run_sim.main(["--minutes", "30", "--quiet", "--seed", "2"])
-        self.assertEqual(code, 0)
-        self.assertIn("class changes", out.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()
+        out = io.String

@@ -1,0 +1,393 @@
+"""Mothanna DX9 map obstacle and area attributes.
+
+The formats are read from the pinned source:
+- ``MapRes.cpp`` loads ``<map>/<map>.blk`` and ``<map>/<map>.atr``.
+- ``Libraries/Util/include/util2.h`` stores obstacle bits MSB-first.
+- ``Libraries/common/include/TerrainAttrib.h`` stores a two-uint header,
+  followed by three-byte attribute/island records.
+"""
+from __future__ import annotations
+
+import heapq
+import math
+import struct
+from dataclasses import dataclass
+from pathlib import Path
+from threading import Lock
+
+_CACHE: dict[tuple[str, int, int], "TerrainMap"] = {}
+_CACHE_LOCK = Lock()
+
+
+BLOCK_UNIT_WIDTH = 50
+BLOCK_UNIT_HEIGHT = 50
+AREA_UNIT_WIDTH = 100
+AREA_UNIT_HEIGHT = 100
+
+AREA_LAND = 0x0001
+AREA_NOT_FIGHT = 0x0002
+AREA_PK = 0x0004
+AREA_BRIDGE = 0x0008
+AREA_NO_MONSTER = 0x0010
+AREA_MINE = 0x0020
+AREA_FIGHT_ASK = 0x0040
+MAX_MOVE_POINTS = 32
+MAX_PATH_EXPANSIONS = 250_000
+
+_NEIGHBORS = (
+    (-1, -1, math.sqrt(2)), (0, -1, 1.0), (1, -1, math.sqrt(2)),
+    (-1, 0, 1.0), (1, 0, 1.0),
+    (-1, 1, math.sqrt(2)), (0, 1, 1.0), (1, 1, math.sqrt(2)),
+)
+
+
+@dataclass(frozen=True)
+class AreaInfo:
+    mask: int
+    island: int
+
+    @property
+    def land(self) -> bool:
+        return bool(self.mask & (AREA_LAND | AREA_BRIDGE))
+
+    @property
+    def sea(self) -> bool:
+        return not bool(self.mask & (AREA_LAND | AREA_BRIDGE))
+
+    @property
+    def safe(self) -> bool:
+        return bool(self.mask & AREA_NOT_FIGHT)
+
+    @property
+    def pk(self) -> bool:
+        return bool(self.mask & AREA_PK)
+
+    @property
+    def has_monsters(self) -> bool:
+        return not bool(self.mask & AREA_NO_MONSTER)
+
+
+class TerrainMap:
+    """Read one Mothanna map's block and area files."""
+
+    def __init__(self, block_path: str | Path, area_path: str | Path):
+        self.block_path = Path(block_path)
+        self.area_path = Path(area_path)
+        self.width, self.height, self._blocks = self._load_block(self.block_path)
+        self.area_width, self.area_height, self._areas = self._load_area(self.area_path)
+
+    @classmethod
+    def load(cls, resource_dir: str | Path, map_name: str) -> "TerrainMap":
+        root = Path(resource_dir)
+        map_dir = root / map_name
+        return cls(map_dir / f"{map_name}.blk", map_dir / f"{map_name}.atr")
+
+    @classmethod
+    def cached(cls, resource_dir: str | Path, map_name: str) -> "TerrainMap":
+        """Like ``load``, but every connection in the process shares one read-only copy
+        per map (Ascaron's two files are about 58 MB). A changed file is reloaded."""
+        map_dir = Path(resource_dir) / map_name
+        block, area = map_dir / f"{map_name}.blk", map_dir / f"{map_name}.atr"
+        key = (str(block.resolve()), block.stat().st_mtime_ns, area.stat().st_mtime_ns)
+        with _CACHE_LOCK:
+            terrain = _CACHE.get(key)
+            if terrain is None:
+                for old in [k for k in _CACHE if k[0] == key[0]]:
+                    del _CACHE[old]
+                terrain = _CACHE[key] = cls(block, area)
+            return terrain
+
+    @staticmethod
+    def _load_block(path: Path) -> tuple[int, int, bytes]:
+        data = path.read_bytes()
+        if len(data) < 8:
+            raise ValueError(f"{path.name}: block file is shorter than its header")
+        width, height = struct.unpack_from("<ii", data, 0)
+        if width <= 0 or height <= 0 or width % 8:
+            raise ValueError(f"{path.name}: invalid block dimensions {width}x{height}")
+        packed_width = width // 8
+        expected = 8 + packed_width * height
+        if len(data) != expected:
+            raise ValueError(f"{path.name}: expected {expected} bytes, found {len(data)}")
+        return width, height, data[8:]
+
+    @staticmethod
+    def _load_area(path: Path) -> tuple[int, int, bytes]:
+        data = path.read_bytes()
+        if len(data) < 8:
+            raise ValueError(f"{path.name}: area file is shorter than its header")
+        width, height = struct.unpack_from("<II", data, 0)
+        if width <= 0 or height <= 0:
+            raise ValueError(f"{path.name}: invalid area dimensions {width}x{height}")
+        expected = 8 + width * height * 3
+        if len(data) != expected:
+            raise ValueError(f"{path.name}: expected {expected} bytes, found {len(data)}")
+        return width, height, data[8:]
+
+    def walkable(self, x: float, y: float) -> bool:
+        block_x = int(x // BLOCK_UNIT_WIDTH)
+        block_y = int(y // BLOCK_UNIT_HEIGHT)
+        return self._path_cell_walkable(block_x, block_y)
+
+    def _cell_walkable(self, block_x: int, block_y: int) -> bool:
+        byte_index = block_y * (self.width // 8) + block_x // 8
+        mask = 1 << (7 - block_x % 8)
+        return not bool(self._blocks[byte_index] & mask)
+
+    def _path_cell_walkable(self, block_x: int, block_y: int) -> bool:
+        if block_x < 0 or block_y < 0 or block_x >= self.width or block_y >= self.height:
+            return False
+        if not self._cell_walkable(block_x, block_y):
+            return False
+        x = block_x * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
+        y = block_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
+        return bool(self.area(x, y) & (AREA_LAND | AREA_BRIDGE))
+
+    def _line_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
+        """Supercover traversal: reject blocked cells, including diagonal corner cuts."""
+        x, y = start
+        end_x, end_y = end
+        dx, dy = end_x - x, end_y - y
+        nx, ny = abs(dx), abs(dy)
+        sx = 1 if dx > 0 else -1
+        sy = 1 if dy > 0 else -1
+        ix = iy = 0
+        if not self._path_cell_walkable(x, y):
+            return False
+        while ix < nx or iy < ny:
+            decision = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx
+            if decision == 0:
+                if (ix < nx and not self._path_cell_walkable(x + sx, y)
+                        or iy < ny and not self._path_cell_walkable(x, y + sy)):
+                    return False
+                x, y = x + sx, y + sy
+                ix, iy = ix + 1, iy + 1
+            elif decision < 0:
+                x, ix = x + sx, ix + 1
+            else:
+                y, iy = y + sy, iy + 1
+            if not self._path_cell_walkable(x, y):
+                return False
+        return True
+
+    def _segment_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
+        """Every quarter cell along a straight world-space segment is walkable, and the
+        cells it crosses don't squeeze diagonally between two blocks."""
+        cell = lambda p: (int(p[0] // BLOCK_UNIT_WIDTH), int(p[1] // BLOCK_UNIT_HEIGHT))  # noqa: E731
+        if not self._line_walkable(cell(start), cell(end)):
+            return False
+        distance = math.hypot(end[0] - start[0], end[1] - start[1])
+        steps = max(1, math.ceil(distance / (BLOCK_UNIT_WIDTH / 4)))
+        return all(self.walkable(start[0] + (end[0] - start[0]) * i / steps,
+                                 start[1] + (end[1] - start[1]) * i / steps) for i in range(steps + 1))
+
+    def _smooth(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Drop waypoints that a straight walk can skip. Review fix (2026-11-29): routes
+        went from the exact start to its cell centre and from the last cell centre back
+        to the exact target, a small zig-zag at both ends that also left the character
+        facing backwards after the walk."""
+        out = [points[0]]
+        i = 0
+        while i < len(points) - 1:
+            j = len(points) - 1
+            while j > i + 1 and not self._segment_walkable(points[i], points[j]):
+                j -= 1
+            out.append(points[j])
+            i = j
+        return out
+
+    def _curve_waypoints(self, points: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Round safe route corners with short quadratic curves."""
+        curved = [points[0]]
+        for previous, corner, following in zip(points, points[1:], points[2:]):
+            incoming = (corner[0] - previous[0], corner[1] - previous[1])
+            outgoing = (following[0] - corner[0], following[1] - corner[1])
+            in_length, out_length = math.hypot(*incoming), math.hypot(*outgoing)
+            cross = incoming[0] * outgoing[1] - incoming[1] * outgoing[0]
+            if (in_length < BLOCK_UNIT_WIDTH or out_length < BLOCK_UNIT_WIDTH
+                    or abs(cross) < 1):
+                curved.append(corner)
+                continue
+            radius = min(BLOCK_UNIT_WIDTH * 0.25, in_length * 0.2, out_length * 0.2)
+            entry = (corner[0] - incoming[0] / in_length * radius,
+                     corner[1] - incoming[1] / in_length * radius)
+            exit = (corner[0] + outgoing[0] / out_length * radius,
+                    corner[1] + outgoing[1] / out_length * radius)
+            for step in (1, 2, 3):
+                t = step / 4
+                inverse = 1 - t
+                point = (round(inverse * inverse * entry[0] + 2 * inverse * t * corner[0]
+                               + t * t * exit[0]),
+                         round(inverse * inverse * entry[1] + 2 * inverse * t * corner[1]
+                               + t * t * exit[1]))
+                if point != curved[-1]:
+                    curved.append(point)
+        if points[-1] != curved[-1]:
+            curved.append(points[-1])
+
+        if len(curved) > MAX_MOVE_POINTS:
+            return points
+        for start, end in zip(curved, curved[1:]):
+            distance = math.hypot(end[0] - start[0], end[1] - start[1])
+            steps = max(1, math.ceil(distance / (BLOCK_UNIT_WIDTH / 4)))
+            for step in range(steps + 1):
+                t = step / steps
+                if not self.walkable(start[0] + (end[0] - start[0]) * t,
+                                     start[1] + (end[1] - start[1]) * t):
+                    return points
+        return curved
+
+    def find_path(
+        self,
+        start_x: float,
+        start_y: float,
+        end_x: float,
+        end_y: float,
+        max_points: int = MAX_MOVE_POINTS,
+        max_expansions: int = MAX_PATH_EXPANSIONS,
+        partial: bool = False,
+    ) -> list[tuple[int, int]] | None:
+        """Find a bounded, string-pulled route; return None if it cannot be sent safely.
+
+        Points include the current position and destination, matching the client
+        protocol's 32-position array. Diagonal A* steps cannot squeeze between blocks.
+        With ``partial``, a search that runs out of budget, or a route that needs more
+        than ``max_points``, returns the first safe leg toward the destination instead
+        of None, so a long trip is walked in legs and re-planned on the way.
+        """
+        if max_points < 2 or max_expansions < 1:
+            raise ValueError("path limits must allow at least two points and one expansion")
+        if not self.walkable(start_x, start_y) or not self.walkable(end_x, end_y):
+            return None
+
+        start = (int(start_x // BLOCK_UNIT_WIDTH), int(start_y // BLOCK_UNIT_HEIGHT))
+        goal = (int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT))
+        if start == goal:
+            return [(int(start_x), int(start_y)), (int(end_x), int(end_y))]
+
+        def heuristic(cell: tuple[int, int]) -> float:
+            dx, dy = abs(goal[0] - cell[0]), abs(goal[1] - cell[1])
+            return max(dx, dy) + (math.sqrt(2) - 1) * min(dx, dy)
+
+        frontier = [(heuristic(start), 0.0, start)]
+        came_from: dict[tuple[int, int], tuple[int, int]] = {}
+        costs = {start: 0.0}
+        visited: set[tuple[int, int]] = set()
+        expansions = 0
+        closest, closest_h = start, heuristic(start)
+        while frontier and expansions < max_expansions:
+            _, cost, current = heapq.heappop(frontier)
+            if current in visited or cost != costs.get(current):
+                continue
+            if current == goal:
+                break
+            visited.add(current)
+            expansions += 1
+            h = heuristic(current)
+            if h < closest_h:
+                closest, closest_h = current, h
+            for dx, dy, step_cost in _NEIGHBORS:
+                neighbor = (current[0] + dx, current[1] + dy)
+                nx, ny = neighbor
+                if not self._path_cell_walkable(nx, ny):
+                    continue
+                if dx and dy and (
+                    not self._path_cell_walkable(current[0] + dx, current[1])
+                    or not self._path_cell_walkable(current[0], current[1] + dy)
+                ):
+                    continue
+                next_cost = cost + step_cost
+                if next_cost >= costs.get(neighbor, math.inf):
+                    continue
+                costs[neighbor] = next_cost
+                came_from[neighbor] = current
+                heapq.heappush(frontier, (next_cost + heuristic(neighbor), next_cost, neighbor))
+        else:
+            if not partial or closest == start:
+                return None
+            goal = closest                       # walk the best leg found; re-plan from there
+            end_x = goal[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
+            end_y = goal[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
+
+        cells = [goal]
+        while cells[-1] != start:
+            previous = came_from.get(cells[-1])
+            if previous is None:
+                return None
+            cells.append(previous)
+        cells.reverse()
+
+        # String-pull to visible turning points while keeping every traversed cell safe.
+        pulled = [0]
+        current_index = 0
+        while current_index < len(cells) - 1:
+            next_index = len(cells) - 1
+            while next_index > current_index + 1 and not self._line_walkable(
+                cells[current_index], cells[next_index]
+            ):
+                next_index -= 1
+            pulled.append(next_index)
+            current_index = next_index
+
+        start_center = (start[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                        start[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+        points = [(int(start_x), int(start_y))]
+        if start_center != points[-1]:
+            points.append(start_center)
+        for index in pulled[1:-1]:
+            cell_x, cell_y = cells[index]
+            point = (cell_x * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                     cell_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+            if point != points[-1]:
+                points.append(point)
+        goal_center = (goal[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                       goal[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+        if goal_center != points[-1]:
+            points.append(goal_center)
+        endpoint = (int(end_x), int(end_y))
+        if endpoint != points[-1]:
+            points.append(endpoint)
+        points = self._smooth(points)
+        if len(points) > max_points:
+            if not partial:
+                return None
+            points = points[:max_points]         # the first leg; every segment was checked
+        curved = self._curve_waypoints(points)
+        return curved if len(curved) <= max_points else points
+
+    def area(self, x: float, y: float) -> int:
+        area_x = int(x // AREA_UNIT_WIDTH)
+        area_y = int(y // AREA_UNIT_HEIGHT)
+        if area_x < 0 or area_y < 0 or area_x >= self.area_width or area_y >= self.area_height:
+            return 0
+        offset = (area_y * self.area_width + area_x) * 3
+        mask, = struct.unpack_from("<H", self._areas, offset)
+        return mask
+
+    def island(self, x: float, y: float) -> int:
+        area_x = int(x // AREA_UNIT_WIDTH)
+        area_y = int(y // AREA_UNIT_HEIGHT)
+        if area_x < 0 or area_y < 0 or area_x >= self.area_width or area_y >= self.area_height:
+            return 0
+        offset = (area_y * self.area_width + area_x) * 3
+        return self._areas[offset + 2]
+
+    def area_info(self, x: float, y: float) -> AreaInfo:
+        return AreaInfo(mask=self.area(x, y), island=self.island(x, y))
+
+    def block_size(self) -> tuple[int, int]:
+        return BLOCK_UNIT_WIDTH, BLOCK_UNIT_HEIGHT
+
+    def area_size(self) -> tuple[int, int]:
+        return AREA_UNIT_WIDTH, AREA_UNIT_HEIGHT
+
+    @property
+    def world_width(self) -> int:
+        return self.width * BLOCK_UNIT_WIDTH
+
+    @property
+    def world_height(self) -> int:
+        return self.height * BLOCK_UNIT_HEIGHT
+
+
+TerrainReader = TerrainMap

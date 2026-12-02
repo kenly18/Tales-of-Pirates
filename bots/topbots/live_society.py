@@ -1,0 +1,214 @@
+"""How live characters find each other and play together (the Society layer).
+
+There is no configured leader. Characters that want company look for it; whoever starts a
+group invites people whose level, role and history fit, and each invitee's own mind accepts
+or turns it down (live_character.LiveCharacter._handle_invites). The game needs one member
+to hold the invite right, so the starter becomes the in-game leader, but the party decides
+together:
+
+* **Shared plan.** Every member votes on hunting areas with its own mind (`Mind.vote`); the
+  plan takes the area with the best total that is safe for the *weakest* member. It changes
+  when the area goes quiet, when the party clearly prefers somewhere else, or after a while,
+  and a member says so in chat.
+* **Working together.** Members hunt the same area, each picks its own targets, everyone
+  covers whoever is attacked, and healers watch the group (live_character).
+* **Parties end.** Each member leaves when its mind has had enough (time, level gap, an
+  intent), so parties last tens of minutes to a couple of hours, like people's do.
+"""
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+
+from .live_character import hunting_areas
+
+MAX_PARTY = 5
+LEVEL_GAP = 5
+
+
+@dataclass
+class PartyPlan:
+    members: frozenset
+    formed_at: float
+    spot: str | None = None
+    since: float = 0.0
+    votes: dict = field(default_factory=dict)
+
+
+class Society:
+    def __init__(self, log=print, events=None, rng: random.Random | None = None, every=(1.0, 1.0)):
+        self.log = log
+        self.events = events
+        self.rng = rng or random.Random()
+        self.every = every
+        self.characters: dict[str, object] = {}      # casefolded name -> LiveCharacter
+        self.plans: dict[frozenset, PartyPlan] = {}
+        self.next_step = 0.0
+        self.invited_at: dict[tuple, float] = {}
+        self._areas: dict[str, list] = {}
+
+    # ---------------- membership ----------------
+    def join(self, ch) -> None:
+        self.characters[ch.name.casefold()] = ch
+
+    def leave(self, ch) -> None:
+        self.characters.pop(ch.name.casefold(), None)
+
+    def online(self) -> list:
+        out = []
+        for ch in self.characters.values():
+            try:
+                ch.conn.me()
+            except Exception:
+                continue
+            if getattr(ch, "offline", False):
+                continue
+            out.append(ch)
+        return out
+
+    def member_info(self, name: str) -> dict | None:
+        ch = self.characters.get(name.casefold())
+        if ch is None or getattr(ch, "offline", False):
+            return None
+        try:
+            me = ch.conn.me()
+        except Exception:
+            return None
+        return {"level": me.level, "hp_pct": me.hp_pct(), "job": me.job,
+                "activity": ch.decision.activity if ch.decision else ""}
+
+    def areas_for(self, map_name: str, catalog, walkable) -> list:
+        if map_name not in self._areas:
+            self._areas[map_name] = hunting_areas(catalog, map_name, walkable)
+        return self._areas[map_name]
+
+    def party_key(self, ch) -> frozenset | None:
+        roster = ch.conn.party_roster()
+        return frozenset(n.casefold() for n in roster) if roster else None
+
+    def plan_for(self, ch) -> PartyPlan | None:
+        key = self.party_key(ch)
+        return self.plans.get(key) if key else None
+
+    # ---------------- frequent shared-world review ----------------
+    def step(self, now: float) -> None:
+        if now < self.next_step:
+            return
+        self.next_step = now + self.rng.uniform(*self.every)
+        chars = self.online()
+        self._plan_parties(now, chars)
+        self._match(now, chars)
+
+    def _plan_parties(self, now: float, chars: list) -> None:
+        groups: dict[frozenset, list] = {}
+        for ch in chars:
+            key = self.party_key(ch)
+            if key:
+                groups.setdefault(key, []).append(ch)
+        for key in [k for k in self.plans if k not in groups]:
+            del self.plans[key]
+        for key, members in groups.items():
+            plan = self.plans.get(key)
+            if plan is None:
+                plan = self.plans[key] = PartyPlan(members=key, formed_at=now)
+            totals: dict[str, float] = {}
+            for ch in members:
+                sit = ch.situation(now)
+                sit.party_spot = None                 # vote freely, not for the current plan
+                for spot, score in ch.mind.vote(sit).items():
+                    totals[spot] = totals.get(spot, 0.0) + score
+            if not totals:
+                continue
+            best = max(totals, key=totals.get)
+            quiet = any(ch.area_key == plan.spot and ch.area_quiet_since is not None
+                        and now - ch.area_quiet_since > 45 for ch in members)
+            stale = plan.spot is not None and now - plan.since > self.rng.uniform(900, 1500)
+            clearly_better = plan.spot is None or totals[best] > totals.get(plan.spot, -1e9) + len(members)
+            if best != plan.spot and (clearly_better or quiet or stale):
+                old = plan.spot
+                plan.spot, plan.since, plan.votes = best, now, {k: round(v, 2) for k, v in totals.items()}
+                speaker = max(members, key=lambda c: c.profile.chattiness + self.rng.random() * 0.5)
+                monster = next((a["monster"] for a in speaker.areas() if a["key"] == best), best)
+                if old is not None:
+                    speaker._line(now, f"lets try the {monster.lower()}s", f"{monster.lower()}s?",
+                                  "this spot is dead, moving", every=30)
+                why = "first plan" if old is None else "area quiet" if quiet else "been here a while" if stale \
+                    else "the party prefers it"
+                self.log(f"party {', '.join(sorted(key))}: hunting {best} ({why})")
+                if self.events is not None:
+                    for ch in members:
+                        self.events.log(ch.name, "party_plan", spot=best, previous=old, reason=why,
+                                        votes=plan.votes)
+                for ch in members:
+                    ch.next_think = now              # everyone reconsiders with the new plan
+
+    def _match(self, now: float, chars: list) -> None:
+        """Looking for group: fill parties that have room, or start one."""
+        def solo_and_looking(ch) -> bool:
+            d = ch.decision
+            if ch.conn.party_roster() or d is None or not d.wants_party:
+                return False
+            if d.activity in ("hunt", "explore", "socialize"):
+                return True
+            if d.activity == "rest":
+                sit = ch.situation(now)
+                low = min(sit.hp_pct, sit.sp_pct if sit.sp_pct > 0 else 100)
+                return not sit.threats and low >= ch.profile.rested_at
+            return False
+
+        looking = [ch for ch in chars if solo_and_looking(ch)]
+        if not looking:
+            return
+        for ch in looking:
+            ch._line(now, f"lf party lv {ch.conn.me().level}", "anyone want to group?", "lfg", every=300)
+
+        # Parties with room whose in-game leader is one of ours invite the best fit.
+        for key, plan in self.plans.items():
+            if len(key) >= MAX_PARTY:
+                continue
+            members = [c for c in chars if self.party_key(c) == key]
+            host = next((c for c in members if c.conn.party_leader()
+                         and c.conn.party_leader().casefold() == c.name.casefold()), None)
+            if host is None:
+                continue
+            levels = [c.conn.me().level for c in members]
+            fit = [c for c in looking if min(levels) - LEVEL_GAP <= c.conn.me().level <= max(levels) + LEVEL_GAP]
+            if not fit:
+                continue
+            pick = max(fit, key=lambda c: host.mind.memory.person(c.name).liking() + self.rng.random() * 0.3)
+            if self._invite(host, pick, now):
+                looking.remove(pick)
+
+        # Nobody to join: the most sociable one starts a group with one or two others.
+        while len(looking) >= 2:
+            starter = max(looking, key=lambda c: c.profile.social + self.rng.random() * 0.2)
+            lv = starter.conn.me().level
+            others = sorted((c for c in looking if c is not starter and abs(c.conn.me().level - lv) <= LEVEL_GAP),
+                            key=lambda c: (-starter.mind.memory.person(c.name).liking(),
+                                           abs(c.conn.me().level - lv), self.rng.random()))
+            if not others:
+                looking.remove(starter)
+                continue
+            for other in others[:self.rng.choice((1, 2))]:
+                self._invite(starter, other, now)
+                looking.remove(other)
+            looking.remove(starter)
+
+    def _invite(self, host, guest, now: float) -> bool:
+        pair = (host.name.casefold(), guest.name.casefold())
+        if now - self.invited_at.get(pair, -1e9) < 120:
+            return False
+        self.invited_at[pair] = now
+        if host.conn.invite_name(guest.name):
+            self.log(f"{host.name}: invited {guest.name}")
+            if self.events is not None:
+                self.events.log(host.name, "invite_sent", guest=guest.name)
+            return True
+        return False
+
+
+def party_spread(chars: list) -> float:
+    """Average distance between members of each party (for status and tests)."""
+    total, n = 0.0, 0
+    for a in c

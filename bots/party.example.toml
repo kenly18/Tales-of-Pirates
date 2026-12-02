@@ -1,0 +1,88 @@
+# Copy to party.toml and fill in your own bot accounts. No passwords here: run_party.py
+# asks for them at start-up. Use normal player accounts (GM level 0) for bots;
+# make_bot_accounts.py creates these five that way. party.toml is git-ignored.
+
+[server]
+host = "127.0.0.1"
+port = 1973
+# The GameServer resource folder, so the leader can tell monsters from NPCs.
+# Go-Live build: <repo>/builds/go-live/runtime-local/GameServer/resource
+resource_dir = "C:/top/server/GameServer/resource"
+
+[party]
+leader = "BotLeader"
+
+# Optional daily-life schedule. Without --minutes, run_party.py keeps running and logs
+# each bot in and out on its own: the leader per this profile, the others join a little
+# later, may leave early and sometimes skip a night. Every day is different.
+#   evening:   weekdays from 17:30-20:30, weekends from 11:00-21:00, some days off
+#   weekend:   mostly weekends from 10:00-20:00, sometimes a weekday evening
+#   night_owl: from 21:30-00:30, often past midnight
+# Sessions run 15 minutes to 6 hours (usually about 2). always_on is owner-pinned testing.
+[schedule]
+profile = "evening"
+always_on = false
+seed = "BotLeader"
+
+# Up to 5 members (one party). Names: 1-16 letters or digits. On the first run with
+# --create-missing, a character that doesn't exist yet is created in Argent City.
+# Optional per member: body = "Lance" | "Carsise" | "Phyllis" | "Ami" (default: varied),
+# birth = "Argent City" | "Shaitan City" | "Icicle Castle".
+[[member]]
+account = "bot01"
+character = "BotLeader"
+body = "Lance"
+
+[[member]]
+account = "bot02"
+character = "BotCleric"
+body = "Ami"
+
+[[member]]
+account = "bot03"
+character = "BotBlade"
+body = "Carsise"
+
+[[member]]
+account = "bot04"
+character = "BotArrow"
+body = "Phyllis"
+
+[[member]]
+account = "bot05"
+character = "BotScout"
+
+# Optional tuning (world units: 100 is about one map tile)
+[settings]
+follow_distance = 350
+hunt_radius = 900
+max_level_gap = 5
+hp_floor_pct = 35
+# Optional same-map starting point. The leader builds a route through nearby,
+# level-appropriate spawn clusters; the party moves on when a spot is quiet or
+# after the maximum stay. Followers rally to the current shared spot if the
+# leader is out of sight. Routes never guess portals or change maps.
+# hunt_map = "garner"
+# hunt_x = 212538
+# hunt_y = 280688
+# roam_radius = 35000       # maximum route distance from the starting point
+# max_hunt_spots = 8
+# spot_quiet_seconds = 20   # quiet time before moving on (after the minimum stay)
+# spot_min_seconds = 30
+# spot_max_seconds = 120    # rotate even if mobs remain, after finishing a fight
+# chat_lines = false     # turn off the short local "hi" / "brb" / "back" / "bye" lines
+
+# Optional: potions and skills (percentages of max HP/SP; seconds)
+[kit]
+potion_hp_pct = 45
+potion_sp_pct = 15
+heal_pct = 60
+sp_reserve_pct = 35
+buff_every = 45
+
+# Optional: spending stat/skill points and wearing better gear (D2/D3)
+[progress]
+enabled = true
+spend_delay_min = 15      # seconds after new points before spending
+spend_delay_max = 420
+

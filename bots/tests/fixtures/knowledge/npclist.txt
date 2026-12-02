@@ -1,0 +1,7 @@
+5	Newbie Guide - Senna	Argent City	2223,2785	Ascaron 
+22	Grocery - Jimberry	Argent City	2232,2729	Ascaron 
+157	Newbie Guide - Resline	Shaitan City	876,3572	Magical Ocean 
+171	Grocery - Amos	Shaitan City	840,3585	Magical Ocean 
+268	Newbie Guide - Angela	Lower Icicle Castle	1315,507	Deep Blue
+366	Grocery - Luna	Spring Town	3279,2501	Deep Blue
+469	Grocery - Bazhe	DreamIsland	433,585	DreamIsland

@@ -1,17 +1,18 @@
-"""The AI side: advice the bots can take or leave, always with a fallback.
+"""Optional language-model helpers used by the offline simulator.
 
-The bots play fine on their own rules. The AI (the model on ai01, through Ollama) adds
-judgment where it helps, in three places:
+This legacy simulator adapter does not control live characters. Live character play is
+managed through per-character actions in ``topbots.manager``; the local Ollama planner is
+optional, and ChatGPT/Claude can use the validated external mailbox instead.
+
+The simulator's optional advisor can:
 
   plan      a party leader or a solo bot asks where to hunt next, given its level,
             its quest, its memory of each spot, and what it's seen go wrong
   chat      bots phrase their party and world chat in their own voice
   answer    you ask a question in party chat starting with "!ai"
 
-Every answer is checked before use. A plan must name a real area that isn't far
-above the bot's level; a chat line is cut to one short line with any leading command
-character removed (game-master commands start with &). Anything else is thrown away
-and the bot carries on with its own rules. The AI never moves, fights or trades.
+These checks apply only to the simulator's advisory behavior. They are not the live
+character-AI contract and must not be used as a live rule-only fallback.
 """
 from __future__ import annotations
 
@@ -70,6 +71,18 @@ class Ollama:
                                      headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             return json.loads(r.read())
+
+    def require_model(self) -> list[str]:
+        """Return installed model names, or raise when this agent cannot use its model."""
+        req = urllib.request.Request(self.url + "/api/tags")
+        with urllib.request.urlopen(req, timeout=min(self.timeout, 8.0)) as r:
+            payload = json.loads(r.read())
+        names = sorted({str(m.get("name") or m.get("model") or "")
+                        for m in payload.get("models", []) if isinstance(m, dict)})
+        if self.model not in names:
+            raise RuntimeError(f"Ollama is reachable, but model {self.model!r} is not installed; "
+                               f"available models: {', '.join(names) or '(none)'}")
+        return names
 
     def chat(self, system, user, schema=None, max_tokens=120, temperature=0.3) -> str:
         payload = {"model": self.model, "stream": False, "keep_alive": "30m",
@@ -187,5 +200,4 @@ class Advisor:
             low = [b["name"] for b in facts.get("party", []) if b.get("potions", 99) < 3]
             return f"{', '.join(low)} need potions." if low else "We're fine on potions for now."
         if "quest" in q or "class" in q:
-            return " ".join(f"{b['name']}: {b['quest']}." for b in facts.get("party", []) if b.get("quest")) or "No class quests right now."
-        return "Not sure; ask me about hunting spots, potions or class quests."
+            return 

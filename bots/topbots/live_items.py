@@ -1,0 +1,195 @@
+"""The server's own item table, and a careful appraiser for the live game.
+
+Everything here comes from the pinned Mothanna source:
+
+* ``ItemInfo.txt`` is read the way ``CRawDataSet::_LoadRawDataInfo_Txt`` and
+  ``CItemRecordSet::_ReadRawDataInfo`` read it: tab-separated, ``//`` starts a comment,
+  column 0 is the ID and column 1 the name. The other columns used here:
+  10 type, 16 tradable, 17 pickable, 20 stack size, 22 shop price, 24 level needed.
+* Item type numbers are ``EItemType`` in ``ItemRecord.h``. Type 43 (a ship deed)
+  matters to the protocol: its bag entry carries one extra 32-bit field.
+* Job numbers are ``JOB_TYPE_*`` in ``JobType.h``.
+
+The live appraiser uses the same verdict words as the simulator's ``items.Appraiser``,
+but only what the table really says. It never says ``drop``, keeps anything it can't
+place, and keeps every quest item: the simulator's quest lists are invented, and the
+real ones are in the server's Lua scripts, which are not read yet.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from .items import Verdict
+
+JOB_NAMES = {
+    0: "Newbie", 1: "Swordsman", 2: "Hunter", 3: "Sailor", 4: "Explorer", 5: "Herbalist",
+    6: "Artisan", 7: "Merchant", 8: "Champion", 9: "Crusader", 10: "Sword and Shield",
+    11: "Beast Tamer", 12: "Sharpshooter", 13: "Cleric", 14: "Seal Master", 15: "Captain",
+    16: "Voyager", 17: "Upstart", 18: "Engineer",
+}
+
+TYPE_BOAT = 43
+WEAPON_TYPES = set(range(1, 11))                 # sword, greatsword, bow, gun, blade, fist, dagger, moneybag, staff, hammer
+ARMOR_TYPES = {11, 19, 22, 23, 24}               # shield, headpiece, clothing, gloves, boots
+ACCESSORY_TYPES = {25, 26, 27}                   # necklace, ring, tattoo
+AMMO_TYPES = {12, 13}                            # arrows, ammunition
+KEEP_TYPES = {42: "quest item", 43: "ship deed", 44: "wings", 45: "trade certificate",
+              46: "bravery certificate", 59: "guardian pet", 32: "sea egg",
+              51: "ship part", 52: "ship part", 53: "ship part", 54: "ship part",
+              55: "ship part", 56: "ship part"}
+POTION_TYPES = {31}
+SCROLL_TYPES = {36}
+GENERAL_TYPES = {41}
+
+COL_TYPE, COL_TRADE, COL_PICK, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 20, 22, 24
+# CItemRecord column order (ItemRecord.cpp): price, body types, level, jobs, title, fame,
+# equip slots (szAbleLink). Jobs "-1" means any job.
+COL_BODY, COL_JOBS, COL_SLOTS = 23, 25, 28
+
+
+@dataclass(frozen=True)
+class LiveItem:
+    id: int
+    name: str
+    type: int
+    pickable: bool = True
+    tradable: bool = True
+    stack: int = 1
+    price: int = 0
+    level: int = 0
+    bodies: tuple = ()             # character models (1-4) that can wear it
+    jobs: tuple = ()               # job IDs; (-1,) is any job
+    slots: tuple = ()              # equipment slots it can go in (enumEQUIP_*)
+
+    def wearable_by(self, job: int, body: int, level: int) -> bool:
+        """Mirror of CCharacter::CanEquipItem: body type, then level, then job."""
+        if self.bodies and body not in self.bodies:
+            return False
+        if level < self.level:
+            return False
+        return not self.jobs or -1 in self.jobs or job in self.jobs
+
+    @property
+    def kind(self) -> str:
+        t = self.type
+        if t in WEAPON_TYPES:
+            return "weapon"
+        if t in ARMOR_TYPES or t in ACCESSORY_TYPES:
+            return "armor"
+        if t in POTION_TYPES:
+            return "potion"
+        if t in AMMO_TYPES or t in SCROLL_TYPES:
+            return "supply"
+        if t in KEEP_TYPES:
+            return "keep"
+        if t in GENERAL_TYPES:
+            return "material"
+        return "unknown"
+
+
+def _ints(fields: list[str], i: int) -> tuple:
+    if i >= len(fields):
+        return ()
+    out = []
+    for part in fields[i].split(","):
+        try:
+            out.append(int(part.strip()))
+        except ValueError:
+            pass
+    return tuple(out)
+
+
+def _int(fields: list[str], i: int, default: int = 0) -> int:
+    try:
+        return int(fields[i].strip()) if i < len(fields) and fields[i].strip() else default
+    except ValueError:
+        return default
+
+
+class ItemTable:
+    def __init__(self, items: dict[int, LiveItem] | None = None):
+        self.items = items or {}
+
+    @classmethod
+    def load(cls, path: str | Path) -> "ItemTable":
+        items: dict[int, LiveItem] = {}
+        for raw in Path(path).read_text(encoding="cp1252", errors="replace").splitlines():
+            line = raw.split("//", 1)[0]
+            fields = line.split("\t")
+            if len(fields) < 2:
+                continue
+            try:
+                item_id = int(fields[0].strip())
+            except ValueError:
+                continue
+            items[item_id] = LiveItem(
+                id=item_id, name=fields[1].strip() or f"item#{item_id}",
+                type=_int(fields, COL_TYPE), tradable=_int(fields, COL_TRADE, 1) == 1,
+                pickable=_int(fields, COL_PICK, 1) == 1, stack=max(1, _int(fields, COL_STACK, 1)),
+                price=_int(fields, COL_PRICE), level=_int(fields, COL_LEVEL),
+                bodies=tuple(b for b in _ints(fields, COL_BODY) if b > 0),
+                jobs=_ints(fields, COL_JOBS), slots=tuple(x for x in _ints(fields, COL_SLOTS) if x >= 0))
+        return cls(items)
+
+    def get(self, item_id: int) -> LiveItem | None:
+        return self.items.get(item_id)
+
+    def name(self, item_id: int) -> str:
+        item = self.items.get(item_id)
+        return item.name if item else f"item#{item_id}"
+
+    def get_by_name(self, name: str):
+        needle = name.casefold()
+        return next((item for item in self.items.values()
+                     if item.name.casefold() == needle), None)
+
+    def is_boat(self, item_id: int) -> bool | None:
+        """True or False from the table; None when the item is not in it."""
+        item = self.items.get(item_id)
+        return None if item is None else item.type == TYPE_BOAT
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+
+class LiveAppraiser:
+    """What a careful player would do with each item, from the real table only."""
+
+    def __init__(self, table: ItemTable, potion_goal: int = 10, stall_price: int = 500,
+                 has_stall: bool = True):
+        self.table, self.potion_goal = table, potion_goal
+        self.stall_price, self.has_stall = stall_price, has_stall
+
+    def judge(self, item_id: int, me) -> Verdict:
+        item = self.table.get(item_id)
+        if item is None or item.kind == "unknown":
+            return Verdict("later", "not in the item table as a known type, so I'm keeping it", 50)
+        held = sum(q for i, q in getattr(me, "bag_ids", {}).items() if i == item_id)
+        to_players = "stall" if self.has_stall and item.tradable else "store"
+        if item.kind == "keep":
+            return Verdict("quest" if item.type == 42 else "store", f"{KEEP_TYPES[item.type]}: always kept", 180)
+        if item.kind == "potion":
+            if held > 2 * self.potion_goal + 5:
+                return Verdict("sell" if item.tradable else "use", "more than I need", item.price)
+            return Verdict("use", "for fights", 30)
+        if item.kind == "supply":
+            return Verdict("use", "ammunition and scrolls are used up", 25)
+        if item.kind in ("weapon", "armor"):
+            if item.level > me.level + 6:
+                return Verdict(to_players, f"needs level {item.level}; worth more to other players",
+                               item.price * 2)
+            if item.price >= self.stall_price:
+                return Verdict("later", "might be an upgrade; gear stats are not read yet", 120)
+            return Verdict("sell", "cheap gear", item.price)
+        if not item.tradable:
+            return Verdict("store", "can't be traded, so it isn't sold", 40)
+        if item.price >= self.stall_price:
+            return Verdict(to_players, "valuable: never sold to a shop", item.price)
+        return Verdict("sell", "basic stuff for the shop", item.price)
+
+    def worth_picking(self, item_id: int, me) -> bool:
+        item = self.table.get(item_id)
+        if item is not None and not item.pickable:
+            return False                      # the server refuses it (enumITEMOPT_ERROR_UNPICKUP)
+        return me.bag_free() > 0

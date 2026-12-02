@@ -1,140 +1,45 @@
-# topbots
+# Tales of Pirates AI-bot system
 
-Ten bots that play Tales of Pirates like people: each has a class path, a personality
-and a memory; they level, change class, form their own parties, judge their loot, run
-stalls on their own alt characters, and keep their own money. Your loyal bot friends
-join you when you invite them; the AI on ai01 advises where it helps.
+This project has two distinct parts: an offline simulator with rule-driven agents, and the live AI-bot path under development. The live path is documented in [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md). Its central rule is that each character's model makes the gameplay decisions. The body validates those decisions, performs the requested game actions, and reports measured results. It does not choose a monster, route, class, skill, break, or party on the character's behalf.
 
-Plain Python 3.11 or newer, standard library only: nothing to install.
+## First Ollama smoke test
 
-Today the bots play in a **simulator** of the game. Everything above the network
-layer is real and tested. Once we have your server files, `adapter_top.py` connects the
-same bots to the real game, and `catalog.py` gets rebuilt from your data tables.
+See [OLLAMA-TEST-SETUP.md](OLLAMA-TEST-SETUP.md) for the Windows install, private one-character profile, safe launcher, clean stop, and evidence review. The starter launcher does not enable or create a five-character live acceptance run.
 
-## Run it
+## Current live AI-bot status
 
-From this folder, on your laptop or on ai01:
+The model-backed path is implemented through the first development milestones, but it is not accepted for live play yet. The provider benchmark and owner model choice are open. The five-character, two-hour live acceptance run has not happened. Do not treat the older simulator results or prior manual-order sessions as evidence that the AI-bot passed that gate.
 
-```
-python3 run_sim.py                       # one hour of game time, rules only: takes seconds
-python3 run_sim.py --minutes 180 --seed 4
-python3 run_sim.py --verbose             # also every decision: where each bot goes, and why
-python3 -m unittest discover -s tests    # the tests
-```
+Read these before any live run:
 
-With the AI, on ai01 (Ollama only listens on ai01 itself):
+- [AI-BOT-IMPLEMENTATION.md](AI-BOT-IMPLEMENTATION.md) — milestone status, open decisions, and live gate.
+- [PR #4 AI-BOT-MIND-SPEC.md](https://github.com/kenly18/Tales-of-Pirates/blob/claude/ai-bot-plan-and-guide/bots/AI-BOT-MIND-SPEC.md) — the design contract.
+- [MANAGING.md](MANAGING.md) — manager supervision and incident recording.
+- [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) — verified protocol capabilities and limits.
+- [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — observed live evidence, with dates.
+- [ORDERS-HOWTO.md](ORDERS-HOWTO.md) — how the model and validated executor interact.
 
-```
-python3 run_sim.py --brain ollama --minutes 30
-```
+PR #5 supplies the executor and safety body. This implementation work is stacked on that branch for Claude's review; it is not merged into main.
 
-A two-hour run typically ends with every bot through its first class change, two
-parties formed by the bots themselves, dozens of stall sales, and lines like:
+## Offline simulator
 
-```
-[0:01:45] (world) Bilge: LF party, lv 3 Newbie, Lamb Meadow
-[0:01:46] Cutlass joined Harpoon's party
-[0:07:42] Cutlass put 1 Medicated Grass, 1 Attack Gem on CutlassTrade's stall
-[0:08:05] Bilge bought 2 Cashmere from JollyTrade's stall for 58 gold
-[0:10:25] Jolly collected 75 gold from JollyTrade's stall
-[0:15:18] Gull took the Herbalist quest from High Priest Gannon
-```
+The simulator is separate from live control. It runs quickly and does not connect to the game:
 
-## How a bot plays
+- python run_sim.py
+- python run_sim.py --minutes 180 --seed 4
+- python -m unittest discover -s tests -v
 
-Every second, each bot works down this list and does the first thing that applies:
+Its rule-based agents, personalities, groups, and optional planning model are useful for experiments. They do not control live characters and do not stand in for each character's live AI mind.
 
-1. **Stay alive**: revive after dying, drink a potion when hurt (careful bots drink earlier).
-2. **Fight with the whole class kit** (`combat.py`): heal, buff, taunt, weaken, area
-   attacks, skills, then the weapon. A Cleric heals first, buffs the party, and attacks
-   with Spirit Bolt and its staff whenever nobody needs healing, keeping some spirit back.
-3. **Handle items** (`items.py`): equip upgrades, pick up loot worth having, and make
-   room only by dropping junk.
-4. **Think** every few seconds about what to do next (`player.py`):
-   - **town** when out of potions, the bag is full, a class quest is ready to take or
-     hand in, or better gear is affordable
-   - **rest** (sit) when health or spirit is low
-   - **hunt** in the area that fits: its level (or its party's), its class quest's
-     monsters and drops, where it earned well before, where it died, how crowded it is
-   - **follow** its party leader, a bot or you
-5. **Talk** a little: level-ups, looking for a party, rare finds, "brb, restocking".
+## Live path, when acceptance gates are cleared
 
-Nobody gives orders. Personality (`bots.toml`) shapes each bot: **caution** (potions,
-resting), **aggression** (how many monsters it pulls, how high it hunts), **sociability**
-(parties, chat; below 0.3 it plays alone), **greed** (loot), **loyalty** (joins you).
+Use run_world.py with one [[bot]] entry per account and character. Set the local resource directory and select the model provider only after the two-model benchmark and owner decision in M-1. Keep account passwords and provider keys in local ignored files. The mind can be configured for Ollama, OpenAI, or Anthropic, but provider support in code is not a benchmark or an endorsement.
 
-## Parties
+The runner currently requests a mind decision at login, when a queue is nearly exhausted, after a configured think-again interval, on level-up, safety/step failures, and new manager advice. Urgent requests bypass the short normal think gap. The model call is asynchronous; the current order continues while it thinks. If the model is unavailable, the runner reports the problem and never substitutes the old scripted chooser.
 
-`society.py` does what players do in world chat: bots post "LF party, lv 9 Herbalist",
-party leaders invite players near their level and prefer the roles they lack (a tank,
-a healer), and a bot leaves when levels drift too far apart. A party leader picks spots
-that also suit its members' class quests. A member stuck on its quest for ten minutes
-says so, leaves to finish it, and comes back later.
+A manual order can still be written for body-only diagnostics when mind.enabled is false. That is stand-in mode, not an AI-bot session. With mind.enabled true, the manager gives advice but does not play each character.
 
-## Items and the economy
+## Privacy and credentials
 
-Nothing is given away. For every item a bot asks: can I use it now, soon, or after my
-next class? does my class quest need it? is it worth more to players than to a shop?
+Keep bot account credentials, API keys, and generated bot data out of GitHub. The repository ignores local credential files and runtime data. Never paste a key into world.toml or a commit.
 
-| Verdict | What happens |
-|---|---|
-| equip | wear or wield it now |
-| later | keep it: usable soon or after the next class change |
-| quest | keep it: the class quest needs it (spares are not kept) |
-| use | potions, up to a target that rises with caution |
-| store | keep in storage: the next class quest will need it |
-| stall | the bot's alt sells it to other players: gear for other classes, spare quest items others need, gems, rare finds |
-| sell | basic stuff to the shop: junk, materials, cheap gear, spares nobody needs |
-| drop | only junk, only to make room for something better |
-
-Gems and rare items are never sold to a shop or dropped.
-
-**Stalls** (`market.py`): every bot has an alt character (`AnchorTrade`, `GullTrade`, …)
-standing in Argent City with a stall. On each town trip the bot collects its alt's
-takings and hands over what should be sold. The alt prices like a player: never below
-what a shop pays, from recent sale prices, higher when many players need it, a little
-under the cheapest competing stall, cheaper the longer it sits; after an hour with no
-buyer and no demand, the shop takes it. Bots browse the stalls for missing quest items
-and gear upgrades and pay up to what those are worth to them. You can buy too.
-
-## The AI is an advisor, on a short leash
-
-`brain.py` asks the model on ai01 three kinds of thing: where a bot or party should
-hunt next, how to phrase a chat line in the bot's own voice, and your questions in
-party chat ("!ai where should I hunt?"). Every answer is checked: a hunting plan must
-name a real area that isn't far above the bot's level, and chat is cut to one short
-line with any leading `&` or `/` removed, so it can never become a game-master command.
-Anything else is ignored and the bot uses its own rules. The AI never moves, fights,
-trades or prices anything. In the simulator the world waits for the AI; with the real
-game it thinks in the background.
-
-## Files, in reading order
-
-| File | What it is |
-|---|---|
-| `topbots/catalog.py` | What the bots know about the game: classes, skills, items, monsters, places, quests. Says which parts are real and which are made up. |
-| `topbots/game.py` | What a bot can see and do: the interface every game connection provides. |
-| `topbots/sim.py` | The simulated world. |
-| `topbots/combat.py` | Fighting with a whole class kit. |
-| `topbots/items.py` | Judging items. |
-| `topbots/market.py` | Prices, and the alts that run the stalls. |
-| `topbots/player.py` | The bot itself: needs, personality, memory, activities, town errands. |
-| `topbots/society.py` | Parties, and who needs what (the demand behind prices). |
-| `topbots/brain.py` | The AI advisor and its checks. |
-| `topbots/config.py` | Reads `bots.toml` and refuses mistakes (a Carsise Cleric, a trait above 1). |
-| `topbots/adapter_top.py` | The real game connection: empty, with the checklist of what we'll take from your source. |
-| `run_sim.py` | Runs it all, with a small script playing you. |
-
-## Try these
-
-Change `bots.toml` (copy it from `bots.example.toml`), run, compare:
-
-1. Set every bot's sociability to 0.1. Who still changes class, and how fast?
-2. Give Fathom loyalty 0.9. It joins you; does your party level faster?
-3. Set `alt = false` on half the bots. What happens to stall prices and their gold?
-4. Make one Cleric very cautious (1.0) and one reckless (0.0). Compare deaths and potions.
-5. On ai01, run with `--brain ollama --verbose` and read where the AI sends parties.
-
-## What's still needed for the real game
-
-Your server's source code and data tables: the full list is in `adapter_top.py`.

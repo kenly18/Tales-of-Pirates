@@ -1,0 +1,16 @@
+# Local live accounts, profiles, and runtime data
+/bot-accounts.toml
+/accounts-created.txt
+/party*.toml
+!/party.example.toml
+/world.toml
+/world.*.toml
+!/world.example.toml
+!/world.ollama-smoke.example.toml
+/bot-data*/
+/logs/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.key
+*.secret
