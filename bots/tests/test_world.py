@@ -104,11 +104,12 @@ class WorldTests(unittest.TestCase):
         return [r for r in rows if r["type"] == kind]
 
     def test_a_newbie_opens_the_chest_reads_newbie_strike_and_has_a_career(self):
-        """The character AI must choose chest/book use and a class path explicitly."""
+        """The optional AI can still choose an item/class through validated intents."""
         from topbots.knowledge import GameKnowledge
         from topbots.knowledge import JOBS
         k = GameKnowledge.load(Path(__file__).parent / "fixtures" / "knowledge")
         ch = self.character("lead", knowledge=k, chattiness=0.0, social=0.0)
+        ch.selfcare.step = lambda *_: None  # isolate the optional manager-selected item flow
         box = IntentBox(self.data / "intents", ch, log=lambda *_: None, events=self.events)
         def choose(verb, args):
             ok, why, intent = box.validate({"seq": 1, "verb": verb, "args": args,
@@ -147,6 +148,20 @@ class WorldTests(unittest.TestCase):
         self.assertEqual(ch.career.first_class, legal[0].job)
         ch.save()
         self.assertTrue((self.data / "minds" / "Ayla.career.json").is_file())
+
+    def test_the_rule_mind_sets_a_level_goal_and_learns_from_a_chest_without_ai(self):
+        from topbots.knowledge import GameKnowledge
+        k = GameKnowledge.load(Path(__file__).parent / "fixtures" / "knowledge")
+        ch = self.character("lead", knowledge=k, chattiness=0.0, social=0.0)
+        self.assertIsNotNone(ch.career.first_class)
+        self.gate.give_item(self.gate.by_name("Ayla"), 20, 436)
+        learned = self.run_world(25, until=lambda: ch.conn.skill_levels().get(475, 0) > 0)
+        self.assertTrue(learned, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
+        goals = ch.mind.goals(time.monotonic())
+        self.assertTrue(any(g["kind"] == "level" and g["value"] == 45 for g in goals))
+        self.assertEqual([a[2] for a in self.gate.actions if a[1] == "use"], [436, 6050])
+        self.run_world(5, until=lambda: bool(self.events_of("Ayla", "learned")))
+        self.assertTrue(self.events_of("Ayla", "learned"))
 
     def test_external_character_action_gates_play_and_bad_route_fails_closed(self):
         ch = self.character("lead", chattiness=0.0, social=0.0)

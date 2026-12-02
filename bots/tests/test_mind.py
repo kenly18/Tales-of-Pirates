@@ -85,7 +85,7 @@ class MindTests(unittest.TestCase):
 
     def test_party_wishes_and_leaving(self):
         social = mind(social=0.95)
-        self.assertFalse(social.wants_party(sit(minutes_alone=30))[0])
+        self.assertTrue(social.wants_party(sit(minutes_alone=30))[0])
         social.add_intent(Intent(10, "seek_party", {}, "I want company", "character_ai", expires=1e9))
         self.assertTrue(social.wants_party(sit(minutes_alone=30))[0])
         loner = mind(social=0.05, achievement=0.2)
@@ -159,7 +159,7 @@ class LiveRunFixes(unittest.TestCase):
             m._spot_taste.update({far.key: 0.35, near.key: -0.35})
             self.assertGreater(m.score_spot(near, sit())[0], m.score_spot(far, sit())[0])
 
-    def test_quiet_area_does_not_make_a_party_choice_for_the_character(self):
+    def test_quiet_area_can_trigger_party_seeking_after_spot_change(self):
         m = mind(social=0.55, patience=0.24, achievement=0.2)
         spots = [SpotView("garner:seasnail:16", "Sea Snail", 8, 0, 0, distance=200, others_there=0),
                  SpotView("garner:bubbleclam:2", "Bubble Clam", 9, 1400, 0, distance=1400),
@@ -169,8 +169,8 @@ class LiveRunFixes(unittest.TestCase):
         d = m.decide(sit(now=200, spots=spots, current_spot="garner:seasnail:16",
                          spot_seconds=120, spot_quiet_seconds=60))
         self.assertNotEqual(d.spot, "garner:seasnail:16")
-        self.assertFalse(d.wants_party)
-        self.assertFalse(m.wants_party(sit(spot_quiet_seconds=60))[0])
+        self.assertTrue(d.wants_party)
+        self.assertTrue(m.wants_party(sit(spot_quiet_seconds=60))[0])
         m.add_intent(Intent(7, "seek_party", {}, "everything here is taken", "character_ai", expires=1e9))
         self.assertTrue(m.wants_party(sit(spot_quiet_seconds=60))[0])
 
@@ -179,14 +179,83 @@ class LiveRunFixes(unittest.TestCase):
         squirt = SpotView("garner:littlesquirt:44", "Little Squirt", 3, 0, 0, distance=1000)
         self.assertNotIn("too strong", m.score_spot(squirt, sit(level=3))[1])
 
-    def test_party_choice_comes_from_the_character_ai_not_a_timer(self):
+    def test_party_seeking_uses_social_and_progression_rules_without_ai(self):
         m = mind(social=0.34, achievement=0.51)
         self.assertFalse(m.wants_party(sit(minutes_alone=2))[0])
-        self.assertFalse(m.wants_party(sit(minutes_alone=12))[0])
+        self.assertTrue(m.wants_party(sit(minutes_alone=12))[0])
         m.add_intent(Intent(8, "seek_party", {}, "party would help", "character_ai", expires=1e9))
         self.assertTrue(m.wants_party(sit(minutes_alone=12))[0])
         loner = mind(social=0.1, achievement=0.1)
         self.assertFalse(loner.wants_party(sit(minutes_alone=60))[0])
+
+    def test_level_goal_favors_safe_xp_and_enforces_the_level_45_phase(self):
+        m = mind(achievement=0.8, immersion=0.0, caution=0.1)
+        spot = SpotView("garner:lv20", "Forest Spirit", 20, 0, 0)
+        d = m.decide(sit(level=20, job="Swordsman", spots=[spot]))
+        self.assertEqual(d.spot, spot.key)
+        self.assertIn("working toward level 45", d.reason)
+        over_phase = SpotView("garner:lv46", "High Monster", 46, 0, 0)
+        self.assertIsNone(m.best_spot(sit(level=45, job="Swordsman", spots=[over_phase]))[0])
+
+    def test_level_45_prefers_safe_forsaken_city_over_local_or_ai_preference(self):
+        m = mind(achievement=0.8, immersion=0.0, caution=0.1)
+        local = SpotView("garner:forestspirit:1", "Forest Spirit", 44, 0, 0)
+        fc = SpotView("abandonedcity3:undead:1", "Undead", 42, 0, 0)
+        m.add_intent(Intent(1, "prefer_spot", {"spot": local.key}, "AI suggestion",
+                            "character_ai", expires=1e9))
+        d = m.decide(sit(level=45, job="Swordsman", map_name="abandonedcity3",
+                         spots=[local, fc]))
+        self.assertEqual(d.spot, fc.key)
+        self.assertIn("level goal reached; sustainable capstone farm", d.reason)
+        self.assertIn("waiting for the Forsaken City route", m.score_spot(local, sit(
+            level=45, job="Swordsman", map_name="abandonedcity3", spots=[local, fc]))[1])
+
+    def test_forsaken_city_waits_at_level_cap_when_route_or_safe_party_is_unavailable(self):
+        cautious = mind(achievement=0.8, immersion=0.0, caution=0.8)
+        local = SpotView("garner:forestspirit:1", "Forest Spirit", 44, 0, 0)
+        fallback = sit(level=45, job="Swordsman", map_name="garner", spots=[local])
+        d = cautious.decide(fallback)
+        self.assertEqual(d.activity, "rest")
+        self.assertIsNone(d.spot)
+        self.assertIn("source-backed route", d.reason)
+        self.assertEqual(cautious.wants_party(fallback), (True, "Forsaken City is safer with a party"))
+        solo = mind(achievement=0.8, immersion=0.0, caution=0.1)
+        self.assertEqual(solo.decide(sit(level=44, spots=[local])).activity, "hunt")
+        capped = solo.decide(sit(now=101, level=45, current_spot=local.key, spots=[local]))
+        self.assertEqual(capped.activity, "rest")
+        party_plan = cautious.decide(sit(
+            level=45, map_name="garner", party=[Mate("Mate", 45, 90, 100)],
+            party_spot=local.key, spots=[local]))
+        self.assertEqual(party_plan.activity, "rest")
+        disengaging = cautious.decide(sit(level=45, map_name="garner", threats=1, fighting=True))
+        self.assertEqual(disengaging.activity, "retreat")
+        self.assertIn("preserve Forsaken City eligibility", disengaging.reason)
+
+        cautious_fc = mind(achievement=0.8, immersion=0.0, caution=0.8)
+        unsafe_fc = SpotView("abandonedcity:undead:1", "Undead", 42, 0, 0)
+        waiting = cautious_fc.decide(sit(level=45, job="Swordsman", map_name="abandonedcity",
+                                         spots=[unsafe_fc]))
+        self.assertEqual(waiting.activity, "rest")
+        self.assertIn("safe party/travel option", waiting.reason)
+        self.assertEqual(cautious_fc.best_spot(sit(level=46, job="Swordsman", map_name="abandonedcity",
+                                                 spots=[unsafe_fc]))[0], None)
+
+    def test_forsaken_city_entry_requires_every_party_member_to_be_level_30_to_45(self):
+        m = mind(achievement=0.8, immersion=0.0, caution=0.1)
+        fc = SpotView("abandonedcity3:undead:1", "Undead", 42, 0, 0)
+        for member_level in (29, 46):
+            score, reason = m.score_spot(
+                fc, sit(level=45, job="Swordsman", map_name="abandonedcity3",
+                        party=[Mate("Teammate", member_level, 90, 100)], spots=[fc]))
+            self.assertLessEqual(score, -1e9)
+            self.assertIn("every party member", reason)
+
+    def test_later_phase_maps_are_never_hunting_targets_at_level_45(self):
+        m = mind(achievement=1.0, immersion=0.0, caution=0.0)
+        for map_id in ("darkswamp", "puzzleworld", "puzzleworld2", "garner2"):
+            spot = SpotView(f"{map_id}:monster:1", "Monster", 40, 0, 0)
+            self.assertIsNone(m.best_spot(sit(level=45, job="Swordsman", map_name=map_id,
+                                             spots=[spot]))[0], map_id)
 
     def test_a_spot_it_could_not_walk_to_is_dropped_for_a_while(self):
         m = mind()

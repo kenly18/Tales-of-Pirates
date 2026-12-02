@@ -223,6 +223,7 @@ class Situation:
     minutes_alone: float = 0.0                      # since I was last in a party
     in_town: bool = False
     hp_floor: float = 0.0                           # the body's current floor (see retreat_line)
+    level_phase: int = 45
 
 
 @dataclass
@@ -292,10 +293,47 @@ class Mind:
         levels = [sit.level] + [m.level for m in sit.party]
         return min(levels)
 
+    @staticmethod
+    def _map_id(sit: Situation, spot: SpotView) -> str:
+        parts = spot.key.split(":", 1)
+        return (parts[0] if len(parts) == 2 else sit.map_name).casefold()
+
+    @staticmethod
+    def _is_forsaken_city_map(map_id: str) -> bool:
+        return map_id.casefold() in {"abandonedcity", "abandonedcity2", "abandonedcity3"}
+
+    @classmethod
+    def _is_forsaken_city(cls, spot: SpotView, sit: Situation) -> bool:
+        return cls._is_forsaken_city_map(cls._map_id(sit, spot))
+
+    @staticmethod
+    def _forsaken_city_entry_eligible(sit: Situation) -> bool:
+        return all(30 <= level <= sit.level_phase
+                   for level in [sit.level, *(mate.level for mate in sit.party)])
+
+    def _safe_forsaken_city_spot(self, spot: SpotView, sit: Situation) -> bool:
+        if (not self._is_forsaken_city(spot, sit) or not self._forsaken_city_entry_eligible(sit)
+                or spot.level > sit.level_phase or (self.p.caution > 0.3 and not sit.party)):
+            return False
+        ref = self.safe_level(sit)
+        group = 2.0 if len(sit.party) >= 2 else 1.0 if sit.party else 0.0
+        weak = 1.5 if (sit.job or "").casefold() in ("newbie", "") else 0.0
+        danger = max(1.0, 0.5 + 2 * self.p.aggression - 1.5 * self.p.caution + group - weak)
+        return spot.level <= ref + danger
+
     def score_spot(self, spot: SpotView, sit: Situation) -> tuple[float, str]:
         p, mem = self.p, self.memory.spots.get(spot.key)
         ref = self.safe_level(sit)
         size = 1 + len(sit.party)
+        map_id = self._map_id(sit, spot)
+        forsaken_city = self._is_forsaken_city(spot, sit)
+        later_phase = map_id in {"darkswamp", "puzzleworld", "puzzleworld2", "garner2"}
+        if spot.level > sit.level_phase:
+            return -1e9, f"above the level-{sit.level_phase} phase"
+        if later_phase:
+            return -1e9, "later-phase ground is closed in this level phase"
+        if forsaken_city and not self._forsaken_city_entry_eligible(sit):
+            return -1e9, f"Forsaken City entry requires every party member to be level 30-{sit.level_phase}"
         # Solo players hunt at or a little below their level; groups and bold players go
         # higher. Live pilot 2026-11-30: five level-12 Newbies nearly died to level-13
         # Oysters, so a monster above the weakest member's level is a real risk.
@@ -308,6 +346,10 @@ class Mind:
         bits = [f"lv{spot.level} {spot.monster}"]
         # Never "too strong" at or one above my own level (a lv3 shied from lv3 Squirts).
         danger = max(1.0, 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak)
+        if forsaken_city and not self._safe_forsaken_city_spot(spot, sit):
+            return -1e9, "no sustainable Forsaken City ground is safe for this party"
+        if sit.level >= sit.level_phase and not forsaken_city:
+            return -1e9, "level goal reached; waiting for the Forsaken City route"
         if diff > danger:
             score -= 3.0
             bits.append("too strong")
@@ -351,6 +393,14 @@ class Mind:
         for g in self.goals(sit.now):
             if g.get("kind") == "level" and diff >= 0 and diff <= danger:
                 score += 0.3          # a level goal favours spots that give real xp
+        if sit.level < sit.level_phase and 0 <= diff <= danger:
+            score += 0.35
+            bits.append(f"working toward level {sit.level_phase}")
+        if forsaken_city and sit.level >= 30:
+            score += 1.5 if sit.level < sit.level_phase else 5.0
+            bits.append("Forsaken City progression ground")
+            if sit.level >= sit.level_phase:
+                bits.append("level goal reached; sustainable capstone farm")
         score += self.taste(spot.key)
         return score, ", ".join(bits)
 
@@ -360,6 +410,8 @@ class Mind:
             if spot.key == exclude:
                 continue
             s, w = self.score_spot(spot, sit)
+            if s <= -1e9:
+                continue
             if s > best_s:
                 best, best_s, why = spot, s, w
         return best, best_s, why
@@ -381,6 +433,9 @@ class Mind:
         # 1. Survival overrides everything (and can't be vetoed by an intent).
         if sit.hp_pct < self.retreat_line(sit) and (sit.threats or sit.fighting):
             return self._set(sit, Decision("retreat", f"HP {sit.hp_pct:.0f}% under {self.retreat_line(sit):.0f}%, getting out"))
+        if (sit.level >= sit.level_phase and not self._is_forsaken_city_map(sit.map_name)
+                and (sit.threats or sit.fighting)):
+            return self._set(sit, Decision("retreat", "level cap reached; disengaging to preserve Forsaken City eligibility"))
         if self.active_intents(sit.now, "retreat"):
             i = self.active_intents(sit.now, "retreat")[0]
             self.intents.remove(i)
@@ -423,7 +478,11 @@ class Mind:
         # 4. Hunting: where would I like to be? (in a party, the party plan decides)
         if sit.party and sit.party_spot:
             target = next((s for s in sit.spots if s.key == sit.party_spot), None)
-            hunt_spot, hunt_score, hunt_why = target, 1.0, "with my party"
+            target_score, target_why = self.score_spot(target, sit) if target is not None else (-1e9, "")
+            if target is not None and target_score > -1e9:
+                hunt_spot, hunt_score, hunt_why = target, 1.0, "with my party"
+            else:
+                hunt_spot, hunt_score, hunt_why = self.best_spot(sit)
         else:
             heading = self.current.spot if cur == "hunt" and self.current else None
             # The spot I set out for wins over one I'm only passing through (live run:
@@ -446,16 +505,18 @@ class Mind:
             here = next((s for s in sit.spots if s.key == committed), None)
             if here is not None and here is not hunt_spot:
                 here_score, here_why = self.score_spot(here, sit)
-                tired = max(self.bored.get(committed, 0.0), self.crowded.get(committed, 0.0)) > sit.now
-                stay = here_score + (0.0 if tired else 0.35)               # inertia
-                if stay >= hunt_score:
-                    hunt_spot, hunt_score, hunt_why = here, stay, here_why
+                if here_score > -1e9:
+                    tired = max(self.bored.get(committed, 0.0), self.crowded.get(committed, 0.0)) > sit.now
+                    stay = here_score + (0.0 if tired else 0.35)           # inertia
+                    if stay >= hunt_score:
+                        hunt_spot, hunt_score, hunt_why = here, stay, here_why
         if hunt_spot is not None:
             scores["hunt"] = 0.6 + 0.5 * p.achievement + 0.2 * max(-1, min(1, hunt_score))
             reasons["hunt"] = hunt_why
 
         # 5. Exploring: curiosity and boredom.
-        unseen = [s for s in sit.spots if s.key not in self.memory.spots]
+        unseen = [s for s in sit.spots if s.key not in self.memory.spots
+                  and self.score_spot(s, sit)[0] > -1e9]
         if unseen and not sit.party:
             boredom = min(1.0, sit.spot_seconds / (4 * p.spot_patience))
             scores["explore"] = 0.15 + 0.55 * p.immersion + 0.3 * boredom
@@ -476,7 +537,10 @@ class Mind:
         for k in scores:
             scores[k] += self.rng.uniform(0, 0.12)
         if not scores:
-            return self._set(sit, Decision("rest", "nothing to do here"))
+            reason = ("no safe Forsaken City ground or source-backed route is available; "
+                      "waiting for a safe party/travel option"
+                      if sit.level >= sit.level_phase else "nothing to do here")
+            return self._set(sit, Decision("rest", reason))
         choice = max(scores, key=scores.get)
         spot = hunt_spot if choice == "hunt" else explore_spot if choice == "explore" else None
         d = Decision(choice, reasons[choice], spot=spot.key if spot else None,
@@ -494,7 +558,18 @@ class Mind:
             return False, ""
         for i in self.active_intents(sit.now, "seek_party"):
             return True, f"{i.source}: {i.reason}"
-        return False, "the character AI has not chosen to seek a party"
+        if sit.level >= 30 and self.p.caution > 0.3:
+            return True, "Forsaken City is safer with a party"
+        lonely = min(1.0, sit.minutes_alone / (2 + 12 * (1 - self.p.social)))
+        drive = 0.3 + 0.4 * self.p.social + 0.3 * self.p.achievement
+        if drive * lonely > 0.45:
+            return True, f"been alone {sit.minutes_alone:.0f} min"
+        if sit.spot_quiet_seconds > 30 and self.p.social > 0.25:
+            return True, "everything here is taken; let's team up"
+        best = self.best_spot(sit)[0]
+        if best is not None and best.level > sit.level + 2 and self.p.achievement > 0.5:
+            return True, "the good spots need a group"
+        return False, ""
 
     def wants_to_leave(self, sit: Situation) -> tuple[bool, str]:
         if not sit.party:

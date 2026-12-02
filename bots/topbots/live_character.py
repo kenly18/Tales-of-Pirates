@@ -25,8 +25,8 @@ import time
 
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
-from .career import load_career, save_career
-from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_self
+from .career import LEVEL_GOAL, load_career, save_career
+from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
@@ -78,7 +78,8 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
 
 class LiveCharacter(PartyMember):
     def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
-                 data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None):
+                 data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None,
+                 level_phase: int = LEVEL_GOAL):
         super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
                          progress=progress, hunt_route=PartyHuntRoute())
         self.name = conn.me().name
@@ -98,7 +99,12 @@ class LiveCharacter(PartyMember):
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
         self.career = load_career(data_dir, self.name)
+        self.level_phase = level_phase
+        if self.knowledge is not None:
+            self.career.choose(self.knowledge, self.profile, self._body(),
+                               random.Random(f"career:{self.name}"))
         self.next_career = 0.0
+        self._career_intent_seq = 0
         self.death_times: list[float] = []
         self._event("login", profile=profile.summary(), traits=self._traits(),
                     career=self.career.summary()["class"] if knowledge is not None else None)
@@ -157,14 +163,16 @@ class LiveCharacter(PartyMember):
 
     # ---------------- knowing yourself, and the career ----------------
     def _self_care(self, now: float) -> bool:
-        """Check an AI-selected chest/book action; never choose an item autonomously."""
+        """Check an AI-selected item first, then use rule-based between-fight care."""
         busy = self._in_fight() or (self.decision is not None and self.decision.activity == "retreat")
         if busy:
             return False
         waiting_for_result = self.selfcare.pending is not None
         done = self.selfcare.check_pending(now)
+        if done is None and not waiting_for_result:
+            done = self.selfcare.step(now, busy)
         if done is None:
-            return waiting_for_result
+            return waiting_for_result or self.selfcare.pending is not None
         self.log(f"{self.name}: {done}")
         self.state.busy_until = now + 1.0
         if done.startswith("learned"):
@@ -181,6 +189,11 @@ class LiveCharacter(PartyMember):
         changes = self.career.update(self.knowledge, level=me.level, job=job,
                                      bag=dict(getattr(me, "bag_ids", None) or {}),
                                      skills=dict(c.skill_levels()), selfcare=self.selfcare)
+        self._career_intent_seq += 1
+        self.mind.add_intent(Intent(
+            -self._career_intent_seq, "set_goal", {"kind": "level", "value": self.level_phase},
+            f"keep progressing toward level {self.level_phase}, then farm Forsaken City sustainably",
+            "career", now + 2 * CAREER_EVERY))
         for before, step in changes:
             self._event("career", step=step.title, status=step.status, was=before, why=step.why,
                         level=me.level)
@@ -190,8 +203,7 @@ class LiveCharacter(PartyMember):
                                              deaths=self.death_times):
             self.log(f"{self.name}: struggling: {s['detail']}")
             self._event("struggle", what=s["kind"], detail=s["detail"])
-        # Career status is observation for the character AI. It does not add a rule-driven
-        # goal or select the next activity; the AI receives the roadmap in its own context.
+        # Career steps remain observational; the level goal is also surfaced to the mind.
 
     def _line(self, now: float, *lines: str, every: float = 45) -> None:
         """Say something now and then, by how chatty this character is."""
@@ -271,7 +283,8 @@ class LiveCharacter(PartyMember):
             spot_quiet_seconds=(now - self.area_quiet_since) if self.area_quiet_since else 0.0,
             session_minutes=(now - self.session_start) / 60,
             minutes_alone=(now - self.alone_since) / 60 if not roster else 0.0,
-            in_town=now < self.town_until, hp_floor=self._hp_floor(now))
+            in_town=now < self.town_until, hp_floor=self._hp_floor(now),
+            level_phase=self.level_phase)
 
     # ---------------- one tick ----------------
     def tick(self) -> None:
