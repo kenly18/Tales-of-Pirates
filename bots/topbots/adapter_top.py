@@ -1465,9 +1465,16 @@ class TopConnection:
         self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_FUNC_ITEM) + bytes((page, index)))
 
     def return_to_spawn(self) -> bool:
-        """Use the source-defined Old Ticket only when its item-table type is verified."""
+        """Send a verified Old Ticket use request when the server's 50% gate permits it.
+
+        True means the request was sent; only a later observed map/position change proves
+        that the character returned. The server refuses this ticket below 50% HP or SP.
+        """
         ticket = self.items.get(3141)
         if ticket is None or ticket.type != 36 or ticket.name.casefold() != "old ticket":
+            return False
+        me = self.me()
+        if me.hp_pct() < 50 or (me.max_sp and 100.0 * me.sp / me.max_sp < 50):
             return False
         return self.use_item(ticket.id)
 
@@ -1492,8 +1499,9 @@ class TopConnection:
             raise ValueError("only the universal poses 18-22 are verified for every character")
         self._begin_action(ACTION_FACE, struct.pack(">hh", self._facing, pose))
 
-    def go_to_town(self) -> None:
-        self.return_to_spawn()
+    def go_to_town(self) -> bool:
+        """Request a return ticket; this does not claim that arrival was confirmed."""
+        return self.return_to_spawn()
 
     def revive(self) -> None:
         self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY
@@ -1804,5 +1812,6 @@ class TopConnection:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
+
 
 

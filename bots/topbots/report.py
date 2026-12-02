@@ -75,7 +75,12 @@ def character_report(rows: list[dict], end: datetime | None = None) -> dict:
     per = Counter()
     party_secs = 0.0
     spots, activities = set(), set()
-    levels = []
+    # Decisions are intentionally sparse. Prefer periodic progress samples so
+    # XP/hour stays accurate when a character keeps the same activity.
+    progress_rows = [r for r in rows if r["type"] == "progress"]
+    samples = progress_rows or [r for r in rows if r["type"] == "decision"]
+    levels = [r["level"] for r in samples if isinstance(r.get("level"), int)]
+    xp_values = [r["xp"] for r in samples if isinstance(r.get("xp"), int)]
     current = None
     last_seen = rows[0]["_t"]
     for r in rows:
@@ -91,8 +96,6 @@ def character_report(rows: list[dict], end: datetime | None = None) -> dict:
             activities.add(r.get("activity"))
             if r.get("activity") == "hunt" and r.get("spot"):
                 spots.add(r["spot"])
-            if isinstance(r.get("level"), int):
-                levels.append(r["level"])
         last_seen = r["_t"]
     if current is not None:
         secs = (end - current["_t"]).total_seconds()
@@ -123,6 +126,9 @@ def character_report(rows: list[dict], end: datetime | None = None) -> dict:
                                        and r.get("activity") == "retreat") / hours, 1),
         "party_pct": round(100 * party_secs / total),
         "levels": f"{levels[0]} -> {levels[-1]}" if levels else "?",
+        "xp_gain": max(0, xp_values[-1] - xp_values[0]) if len(xp_values) >= 2 else None,
+        "xp_per_hour": round(max(0, xp_values[-1] - xp_values[0]) / hours, 1)
+        if len(xp_values) >= 2 else None,
         "learned": [r.get("book") for r in rows if r["type"] == "learned"],
         "opened": [r.get("chest") for r in rows if r["type"] == "opened"],
         "career_done": career_done,
@@ -140,13 +146,16 @@ def format_report(report: dict[str, dict]) -> str:
     if not report:
         return "no events in that window"
     lines = [f"{'character':12} {'online':>6} {'hunt':>4} {'rest':>4} {'party':>5} {'spots':>5} "
-             f"{'deaths/h':>8} {'levels':>9}  learned / struggles"]
+             f"{'deaths/h':>8} {'levels':>9} {'XP/h':>8}  learned / struggles"]
     for bot, r in report.items():
         if not r:
             continue
         share = r["share"]
         extra = ", ".join(filter(None, [", ".join(f"learned {x}" for x in r["learned"]),
                                         "; ".join(r["struggles"][:2])]))
+        xp_rate = "?" if r.get("xp_per_hour") is None else f"{r['xp_per_hour']:,.0f}"
         lines.append(f"{bot:12} {r['online_minutes']:>5.0f}m {share.get('hunt', 0):>3}% {share.get('rest', 0):>3}% "
-                     f"{r['party_pct']:>4}% {r['spots']:>5} {r['deaths_per_hour']:>8} {r['levels']:>9}  {extra}")
+                     f"{r['party_pct']:>4}% {r['spots']:>5} {r['deaths_per_hour']:>8} {r['levels']:>9} "
+                     f"{xp_rate:>8}  {extra}")
     return "\n".join(lines)
+

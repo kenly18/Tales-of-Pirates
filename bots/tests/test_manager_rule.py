@@ -25,6 +25,23 @@ from topbots.manager import (IntentBox, LlamaPlanner, ManagerLease, read_lease,
                              write_lease)  # noqa: E402
 from topbots.mind import Intent  # noqa: E402
 
+
+class StatusDisplayTests(unittest.TestCase):
+    def test_status_tolerates_characters_whose_first_snapshot_is_partial(self):
+        d = Path(tempfile.mkdtemp())
+        state = d / "state"
+        state.mkdir()
+        (state / "world.json").write_text(json.dumps({"online": [
+            {"bot": "Ayla", "level": None, "hp_pct": None, "activity": None, "party": []},
+        ]}), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(manage.cmd_status(d, SimpleNamespace(bot=None)), 0)
+        self.assertIn("Ayla", out.getvalue())
+        self.assertIn("HP   ?%", out.getvalue())
+        self.assertIn("starting", out.getvalue())
+        self.assertIn("XP        ?", out.getvalue())
+
 try:
     import cryptography  # noqa: F401
 except ImportError:  # pragma: no cover
@@ -276,3 +293,4 @@ character = "Bram"
 
 if __name__ == "__main__":
     unittest.main()
+

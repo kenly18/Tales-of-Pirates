@@ -361,7 +361,8 @@ def character_state(ch, now: float) -> dict:
     friends = sorted(((n, round(p.liking(), 2)) for n, p in mem.people.items()), key=lambda r: -r[1])[:5]
     return {
         "bot": ch.name, "profile": ch.profile.summary(), "traits": ch._traits(),
-        "level": me.level, "job": me.job, "map": str(ch.conn.map_name),
+        "level": me.level, "xp": me.xp, "xp_next": me.xp_next,
+        "job": me.job, "map": str(ch.conn.map_name),
         "position": [int(me.x), int(me.y)], "hp_pct": round(me.hp_pct()),
         "sp_pct": round(100 * me.sp / me.max_sp) if me.max_sp else None, "gold": me.gold,
         "bag": f"{me.slots_used()}/{me.bag_size}" if getattr(me, "bag_known", False) else "unknown",
@@ -563,7 +564,8 @@ class StateWriter:
                                                "worker_running", "queued", "request_age_seconds",
                                                "request_seconds")
                           if k in ai}
-            world["online"].append({k: state[k] for k in ("bot", "level", "job", "map", "hp_pct", "party")}
+            world["online"].append({k: state[k] for k in ("bot", "level", "xp", "xp_next", "job", "map",
+                                                              "hp_pct", "party")}
                                    | {"activity": (state["decision"] or {}).get("activity"),
                                       "character_ai": ai_summary})
             world["areas"].setdefault(state["map"], [
@@ -944,4 +946,5 @@ def write_lease(path: Path, manager: str, hours: float, note: str = "",
             "note": clean_line(note, 200) if note else ""}
     _write_json(Path(path), data)
     return data
+
 

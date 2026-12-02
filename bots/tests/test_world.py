@@ -314,6 +314,32 @@ class WorldTests(unittest.TestCase):
             self.assertEqual(go_home.call_count, 2)
             self.assertEqual(retreat_move.call_count, 0)
 
+    def test_town_ticket_request_is_not_reported_as_arrival(self):
+        ch = self.character("lead", caution=0.0, social=0.0)
+        ch.decision = Decision("town", "low supplies")
+        now = ch.conn.now()
+        with patch.object(ch.conn, "go_to_town", return_value=True) as ticket:
+            ch._do_town(now)
+        self.assertEqual(ticket.call_count, 1)
+        self.assertIsNotNone(ch.town_ticket_pending)
+        self.assertFalse(self.events_of("Ayla", "town_arrived"))
+        self.assertTrue(self.events_of("Ayla", "town_ticket_requested"))
+
+    def test_town_ticket_refusal_starts_a_measured_safe_spawn_walk(self):
+        ch = self.character("lead", caution=0.0, social=0.0)
+        ch.decision = Decision("town", "low supplies")
+        point = (ch.conn.me().x + 5000, ch.conn.me().y)
+        now = ch.conn.now()
+        with patch.object(ch.conn, "go_to_town", return_value=False), \
+             patch.object(ch, "_map_start", return_value=point), \
+             patch.object(ch.conn, "move_to", return_value=True) as move:
+            ch._do_town(now)
+            self.assertIsNotNone(ch.town_travel)
+            ch._do_town(now + 2)
+        self.assertTrue(move.called)
+        self.assertTrue(self.events_of("Ayla", "town_walk_started"))
+        self.assertFalse(self.events_of("Ayla", "town_arrived"))
+
     def test_a_solo_character_leaves_another_players_monster_alone(self):
         ayla = self.character("lead", social=0.0)
         self.run_world(10, until=lambda: ayla.state.target is not None)
@@ -360,10 +386,21 @@ class WorldTests(unittest.TestCase):
         state = json.loads((self.data / "state" / "Ayla.json").read_text(encoding="utf-8"))
         self.assertEqual(state["bot"], "Ayla")
         self.assertTrue(state["decision"]["reason"])
+        self.assertEqual(state["xp"], ch.conn.me().xp)
         world = json.loads((self.data / "state" / "world.json").read_text(encoding="utf-8"))
+        self.assertIn("xp", world["online"][0])
         self.assertEqual([a["key"] for a in world["areas"]["garner"]],
                          ["garner:forestspirit:1", "garner:wolfking:1"])
         self.assertNotIn(self.accounts["lead"][0], json.dumps(state) + json.dumps(world))
+
+    def test_live_progress_is_logged_even_without_a_decision_change(self):
+        ch = self.character("lead")
+        ch.tick()
+        rows = self.events_of(ch.name, "progress")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["level"], ch.conn.me().level)
+        self.assertEqual(rows[0]["xp"], ch.conn.me().xp)
+        self.assertIn("xp_next", rows[0])
 
     def test_a_character_remembers_between_sessions(self):
         ch = self.character("lead", social=0.0)
@@ -377,3 +414,4 @@ class WorldTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
