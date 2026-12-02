@@ -3,6 +3,15 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-12-02 11:00–11:03 local — hybrid server combat, one character
+
+- **Setup:** The owner ran the diagnostic installer. GameServer00 restarted with the handle-aware build (SHA-256 `3ADB4EAB3F481A1084097625DF9B176FCE687618DE80CB792EC4278E81756DD0`). BotLeader was the only character in this three-minute trial.
+- **Observed:** BotLeader entered level 13 at 49% HP, rested in town to about 72–73%, then chose a level-13 Oyster. GameServer resolved the selected target by ID and current handle and started the normal skill action (`attack_target=Oyster ... skill=28`; action queue count 2). HP fell to 38% by 11:02:40 and later 5%. No kill or XP gain was recorded; the character remained level 13 at 11,683 XP.
+- **Safety:** One escape step moved 800 units. A later escape and the 40,687-unit safe-map route made no position progress while one attacker remained. The runner retired the character and logged out at 11:03:33; GameServer confirmed the character data saved. BotLeader's saved HP is 5% at `(185501, 299448)` in Garner.
+- **Readiness issue:** The character had a full 24-slot bag and no healing items. The planner makes one town trip, then treats the full bag as unknown because selling is not wired up; after the town cooldown it resumes hunting without replenishing. This explains the underprepared return to combat, but does not explain the missing kill.
+- **Assessment:** The ID+handle target lookup and server action start are confirmed. A successful hit, kill, or progression is not. Do not scale this hybrid test to five or twenty characters yet, and do not use the injured BotLeader again until recovered. Next investigate damage/kill telemetry and why the second escape route did not move; then test one healthy, supplied character against a lower-risk target. No passwords or raw logs are included.
+
+
 ## 2026-11-30 22:26–22:37 (PC time) — orders mode, one character: **stand-in, not AI-bot** (Claude)
 
 - **Setup:**
