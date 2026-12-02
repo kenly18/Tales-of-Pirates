@@ -282,6 +282,24 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertEqual(a.me().bag_ids.get(3141, 0), 0)
         self.assertIn(("Ayla", "return", 3141), self.gate.actions)
 
+    def test_old_ticket_request_is_blocked_below_the_server_hp_or_sp_threshold(self):
+        a = self.connect("lead")
+        self.assertIsNotNone(a.items.get(3141))
+        for hp_pct, sp_pct in ((49, 100), (100, 49)):
+            me = SimpleNamespace(hp_pct=lambda: hp_pct, sp=sp_pct, max_sp=100)
+            with patch.object(a, "me", return_value=me), patch.object(a, "use_item") as use:
+                self.assertFalse(a.go_to_town(), (hp_pct, sp_pct))
+                use.assert_not_called()
+        me = SimpleNamespace(hp_pct=lambda: 50, sp=50, max_sp=100)
+        with patch.object(a, "me", return_value=me), patch.object(a, "use_item", return_value=True) as use:
+            self.assertTrue(a.go_to_town())
+            use.assert_called_once_with(3141)
+
+    def test_map_catalog_exposes_source_spawn_points_in_live_units(self):
+        a = self.connect("lead")
+        self.assertEqual(a.world_catalog.map_starts["garner"], (0.0, 0.0))
+        self.assertEqual(a.world_catalog.map_starts["ascaron"], (0.0, 0.0))
+
     def test_move_sends_terrain_aware_smoothed_path(self):
         a = self.connect("lead")
         start = (a.me().x, a.me().y)
@@ -789,3 +807,4 @@ class LiveAdapterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
