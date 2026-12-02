@@ -17,7 +17,7 @@
 - [x] Rule 0 and the ground rules still hold (no GM, no anti-bot solving, safety first).
 - [x] Docs updated where behaviour changed.
 - [x] Nothing unrelated is in the change.
-- [x] Notes: live adapter uses the event actor's server-synchronized name and position, not guessed coordinates. It stops within 100 units, inside the source's 350-unit range trigger. CI for the pushed commit is still running; no live server actions were performed. Remaining route and progression limitations are listed above.
+- [x] Notes: live adapter uses the event actor's server-synchronized name and position, not guessed coordinates. It stops within 100 units, inside the source's 350-unit range trigger. CI passed on rerun (Python 3.11, Python 3.13, and patch audit); the initial Python 3.13 attempt hit `test_refusals_are_respected`, then passed on rerun. No live server actions were performed. Remaining route and progression limitations are listed above.
 
 ## Discussion
 
