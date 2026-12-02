@@ -390,6 +390,12 @@ def main() -> int:
                                             if active else "waiting for character action"),
                         }
                     ch.tick()
+                    if ch.safety.failed:
+                        retired.add(name)
+                        events.log(name, "retired", reason="safety episode failed; character stopped for review")
+                        go_offline(name, "safety episode failed; stopped for review")
+                        print(f"{name}: safety could not confirm recovery; stopped for review",
+                              file=sys.stderr)
                 except (ConnectionError, OSError) as exc:
                     go_offline(name, f"connection lost: {exc}")
                     due[name] = now + _reconnect_delay(attempts.get(name, 0) + 1)
@@ -437,3 +443,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
