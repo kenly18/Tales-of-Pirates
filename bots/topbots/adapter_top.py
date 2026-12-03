@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .game import Entity, Me
-from .live_items import JOB_NAMES, ItemTable
+from .live_items import JOB_NAMES, ItemTable, LiveAppraiser
 from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
 from .terrain import TerrainMap
@@ -77,6 +77,10 @@ MC_ENTERMAP = 516
 MC_TALK_PAGE = 801
 MC_FUNC_PAGE = 802
 MC_CLOSE_TALK = 803
+MC_TRADE_PAGE = 805
+MC_TRADE_RESULT = 806
+MC_TRADE_DATA = 807
+MC_TRADE_ALLDATA = 808
 MC_LOGIN = 931
 MC_NEWCHA = 935
 MC_CREATE_PASSWORD2 = 941
@@ -86,6 +90,11 @@ MC_SEND_SERVER_PUBLIC_KEY = 943
 CM_REQUEST_TALK = 301
 CM_TALK_PAGE = 302
 CM_FUNC_ITEM = 303
+CM_REQUEST_TRADE = 308
+CM_TRADE_ITEM = 309
+
+ROLE_TRADE_BUY = 1
+TRADE_GOODS = 2
 
 # GroupServer team (party) commands, forwarded by the GateServer (NetCommand.h).
 CP_TEAM_INVITE = 6001
@@ -120,6 +129,7 @@ ACTION_SKILL_SRC = 3
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
+ACTION_ITEM_DELETE = 13
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
 ACTION_FACE = 19
@@ -408,8 +418,8 @@ def _read_actor_base(r: _Reader) -> dict:
 
     r.u32()     # event entity ID
     r.u8()      # event entity type
-    r.u16()     # event ID
-    r.string()  # event name
+    actor["event_id"] = r.u16()
+    actor["event_name"] = r.string()
 
     # Character look packet. The client protocol has 34 equipment positions and
     # five instance attributes per item (defITEM_INSTANCE_ATTR_NUM). We only consume
@@ -521,7 +531,7 @@ class LiveMe(Me):
         return self.used_slots
 
 
-def _read_kitbag(r: _Reader, table: ItemTable) -> tuple[int, int | None, dict[int, tuple[int, int]]]:
+def _read_kitbag(r: _Reader, table: ItemTable, levels=None) -> tuple[int, int | None, dict[int, tuple[int, int]]]:
     """Read one kitbag packet (ReadChaKitbagPacket / CCharacter::WriteKitbag).
 
     Returns (sync type, capacity or None, {grid: (item ID, count)}); an item ID of 0
@@ -542,8 +552,10 @@ def _read_kitbag(r: _Reader, table: ItemTable) -> tuple[int, int | None, dict[in
         r.u32()                                 # DB ID
         r.u16()                                 # level needed
         count = r.u16()
-        for _ in range(4):
-            r.u16()                             # durability, energy (current, max)
+        r.u16(); r.u16(); r.u16()
+        maximum_energy = r.u16()
+        if levels is not None:
+            levels[grid] = maximum_energy
         r.u8(); r.u8(); r.u8()                  # forge level, valid, tradable
         r.u32()                                 # expiry
         boat = table.is_boat(item_id)
@@ -589,6 +601,7 @@ class TopConnection:
         self._npc_names: set[str] = set()
         self._item_names: dict[int, str] = {}
         self.items = ItemTable()
+        self.item_policy = LiveAppraiser(self.items)
         self.skills = SkillTable()
         self.restores = RestoreTable()
         self.world_catalog: LiveWorldCatalog | None = None
@@ -597,6 +610,7 @@ class TopConnection:
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
+            self.item_policy = LiveAppraiser(self.items, resource_dir=resource_dir)
             self.skills = SkillTable.load(resource_dir)
             self.restores = RestoreTable.load(resource_dir)
             self.world_catalog = LiveWorldCatalog.load(
@@ -617,6 +631,7 @@ class TopConnection:
         self._actors: dict[int, dict] = {}
         self._chat: list[tuple[float, str, str, str]] = []
         self.dialogues: list[NpcDialogue] = []
+        self.trade_pages: dict[int, dict[int, tuple[int, ...]]] = {}
         self.closed_talks: list[int] = []
         self.map_events: list[tuple[float, str, str]] = []
         self.protocol_errors: list[str] = []
@@ -638,6 +653,10 @@ class TopConnection:
         self._bag: dict[int, tuple[int, int]] = {}   # grid -> (item ID, count)
         self._bag_capacity = 0
         self._bag_known = False
+        self._gem_levels = {}
+        self.combine_open = False
+        self.combine_quote = None
+        self.combine_result = None
         self.bag_events: list[tuple[float, int, int]] = []   # (time, item ID, +/- count)
         self.item_failures: list[tuple[float, int | None, str]] = []  # (time, ground item, reason)
         self._pending_pick: tuple[int, float] | None = None
@@ -981,6 +1000,8 @@ class TopConnection:
             party_id=actor["leader_id"] or None,
         )
         # Kept separately because the common Entity model has no NPC classification.
+        entity.event_id = actor.get("event_id", 0)
+        entity.event_name = actor.get("event_name", "")
         setattr(entity, "npc_type", npc_type)
         return entity
 
@@ -1029,6 +1050,30 @@ class TopConnection:
         if ATTR_JOB in attrs:
             entity.job = str(attrs[ATTR_JOB])
 
+    def _parse_trade_page(self, r: _Reader) -> None:
+        """Read the server's ordinary NPC shop page using its wire-defined indices."""
+        npc_id = r.u32()
+        trade_mode = r.u8()
+        r.u32()  # trade parameter (only used by trade-goods/boat shops)
+        type_count = r.u8()
+        if type_count > 4:
+            raise ProtocolError(f"implausible NPC trade type count: {type_count}")
+        pages: dict[int, tuple[int, ...]] = {}
+        for _ in range(type_count):
+            item_type = r.u8()
+            item_count = r.u8()
+            if item_type > 3 or item_count > 120:
+                raise ProtocolError("implausible NPC trade inventory")
+            item_ids = []
+            for _ in range(item_count):
+                item_ids.append(r.u16())
+                if trade_mode == TRADE_GOODS:
+                    r.u16()  # stock count
+                    r.u32()  # displayed price
+                    r.u8()   # item level
+            pages[item_type] = tuple(item_ids)
+        self.trade_pages[npc_id] = pages
+
     def _handle_packet(self, message: _Message) -> None:
         command, payload = message.command, message.payload
         r = _Reader(payload)
@@ -1041,6 +1086,16 @@ class TopConnection:
                 self._handles.clear()
                 self.map_events.append((self.now(), previous_map, self.map_name))
                 del self.map_events[:-50]
+        elif command == 836:  # CMD_MC_BEGIN_ITEM_UNITE
+            self.combine_open = True
+        elif command == 548:
+            kind, cost = r.u8(), r.u32()
+            if kind == 2:
+                self.combine_quote = cost
+        elif command == 549:
+            actor, kind, result = r.u32(), r.u8(), r.u8()
+            if actor == self._self_actor.get("id") and kind == 2:
+                self.combine_result = result
         elif command == MC_TALK_PAGE:
             npc_id, page, text = r.u32(), r.u8(), r.string()
             self.dialogues.append(NpcDialogue(npc_id, page, text))
@@ -1060,6 +1115,8 @@ class TopConnection:
         elif command == MC_CLOSE_TALK:
             self.closed_talks.append(r.u32())
             del self.closed_talks[:-50]
+        elif command in (MC_TRADE_PAGE, MC_TRADE_ALLDATA):
+            self._parse_trade_page(r)
         elif command == MC_CHABEGINSEE:
             actor, npc_type, attrs = self._actor_from_packet(r)
             if actor["id"] != getattr(self._me, "id", None):
@@ -1077,12 +1134,21 @@ class TopConnection:
             quantity = r.u16()
             appear = r.u8()   # EItemAppearType: 0 dropped by a monster
             source = r.u32()  # the monster (or player) it came from
-            self._read_event(r)
+            r.u32(); r.u8()
+            event_id, event_name = r.u16(), r.string()
             self._handles[world_id] = handle
             name = self.items.name(item_id) if len(self.items) else self._item_names.get(item_id, f"item#{item_id}")
             entity = Entity(world_id, "item", name, x, y, qty=quantity)
+            entity.event_id, entity.event_name = event_id, event_name
             entity.item_id, entity.appear, entity.source_id = item_id, appear, source
             self._entities[world_id] = entity
+        elif command == 541:  # CMD_MC_EVENT_INFO
+            entity_id = r.u32()
+            r.u8()
+            event_id, event_name = r.u16(), r.string()
+            entity = self._entities.get(entity_id)
+            if entity:
+                entity.event_id, entity.event_name = event_id, event_name
         elif command == MC_ITEMENDSEE:
             item_id = r.u32()
             self._entities.pop(item_id, None)
@@ -1193,14 +1259,18 @@ class TopConnection:
         for item_id, count in self._bag.values():
             if item_id:
                 before[item_id] = before.get(item_id, 0) + count
-        sync, capacity, grids = _read_kitbag(r, self.items)
+        levels = {}
+        sync, capacity, grids = _read_kitbag(r, self.items, levels)
         if capacity is not None:
             self._bag, self._bag_capacity = {}, capacity
+            self._gem_levels.clear()
         for grid, entry in grids.items():
             if entry[0]:
+                self._gem_levels[grid] = levels[grid]
                 self._bag[grid] = entry
             else:
                 self._bag.pop(grid, None)
+                self._gem_levels.pop(grid, None)
         self._bag_known = True
         if announce:
             after: dict[int, int] = {}
@@ -1276,6 +1346,50 @@ class TopConnection:
         self._send(CM_BEGIN_ACTION, payload)
         self._acting = True
 
+    def combine_inputs(self):
+        scroll = None
+        found = {}
+        pair = None
+        for grid, (item_id, count) in sorted(self._bag.items()):
+            rec = self.items.get(item_id)
+            if not rec or not count:
+                continue
+            if rec.type == 47:
+                scroll = grid
+            level = self._gem_levels.get(grid, 0)
+            if rec.type in (49, 50) and 0 < level < 9:
+                key = (item_id, level)
+                if key in found:
+                    pair = (found[key], grid, key)
+                found[key] = grid
+        if scroll is not None and pair:
+            return (scroll, *pair)
+
+    def request_gem_combine(self, inputs):
+        if not self.combine_open or self.combine_inputs() != inputs:
+            return False
+        self.combine_open = False
+        self.combine_quote = self.combine_result = None
+        groups = b"".join(_u16(1) + _u16(grid) + _u16(1) for grid in inputs[:3])
+        self._send(CM_ITEM_FORGE_ASK, bytes((1, 2)) + groups + _u16(0) * 2)
+        return True
+
+    def confirm_gem_combine(self, inputs):
+        accept = (self.combine_quote is not None and self.combine_inputs() == inputs
+                  and self.combine_quote <= self.me().gold)
+        self.combine_quote = None
+        self._send(CM_ITEM_FORGE_ASR, bytes((int(accept),)))
+        return accept
+
+    def enter_forsaken_city(self):
+        for entity in self.nearby(200):
+            if (getattr(entity, "event_id", 0) == 1 and
+                    getattr(entity, "event_name", "").casefold() == "forsaken city" and
+                    entity.id in self._handles):
+                self._begin_action(18, _u32(entity.id) + _u32(self._handles[entity.id]) + _u16(1))
+                return True
+        return False
+
     def swinging_at(self, target_id: int, within: float = 4.0) -> bool:
         """True while the server keeps reporting my attacks on this target (an attack
         order repeats on its own until the target dies or the action is ended)."""
@@ -1294,6 +1408,11 @@ class TopConnection:
         if self._me is None:
             raise RuntimeError("character has not entered a map")
         return self._me
+
+    def bag_slots(self) -> dict[int, tuple[int, int]]:
+        """Return a fresh grid -> (item ID, quantity) snapshot for safe inventory work."""
+        self.poll()
+        return dict(self._bag)
 
     def nearby(self, radius: float) -> list[Entity]:
         me = self.me()
@@ -1462,6 +1581,38 @@ class TopConnection:
         if menu is None or index >= len(menu.options):
             raise ValueError("NPC option was not present in the received dialogue page")
         self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_FUNC_ITEM) + bytes((page, index)))
+
+    def buy_from_npc(self, npc_id: int, item_id: int, count: int = 1) -> bool:
+        """Buy an item only from a shop page the server has sent for this visible NPC."""
+        self.poll()
+        npc_id, item_id, count = int(npc_id), int(item_id), int(count)
+        npc = self._entities.get(npc_id)
+        if npc is None or npc.kind != "npc" or not self._bag_known or count < 1:
+            return False
+        pages = self.trade_pages.get(npc_id, {})
+        found = next(((item_type, item_ids.index(item_id))
+                      for item_type, item_ids in pages.items() if item_id in item_ids), None)
+        if found is None:
+            return False
+        item_type, item_index = found
+        record = getattr(self, "items", None)
+        record = record.get(item_id) if record is not None else None
+        stack_max = max(1, int(getattr(record, "stack", 1)))
+        target_grid = None
+        for grid, (held_id, held_count) in sorted(self._bag.items()):
+            if held_id == item_id and held_count < stack_max:
+                target_grid = grid
+                count = min(count, stack_max - held_count)
+                break
+        if target_grid is None:
+            target_grid = next((grid for grid in range(self._bag_capacity)
+                                if grid not in self._bag), None)
+        if target_grid is None or not 1 <= count <= 255:
+            return False
+        payload = (_u32(npc_id) + _u16(CM_TRADE_ITEM)
+                   + bytes((ROLE_TRADE_BUY, item_type, item_index, target_grid, count)))
+        self._send(CM_REQUEST_TRADE, payload)
+        return True
 
     def return_to_spawn(self) -> bool:
         """Use the source-defined Old Ticket only when its item-table type is verified."""
@@ -1689,7 +1840,38 @@ class TopConnection:
         return True
 
     def drop(self, name: str, qty: int) -> bool:
+        """Delete a whole stack only when the source-backed policy marks it disposable."""
+        self.poll()
+        if not self._bag_known or int(qty) <= 0:
+            return False
+        if isinstance(name, str) and not name.isdigit():
+            item = self.items.get_by_name(name)
+            ids = [item.id] if item is not None else []
+        else:
+            ids = [int(name)]
+        for item_id in ids:
+            if not self.item_policy.safe_to_discard(item_id):
+                continue
+            grids = [(grid, count) for grid, (held_id, count) in self._bag.items()
+                     if held_id == item_id and count == int(qty)]
+            if grids:
+                return self.discard_grid(grids[0][0], item_id)
         return False
+
+    def discard_grid(self, grid: int, expected_item_id: int) -> bool:
+        """Permanently delete one verified expendable bag stack using the client packet."""
+        self.poll()
+        grid, expected_item_id = int(grid), int(expected_item_id)
+        held = self._bag.get(grid)
+        if (not self._bag_known or held is None or held[0] != expected_item_id
+                or held[1] <= 0 or not self.item_policy.safe_to_discard(expected_item_id)):
+            return False
+        me = self.me()
+        payload = (_u32(me.id) + _u32(self._action_id)
+                   + bytes((ACTION_ITEM_DELETE,)) + _u16(grid))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        return True
 
     def give(self, name: str, qty: int, player_id: int) -> bool:
         return False

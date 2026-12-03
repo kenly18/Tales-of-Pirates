@@ -1,0 +1,5 @@
+# Scripted character progression
+
+The owner requested a single scripted bot with fleet start and stop controls. The proposed live controller is PartyMember. The deployed 100-character scripts use this controller for hunts, resupply and inventory cleanup. PR 12 improved the independent world controller but its launcher does not start those parties. Chest and book handling and NPC progression helpers now run on the party path. Prior experiments are available in Git history. This proposal supersedes the historical manager lease requirement for the scripted fleet.
+
+The new dungeon and gem actions follow Event.cpp, PacketCmd_CS.cpp, objevent.txt and calculate/forge.lua. Gem combination requires a scroll, two separate matching bag slots, an affordable server quote and a returned result. Same-stack splitting and placing gems into gear sockets remain open. Live acceptance should observe one new character through both promotions, confirm Forsaken City map entry and record the bag before and after a combination. Review and live acceptance are pending.

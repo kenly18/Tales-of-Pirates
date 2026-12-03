@@ -1,4 +1,4 @@
-# Copy to party.toml and fill in your own bot accounts. No passwords here: run_party.py
+# Copy to party.toml and fill in your own bot accounts. No passwords here: run_scripted_party.py
 # asks for them at start-up. Use normal player accounts (GM level 0) for bots;
 # make_bot_accounts.py creates these five that way. party.toml is git-ignored.
 
@@ -12,7 +12,7 @@ resource_dir = "C:/top/server/GameServer/resource"
 [party]
 leader = "BotLeader"
 
-# Optional daily-life schedule. Without --minutes, run_party.py keeps running and logs
+# Optional daily-life schedule. Without --minutes, run_scripted_party.py keeps running and logs
 # each bot in and out on its own: the leader per this profile, the others join a little
 # later, may leave early and sometimes skip a night. Every day is different.
 #   evening:   weekdays from 17:30-20:30, weekends from 11:00-21:00, some days off
@@ -21,7 +21,7 @@ leader = "BotLeader"
 # Sessions run 15 minutes to 6 hours (usually about 2). always_on is owner-pinned testing.
 [schedule]
 profile = "evening"
-always_on = false
+always_on = true
 seed = "BotLeader"
 
 # Up to 5 members (one party). Names: 1-16 letters or digits. On the first run with

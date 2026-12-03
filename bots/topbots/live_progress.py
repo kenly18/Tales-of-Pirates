@@ -123,6 +123,12 @@ class LiveProgress:
         job = str(self.conn.me().job or "").strip()
         if job.casefold() == "newbie":
             family = self._newbie_family
+            if hasattr(self.conn, "body"):
+                from .live_shopping import planned_jobs
+                from .knowledge import JOBS
+                family = JOBS.get(planned_jobs(self.conn.body(), 0)[1], family)
+                if family not in BUILDS:
+                    family = self._newbie_family
         else:
             family = next((name for name in BUILDS if name.casefold() == job.casefold()), None)
             if family is None:

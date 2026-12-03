@@ -33,7 +33,7 @@ The homelab network and machine details are in `kenly18/HomeLab`, especially `LA
 - The game network is isolated from the internet. Treat server and client files as untrusted: review hashes, Defender results, source lineage, and monitoring before running.
 - Keep completed work and current evidence in this repository so Claude and ChatGPT share the same checkpoint. Keep real credentials and runtime files local.
 - Replace pack defaults. Never commit real passwords or bot account secrets.
-- For live bots, follow Rule 0 in [COORDINATION.md](COORDINATION.md): run characters only through `bots/run_world.py` while an AI manager has an active lease.
+- Use [the scripted fleet guide](bots/README.md) to start or stop all configured parties.
 
 ## Open questions
 

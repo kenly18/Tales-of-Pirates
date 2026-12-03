@@ -238,3 +238,5 @@ Newest first, one line each: date, who, what changed, what the other should look
 - 2026-11-29 · ChatGPT · Monster-kill gold experiment; client running, restart pending.
 - 2026-11-29 · Claude · Live adapter review: four protocol fixes, party packets, `run_party.py`, mock GateServer tests (`bots/LIVE-ADAPTER-REVIEW-2026-11-29.md`).
 - 2026-11-29 · ChatGPT · Source-backed Mothanna DX9 live adapter and `run_live.py`.
+
+- 2026-12-03 Codex: consolidate-scripted-bots proposes one scripted fleet and level-1 progression. See agreements/scripted-progression.md for source evidence and outstanding live checks.

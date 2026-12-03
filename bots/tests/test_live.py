@@ -599,9 +599,8 @@ class LiveAdapterTests(unittest.TestCase):
         self.assertGreater(bot.state.bag_full_until, a.now())
         self.assertEqual(sum(bot.state.loot_tries.values()), 1)  # one try, then it waits
 
-    def test_full_bag_goes_to_town_once_and_keeps_playing(self):
-        # C3 review fix: a full bag used to freeze the bot and spend an Old Ticket on every
-        # check. Now it makes one trip per full-bag episode and keeps playing (no looting).
+    def test_full_bag_keeps_playing_without_spending_a_ticket(self):
+        # Inventory cleanup happens locally when looting.
         a = self.connect("lead")
         bot = PartyMember(a, leader="Ayla", settings=PartySettings(
             routine_check_every=0.1, afk_every_min=3600, afk_every_max=7200,
@@ -614,7 +613,7 @@ class LiveAdapterTests(unittest.TestCase):
             for step in range(5):
                 bot.state.next_routine_at = now + step
                 self.assertFalse(bot._daily_routine(now + step))
-        self.assertEqual(trips, [1])
+        self.assertEqual(trips, [])
         self.assertFalse(bot.state.routine_paused)
 
     def test_an_unknown_bag_is_not_treated_as_full(self):

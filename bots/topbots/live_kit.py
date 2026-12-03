@@ -4,7 +4,8 @@ Sources (pinned Mothanna 35d9e8f):
 
 * Potions: ``script/calculate/variable.lua`` defines ``Server.Restore.Life[ID]`` (HP and
   SP amounts and percentages, cooldown in seconds), which ``ItemMedKit`` in
-  ``ItemEffect.lua`` applies. ``ItemMedKit`` refuses any potion at 0 HP or **0 SP**.
+  ``ItemEffect.lua`` applies. Ordinary restores are refused at 0 HP or **0 SP**; the
+  custom Ditto Cake (10000) is allowed at 0 SP so the survival item still works.
   The GameServer also ignores a consumable used within 200 ms of anyone else's
   (``static dwLastTime`` in ``Cmd_UseExpendItem``), so a use is confirmed by the bag.
 * Skills: ``skillinfo.txt`` (``CSkillRecordSet``): 1 name, 3 classes ("job,max;..."),
@@ -221,8 +222,27 @@ class LiveFighter:
                 return True
             else:
                 st.drinking = None                         # ignored (the 200 ms throttle): try again
+        # Ditto's Cake is the early-game safety net, but burning one for a tiny scratch
+        # wastes the bag and creates repeated item actions. Use it when its restore will
+        # matter or when HP is low; ordinary restore items retain their own thresholds.
+        cake_id = 10000
+        cake = self.restores.get(cake_id)
+        bag = dict(getattr(me, "bag_ids", None) or {})
+        missing_hp = max(0, me.max_hp - me.hp)
+        cake_heal = max(0.0, cake.heals(me.max_hp)) if cake is not None else 0.0
+        cake_worth_using = (me.max_hp > 0 and (
+            100 * me.hp / me.max_hp <= 70
+            or missing_hp >= max(60.0, cake_heal * 0.6)
+        ))
+        if (cake is not None and cake_worth_using and bag.get(cake_id, 0) > 0
+                and now >= st.potion_ready.get(cake_id, 0)):
+            if c.use_item(cake_id):
+                st.drinking = (cake_id, bag[cake_id], now)
+                st.potion_ready[cake_id] = now + max(1, cake.cooldown)
+                self._triggers.pop("hp", None)
+                return True
         if me.sp <= 0:
-            return False                                   # ItemMedKit refuses every potion at 0 SP
+            return False
         need_hp = me.max_hp and 100 * me.hp / me.max_hp < self._trigger("hp", self.s.potion_hp_pct)
         need_sp = me.max_sp and 100 * me.sp / me.max_sp < self._trigger("sp", self.s.potion_sp_pct)
         if not (need_hp or need_sp):

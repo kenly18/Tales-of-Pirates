@@ -235,7 +235,7 @@ character = "Bram"
         self.gate.close()
 
     def run_world(self, seconds: float, during=None) -> str:
-        import run_world
+        import historical_world as run_world
         out = io.StringIO()
         argv = self.argv + ["--minutes", str(seconds / 60)]
         worker = None

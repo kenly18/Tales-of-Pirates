@@ -9,16 +9,19 @@ What it does (the minimum for "a party that plays together"):
   within a level and distance limit;
 * anyone below the HP floor stops attacking; anyone dead revives in town after a pause;
 * between fights, everyone loots: it walks to the drops of monsters its party fought,
-  picks them up, and gives up on what the server says belongs to someone else. Each new
-  item is judged by the live appraiser and logged (keep, use, sell, stall...); nothing is
-  sold, dropped or equipped yet.
+  picks them up, and gives up on what the server says belongs to someone else. When the
+  bag is tight, it deletes only low-value general drops the server marks deletable and
+  that no server Lua quest/crafting script references.
 
 * with the server's tables loaded, everyone fights with their real kit: potions from the
   bag when low (``live_kit``), then heal > buff > debuff > damage skill > basic attack,
   and healers keep an SP reserve and heal party members they can see.
+* near Argent town, the supply routine buys Cake from Ditto and XP items from Senna when
+  missing; Cake is used directly from the bag whenever HP is not full.
 
 Selling, stalls and the rest of the simulator's economy are not wired to the live
-protocol yet.
+protocol yet. Safe in-place cleanup avoids losing travel time. Supply restocking is
+limited to Argent and does not route back from other maps.
 """
 from __future__ import annotations
 
@@ -30,6 +33,8 @@ from .adapter_top import ACTION_MOVE, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
 from .live_progress import LiveProgress, ProgressSettings
+from .live_shopping import (CITY_CENTER, HEAVENS_BERRY_ID, PARTY_EXP_FRUIT_ID,
+                            LiveSupplyBuyer)
 
 
 @dataclass
@@ -60,7 +65,7 @@ class PartySettings:
     loot_window: float = 120          # drops of monsters fought in the last two minutes
     loot_tries: int = 3               # pick-up requests per item before giving up
     loot_every: float = 1.0
-    bag_full_pause: float = 120       # after "bag full", don't try again for this long
+    bag_full_pause: float = 120       # retry loot after local cleanup / a brief full-bag pause
     reaction_mu: float = 0.30
     reaction_sigma: float = 0.05
     reaction_tau: float = 0.15
@@ -79,6 +84,9 @@ class PartySettings:
     afk_every_max: float = 5400
     afk_min: float = 300
     afk_max: float = 1200
+    # Scripted stress runs can disable long pauses so every test character keeps
+    # hunting, following, recovering, or changing locations unless disconnected.
+    allow_afk: bool = True
     # B1: each bot gets its own reaction speed around the settings above
     per_bot_variation: bool = True
     # B2: seconds before noticing a party member's HP has dropped
@@ -136,19 +144,25 @@ class PartyHuntRoute:
     index: int = 0
     spot_started_at: float | None = None
     quiet_since: float | None = None
+    unreachable: set[int] = field(default_factory=set)
+
+    level_band: int = -1
 
     def configure(self, conn, settings: PartySettings, log=print) -> None:
         map_name = str(getattr(conn, "map_name", ""))
-        if self.points and self.map_name.casefold() == map_name.casefold():
+        band = conn.me().level // 5
+        if self.points and self.level_band == band and self.map_name.casefold() == map_name.casefold():
             return
+        self.level_band = band
         self.map_name, self.points, self.index = map_name, [], 0
         self.spot_started_at = self.quiet_since = None
-        if settings.hunt_map and settings.hunt_map.casefold() != map_name.casefold():
+        self.unreachable.clear()
+        if settings.hunt_map and map_name.casefold() not in ("abandonedcity", settings.hunt_map.casefold()):
             return  # live movement is same-map only; do not guess portal routes
 
         me = conn.me()
         anchor = ((settings.hunt_x, settings.hunt_y)
-                  if settings.hunt_x is not None else (me.x, me.y))
+                  if settings.hunt_x is not None and settings.hunt_map.casefold() == map_name.casefold() and me.level < 5 else (me.x, me.y))
         try:
             if conn.walkable(*anchor):
                 self.points.append((float(anchor[0]), float(anchor[1])))
@@ -199,12 +213,17 @@ class PartyHuntRoute:
             self.spot_started_at = now
 
     def advance(self, now: float) -> bool:
-        if len(self.points) < 2:
+        if not self.points:
             return False
-        self.index = (self.index + 1) % len(self.points)
-        self.spot_started_at = now
-        self.quiet_since = None
-        return True
+        for offset in range(1, len(self.points) + 1):
+            candidate = (self.index + offset) % len(self.points)
+            if candidate in self.unreachable:
+                continue
+            self.index = candidate
+            self.spot_started_at = now
+            self.quiet_since = None
+            return True
+        return False
 
 
 @dataclass
@@ -237,11 +256,13 @@ class _State:
     seen_monster_types: set = field(default_factory=set)
     last_mistake_type: str | None = None
     idle_emote_at: float = 0.0
-    next_routine_at: float = 0.0
     next_afk_at: float = 0.0
     afk_until: float = 0.0
     routine_paused: bool = False
-    bag_full_since: float | None = None                  # C3: one town trip per full-bag episode
+    inventory_cleanup_active: bool = False
+    discard_pending: tuple[int, int, int, float, str] | None = None
+    discard_blocked: set = field(default_factory=set)
+    discard_none_logged: bool = False
     death_times: list = field(default_factory=list)      # B4
     tilted_until: float = 0.0
     last_excited: float = -1e9
@@ -251,6 +272,8 @@ class _State:
     afk_hp: int = 0
     last_travel_order: float = -1e9
     travel_position: tuple[float, float] | None = None
+    travel_target: tuple[float, float] | None = None
+    travel_failures: int = 0
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -279,9 +302,12 @@ class PartyMember:
         self.hunt_route.configure(conn, self.s, self.log)
         self.kit = kit
         self.state = _State()
+        self.supply_buyer = LiveSupplyBuyer(conn, log)
+        self.xp_boosts_sent: set[int] = set()
         self._profile = self._reaction_profile()
         table = getattr(conn, "items", None)
-        self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
+        self.appraiser = (LiveAppraiser(table, resource_dir=getattr(conn, "resource_dir", None))
+                          if table is not None and len(table) else None)
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
         self.fighter = (LiveFighter(conn, skills, restores, kit)
                         if skills is not None and len(skills) and restores is not None else None)
@@ -298,9 +324,12 @@ class PartyMember:
         """Bind a fresh login and discard state tied to the previous world session."""
         self.conn = conn
         self.state = _State()
+        self.supply_buyer = LiveSupplyBuyer(conn, self.log)
+        self.xp_boosts_sent = set()
         self.hunt_route.configure(conn, self.s, self.log)
         table = getattr(conn, "items", None)
-        self.appraiser = LiveAppraiser(table) if table is not None and len(table) else None
+        self.appraiser = (LiveAppraiser(table, resource_dir=getattr(conn, "resource_dir", None))
+                          if table is not None and len(table) else None)
         skills, restores = getattr(conn, "skills", None), getattr(conn, "restores", None)
         self.fighter = (LiveFighter(conn, skills, restores, self.kit)
                         if skills is not None and len(skills) and restores is not None else None)
@@ -388,7 +417,7 @@ class PartyMember:
 
     def _travel_to_hunt_area(self, now: float) -> bool:
         """Walk to the party's current shared hunting spot on this map."""
-        if self.s.hunt_map and self.conn.map_name.casefold() != self.s.hunt_map.casefold():
+        if self.s.hunt_map and self.conn.map_name.casefold() not in ("abandonedcity", self.s.hunt_map.casefold()):
             return False
         point = self.hunt_route.current()
         if point is None and self.s.hunt_x is not None:
@@ -396,9 +425,18 @@ class PartyMember:
         if point is None:
             return False
         me, st = self.conn.me(), self.state
+        destination = (float(point[0]), float(point[1]))
+        if st.travel_target is None or math.hypot(
+                destination[0] - st.travel_target[0], destination[1] - st.travel_target[1]) > 100:
+            st.travel_target = destination
+            st.travel_position = None
+            st.travel_failures = 0
+            st.last_travel_order = -1e9
         distance = math.hypot(me.x - point[0], me.y - point[1])
         if distance <= self.s.hunt_arrival_radius:
             st.travel_position = None
+            st.travel_target = None
+            st.travel_failures = 0
             st.last_travel_order = -1e9
             return False
         if now - st.last_travel_order < self.s.travel_retry:
@@ -407,8 +445,38 @@ class PartyMember:
                 me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
             # The previous path is making progress; let it finish without restarting it.
             st.travel_position = (me.x, me.y)
+            st.travel_failures = 0
             st.last_travel_order = now
             return True
+        if st.travel_position is not None:
+            st.travel_failures += 1
+            if st.travel_failures >= 3 and self.is_leader:
+                route = self.hunt_route
+                blocked = route.index + 1
+                route.unreachable.add(route.index)
+                if route.advance(now):
+                    st.target = None
+                    st.travel_position = None
+                    st.travel_target = None
+                    st.travel_failures = 0
+                    st.last_travel_order = -1e9
+                    next_point = route.current()
+                    self.log(f"{me.name}: no progress to hunt spot {blocked}/{len(route.points)} "
+                             f"after 3 attempts; moving the party to spot {route.index + 1} "
+                             f"at ({int(next_point[0])},{int(next_point[1])})")
+                    return True
+                if route.points:
+                    route.points.clear()
+                    route.unreachable.clear()
+                    route.index = 0
+                    route.spot_started_at = route.quiet_since = None
+                    st.travel_position = None
+                    st.travel_target = None
+                    st.travel_failures = 0
+                    st.last_travel_order = -1e9
+                    self.log(f"{me.name}: no route spot was reachable after 3 attempts; "
+                             "hunting this area instead")
+                    return False
         if self.conn.move_to(*point):
             route = self.hunt_route
             if route.points and route.current() is not None:
@@ -464,49 +532,33 @@ class PartyMember:
         return out
 
     def _daily_routine(self, now: float) -> bool:
-        """Run source-verifiable bag/AFK checks; stop before unsupported economy actions."""
+        """Run AFK checks; inventory cleanup is handled in place during looting."""
         c, st = self.conn, self.state
-        if st.next_routine_at == 0:
-            st.next_routine_at = now + self.s.routine_check_every
-        if now >= st.next_routine_at:
-            me = c.me()
-            # C3: only a bag the server has actually described can be "full"; an unknown bag
-            # (no ItemInfo.txt) reports 0 free slots and must not send the bot to town.
-            full = bool(getattr(me, "bag_known", False)) and me.bag_free() <= 0
-            if full and st.bag_full_since is None and self._safe_to_step_away(now):
-                st.bag_full_since = now                   # finish any fight first; checked again later
-                c.go_to_town()                            # one trip per full-bag episode, never a ticket per check
-                self.log(f"{me.name}: bag full; going to town (selling is not wired yet, so it keeps "
-                         f"playing without looting)")
-            elif not full:
-                st.bag_full_since = None
-            st.routine_paused = False                     # a full bag never freezes the bot
-            st.next_routine_at = now + self._jitter_interval(self.s.routine_check_every)
-
-        if st.next_afk_at == 0:
-            st.next_afk_at = now + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
-        if st.afk_until and now < st.afk_until:
-            me = c.me()
-            if me.hp < st.afk_hp:
-                st.afk_until = 0.0                        # attacked while away: come back
-                self._say("wtf", "omg", "back back")
-                self.log(f"{me.name}: back early from AFK (attacked)")
-                return False
-            st.afk_hp = max(st.afk_hp, me.hp)             # regeneration while away is not an attack
-            return True
-        if st.afk_until:
-            st.afk_until = 0.0
-            self._say("back", "re", "back, sorry", "ok back")
-        if now >= st.next_afk_at:
-            if not self._safe_to_step_away(now):
-                st.next_afk_at = now + random.uniform(45, 120)   # C2: wait for a quiet moment
-                return False
-            st.afk_until = now + random.uniform(self.s.afk_min, self.s.afk_max)
-            st.next_afk_at = st.afk_until + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
-            st.afk_hp = c.me().hp
-            self._say("brb", "brb 5", "afk a sec", "1 sec", "brb food")
-            self.log(f"{c.me().name}: short AFK break")
-            return True
+        if self.s.allow_afk:
+            if st.next_afk_at == 0:
+                st.next_afk_at = now + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+            if st.afk_until and now < st.afk_until:
+                me = c.me()
+                if me.hp < st.afk_hp:
+                    st.afk_until = 0.0                     # attacked while away: come back
+                    self._say("wtf", "omg", "back back")
+                    self.log(f"{me.name}: back early from AFK (attacked)")
+                    return False
+                st.afk_hp = max(st.afk_hp, me.hp)           # regeneration while away is not an attack
+                return True
+            if st.afk_until:
+                st.afk_until = 0.0
+                self._say("back", "re", "back, sorry", "ok back")
+            if now >= st.next_afk_at:
+                if not self._safe_to_step_away(now):
+                    st.next_afk_at = now + random.uniform(45, 120)   # C2: wait for a quiet moment
+                    return False
+                st.afk_until = now + random.uniform(self.s.afk_min, self.s.afk_max)
+                st.next_afk_at = st.afk_until + random.uniform(self.s.afk_every_min, self.s.afk_every_max)
+                st.afk_hp = c.me().hp
+                self._say("brb", "brb 5", "afk a sec", "1 sec", "brb food")
+                self.log(f"{c.me().name}: short AFK break")
+                return True
         return False
 
     def _jitter_interval(self, interval: float) -> float:
@@ -552,6 +604,35 @@ class PartyMember:
         if self._daily_routine(now):
             return
         if self._support(now):
+            return
+        if self.supply_buyer.step(now, is_leader=self.is_leader, in_fight=self._in_fight()):
+            return
+        if self.is_leader and self.hunt_route.level_band != me.level // 5:
+            self.hunt_route.configure(c, self.s, self.log)
+        if (c.map_name == "abandonedcity" and not self._in_fight() and c.combine_inputs()
+                and now >= getattr(self, "_return_due", 0)):
+            self._return_due = now + 60
+            if c.return_to_spawn():
+                self.log(f"{me.name}: returning to combine matching gems")
+                return
+        if me.level >= 45 and c.map_name == "garner" and not self._in_fight() and now >= getattr(self, "_portal_retry", 0):
+            if now >= getattr(self, "_portal_due", 0):
+                distance = math.hypot(me.x - 229900, me.y - 275400)
+                last = getattr(self, "_portal_distance", math.inf)
+                self._portal_stalls = getattr(self, "_portal_stalls", 0) + 1 if distance >= last - 50 else 0
+                self._portal_distance = distance
+                if self._portal_stalls >= 3:
+                    self._portal_stalls = 0
+                    self._portal_retry = now + 60
+                    self.log(f"{me.name}: portal transfer unconfirmed; hunting before retry")
+                else:
+                    self._portal_due = now + 5
+                    if not c.enter_forsaken_city():
+                        c.move_to(229900, 275400)
+            return
+        if c.map_name == "abandonedcity" and self.hunt_route.map_name != c.map_name:
+            self.hunt_route.configure(c, self.s, self.log)
+        if self._use_xp_boosts():
             return
         if self.progress is not None:
             done = self.progress.act(now, busy=self._in_fight())
@@ -692,7 +773,13 @@ class PartyMember:
         f = self.fighter
         if f is None:
             return False
+        previous_drink = f.state.drinking
         if f.drink_if_needed(now):
+            current_drink = f.state.drinking
+            if (current_drink is not None and current_drink != previous_drink
+                    and current_drink[0] == 10000):
+                me = self.conn.me()
+                self.log(f"{me.name}: used Ditto Cake at {me.hp}/{me.max_hp} HP")
             return True
         if not f.is_healer():
             return False
@@ -700,6 +787,27 @@ class PartyMember:
         if done:
             self.log(f"{self.conn.me().name}: {done}")
         return bool(done)
+
+    def _use_xp_boosts(self) -> bool:
+        """Use Senna's XP items at the right moment for their actual game effects."""
+        if self._in_fight():
+            return False
+        c, me = self.conn, self.conn.me()
+        bag = dict(getattr(me, "bag_ids", None) or {})
+        city_distance = math.hypot(me.x - CITY_CENTER[0], me.y - CITY_CENTER[1])
+        away_from_argent_start = c.map_name.casefold() != "garner" or city_distance > 5_000
+        if (away_from_argent_start and HEAVENS_BERRY_ID not in self.xp_boosts_sent
+                and bag.get(HEAVENS_BERRY_ID, 0) > 0 and c.use_item(HEAVENS_BERRY_ID)):
+            self.xp_boosts_sent.add(HEAVENS_BERRY_ID)
+            self.log(f"{me.name}: used Heaven's Berry for its 2x XP effect")
+            return True
+        roster = c.party_roster()
+        if (self.is_leader and len(roster) > 1 and PARTY_EXP_FRUIT_ID not in self.xp_boosts_sent
+                and bag.get(PARTY_EXP_FRUIT_ID, 0) > 0 and c.use_item(PARTY_EXP_FRUIT_ID)):
+            self.xp_boosts_sent.add(PARTY_EXP_FRUIT_ID)
+            self.log(f"{me.name}: used Party EXP Fruit for the party's 1.5x XP effect")
+            return True
+        return False
 
     def _in_fight(self) -> bool:
         target = next((e for e in self._nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
@@ -713,7 +821,7 @@ class PartyMember:
         for _t, item, reason in failures[st.seen_failures:]:
             if reason == "bag full":
                 st.bag_full_until = now + self.s.bag_full_pause
-                self.log(f"{c.me().name}: bag full; looting paused")
+                self.log(f"{c.me().name}: bag full; checking for safe-to-delete junk before retrying loot")
             elif item is not None and reason in _GIVE_UP:
                 st.loot_skip.add(item)
         st.seen_failures = len(failures)
@@ -753,9 +861,27 @@ class PartyMember:
     def _loot(self, now: float) -> bool:
         """Walk to or pick up one drop; True while looting is under way."""
         c, st, s = self.conn, self.state, self.s
-        if not s.loot or now < st.bag_full_until:
+        if not s.loot:
             return False
         me = c.me()
+        # Keep several bag slots open for supplies and drops. If any safe candidate is
+        # exhausted, preserve the rest and keep fighting rather than deleting blindly.
+        if self.appraiser is not None and getattr(me, "bag_known", False):
+            free = me.bag_free()
+            if free <= 2:
+                st.inventory_cleanup_active = True
+            if st.inventory_cleanup_active:
+                cleaned = self._discard_for_space(now, target_free=4)
+                if cleaned:
+                    return True
+                st.inventory_cleanup_active = False
+                if free > 2:
+                    st.discard_blocked.clear()
+                    st.discard_none_logged = False
+            if now < st.bag_full_until:
+                return False
+        elif now < st.bag_full_until:
+            return False
         recent = {m for m, t in st.fought.items() if now - t <= s.loot_window}
         for m in [m for m, t in st.fought.items() if now - t > s.loot_window]:
             del st.fought[m]
@@ -786,6 +912,53 @@ class PartyMember:
             st.timer_intervals.pop("move", None)
             st.busy_until = now + 2.0
         return True
+
+    def _discard_for_space(self, now: float, target_free: int) -> bool:
+        """Delete and confirm one explicitly safe stack before trying another."""
+        c, st = self.conn, self.state
+        bag_slots = getattr(c, "bag_slots", None)
+        discard_grid = getattr(c, "discard_grid", None)
+        if not callable(bag_slots) or not callable(discard_grid) or self.appraiser is None:
+            return False
+        me = c.me()
+        pending = st.discard_pending
+        if pending is not None:
+            item_id, before_count, before_free, sent_at, name = pending
+            current = int((me.bag_ids or {}).get(item_id, 0))
+            if current < before_count or me.bag_free() > before_free:
+                st.discard_pending = None
+                st.bag_full_until = -1e9
+                st.discard_none_logged = False
+                self.log(f"{me.name}: deleted {name} to open bag space")
+                if me.bag_free() >= target_free:
+                    st.inventory_cleanup_active = False
+                    st.discard_blocked.clear()
+                return True
+            if now - sent_at < 3.0:
+                return True
+            st.discard_pending = None
+            st.discard_blocked.add(item_id)
+
+        if me.bag_free() >= target_free:
+            st.inventory_cleanup_active = False
+            st.discard_blocked.clear()
+            st.discard_none_logged = False
+            return False
+
+        candidate = self.appraiser.discard_candidate(bag_slots(), st.discard_blocked)
+        if candidate is None:
+            if not st.discard_none_logged:
+                self.log(f"{me.name}: no safely deletable junk; keeping remaining items")
+                st.discard_none_logged = True
+            return False
+        grid, item_id, count, name = candidate
+        before_count, before_free = int((me.bag_ids or {}).get(item_id, 0)), me.bag_free()
+        if discard_grid(grid, item_id):
+            st.discard_pending = (item_id, before_count, before_free, now, name)
+            st.discard_none_logged = False
+            return True
+        st.discard_blocked.add(item_id)
+        return False
 
     def _attack(self, target, now: float) -> None:
         st = self.state
