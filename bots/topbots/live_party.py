@@ -760,12 +760,12 @@ class PartyMember:
             st.hurt_since, st.hurt_sig, st.hurt_hp, st.hurt_stage = None, None, None, 0
             return False
         sig = (round(me.x / 100), round(me.y / 100))
-        healed = st.hurt_hp is not None and me.hp > st.hurt_hp
+        # Recovery means HP above where the clock started, by a margin: a +1 regeneration tick
+        # between two hits is not recovery while the net trend is still down.
+        healed = st.hurt_hp is not None and me.hp > st.hurt_hp + max(1, 0.02 * me.max_hp)
         if st.hurt_sig != sig or st.hurt_since is None or healed:
             st.hurt_sig, st.hurt_hp, st.hurt_since, st.hurt_stage = sig, me.hp, now, 0
             return False
-        # A lower HP sample means danger is worsening, not that the character made progress.
-        st.hurt_hp = me.hp
         waited = now - st.hurt_since
         event = getattr(self, "_event", None)
         if waited >= HURT_GIVE_UP_AFTER:

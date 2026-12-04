@@ -178,7 +178,7 @@ class LiveAppraiser:
             return False
         if item.id in self._script_item_refs:
             return False
-        protected_terms = ("gem", "voucher", "crystal", "catalyst", "stabiliz", "strengthen",
+        protected_terms = ("recipe", "gem", "voucher", "crystal", "catalyst", "stabiliz", "strengthen",
                            "forge", "fairy", "ticket", "berry", "fruit", "cake", "book", "chest",
                            "apparel", "fashion", "scroll", "potion", "card", "coin", "token",
                            "medal", "statue", "event", "rare", "lucky", "mystic", "demonic",
