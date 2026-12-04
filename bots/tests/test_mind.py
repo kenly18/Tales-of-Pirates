@@ -240,10 +240,10 @@ class LiveRunFixes(unittest.TestCase):
         self.assertEqual(cautious_fc.best_spot(sit(level=46, job="Swordsman", map_name="abandonedcity",
                                                  spots=[unsafe_fc]))[0], None)
 
-    def test_forsaken_city_entry_requires_every_party_member_to_be_level_30_to_45(self):
+    def test_forsaken_city_entry_requires_every_party_member_to_be_level_45(self):
         m = mind(achievement=0.8, immersion=0.0, caution=0.1)
         fc = SpotView("abandonedcity3:undead:1", "Undead", 42, 0, 0)
-        for member_level in (29, 46):
+        for member_level in (29, 30, 44, 46):
             score, reason = m.score_spot(
                 fc, sit(level=45, job="Swordsman", map_name="abandonedcity3",
                         party=[Mate("Teammate", member_level, 90, 100)], spots=[fc]))

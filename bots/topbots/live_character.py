@@ -417,8 +417,11 @@ class LiveCharacter(PartyMember):
         return True
 
     def _forsaken_party_is_eligible(self, me) -> bool:
+        # Owner decision 2026-12-04: every bot that enters is at the phase level (45). The server
+        # admits 30-45 (FORSAKEN_CITY_MIN_LEVEL), but that range is for players.
         max_level = min(self.level_phase, FORSAKEN_CITY_MAX_LEVEL)
-        if not FORSAKEN_CITY_MIN_LEVEL <= me.level <= max_level:
+        min_level = max(FORSAKEN_CITY_MIN_LEVEL, max_level)
+        if not min_level <= me.level <= max_level:
             return False
 
         visible = {member.name.casefold(): member.level for member in self.conn.party_members()}
@@ -427,7 +430,7 @@ class LiveCharacter(PartyMember):
                 continue
             info = self.society.member_info(name) if self.society is not None else None
             level = info.get("level") if info else visible.get(name.casefold())
-            if level is None or not FORSAKEN_CITY_MIN_LEVEL <= level <= max_level:
+            if level is None or not min_level <= level <= max_level:
                 return False
         return True
 
