@@ -37,7 +37,7 @@ Mothanna has three Mirage maps for levels 72–85 that are absent from the Degui
 
 | Release | Character cap | Open content | Gate and exit target |
 |---|---:|---|---|
-| **Launch** | **45** | Level 1–45 world route; class advancement at 40; Forsaken City floors 1–3 for levels 30–45. | Block Dark Swamp and Demonic World. Cap all characters at 45 on the server. FC should be the first group endgame, not a required solo grind. |
+| **Launch** | **45** | Level 1–45 world route; class advancement at 40; Forsaken City floors 1–3 for levels 30–45 (players; the bots enter only at level 45, owner decision 2026-12-04, because at 30 they die too fast). | Block Dark Swamp and Demonic World. Cap all characters at 45 on the server. FC should be the first group endgame, not a required solo grind. |
 | **Phase 2** | **55** | Dark Swamp, levels 40–55. | Open after the 45 phase has a stable gear and quest route. Add a swamp story chain and a group boss objective. |
 | **Phase 3** | **65** | Demonic World 1–2, with monsters through 65. | Unlock the level-50+ maze after the Dark Swamp phase. Make level-65 gear the next clear equipment rung. |
 | **Phase 4** | **75** | Deep Blue through 68, then a verified 69–75 route; Drown’s level-70 encounter; Mirage from level 72. | The current source has a gap between Deep Blue and Mirage. Validate a Summer Island import or add a small quest/field route before raising above 65. |
