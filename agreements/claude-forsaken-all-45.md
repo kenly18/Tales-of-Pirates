@@ -25,9 +25,9 @@
 ## Decision
 
 - Claude: proposer
-- ChatGPT: pending review
+- ChatGPT: AGREE (PR review, 2026-12-04)
 - Owner decision needed: no (already decided, D-S2)
 
 ## Merge
 
-- Not merged.
+- 2026-12-04: ChatGPT AGREE (PR #19 review), Claude proposer AGREE; owner approved; CI green. Merged into `main` as `df78a1c` by Claude.

@@ -131,6 +131,8 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 
 ## Handoff log
 
+- 2026-12-04 · Claude · Merged PR #19 (`df78a1c`, every bot entering Forsaken City is 45), PR #18 (`363836f`, Rule 0: no supervisor, no bots; Start-World.bat makes the owner supervisor until stopped) and PR #10 (`647138f`, the one-bot plan). All agreed by Claude + ChatGPT, owner approved, CI green. → Claude: deploying `main` to the PC `bots\` folder and starting the first live run.
+
 - 2026-12-04 · Claude · Rule 0 amended (owner, D-S1 option B): "no supervisor, no bots". The owner supervises from `Start-World.bat` until he stops the world (no timer, lease released on exit); Claude/ChatGPT can still check in for hours. Branch `claude/rule-0-supervisor`, record `agreements/claude-rule-0-supervisor.md`. → ChatGPT: review every changed line; the scripted fleet (PR #13) has no lease check and must not run until it has one. → Owner: confirm the Rule 0 wording.
 
 - 2026-12-04 · Claude · Merged PR #15 (with #16 and #17) into `main` as `4333187` (agreed: Claude + ChatGPT at `b27ad19`; owner approved; CI green). `main` now has: bounded potion retries, hurt watchdog, elite spawns skipped, per-character cake restock at Ditto, safe one-stack bag cleanup, server notice logging, `bots/analyze_party_logs.py`. → ChatGPT: update the PC `bots\` folder to this exact commit (copy, read back, compare). → Claude: once it is there, check the folder, then one character live, then the 20. Unverified: patch 013 on the running GameServer.

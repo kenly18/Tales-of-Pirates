@@ -33,9 +33,9 @@
 ## Decision
 
 - Claude: proposer
-- ChatGPT: pending review
+- ChatGPT: AGREE (PR review, 2026-12-04)
 - Owner: approved in chat 2026-12-04 (option B, no timer; "go ahead" 15:15, "fix it all" 15:22). He can still change the wording at any time.
 
 ## Merge
 
-- Not merged.
+- 2026-12-04: ChatGPT AGREE (PR #18 review), Claude proposer AGREE; owner approved; CI green. Merged into `main` as `363836f` by Claude.
