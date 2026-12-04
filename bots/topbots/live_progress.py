@@ -99,6 +99,7 @@ class _ProgressState:
     skill_due: float | None = None
     gear_due: float | None = None
     seen_bag: frozenset = frozenset()
+    gear_requirements: tuple[int, int] | None = None
     maxed_skills: set = field(default_factory=set)
     tried_skill: tuple | None = None    # (skill ID, level before, points before, time)
     tried_gear: set = field(default_factory=set)
@@ -123,6 +124,12 @@ class LiveProgress:
         job = str(self.conn.me().job or "").strip()
         if job.casefold() == "newbie":
             family = self._newbie_family
+            if hasattr(self.conn, "body"):
+                from .live_shopping import planned_jobs
+                from .knowledge import JOBS
+                family = JOBS.get(planned_jobs(self.conn.body(), 0)[1], family)
+                if family not in BUILDS:
+                    family = self._newbie_family
         else:
             family = next((name for name in BUILDS if name.casefold() == job.casefold()), None)
             if family is None:
@@ -217,6 +224,11 @@ class LiveProgress:
         if items is None or not len(items):
             return None
         bag = frozenset(c.me().bag_ids or {})
+        requirements = (c.me().level, c.job_id()) if hasattr(c, "job_id") else (c.me().level, c.me().job)
+        if requirements != st.gear_requirements:
+            st.gear_requirements = requirements
+            st.tried_gear.clear()
+            st.gear_due = now + self.rng.uniform(self.s.gear_delay_min, self.s.gear_delay_max)
         if bag != st.seen_bag:
             st.seen_bag = bag
             st.gear_due = now + self.rng.uniform(self.s.gear_delay_min, self.s.gear_delay_max)
@@ -238,6 +250,7 @@ class LiveProgress:
             return None
         st.tried_gear.add(best.id)                             # one try each; the bag check confirms
         if c.equip(best.id):
+            st.gear_due = now + 5
             return f"put on {best.name}"
         return None
 

@@ -71,6 +71,16 @@ class TerrainReaderTests(unittest.TestCase):
             end_cell = (end[0] // 50, end[1] // 50)
             self.assertTrue(self.terrain._line_walkable(start_cell, end_cell))
 
+    def test_path_avoids_dangerous_monster_cells(self):
+        safe = lambda x, y: (x, y) not in {(3, 3), (4, 3)}
+        route = self.terrain.find_path(75, 175, 275, 175, safe_cell=safe)
+        self.assertIsNotNone(route)
+        self.assertEqual(route[-1], (275, 175))
+        for start, end in zip(route, route[1:]):
+            self.assertTrue(self.terrain._line_walkable(
+                (start[0] // 50, start[1] // 50),
+                (end[0] // 50, end[1] // 50), safe))
+
     def test_path_rejects_corner_cutting_and_unbounded_routes(self):
         route = self.terrain.find_path(75, 175, 275, 175, max_points=2)
         self.assertIsNone(route)

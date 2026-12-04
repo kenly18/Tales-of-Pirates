@@ -143,7 +143,8 @@ class TerrainMap:
         y = block_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
         return bool(self.area(x, y) & (AREA_LAND | AREA_BRIDGE))
 
-    def _line_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
+    def _line_walkable(self, start: tuple[int, int], end: tuple[int, int],
+                       safe_cell=None) -> bool:
         """Supercover traversal: reject blocked cells, including diagonal corner cuts."""
         x, y = start
         end_x, end_y = end
@@ -152,13 +153,16 @@ class TerrainMap:
         sx = 1 if dx > 0 else -1
         sy = 1 if dy > 0 else -1
         ix = iy = 0
-        if not self._path_cell_walkable(x, y):
+        def allowed(cx, cy):
+            return self._path_cell_walkable(cx, cy) and (safe_cell is None or safe_cell(cx, cy))
+
+        if not allowed(x, y):
             return False
         while ix < nx or iy < ny:
             decision = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx
             if decision == 0:
-                if (ix < nx and not self._path_cell_walkable(x + sx, y)
-                        or iy < ny and not self._path_cell_walkable(x, y + sy)):
+                if (ix < nx and not allowed(x + sx, y)
+                        or iy < ny and not allowed(x, y + sy)):
                     return False
                 x, y = x + sx, y + sy
                 ix, iy = ix + 1, iy + 1
@@ -166,7 +170,7 @@ class TerrainMap:
                 x, ix = x + sx, ix + 1
             else:
                 y, iy = y + sy, iy + 1
-            if not self._path_cell_walkable(x, y):
+            if not allowed(x, y):
                 return False
         return True
 
@@ -246,6 +250,7 @@ class TerrainMap:
         max_points: int = MAX_MOVE_POINTS,
         max_expansions: int = MAX_PATH_EXPANSIONS,
         partial: bool = False,
+        safe_cell=None,
     ) -> list[tuple[int, int]] | None:
         """Find a bounded, string-pulled route; return None if it cannot be sent safely.
 
@@ -264,6 +269,10 @@ class TerrainMap:
         goal = (int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT))
         if start == goal:
             return [(int(start_x), int(start_y)), (int(end_x), int(end_y))]
+
+        def allowed(cell_x, cell_y):
+            return self._path_cell_walkable(cell_x, cell_y) and (
+                safe_cell is None or (cell_x, cell_y) == start or safe_cell(cell_x, cell_y))
 
         def heuristic(cell: tuple[int, int]) -> float:
             dx, dy = abs(goal[0] - cell[0]), abs(goal[1] - cell[1])
@@ -289,11 +298,11 @@ class TerrainMap:
             for dx, dy, step_cost in _NEIGHBORS:
                 neighbor = (current[0] + dx, current[1] + dy)
                 nx, ny = neighbor
-                if not self._path_cell_walkable(nx, ny):
+                if not allowed(nx, ny):
                     continue
                 if dx and dy and (
-                    not self._path_cell_walkable(current[0] + dx, current[1])
-                    or not self._path_cell_walkable(current[0], current[1] + dy)
+                    not allowed(current[0] + dx, current[1])
+                    or not allowed(current[0], current[1] + dy)
                 ):
                     continue
                 next_cost = cost + step_cost
@@ -323,7 +332,8 @@ class TerrainMap:
         while current_index < len(cells) - 1:
             next_index = len(cells) - 1
             while next_index > current_index + 1 and not self._line_walkable(
-                cells[current_index], cells[next_index]
+                cells[current_index], cells[next_index],
+                None if safe_cell is None else lambda x, y: (x, y) == start or safe_cell(x, y)
             ):
                 next_index -= 1
             pulled.append(next_index)
@@ -347,12 +357,13 @@ class TerrainMap:
         endpoint = (int(end_x), int(end_y))
         if endpoint != points[-1]:
             points.append(endpoint)
-        points = self._smooth(points)
+        if safe_cell is None:
+            points = self._smooth(points)
         if len(points) > max_points:
             if not partial:
                 return None
             points = points[:max_points]         # the first leg; every segment was checked
-        curved = self._curve_waypoints(points)
+        curved = self._curve_waypoints(points) if safe_cell is None else points
         return curved if len(curved) <= max_points else points
 
     def area(self, x: float, y: float) -> int:
