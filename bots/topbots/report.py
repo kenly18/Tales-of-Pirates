@@ -10,7 +10,9 @@ For each character over a time window:
 * **danger**: deaths and retreats per hour;
 * **company**: share of time in a party;
 * **progress**: levels gained, skills learned, chests opened, career steps done;
-* **struggles**: what its career logged as holding it back.
+* **struggles**: what its career logged as holding it back;
+* **stalls**: potions that stopped working, hurt characters that stood still and what un-stuck
+  them (events `potion_stalled`, `hurt_step_away`, `hurt_walk_to_town`, `stuck_hurt`).
 
 Nothing here is a verdict on its own; it is what to look at after every change, so "better
 than a bot" is something the logs can show (owner, 2026-11-30).
@@ -23,6 +25,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ACTIVITIES = ("hunt", "rest", "retreat", "town", "explore", "socialize")
+STALL_EVENTS = ("potion_stalled", "hurt_step_away", "hurt_walk_to_town", "stuck_hurt")
 
 
 def _ts(row: dict) -> datetime | None:
@@ -127,6 +130,7 @@ def character_report(rows: list[dict], end: datetime | None = None) -> dict:
         "opened": [r.get("chest") for r in rows if r["type"] == "opened"],
         "career_done": career_done,
         "struggles": struggles,
+        "stalls": {k: kinds[k] for k in STALL_EVENTS if kinds.get(k)},
     }
 
 
@@ -147,6 +151,9 @@ def format_report(report: dict[str, dict]) -> str:
         share = r["share"]
         extra = ", ".join(filter(None, [", ".join(f"learned {x}" for x in r["learned"]),
                                         "; ".join(r["struggles"][:2])]))
+        stalls = r.get("stalls") or {}
+        if stalls:
+            extra = (extra + "; " if extra else "") + "stalls " + ", ".join(f"{k} x{v}" for k, v in stalls.items())
         lines.append(f"{bot:12} {r['online_minutes']:>5.0f}m {share.get('hunt', 0):>3}% {share.get('rest', 0):>3}% "
                      f"{r['party_pct']:>4}% {r['spots']:>5} {r['deaths_per_hour']:>8} {r['levels']:>9}  {extra}")
     return "\n".join(lines)
