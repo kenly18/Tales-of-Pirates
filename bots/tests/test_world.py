@@ -201,10 +201,8 @@ class WorldTests(unittest.TestCase):
         ch = self.character("lead", caution=0.5, social=0.0)
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
-        # Isolate the retreat path; other tests cover the normal potion-first response.
-        session = next(s for s in self.gate.players() if s.actor.name == "Ayla")
-        session.actor.bag = {grid: row for grid, row in session.actor.bag.items() if row[0] != 1847}
-        ch.conn.me().bag_ids.pop(1847, None)
+        # Isolate the retreat path from every restore item; other tests cover potion-first behavior.
+        ch.fighter.drink_if_needed = lambda _now: False
         self.gate.hurt("Ayla", 15)                  # 15 of 200 HP, mid-fight
         moves_before = len(self.gate.move_requests)
         self.run_world(5, until=lambda: ch.decision.activity == "retreat"
