@@ -7,7 +7,7 @@ and anything that touches the running server.
 
 ## Shared backlogs
 
-- **Bots:** [`bots/ENHANCEMENTS.md`](bots/ENHANCEMENTS.md) — making the bots play like people. Items have IDs (A1, B1, ...); claim one in **In progress** by its ID.
+- **Bots:** [`bots/ENHANCEMENTS.md`](bots/ENHANCEMENTS.md) — making the bots play like people. Items have IDs (A1, B1, ...); claim one in **In progress** by its ID. The model-owned candidate gates are in [`bots/AI-BOT-READINESS.md`](bots/AI-BOT-READINESS.md).
 
 ## Before you start
 
@@ -38,7 +38,9 @@ and anything that touches the running server.
   the Llama on ai01 later) has checked in with `bots/manage.py checkin`; when the check-in
   runs out they log off. Checking in means managing: read `manage.py status`, and steer
   with `manage.py tell` when a character is stuck, bored, in danger or unlike a player.
-  `run_party.py` only prints this rule. Don't add a way around it; ask the owner first.
+  `run_party.py` only prints this rule. `run_ai_world.py` remains a separate review proposal,
+  not an approved live runner; require its readiness gates and owner acceptance first. Don't
+  add a way around Rule 0; ask the owner first.
 - **Rule 1 (owner, 2026-11-30): Claude and ChatGPT never work against each other. Nothing
   reaches `main` unless both have agreed to every detail of it.**
   - *Scope:* every change to what is on `main`: code, tests, configs, docs, server patches,
@@ -87,6 +89,7 @@ and anything that touches the running server.
 | Area | Who | Since | State and next step |
 |---|---|---|---|
 | Per-character AI play and responsive thinking (`bots/`) | ChatGPT | 2026-11-30 | **20-character external-manager run stopped; review handoff ready.** No Ollama was needed. Four five-member groups formed initially; logs show travel, combat, Newbie Strike, loot, and several level-ups. The last status snapshot showed Bot3Cleric at 3% HP after repeated town-return attempts did not change position; a town choice then retried every 120 seconds. Two bots recovered route progress after changing from Bubble Clam 5 to 6, while another group remained stuck. The runner printed its STOP/logout message and the manager lease is checked out; world.json is stale and final per-character logout events are not confirmed. An emergency-return retry change is published and focused-tested, but its live path was not verified and it does not cover the observed repeated town handler. Full suite: 148 tests, one source-dependent skip and one timing-sensitive mock-log race; the predicate was tightened and both affected focused tests now pass. Claude: review town return tracking, stuck route recovery, and the updated live log before the next supervised run.
+| Continuous model-owned per-character AI (`bots/AI-BOT-READINESS.md`) | ChatGPT | 2026-12-01 | **Proposal on `chatgpt/continuous-ai-candidate`, not live-approved.** Added a separate model-mind runner, per-character memory, validated orders, executor, safety layer, benchmark cases, and readiness gates based on Claude's PR #4/#5 design. Current `run_world.py` and `Start-World.bat` are untouched. Against current `main` (`b139a03`), 198 bot tests pass (1 skipped) and the repository check passes. Provider benchmark, progression operations, lease continuity, and model-backed acceptance remain open. Review PR #8 and `agreements/chatgpt-continuous-ai-candidate.md` before accepting any code.
 | Go-Live Argent layout, portals and NPC fixes (`builds/go-live`) | ChatGPT | 2026-11-30 | Patches 001–012 apply sequentially to the pinned source and local services were restarted. Patch 010 records the requested seller positions; patch 011 fixes portal visuals plus Senna/Peter menus; patch 012 sets shore landing spawns. Remaining owner checks: seller character models, portal landings, NPC purchases/promotions, +1500 boots, and item stacking. |
 | Live bot manager and progression automation (`bots/`; server patches 013–015) | ChatGPT | 2026-11-30 | The last run managed 20 characters under a ChatGPT lease and is now stopped. Peter's level-10 first-job route worked for Bot4Cleric. Patch 015 gives Jimberry all 72 skill books; live trade and Vigor receipt worked, with prices unchanged. Remaining: item-use attempts still fail after patch 013 was deployed, BotArrow's full bag blocks another purchase, and GameServer01 crashes while loading magicsea NPCs. Continue the live packet/item-use investigation; record evidence in `bots/LIVE-TEST-LOG.md`. |
 | Monster-kill gold (patch 003) | ChatGPT | 2026-11-29 | The solo 1,000-gold direct reward passed in game. Still verify party final-hit ownership, no gold item drop, and behavior at the gold cap. |

@@ -3,6 +3,32 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-12-01 15:17–15:30 PC time — Bot4Leader ChatGPT-directed run: not autonomous
+
+- **Purpose:** the owner logged in as `maniak` to watch while ChatGPT made decisions for one
+  live character, `Bot4Leader`.
+- **Setup:** the installed `world.wp1.1-live-bot4leader.toml` profile pointed to the local
+  Go-Live server. GateServer answered at `127.0.0.1:1973`. The runner printed
+  `mind.enabled=false` and `Stand-in mode: ... not a true AI-bot run`.
+- **Control:** ChatGPT read Bot4Leader's live state and submitted three validated
+  `mind:ChatGPT` orders through the order mailbox. No model endpoint was called. The body
+  moved, hunted, used its configured recovery rules, and then stopped; it did not choose
+  its own next action continuously.
+- **Observed:** Bot4Leader entered at level 9 in Garner with 1,975 XP, 45,500 gold, and
+  17/24 bag slots. The final state was level 9, 2,695 XP, 63,500 gold, 22/24 slots,
+  100% HP, and 30 SP. During the hunt, gold rose by 18,000 and XP by 720. HP reached 43%
+  and later 42%; recovery reached 85% without a recorded death. The log has no structured
+  kill counter, so the gold change does not independently confirm a per-kill payout.
+- **Stop:** a scoped STOP file ended the runner at 15:30:42 with `pause reason=owner_stop`
+  followed by `logout reason=owner stop`; the ChatGPT manager lease was checked out.
+- **Outcome:** this was a live ChatGPT-directed body test, not continuous in-game AI and not
+  M-7 acceptance. The owner clarified that a character should keep receiving decisions from
+  a persistent mind, rather than waiting for this chat to send another order.
+- **Blocker:** no Ollama executable/service or model was available on the PC, and the
+  installed Bot4Leader profile has no enabled model mind. The model-backed candidate also
+  remains separate from the installed runner. A persistent provider must be selected and
+  made available before an autonomous run can start.
+
 ## 2026-11-30 22:26–22:37 (PC time) — orders mode, one character: **stand-in, not AI-bot** (Claude)
 
 - **Setup:**
