@@ -198,6 +198,12 @@ class DiscardPolicy(unittest.TestCase):
         policy = self._policy(items, scripts="")
         self.assertEqual([i for i in range(1, 6) if policy.safe_to_discard(i)], [])
 
+    def test_a_recipe_is_never_offered_even_if_cheap_and_deletable(self):
+        policy = self._policy([_item(6593, "Dumpling Recipe", price=1), _item(4396, "Frozen Root")], scripts="")
+        self.assertFalse(policy.safe_to_discard(6593))
+        self.assertTrue(policy.safe_to_discard(4396))
+        self.assertEqual(policy.discard_candidate({0: (6593, 1)}), None)
+
     def test_the_cheapest_safe_stack_is_chosen_and_blocked_ids_are_skipped(self):
         items = [_item(10, "Frozen Root", price=2), _item(11, "Bee Antenna", price=12)]
         policy = self._policy(items, scripts="")

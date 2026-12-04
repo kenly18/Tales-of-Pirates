@@ -231,7 +231,7 @@ class _State:
     seen_failures: int = 0
     seen_stalls: int = 0                              # kit stall events already logged
     hurt_sig: tuple | None = None                     # (x, y) while hurt; incoming damage is not progress
-    hurt_hp: int | None = None                        # last HP; only a rise counts as recovery
+    hurt_hp: int | None = None                        # HP when the clock started; recovery = above it by a margin
     hurt_since: float | None = None
     hurt_stage: int = 0                               # 0 none, 1 stepped away, 2 walking to town, 3 gave up
     hurt_walk_at: float = -1e9
@@ -752,7 +752,8 @@ class PartyMember:
         45 s: step away from whatever is near (breaks a stuck fight state). 120 s: walk to the
         map's town point on foot, a leg every 6 s (the Old Ticket is refused under 50% HP,
         and move_to sends only the first leg). 10 min: say so loudly; a person or the runner
-        decides. Any change in HP or position resets it, so a fight that is going on is left alone.
+        decides. Moving, or HP recovering above where the clock started (by 2% of max HP), resets it;
+        taking damage does not, so a character that is being hit still gets pulled out.
         """
         c, st = self.conn, self.state
         me = c.me()
