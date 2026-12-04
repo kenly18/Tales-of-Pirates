@@ -84,7 +84,9 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
 
 ### C0: Start from the healthy base
 
-- Branch `chatgpt/one-bot` from `main`, and run the suite: 144 tests should pass.
+- **Update 2026-12-04: PR #11 is now the base.** `kenly18-bot-progression-core` (draft, 152 tests pass, ChatGPT agrees at `81c8021`) already does most of C1 and the phase part of C3: `character_ai_provider = "none"` by default, the AI stale-check no longer logs the world out (E2), every character is ticked without a fresh AI action (E1), self-care and the career goal are back, `level_phase = 45` caps the grounds, and a level-45 eligible party walks to the Forsaken City portal. Merge it first (both AGREE), then build the rest on top of it.
+- **Overlaps to settle before more building.** PR #12 (`smart-bot-runtime`, base `go-live-server-build`, conflicting) reworks travel and safety, which is C2. PR #13 (`consolidate-scripted-bots`) adds a second runner, `run_scripted_party.py`, with its own level-45 route, and deletes `run_live.py` and the World start files. Two runners and two Forsaken City routes break "one bot type". The owner decides which runner stays. Claude's recommendation: the rule-based mind in `run_world.py` stays (PR #11), and anything useful in #12 and #13 (travel, safety, shopping, class steps) is rebased onto it as its own small PR.
+- Branch `chatgpt/one-bot` from `main` (with PR #11 merged), and run the suite.
 - Take PR #5's `safety.py`, `travel.py` and `grounds.py` from `claude/wp-2-orders-executor`, plus the tests named in C2 and C3.
 - Take PR #9's `_listen` logic from `claude/play-with-owner`.
 - Don't take the executor, the orders and order commands, `mind_service.py`, `mind_model.py`, `brief.py` or `runtime.py`.
@@ -136,6 +138,12 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
    - Forsaken City only from level 30, and only in a party unless the bot's caution is low.
 
    The numbers are owner decision D-S2.
+3a. **The route to Forsaken City (source-backed, corrected 2026-12-04).**
+   - The pinned upstream source opens the portal on `magicsea`, only at hours 02, 06, 10, 14, 18 and 22 (`abandonedcity/ctrl.lua`), and `entry.lua` admits levels 30 to 45 only.
+   - **Go-Live changes that.** Patch 006 moves the entry to `garner` (Argent City) and opens it all the time; patches 011 and 012 fix its look and the arrival point. So on this server the route is one map: walk to the portal actor in Argent, then the map changes to `abandonedcity`. There is no boat leg and no timed window to wait for.
+   - The bot must use the portal actor's server-synchronized position (`event_name == "Forsaken City"`), stop inside the 350-unit touch range (it stops within 100), and never guess coordinates or send an unverified interaction packet. If the actor isn't synchronized it waits and logs `forsaken_entry_unseen`.
+   - The whole party must be level 30 to 45 and a safe Forsaken City ground must exist, or it doesn't go.
+   - **Still open, tracked, not claimed done:** the route starts only from Argent. Other maps, the upstream timed Shaitan portal and boat itineraries are not supported. Until a map-route graph exists, a level-45 bot that is not in Argent rests safely. Little Daniel's generator recipe can't be verified (the pinned `NpcScript01.lua` is a broken symlink), so no cost is asserted.
 4. Tests: port PR #5's `GroundTests` (joining into mixed regions within a level band; any listed monster at a safe level). Add hunting that works through a ground's spawn points when nothing is in sight, and the phase cap.
 
 ### C4: It hears and answers (the only new code)
@@ -257,9 +265,20 @@ Run 1 character for 1 hour, then 5 characters for 2 hours, then all 20 for an ev
   - lines heard and answered;
   - response time;
   - repeats.
+- **Forsaken City gate (the capstone goal stays "incomplete" until this passes live):**
+  - an eligible party (all level 30 to 45) in Argent walks to the synchronized portal actor, the map changes to `abandonedcity`, and it hunts a mind-approved ground;
+  - a character outside the 30 to 45 window, or a party with one ineligible member, does not enter;
+  - with the actor not synchronized, it waits and logs `forsaken_entry_unseen` instead of guessing;
+  - a character at level 45 never levels past the gate (it disengages outside Forsaken City).
 - **The owner's own look:** does it play and talk like a person?
 
 Record each run in `LIVE-TEST-LOG.md`.
+
+### Run logs and secrets (rule for every package and every upload)
+
+- Raw run logs, `bot-data*/` and anything with a bot account name, a login or secondary-password setup line stay on the owner's PC. They are never committed, pushed or pasted into a PR. GitHub's automatic review is right to block them.
+- What goes to GitHub is a redacted summary: characters labelled `Bot01` to `Bot20`, no account names, no passwords or setup messages, numbers only (deaths, xp, time stuck, parties, route results).
+- Before any push of logs or summaries, `py -3 tools/check_repo.py` must pass, and the author greps the files for account names first.
 
 ## 5. Evidence carried over (from the PR #5 body spec, E1-E12)
 
@@ -281,7 +300,8 @@ Record each run in `LIVE-TEST-LOG.md`.
 ## 6. Owner decisions
 
 - **D-S1, Rule 0.** Today's wording is "no AI manager, no bots". Proposed: "no checked-in supervisor, no bots". The supervisor can be the owner, ChatGPT or Claude, and `Start-World.bat` checks the owner in when he starts it. The bots no longer need an AI to play; the lease stays the off switch.
-- **D-S2, level phase.** 45, with Forsaken City from level 30, as in `PROGRESSION-PLAN.md`?
+- **D-S2, level phase.** 45, with Forsaken City from level 30, as in `PROGRESSION-PLAN.md`? (PR #11 enters Forsaken City only at level 45, with the whole party between 30 and 45.)
+- **D-S4, one runner.** PR #13's scripted fleet and PR #11's `run_world.py` are two runners. Keep `run_world.py` (recommended), or keep the scripted fleet?
 - **D-S3, later.** If a cheap way to run an AI turns up (for example a GPU in ai01), set `character_ai_provider` and `ai_chat`. Nothing else changes.
 
 ## 7. Rule 1
