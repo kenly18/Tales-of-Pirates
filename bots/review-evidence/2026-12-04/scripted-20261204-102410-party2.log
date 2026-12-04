@@ -1,0 +1,581 @@
+Bot2Leader: loaded a 6-spot hunt route on garner
+Bot2Leader is in garner at (222375, 278325)
+Bot2Leader: level 14
+Bot2Leader: no safely deletable junk; keeping remaining items
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Cleric   logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 23/24  gold 131499  party: no party  target: None  at (222375,278325)
+Bot2Leader: got 1 x Range Mastery -> later: not in the item table as a known type, so I'm keeping it
+Bot2Leader: bought 1 Range Mastery from Grocery - Jimberry
+Bot2Leader: reading Range Mastery
+  Bot2Cleric   login attempt in progress for 14.9s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: walking to hunt spot 1/6 at (222375,278325)
+Bot2Leader: reading Range Mastery
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Leader: hunt spot 1/6 is quiet
+Bot2Leader: could not use Range Mastery: the server didn't take it (2 tries; leaving it in the bag)
+  Bot2Cleric   login attempt in progress for 29.9s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (219312,270812)
+Bot2Leader: couldn't buy Pickaxe; bag full; will retry later
+Bot2Leader: walking to hunt spot 1/6 at (222375,278325)
+  Bot2Cleric   login attempt in progress for 45.1s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (223974,276833)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Leader: moving party to hunt spot 2/6 at (223661,251161) (area quiet)
+Bot2Leader: walking to hunt spot 2/6 at (223661,251161)
+  Bot2Cleric   login attempt in progress for 60.2s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (223562,274420)
+  Bot2Cleric   login attempt in progress for 75.3s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (219512,270612)
+Bot2Leader: couldn't buy Pickaxe; bag full; will retry later
+Bot2Leader: put on Coarse Boots
+Bot2Leader: bag full; checking for safe-to-delete junk before retrying loot
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 90.4s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224163,274480)
+  Bot2Cleric   login attempt in progress for 105.5s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 120.6s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (223056,276338)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 140.9s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+  Bot2Cleric   login attempt in progress for 156.1s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 171.2s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (223185,276124)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 188.8s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+  Bot2Cleric   login attempt in progress for 203.8s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 219.0s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (223105,276258)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 237.3s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+  Bot2Cleric   login attempt in progress for 252.5s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 267.8s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (223121,276230)
+  Bot2Cleric   login attempt in progress for 282.9s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 298.6s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224159,274200)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 320.7s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+  Bot2Cleric   login attempt in progress for 335.8s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 350.9s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224131,272236)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 377.4s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+  Bot2Cleric   login attempt in progress for 392.6s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 407.7s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224143,273046)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 433.0s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+  Bot2Cleric   login attempt in progress for 448.3s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Cleric   login attempt in progress for 463.5s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Blade    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224152,273731)
+Bot2Cleric is in garner at (223200, 278700)
+Bot2Cleric: level 14
+Bot2Cleric: no safely deletable junk; keeping remaining items
+Bot2Cleric: reading Diligence
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Leader: invited Bot2Cleric
+  Bot2Blade    login attempt in progress for 22.3s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101166  party: no party  target: None  at (219312,270812)
+      invite from Bot2Leader (7)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: reading Diligence
+Bot2Cleric: could not use Diligence: the server didn't take it (2 tries; leaving it in the bag)
+  Bot2Blade    login attempt in progress for 37.4s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 23/24  gold 101166  party: no party  target: None  at (221609,277034)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: invited Bot2Cleric
+  Bot2Blade    login attempt in progress for 52.5s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 23/24  gold 101166  party: no party  target: None  at (222375,278325)
+      invite 7 cancelled (reason 2)
+      invite from Bot2Leader (7)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224012,270675)
+Bot2Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot2Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+  Bot2Blade    login attempt in progress for 68.5s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: no party  target: None  at (222375,278325)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Leader: invited Bot2Cleric
+  Bot2Blade    login attempt in progress for 84.7s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: no party  target: None  at (219312,270812)
+      invite 7 cancelled (reason 2)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (222375,278325)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Blade    login attempt in progress for 99.7s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: no party  target: None  at (219312,270812)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: no party  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: invited Bot2Cleric
+Bot2Cleric: accepted Bot2Leader's invite
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: walking to hunt spot 2/6 at (223661,251161)
+  Bot2Blade    login attempt in progress for 124.4s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (223975,269375)
+      invite from Bot2Leader (7)
+      party: Bot2Leader, Bot2Cleric
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (224143,273140)
+      party: Bot2Leader, Bot2Cleric
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Blade    login attempt in progress for 145.6s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (222375,278325)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Blade    login attempt in progress for 160.7s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (222566,269541)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Blade    login attempt in progress for 176.2s
+  Bot2Arrow    logging in in 0.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (224157,274106)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: walking to hunt spot 2/6 at (223661,251161)
+Bot2Blade is in garner at (219400, 277900)
+Bot2Blade: level 14
+Bot2Blade: no safely deletable junk; keeping remaining items
+Bot2Blade: reading Concentration
+  Bot2Arrow    login attempt in progress for 23.1s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: no party  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (223975,265646)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (222375,278325)
+  Bot2Arrow    login attempt in progress for 38.4s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: no party  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (219312,270412)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (222375,278325)
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Leader: invited Bot2Blade
+  Bot2Arrow    login attempt in progress for 54.5s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: no party  target: None  at (224875,277025)
+      invite from Bot2Leader (7)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric  target: None  at (219312,270412)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric  target: None  at (222375,278325)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Blade: accepted Bot2Leader's invite
+Bot2Blade: reading Concentration
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Arrow    login attempt in progress for 70.2s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (220705,269775)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223282,275963)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade
+Bot2Blade: could not use Concentration: the server didn't take it (2 tries; leaving it in the bag)
+Bot2Blade: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Blade: walking to hunt spot 2/6 at (223661,251161)
+  Bot2Arrow    login attempt in progress for 88.7s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223266,275991)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222510,269375)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+Bot2Blade: reading Taunt
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Arrow    login attempt in progress for 104.8s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224004,270050)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Arrow    login attempt in progress for 124.4s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223996,264087)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224004,270050)
+  Bot2Arrow    login attempt in progress for 149.5s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223975,265650)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Arrow    login attempt in progress for 190.5s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224008,270331)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 124/124  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (219312,270412)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+Bot2Blade: reading Taunt
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: put points into SPR +1
+  Bot2Arrow    login attempt in progress for 209.5s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 127/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (220705,269775)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223073,276311)
+Bot2Blade: could not use Taunt: the server didn't take it (2 tries; leaving it in the bag)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+  Bot2Arrow    login attempt in progress for 231.0s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+Bot2Blade: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Arrow    login attempt in progress for 271.5s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223993,264292)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223993,264680)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224034,273800)
+  Bot2Arrow    login attempt in progress for 307.1s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223995,264181)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+  Bot2Arrow    login attempt in progress for 328.4s
+  Bot2Scout    logging in in 0.0s
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (219312,270412)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+Bot2Arrow is in garner at (224500, 270300)
+Bot2Arrow: level 14
+Bot2Arrow: no safely deletable junk; keeping remaining items
+Bot2Arrow: reading Heal
+Bot2Leader: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Leader: invited Bot2Arrow
+  Bot2Scout    login attempt in progress for 17.3s
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: no party  target: None  at (224500,270300)
+      invite from Bot2Leader (7)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (219312,270412)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Scout    login attempt in progress for 32.8s
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: no party  target: None  at (223401,272901)
+      invite 7 cancelled (reason 2)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (222321,269375)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223584,274201)
+Bot2Arrow: couldn't buy Vigor; bag full; will retry later
+Bot2Blade: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Blade: walking to hunt spot 2/6 at (223661,251161)
+  Bot2Scout    login attempt in progress for 64.0s
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: no party  target: None  at (223401,272901)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223996,264012)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223537,269425)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+Bot2Arrow: reading Heal
+Bot2Scout is in garner at (169169, 294925)
+Bot2Arrow: could not use Heal: the server didn't take it (2 tries; leaving it in the bag)
+Bot2Scout: level 14
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: invited Bot2Arrow
+Bot2Leader: invited Bot2Scout
+Bot2Scout: deleted Dark Tortoise Bones to open bag space
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: no party  target: None  at (223401,272901)
+      invite from Bot2Leader (7)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224672,276938)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (223995,264212)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: no party  target: None  at (169169,294925)
+      invite from Bot2Leader (7)
+Bot2Arrow: couldn't buy Vigor; bag full; will retry later
+Bot2Arrow: accepted Bot2Leader's invite
+Bot2Scout: no safely deletable junk; keeping remaining items
+Bot2Scout: reading Concentration
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (223401,272901)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (224672,276938)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (223428,269437)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (224009,270395)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: no party  target: None  at (169169,294925)
+      invite 7 cancelled (reason 2)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Scout: reading Concentration
+Bot2Arrow: couldn't buy Vigor; bag full; will retry later
+Bot2Arrow: walking to hunt spot 2/6 at (223661,251161)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: invited Bot2Scout
+Bot2Leader: walking to hunt spot 2/6 at (223661,251161)
+Bot2Scout: could not use Concentration: the server didn't take it (2 tries; leaving it in the bag)
+Bot2Scout: accepted Bot2Leader's invite
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (223995,264014)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: no party  target: None  at (169169,294925)
+      invite from Bot2Leader (7)
+Bot2Scout: reading Taunt
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Scout: walking to hunt spot 2/6 at (223661,251161)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223401,272901)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219512,270612)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (170748,294669)
+      party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout
+Bot2Blade: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223401,272901)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223997,263886)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (173881,294110)
+Bot2Scout: reading Taunt
+Bot2Arrow: couldn't buy Vigor; bag full; will retry later
+Bot2Arrow: walking to hunt spot 2/6 at (223661,251161)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: walking to hunt spot 2/6 at (223661,251161)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: walking to hunt spot 2/6 at (223661,251161)
+Bot2Scout: could not use Taunt: the server didn't take it (2 tries; leaving it in the bag)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223995,264044)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (221298,269714)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224002,269894)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (212955,263473)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Arrow: couldn't buy Vigor; bag full; will retry later
+Bot2Arrow: walking to hunt spot 2/6 at (223661,251161)
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223401,272901)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219512,270612)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224333,276137)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: no progress to hunt spot 2/6 after 3 attempts; moving the party to spot 3 at (219158,250744)
+Bot2Blade: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Blade: walking to hunt spot 3/6 at (219158,250744)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223979,267538)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222581,276898)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 23/24  gold 101165  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: walking to hunt spot 3/6 at (219158,250744)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223842,267916)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 23/24  gold 103500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+Bot2Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot2Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot2Scout: got 20 x Cake -> use: for fights
+Bot2Scout: bought 20 Cake from Physican - Ditto
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (220218,276084)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+Bot2Arrow: couldn't buy Cake; bag full; will retry later
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: walking to hunt spot 3/6 at (219158,250744)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219690,273352)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223201,273101)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224025,271680)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219312,270812)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224007,270338)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+Bot2Scout: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Scout: walking to hunt spot 3/6 at (219158,250744)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223201,273101)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219312,270812)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+Bot2Arrow: couldn't buy Vigor; bag full; will retry later
+Bot2Arrow: walking to hunt spot 3/6 at (219158,250744)
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: walking to hunt spot 3/6 at (219158,250744)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219158,250744)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219312,270812)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224234,275698)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223053,276092)
+Bot2Arrow: Newbie Strike on Bubble Clam
+Bot2Cleric: couldn't buy Pickaxe; bag full; will retry later
+Bot2Cleric: walking to hunt spot 3/6 at (219158,250744)
+  Bot2Arrow    Lv14 XP 20658 Herbalist  HP 511/620 SP 183/183  bag 24/24  gold 106780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952800890  at (219277,250834)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (223806,268246)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224004,270027)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+Bot2Arrow: Newbie Strike on Bubble Clam
+Bot2Blade: couldn't buy Cake; bag full; will retry later
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: no progress to hunt spot 3/6 after 3 attempts; moving the party to spot 4 at (213929,252287)
+Bot2Scout: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Scout: walking to hunt spot 4/6 at (213929,252287)
+  Bot2Arrow    Lv14 XP 20689 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 107780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952800890  at (219277,250834)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (221949,255864)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+Bot2Arrow: walking to hunt spot 4/6 at (213929,252287)
+Bot2Scout: Newbie Strike on Bubble Clam
+  Bot2Arrow    Lv14 XP 20689 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 107780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952800890  at (213929,252287)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (221715,257434)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19444 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 103480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952800887  at (213833,252401)
+Bot2Arrow: Newbie Strike on Greedy Shroom
+Bot2Scout: Newbie Strike on Greedy Shroom
+  Bot2Arrow    Lv14 XP 20689 Herbalist  HP 600/620 SP 183/183  bag 24/24  gold 107780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952790214  at (213777,252864)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (222375,278325)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219325,269225)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224875,277025)
+  Bot2Scout    Lv14 XP 19451 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 104480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952790214  at (213882,252848)
+Bot2Arrow: Newbie Strike on Greedy Shroom
+Bot2Blade: couldn't buy Heaven's Berry; bag full; will retry later
+Bot2Blade: walking to hunt spot 4/6 at (213929,252287)
+Bot2Leader: couldn't buy Cake; bag full; will retry later
+Bot2Leader: walking to hunt spot 4/6 at (213929,252287)
+Bot2Scout: walking to hunt spot 4/6 at (213929,252287)
+  Bot2Arrow    Lv14 XP 20696 Herbalist  HP 620/620 SP 183/183  bag 24/24  gold 107780  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952790214  at (213777,252864)
+  Bot2Blade    Lv14 XP 18062 Swordsman  HP 480/480 SP 62/62  bag 24/24  gold 111500  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (213929,252287)
+  Bot2Cleric   Lv14 XP 19301 Explorer   HP 465/465 SP 130/130  bag 24/24  gold 101164  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (219312,270412)
+  Bot2Leader   Lv14 XP 15565 Hunter     HP 465/465 SP 77/77  bag 24/24  gold 130499  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: None  at (224171,275205)
+  Bot2Scout    Lv14 XP 19451 Swordsman  HP 562/562 SP 98/98  bag 24/24  gold 104480  party: Bot2Leader, Bot2Cleric, Bot2Blade, Bot2Arrow, Bot2Scout  target: 2952790214  at (213929,252287)
+Stop marker found; logging out the scripted party.

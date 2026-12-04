@@ -1,0 +1,710 @@
+Bot8Leader: loaded a 6-spot hunt route on garner
+Bot8Leader is in garner at (224500, 270300)
+Bot8Leader: level 1
+Bot8Leader: reading Newbie Strike
+  Bot8Arrow    logging in in 0.0s
+  Bot8Blade    logging in in 0.0s
+  Bot8Cleric   logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Leader   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 3/24  gold 0  party: no party  target: None  at (224500,270300)
+Bot8Leader: learned Newbie Strike
+Bot8Leader: hunt spot 1/6 is quiet
+  Bot8Cleric   login attempt in progress for 15.0s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Blade    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Leader   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (224500,270300)
+  Bot8Cleric   login attempt in progress for 30.1s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Blade    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Leader   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (224500,270300)
+Bot8Leader: moving party to hunt spot 2/6 at (229680,257153) (area quiet)
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+  Bot8Cleric   login attempt in progress for 53.3s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Blade    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Leader   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (224500,270300)
+  Bot8Cleric   login attempt in progress for 68.5s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Blade    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Leader   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (227922,261634)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric is in garner at (224500, 270300)
+Bot8Cleric: level 1
+Bot8Leader: invited Bot8Cleric
+Bot8Leader: level 2
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Cleric: bought 1 Newbie Strike from Grocery - Jimberry
+Bot8Cleric: reading Newbie Strike
+Bot8Cleric: learned Newbie Strike
+Bot8Leader: attacking Little Squirt (2952800901)
+  Bot8Blade    login attempt in progress for 10.8s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (223401,272901)
+      invite from Bot8Leader (181)
+  Bot8Leader   Lv2  XP 7 Newbie     HP 124/124 SP 20/26  bag 2/24  gold 1000  party: no party  target: 2952800901  at (229284,256519)
+Bot8Cleric: accepted Bot8Leader's invite
+Bot8Cleric: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+  Bot8Blade    login attempt in progress for 46.0s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric  target: None  at (223401,272901)
+      party: Bot8Leader, Bot8Cleric
+  Bot8Leader   Lv2  XP 14 Newbie     HP 124/124 SP 26/26  bag 2/24  gold 2000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229284,256519)
+      party: Bot8Leader, Bot8Cleric
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Blade    login attempt in progress for 80.6s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric  target: None  at (229680,257153)
+  Bot8Leader   Lv2  XP 14 Newbie     HP 124/124 SP 26/26  bag 2/24  gold 2000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229680,257153)
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Cleric: level 2
+Bot8Leader: level 3
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Leader: attacking Little Squirt (2952800902)
+  Bot8Blade    login attempt in progress for 95.8s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv2  XP 6 Newbie     HP 135/135 SP 32/32  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric  target: None  at (228756,259447)
+  Bot8Leader   Lv3  XP 20 Newbie     HP 139/139 SP 23/29  bag 2/24  gold 3000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229600,257027)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+  Bot8Blade    login attempt in progress for 111.0s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv2  XP 12 Newbie     HP 135/135 SP 27/32  bag 3/24  gold 0  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229680,257153)
+  Bot8Leader   Lv3  XP 26 Newbie     HP 139/139 SP 19/29  bag 6/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229600,257027)
+Bot8Leader: got 1 x Newbie Gloves -> sell: cheap gear
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: level 4
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Cleric: level 3
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Cleric: put points into SPR +2
+Bot8Leader: attacking Little Squirt (2952800902)
+Bot8Cleric: attacking Little Squirt (2952800902)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Blade    login attempt in progress for 126.0s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv3  XP 24 Newbie     HP 150/150 SP 36/41  bag 3/24  gold 1000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229492,257079)
+  Bot8Leader   Lv4  XP 38 Newbie     HP 146/154 SP 32/32  bag 6/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229680,257153)
+Bot8Cleric: level 4
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Blade    login attempt in progress for 141.2s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv4  XP 36 Newbie     HP 165/165 SP 38/44  bag 3/24  gold 2000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229315,256306)
+  Bot8Leader   Lv4  XP 50 Newbie     HP 154/154 SP 26/32  bag 6/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229207,256573)
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: attacking Little Squirt (2952800901)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+  Bot8Blade    login attempt in progress for 156.3s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv4  XP 48 Newbie     HP 165/165 SP 34/44  bag 4/24  gold 3000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229273,256542)
+  Bot8Leader   Lv4  XP 62 Newbie     HP 154/154 SP 29/32  bag 6/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229273,256542)
+Bot8Leader: put on Newbie Gloves
+Bot8Cleric: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: Newbie Strike on Little Squirt
+  Bot8Blade    login attempt in progress for 171.4s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv4  XP 60 Newbie     HP 165/165 SP 30/44  bag 5/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229736,257025)
+  Bot8Leader   Lv4  XP 74 Newbie     HP 154/154 SP 25/32  bag 5/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229680,257153)
+Bot8Leader: attacking Little Squirt (2952800901)
+Bot8Cleric: attacking Little Squirt (2952800901)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: got 1 x Blurry Blueprint -> use: for fights
+  Bot8Blade    login attempt in progress for 186.4s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv4  XP 72 Newbie     HP 165/165 SP 26/44  bag 5/24  gold 5000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229665,257004)
+  Bot8Leader   Lv4  XP 86 Newbie     HP 154/154 SP 21/32  bag 6/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229284,256519)
+Bot8Cleric: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Blurry Blueprint -> use: for fights
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: Newbie Strike on Little Squirt
+  Bot8Blade    login attempt in progress for 201.6s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv4  XP 84 Newbie     HP 165/165 SP 22/44  bag 6/24  gold 6000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229599,256971)
+  Bot8Leader   Lv4  XP 98 Newbie     HP 154/154 SP 17/32  bag 7/24  gold 4000  party: Bot8Leader, Bot8Cleric  target: 2952800902  at (229680,257153)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Leader: attacking Little Squirt (2952800901)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: level 5
+Bot8Leader: walking to hunt spot 2/6 at (229680,257153)
+Bot8Leader: opening Newbie Chest
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Winged Chest -> use: for fights
+Bot8Leader: got 1 x Newbie Sword -> sell: cheap gear
+Bot8Leader: got 1 x Novice Shirt -> sell: cheap gear
+Bot8Leader: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Leader: opened Newbie Chest
+Bot8Leader: loaded a 8-spot hunt route on garner
+Bot8Cleric: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Newbie Gloves -> sell: cheap gear
+  Bot8Blade    login attempt in progress for 216.8s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv4  XP 96 Newbie     HP 165/165 SP 18/44  bag 7/24  gold 7000  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229347,256602)
+  Bot8Leader   Lv5  XP 110 Newbie     HP 169/169 SP 35/35  bag 11/24  gold 6500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229562,257245)
+Bot8Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: put points into CON +1
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Cleric: level 5
+Bot8Cleric: opening Newbie Chest
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: got 1 x Winged Chest -> use: for fights
+Bot8Cleric: got 1 x Newbie Sword -> sell: cheap gear
+Bot8Cleric: got 1 x Novice Shirt -> sell: cheap gear
+Bot8Cleric: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Cleric: opened Newbie Chest
+Bot8Cleric: attacking Little Squirt (2952800901)
+Bot8Cleric: Newbie Strike on Little Squirt
+  Bot8Blade    login attempt in progress for 231.9s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv5  XP 126 Newbie     HP 189/189 SP 47/47  bag 11/24  gold 11500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229282,256551)
+  Bot8Leader   Lv5  XP 134 Newbie     HP 169/169 SP 24/35  bag 11/24  gold 6500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229249,256554)
+Bot8Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Leader: Newbie Strike on Greedy Shroom
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Cleric: Newbie Strike on Greedy Shroom
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+  Bot8Blade    login attempt in progress for 247.0s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv5  XP 162 Newbie     HP 189/189 SP 43/47  bag 11/24  gold 12500  party: Bot8Leader, Bot8Cleric  target: 2952790071  at (228522,256811)
+  Bot8Leader   Lv5  XP 170 Newbie     HP 169/169 SP 20/35  bag 11/24  gold 6500  party: Bot8Leader, Bot8Cleric  target: 2952790071  at (229284,256519)
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: attacking Little Squirt (2952800901)
+Bot8Cleric: attacking Little Squirt (2952800901)
+Bot8Cleric: got 1 x Fungus Spore -> sell: basic stuff for the shop
+  Bot8Blade    login attempt in progress for 262.2s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv5  XP 186 Newbie     HP 189/189 SP 32/47  bag 12/24  gold 13500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (228565,256718)
+  Bot8Leader   Lv5  XP 194 Newbie     HP 169/169 SP 16/35  bag 11/24  gold 7500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229284,256519)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: put points into SPR +1
+Bot8Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Kara Pill -> use: for fights
+Bot8Leader: got 1 x Mushroom -> use: for fights
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Poison Mushroom -> sell: basic stuff for the shop
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+Bot8Leader: attacking Greedy Shroom (2952790071)
+Bot8Cleric: attacking Greedy Shroom (2952790071)
+Bot8Leader: walking to hunt spot 1/8 at (229284,256519)
+Bot8Cleric: Newbie Strike on Greedy Shroom
+  Bot8Blade    login attempt in progress for 277.2s
+  Bot8Arrow    logging in in 0.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Cleric   Lv5  XP 222 Newbie     HP 189/189 SP 28/50  bag 12/24  gold 14500  party: Bot8Leader, Bot8Cleric  target: 2952790071  at (228519,256736)
+  Bot8Leader   Lv5  XP 230 Newbie     HP 169/169 SP 12/35  bag 14/24  gold 7500  party: Bot8Leader, Bot8Cleric  target: 2952790071  at (228692,256608)
+Bot8Leader: Newbie Strike on Greedy Shroom
+Bot8Blade: loaded a 6-spot hunt route on garner
+Bot8Blade is in garner at (223200, 278700)
+Bot8Blade: level 1
+Bot8Leader: loaded a 8-spot hunt route on garner
+Bot8Leader: put points into AGI +3, STR +1
+Bot8Leader: invited Bot8Blade
+Bot8Leader: attacking Little Squirt (2952800901)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Blade: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Blade: bought 1 Newbie Strike from Grocery - Jimberry
+  Bot8Arrow    login attempt in progress for 8.8s
+  Bot8Scout    logging in in 0.0s
+  Bot8Blade    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 3/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite from Bot8Leader (181)
+  Bot8Cleric   Lv5  XP 234 Newbie     HP 189/189 SP 17/50  bag 12/24  gold 15500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229067,256496)
+  Bot8Leader   Lv5  XP 242 Newbie     HP 166/169 SP 8/35  bag 14/24  gold 7500  party: Bot8Leader, Bot8Cleric  target: 2952800901  at (229115,256463)
+Bot8Blade: reading Newbie Strike
+Bot8Blade: learned Newbie Strike
+Bot8Blade: accepted Bot8Leader's invite
+Bot8Blade: walking to hunt spot 1/8 at (228692,256608)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Arrow    login attempt in progress for 52.0s
+  Bot8Scout    logging in in 0.0s
+  Bot8Blade    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (223925,271725)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade
+  Bot8Cleric   Lv5  XP 234 Newbie     HP 189/189 SP 26/50  bag 12/24  gold 15500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (229067,256496)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade
+  Bot8Leader   Lv5  XP 242 Newbie     HP 169/169 SP 10/35  bag 14/24  gold 7500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (229115,256463)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: level 6
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Arrow    login attempt in progress for 90.6s
+  Bot8Scout    logging in in 0.0s
+  Bot8Blade    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (228217,258135)
+  Bot8Cleric   Lv5  XP 246 Newbie     HP 189/189 SP 27/50  bag 12/24  gold 15500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (229067,256496)
+  Bot8Leader   Lv6  XP 254 Newbie     HP 184/184 SP 38/38  bag 14/24  gold 8500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (229115,256463)
+Bot8Blade: level 2
+Bot8Cleric: level 6
+Bot8Arrow: loaded a 7-spot hunt route on garner
+Bot8Arrow is in garner at (219400, 277900)
+Bot8Arrow: level 1
+Bot8Blade: walking to hunt spot 1/7 at (219400,277900)
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Leader: invited Bot8Arrow
+Bot8Leader: walking to hunt spot 1/7 at (219400,277900)
+  Bot8Scout    logging in in 0.0s
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite from Bot8Leader (181)
+      invite 181 cancelled (reason 2)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (219401,277901)
+  Bot8Cleric   Lv6  XP 256 Newbie     HP 198/204 SP 53/53  bag 12/24  gold 15500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (229067,256496)
+  Bot8Leader   Lv6  XP 264 Newbie     HP 184/184 SP 38/38  bag 14/24  gold 9500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (228535,257945)
+Bot8Blade: put points into STR +1
+Bot8Cleric: Newbie Strike on Little Squirt
+  Bot8Scout    login attempt in progress for 17.6s
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (219401,277901)
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 49/53  bag 12/24  gold 16500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (229067,256496)
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 14/24  gold 9500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (220225,273625)
+Bot8Cleric: walking to hunt spot 1/7 at (219400,277900)
+  Bot8Scout    login attempt in progress for 84.5s
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (219401,277901)
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 53/53  bag 12/24  gold 16500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (226952,261826)
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 14/24  gold 9500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (221825,273625)
+Bot8Scout is in garner at (223200, 278700)
+Bot8Scout: level 1
+Bot8Arrow: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Arrow: bought 1 Newbie Strike from Grocery - Jimberry
+Bot8Arrow: reading Newbie Strike
+Bot8Arrow: learned Newbie Strike
+Bot8Leader: got 20 x Cake -> use: for fights
+Bot8Leader: bought 20 Cake from Physican - Ditto
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (219401,277901)
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 53/53  bag 12/24  gold 16500  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (224875,277025)
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 15/24  gold 9480  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (223575,277975)
+  Bot8Scout    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot8Scout: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Scout: bought 1 Newbie Strike from Grocery - Jimberry
+Bot8Cleric: got 20 x Cake -> use: for fights
+Bot8Cleric: bought 20 Cake from Physican - Ditto
+Bot8Scout: reading Newbie Strike
+Bot8Scout: learned Newbie Strike
+Bot8Leader: got 1 x Heaven's Berry -> use: for fights
+Bot8Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot8Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot8Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+Bot8Leader: loaded a 8-spot hunt route on garner
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: None  at (219401,277901)
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 53/53  bag 14/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (222375,278325)
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9478  party: Bot8Leader, Bot8Cleric, Bot8Blade  target: 2952800901  at (222375,278325)
+  Bot8Scout    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot8Blade: walking to hunt spot 1/8 at (222375,278325)
+Bot8Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot8Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+Bot8Leader: invited Bot8Arrow
+Bot8Leader: invited Bot8Scout
+Bot8Leader: hunt spot 1/8 is quiet
+Bot8Scout: accepted Bot8Leader's invite
+Bot8Arrow: accepted Bot8Leader's invite
+Bot8Scout: walking to hunt spot 1/8 at (222375,278325)
+Bot8Arrow: walking to hunt spot 1/8 at (222375,278325)
+Bot8Cleric: put on Newbie Gloves
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222485,277282)
+      invite from Bot8Leader (181)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 53/53  bag 13/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (222375,278325)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9477  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow
+  Bot8Scout    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+      invite from Bot8Leader (181)
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout
+      party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222272,278420)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 53/53  bag 13/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (222375,278325)
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9477  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+  Bot8Scout    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+Bot8Leader: moving party to hunt spot 2/8 at (212538,280688) (area quiet)
+Bot8Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot8Cleric: walking to hunt spot 2/8 at (212538,280688)
+Bot8Scout: walking to hunt spot 2/8 at (212538,280688)
+  Bot8Arrow    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (220651,278495)
+  Bot8Blade    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (220180,278737)
+  Bot8Cleric   Lv6  XP 262 Newbie     HP 204/204 SP 53/53  bag 13/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (212538,280688)
+  Bot8Leader   Lv6  XP 270 Newbie     HP 184/184 SP 38/38  bag 16/24  gold 9477  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (212538,280688)
+  Bot8Scout    Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (220788,278525)
+Bot8Arrow: walking to hunt spot 2/8 at (212538,280688)
+Bot8Blade: walking to hunt spot 2/8 at (212538,280688)
+Bot8Arrow: Newbie Strike on Little Squirt
+Bot8Blade: Newbie Strike on Little Squirt
+Bot8Scout: level 2
+  Bot8Arrow    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Blade    Lv3  XP 24 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 53/53  bag 12/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (215533,279665)
+  Bot8Leader   Lv6  XP 300 Newbie     HP 184/184 SP 38/38  bag 16/24  gold 9477  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222175,278525)
+  Bot8Scout    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (213939,280283)
+Bot8Arrow: level 2
+Bot8Blade: level 3
+Bot8Scout: Newbie Strike on Little Squirt
+Bot8Leader: got 1 x Heaven's Berry -> use: for fights
+Bot8Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Scout: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Blade    Lv3  XP 24 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (214024,280171)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 53/53  bag 12/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (218874,278542)
+  Bot8Leader   Lv6  XP 300 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222175,278525)
+  Bot8Scout    Lv2  XP 10 Newbie     HP 115/115 SP 26/26  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+Bot8Arrow: Newbie Strike on Little Squirt
+Bot8Scout: level 3
+  Bot8Arrow    Lv3  XP 20 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Blade    Lv3  XP 34 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (224875,277025)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 53/53  bag 12/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (222175,278525)
+  Bot8Leader   Lv6  XP 300 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222175,278525)
+  Bot8Scout    Lv3  XP 20 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (212538,280688)
+Bot8Arrow: level 3
+Bot8Leader: put points into AGI +1
+Bot8Scout: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv3  XP 20 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Blade    Lv3  XP 34 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (224875,277025)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 53/53  bag 12/24  gold 16479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (222175,278525)
+  Bot8Leader   Lv6  XP 300 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222175,278525)
+  Bot8Scout    Lv3  XP 20 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 0  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+Bot8Scout: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (224875,277025)
+  Bot8Blade    Lv3  XP 34 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (224875,277025)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 53/53  bag 13/24  gold 16478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (222175,278525)
+  Bot8Leader   Lv6  XP 300 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222175,278525)
+  Bot8Scout    Lv3  XP 26 Newbie     HP 130/130 SP 28/29  bag 2/24  gold 1000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+Bot8Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot8Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Blade: got 20 x Cake -> use: for fights
+Bot8Blade: bought 20 Cake from Physican - Ditto
+Bot8Cleric: put points into SPR +1
+Bot8Scout: Newbie Strike on Little Squirt
+Bot8Arrow: got 20 x Cake -> use: for fights
+Bot8Arrow: bought 20 Cake from Physican - Ditto
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (224875,277025)
+  Bot8Blade    Lv3  XP 34 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222375,278325)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 16478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (212538,280688)
+  Bot8Leader   Lv6  XP 312 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 103/130 SP 17/29  bag 2/24  gold 2000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212497,280544)
+Bot8Scout: Newbie Strike on Little Squirt
+Bot8Leader: hunt spot 2/8 is quiet
+Bot8Leader: moving party to hunt spot 3/8 at (208739,281498) (time limit reached)
+Bot8Leader: walking to hunt spot 3/8 at (208739,281498)
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222375,278325)
+  Bot8Blade    Lv3  XP 34 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222375,278325)
+  Bot8Cleric   Lv6  XP 308 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 16478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800901  at (212538,280688)
+  Bot8Leader   Lv6  XP 312 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (210887,281019)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 124/130 SP 24/29  bag 2/24  gold 2000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (213979,280073)
+Bot8Blade: got 1 x Heaven's Berry -> use: for fights
+Bot8Blade: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Blade: walking to hunt spot 3/8 at (208739,281498)
+Bot8Cleric: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222375,278325)
+  Bot8Blade    Lv3  XP 34 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (220788,278525)
+  Bot8Cleric   Lv6  XP 320 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 16478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Leader   Lv6  XP 324 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (210887,281019)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 2000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (224875,277025)
+Bot8Cleric: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222375,278325)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 4/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212951,280434)
+  Bot8Cleric   Lv6  XP 331 Newbie     HP 204/204 SP 55/56  bag 13/24  gold 17478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212538,280688)
+  Bot8Leader   Lv6  XP 347 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (209323,281350)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 2000  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (224875,277025)
+Bot8Arrow: got 1 x Heaven's Berry -> use: for fights
+Bot8Arrow: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Blade: level 4
+Bot8Cleric: walking to hunt spot 3/8 at (208739,281498)
+Bot8Leader: hunt spot 3/8 is quiet
+Bot8Arrow: walking to hunt spot 3/8 at (208739,281498)
+Bot8Scout: got 20 x Cake -> use: for fights
+Bot8Scout: bought 20 Cake from Physican - Ditto
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (217669,278974)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (218299,278893)
+  Bot8Cleric   Lv6  XP 331 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 17478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (208739,281498)
+  Bot8Leader   Lv6  XP 347 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (208739,281498)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 1980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (224875,277025)
+Bot8Leader: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv3  XP 26 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (210269,281033)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222175,278525)
+  Bot8Cleric   Lv6  XP 331 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 17478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (208739,281498)
+  Bot8Leader   Lv6  XP 347 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 9476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800914  at (208739,281498)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 1980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+Bot8Arrow: level 4
+Bot8Leader: hunt spot 3/8 is quiet
+Bot8Leader: moving party to hunt spot 4/8 at (201166,281081) (time limit reached)
+Bot8Leader: walking to hunt spot 4/8 at (201166,281081)
+  Bot8Arrow    Lv4  XP 37 Newbie     HP 145/145 SP 32/32  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (212215,280520)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (222175,278525)
+  Bot8Cleric   Lv6  XP 342 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 17478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (208739,281498)
+  Bot8Leader   Lv6  XP 358 Newbie     HP 184/184 SP 34/38  bag 17/24  gold 10476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (208739,281498)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 1980  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+Bot8Arrow: XP boost 3844 consumed
+Bot8Arrow: walking to hunt spot 4/8 at (201166,281081)
+Bot8Blade: got 1 x Heaven's Berry -> use: for fights
+Bot8Blade: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Cleric: walking to hunt spot 4/8 at (201166,281081)
+Bot8Leader: Newbie Strike on Little Squidy
+Bot8Scout: got 1 x Heaven's Berry -> use: for fights
+Bot8Scout: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Arrow: Newbie Strike on Little Squidy
+Bot8Blade: walking to hunt spot 4/8 at (201166,281081)
+Bot8Leader: used Ditto Cake at 101/184 HP
+Bot8Scout: put points into AGI +1, STR +1
+  Bot8Arrow    Lv4  XP 37 Newbie     HP 145/145 SP 32/32  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201565,281055)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (219550,278660)
+  Bot8Cleric   Lv6  XP 342 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 17478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (201166,281081)
+  Bot8Leader   Lv6  XP 358 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 10476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (222375,278325)
+Bot8Arrow: put points into CON +2, ACC +1
+Bot8Leader: Newbie Strike on Little Squidy
+Bot8Scout: walking to hunt spot 4/8 at (201166,281081)
+  Bot8Arrow    Lv4  XP 62 Newbie     HP 165/165 SP 32/32  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201565,281055)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (215778,279158)
+  Bot8Cleric   Lv6  XP 367 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 17478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (201166,281081)
+  Bot8Leader   Lv6  XP 409 Newbie     HP 176/184 SP 38/38  bag 17/24  gold 10476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (220263,278591)
+Bot8Arrow: Newbie Strike on Little Squidy
+Bot8Cleric: Newbie Strike on Little Squidy
+Bot8Leader: Newbie Strike on Little Squidy
+  Bot8Arrow    Lv5  XP 112 Newbie     HP 180/180 SP 35/35  bag 3/24  gold 979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201267,281074)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 145/145 SP 32/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (215778,279158)
+  Bot8Cleric   Lv6  XP 417 Newbie     HP 204/204 SP 53/56  bag 13/24  gold 18478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Leader   Lv6  XP 459 Newbie     HP 184/184 SP 35/38  bag 17/24  gold 10476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (202752,280876)
+Bot8Arrow: level 5
+Bot8Arrow: opening Newbie Chest
+Bot8Blade: put points into AGI +1, CON +1
+  Bot8Arrow    Lv5  XP 112 Newbie     HP 180/180 SP 35/35  bag 7/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201267,281074)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 154/154 SP 32/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (215778,279158)
+  Bot8Cleric   Lv6  XP 417 Newbie     HP 204/204 SP 56/56  bag 13/24  gold 18478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Leader   Lv6  XP 459 Newbie     HP 184/184 SP 38/38  bag 17/24  gold 10476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 1979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (213979,279424)
+Bot8Arrow: got 1 x Winged Chest -> use: for fights
+Bot8Arrow: got 1 x Newbie Sword -> sell: cheap gear
+Bot8Arrow: got 1 x Novice Shirt -> sell: cheap gear
+Bot8Arrow: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot8Arrow: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Arrow: opened Newbie Chest
+Bot8Cleric: Newbie Strike on Little Squidy
+Bot8Leader: Newbie Strike on Little Squidy
+Bot8Leader: level 7
+  Bot8Arrow    Lv5  XP 162 Newbie     HP 180/180 SP 35/35  bag 7/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201267,281074)
+  Bot8Blade    Lv4  XP 39 Newbie     HP 154/154 SP 32/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800917  at (201166,281081)
+  Bot8Cleric   Lv6  XP 467 Newbie     HP 204/204 SP 52/56  bag 13/24  gold 18478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Leader   Lv7  XP 509 Newbie     HP 199/199 SP 41/41  bag 17/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 1979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (206049,280432)
+Bot8Cleric: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Blade: Newbie Strike on Little Squirt
+Bot8Arrow: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot8Arrow: Newbie Strike on Little Squirt
+  Bot8Arrow    Lv5  XP 184 Newbie     HP 180/180 SP 31/35  bag 9/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800905  at (200936,280773)
+  Bot8Blade    Lv4  XP 61 Newbie     HP 154/154 SP 29/32  bag 4/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800905  at (200878,280737)
+  Bot8Cleric   Lv6  XP 489 Newbie     HP 204/204 SP 48/56  bag 13/24  gold 19478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800905  at (200878,280737)
+  Bot8Leader   Lv7  XP 531 Newbie     HP 199/199 SP 38/41  bag 17/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800905  at (200873,280744)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 3/24  gold 1979  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (217530,278557)
+Bot8Arrow: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot8Arrow: got 1 x Blurry Blueprint -> use: for fights
+Bot8Arrow: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot8Blade: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot8Arrow: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot8Cleric: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot8Leader: got 1 x Bottle -> sell: basic stuff for the shop
+Bot8Leader: Newbie Strike on Little Squidy
+Bot8Cleric: Newbie Strike on Little Squidy
+Bot8Arrow: Newbie Strike on Little Squidy
+Bot8Cleric: level 7
+Bot8Blade: level 5
+Bot8Blade: Newbie Strike on Little Squidy
+Bot8Scout: got 1 x Heaven's Berry -> use: for fights
+Bot8Scout: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot8Leader: Newbie Strike on Little Squidy
+  Bot8Arrow    Lv5  XP 232 Newbie     HP 180/180 SP 35/35  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201115,281013)
+  Bot8Blade    Lv5  XP 109 Newbie     HP 169/169 SP 35/35  bag 5/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201070,280966)
+  Bot8Cleric   Lv7  XP 537 Newbie     HP 219/219 SP 59/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201070,280966)
+  Bot8Leader   Lv7  XP 579 Newbie     HP 199/199 SP 41/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201021,281004)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (219985,278637)
+Bot8Arrow: Newbie Strike on Little Squidy
+Bot8Blade: Newbie Strike on Little Squidy
+Bot8Cleric: Newbie Strike on Little Squidy
+Bot8Leader: Newbie Strike on Little Squidy
+  Bot8Arrow    Lv5  XP 232 Newbie     HP 180/180 SP 31/35  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201115,281013)
+  Bot8Blade    Lv5  XP 109 Newbie     HP 169/169 SP 31/35  bag 5/24  gold 978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201070,280966)
+  Bot8Cleric   Lv7  XP 537 Newbie     HP 219/219 SP 55/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201070,280966)
+  Bot8Leader   Lv7  XP 579 Newbie     HP 199/199 SP 37/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201021,281004)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (202752,280872)
+Bot8Arrow: put points into AGI +1
+Bot8Blade: opening Newbie Chest
+Bot8Blade: got 1 x Winged Chest -> use: for fights
+Bot8Blade: got 1 x Newbie Sword -> sell: cheap gear
+Bot8Blade: got 1 x Novice Shirt -> sell: cheap gear
+Bot8Blade: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot8Blade: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot8Blade: opened Newbie Chest
+Bot8Leader: put on Newbie Sword
+Bot8Leader: got 1 x Newbie Knife -> sell: cheap gear
+Bot8Leader: Newbie Strike on Little Squirt
+Bot8Cleric: Newbie Strike on Little Squirt
+Bot8Arrow: Newbie Strike on Little Squirt
+Bot8Blade: Newbie Strike on Little Squirt
+Bot8Leader: walking to hunt spot 4/8 at (201166,281081)
+Bot8Leader: walking to hunt spot 4/8 at (201166,281081)
+Bot8Leader: attacking Little Squidy (2952800908)
+Bot8Cleric: attacking Little Squidy (2952800908)
+Bot8Arrow: attacking Little Squidy (2952800908)
+Bot8Blade: attacking Little Squidy (2952800908)
+Bot8Arrow: level 6
+Bot8Leader: Newbie Strike on Little Squidy
+Bot8Arrow: Newbie Strike on Little Squidy
+Bot8Cleric: Newbie Strike on Little Squidy
+Bot8Blade: Newbie Strike on Little Squidy
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201092,280930)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 27/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201077,280960)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 51/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201077,280960)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 33/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201166,281081)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (206031,280442)
+Bot8Leader: hunt spot 4/8 is quiet
+Bot8Leader: moving party to hunt spot 5/8 at (198970,283800) (time limit reached)
+Bot8Leader: walking to hunt spot 5/8 at (198970,283800)
+Bot8Cleric: walking to hunt spot 5/8 at (198970,283800)
+Bot8Leader: hunt spot 5/8 is quiet
+Bot8Scout: walking to hunt spot 5/8 at (198970,283800)
+Bot8Cleric: put on Newbie Sword
+Bot8Cleric: got 1 x Newbie Knife -> sell: cheap gear
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 34/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (199095,283861)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 23/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (199107,283824)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 47/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198970,283800)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 29/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198970,283800)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (199013,283778)
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 37/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (199095,283861)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 26/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (199107,283824)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 50/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198970,283800)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 32/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198970,283800)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (199013,283778)
+Bot8Leader: moving party to hunt spot 6/8 at (198473,290338) (area quiet)
+Bot8Leader: walking to hunt spot 6/8 at (198473,290338)
+Bot8Blade: walking to hunt spot 6/8 at (198473,290338)
+Bot8Cleric: walking to hunt spot 6/8 at (198473,290338)
+Bot8Leader: put on Novice Shirt
+Bot8Scout: walking to hunt spot 6/8 at (198473,290338)
+Bot8Arrow: walking to hunt spot 6/8 at (198473,290338)
+Bot8Leader: got 1 x Newbie Vest -> sell: cheap gear
+Bot8Leader: hunt spot 6/8 is quiet
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198590,288904)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 29/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198473,290338)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 53/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198523,289721)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 35/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198473,290338)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198592,288937)
+Bot8Cleric: put on Novice Shirt
+Bot8Cleric: got 1 x Newbie Vest -> sell: cheap gear
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198361,290422)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 32/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198473,290338)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 56/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198610,290314)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 38/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198473,290338)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198491,290150)
+Bot8Leader: moving party to hunt spot 7/8 at (198636,296405) (area quiet)
+Bot8Leader: walking to hunt spot 7/8 at (198636,296405)
+Bot8Blade: walking to hunt spot 7/8 at (198636,296405)
+Bot8Cleric: walking to hunt spot 7/8 at (198636,296405)
+Bot8Scout: walking to hunt spot 7/8 at (198636,296405)
+Bot8Arrow: walking to hunt spot 7/8 at (198636,296405)
+Bot8Leader: hunt spot 7/8 is quiet
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198499,296374)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 35/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198624,296402)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 59/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198625,296062)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 41/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198636,296405)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198496,296398)
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198499,296374)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 35/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198624,296402)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 59/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198625,296062)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 41/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198636,296405)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198496,296398)
+Bot8Leader: moving party to hunt spot 8/8 at (205050,251080) (area quiet)
+Bot8Leader: walking to hunt spot 8/8 at (205050,251080)
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 195/195 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198499,296374)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 169/169 SP 35/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198624,296402)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 59/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198625,296062)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 41/41  bag 18/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198679,294849)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198496,296398)
+Bot8Arrow: put points into CON +1
+Bot8Arrow: walking to hunt spot 8/8 at (205050,251080)
+Bot8Blade: put points into CON +1
+Bot8Cleric: walking to hunt spot 8/8 at (205050,251080)
+Bot8Scout: walking to hunt spot 8/8 at (205050,251080)
+  Bot8Arrow    Lv6  XP 328 Newbie     HP 204/204 SP 38/38  bag 11/24  gold 3479  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (201825,254325)
+  Bot8Blade    Lv5  XP 205 Newbie     HP 180/180 SP 35/35  bag 9/24  gold 3478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (198624,296402)
+  Bot8Cleric   Lv7  XP 633 Newbie     HP 219/219 SP 59/59  bag 14/24  gold 20478  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: 2952800908  at (199543,261047)
+  Bot8Leader   Lv7  XP 699 Newbie     HP 199/199 SP 41/41  bag 17/24  gold 11476  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (199545,261031)
+  Bot8Scout    Lv3  XP 32 Newbie     HP 130/130 SP 29/29  bag 4/24  gold 1978  party: Bot8Leader, Bot8Cleric, Bot8Blade, Bot8Scout, Bot8Arrow  target: None  at (198495,294807)
+Stop marker found; logging out the scripted party.

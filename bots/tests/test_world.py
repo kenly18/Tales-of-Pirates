@@ -31,9 +31,9 @@ if cryptography is not None:
     from topbots.manager import EventLog, IntentBox, StateWriter
 
 SPOTS = [SimpleNamespace(key="s1", map_name="garner", monster_id=103, monster_name="Forest Spirit",
-                         level=5, x=1200, y=1000, spawn_count=3),
+                         level=5, x=1200, y=1000, spawn_count=3, radius=700),
          SimpleNamespace(key="s2", map_name="garner", monster_id=104, monster_name="Wolf King",
-                         level=30, x=3000, y=1000, spawn_count=1)]
+                         level=30, x=3000, y=1000, spawn_count=1, radius=700)]
 
 
 class FakeCatalog:
@@ -198,10 +198,20 @@ class WorldTests(unittest.TestCase):
         self.assertTrue(sent, "healthy resting characters remained excluded from party matching")
 
     def test_a_badly_hurt_character_retreats_instead_of_freezing(self):
+        # Keep the monster alive so the test remains a live combat, not a stale target.
+        self.gate.monster.hp = 100
         ch = self.character("lead", caution=0.5, social=0.0)
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
+        active_target = next((e for e in ch._nearby(ch.s.hunt_radius * 2)
+                              if e.kind == "monster" and e.hp > 0), None)
+        self.assertIsNotNone(active_target, f"mock combat target disappeared: {self.gate.log[-10:]}")
+        ch.state.target = active_target.id
+        # Isolate the retreat path from every restore item; other tests cover potion-first behavior.
+        ch.fighter.drink_if_needed = lambda _now: False
         self.gate.hurt("Ayla", 15)                  # 15 of 200 HP, mid-fight
+        self.assertLess(ch.conn.me().hp_pct(), ch.profile.retreat_hp, "mock damage was not observed")
+        self.assertTrue(ch._in_fight(), "retreat case must still have a live combat target")
         moves_before = len(self.gate.move_requests)
         self.run_world(5, until=lambda: ch.decision.activity == "retreat"
                        and len(self.gate.move_requests) > moves_before)

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from dataclasses import dataclass, field
 
 from .adapter_top import ACTION_MOVE, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
@@ -151,12 +152,14 @@ class PartyHuntRoute:
     retry_at: float = 0.0
     avoid_until: dict[tuple[float, float], float] = field(default_factory=dict)
 
-    def configure(self, conn, settings: PartySettings, log=print) -> None:
+    def configure(self, conn, settings: PartySettings, log=print, *, force: bool = False) -> None:
         map_name = str(getattr(conn, "map_name", ""))
         me = conn.me()
+        position = (float(me.x), float(me.y))
         solo = settings.solo_progression and me.level < 45
         band = me.level if solo else me.level // 5
-        if self.points and self.level_band == band and self.map_name.casefold() == map_name.casefold():
+        if (not force and self.points and self.level_band == band
+                and self.map_name.casefold() == map_name.casefold()):
             return
         self.level_band = band
         self.map_name, self.points, self.index = map_name, [], 0
@@ -181,14 +184,14 @@ class PartyHuntRoute:
         spots = catalog.spots_for_map(map_name) if catalog is not None else ()
         min_level = max(1, me.level - (10 if solo else settings.max_level_gap))
         max_level = me.level + (min(3, settings.max_level_gap) if solo else settings.max_level_gap)
-        if solo:
-            now = conn.now()
-            self.avoid_until = {point: until for point, until in self.avoid_until.items() if until > now}
+        now_fn = getattr(conn, "now", None)
+        now = now_fn() if callable(now_fn) else time.monotonic()
+        self.avoid_until = {point: until for point, until in self.avoid_until.items() if until > now}
         candidates = []
         for spot in spots:
             if not min_level <= spot.level <= max_level or spot.spawn_count < 1:
                 continue
-            if solo and (spot.x, spot.y) in self.avoid_until:
+            if (spot.x, spot.y) in self.avoid_until:
                 continue
             if not solo and math.hypot(spot.x - anchor[0], spot.y - anchor[1]) > settings.roam_radius:
                 continue
@@ -224,6 +227,14 @@ class PartyHuntRoute:
             candidates.remove(next_spot)
 
         if self.points:
+            if solo:
+                # Candidate order prioritizes level fit, so keep its best spot first
+                # instead of pinning progression to the nearest old low-level camp.
+                self.index = 0
+            else:
+                # For party routes, rebuild near the character to avoid a long reset.
+                self.index = min(range(len(self.points)), key=lambda i: math.hypot(
+                    self.points[i][0] - position[0], self.points[i][1] - position[1]))
             log(f"{me.name}: loaded a {len(self.points)}-spot hunt route on {map_name}")
 
     def current(self) -> tuple[float, float] | None:
@@ -264,6 +275,8 @@ class _State:
     last_level: int | None = None
     target: int | None = None
     died_at: float | None = None
+    revive_sent_at: float | None = None
+    revive_attempts: int = 0
     fought: dict = field(default_factory=dict)       # monster ID -> last time we or the party hit it
     loot_tries: dict = field(default_factory=dict)   # ground item ID -> requests sent
     loot_skip: set = field(default_factory=set)      # ground items the server refused for good
@@ -302,9 +315,12 @@ class _State:
     greeted: bool = False
     afk_hp: int = 0
     last_travel_order: float = -1e9
+    last_party_fallback_log: float = -1e9
     travel_position: tuple[float, float] | None = None
     travel_target: tuple[float, float] | None = None
+    travel_best_distance: float | None = None
     travel_failures: int = 0
+    travel_blocked_until: dict[tuple[float, float], float] = field(default_factory=dict)
 
 
 # Refusals that will not change by trying again (EItemOptRet, see adapter_top.ITEM_ERRORS).
@@ -334,6 +350,9 @@ class PartyMember:
         self.kit = kit
         self.state = _State()
         self.supply_buyer = LiveSupplyBuyer(conn, log, solo=self.s.solo_progression)
+        # The supply routine already owns the shared chest/book observer; use the
+        # same instance for inventory planning so item-use confirmations cannot race.
+        self.selfcare = self.supply_buyer.care
         self.xp_boost_due: dict[int, float] = {}
         self.xp_boost_pending: tuple[int, int, float] | None = None
         self._profile = self._reaction_profile()
@@ -357,6 +376,7 @@ class PartyMember:
         self.conn = conn
         self.state = _State()
         self.supply_buyer = LiveSupplyBuyer(conn, self.log, solo=self.s.solo_progression)
+        self.selfcare = self.supply_buyer.care
         self.xp_boost_pending = None
         self.hunt_route.configure(conn, self.s, self.log)
         table = getattr(conn, "items", None)
@@ -460,43 +480,65 @@ class PartyMember:
             return False
         me, st = self.conn.me(), self.state
         destination = (float(point[0]), float(point[1]))
+        blocked_until = st.travel_blocked_until.get(destination, 0.0)
+        if now < blocked_until:
+            return False
+        st.travel_blocked_until.pop(destination, None)
         if st.travel_target is None or math.hypot(
                 destination[0] - st.travel_target[0], destination[1] - st.travel_target[1]) > 100:
             st.travel_target = destination
             st.travel_position = None
+            st.travel_best_distance = None
             st.travel_failures = 0
             st.last_travel_order = -1e9
         distance = math.hypot(me.x - point[0], me.y - point[1])
         if distance <= self.s.hunt_arrival_radius:
             st.travel_position = None
             st.travel_target = None
+            st.travel_best_distance = None
             st.travel_failures = 0
             st.last_travel_order = -1e9
             return False
         if now < st.move_retry_after or now - st.last_travel_order < self.s.travel_retry:
             return True
-        if st.travel_position is not None and math.hypot(
-                me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
-            # The previous path is making progress; let it finish without restarting it.
-            st.travel_position = (me.x, me.y)
-            st.travel_failures = 0
-            # A partial route may have ended between checks. Send the next leg.
-            if self.s.solo_progression:
+        if st.travel_position is not None:
+            moved = math.hypot(me.x - st.travel_position[0], me.y - st.travel_position[1]) >= 35
+            closer = (st.travel_best_distance is not None
+                      and distance <= st.travel_best_distance - 35)
+            if moved or closer:
+                # Count small but steady movement as progress, and also notice a
+                # shorter route to the goal even when the path bends around terrain.
+                st.travel_position = (me.x, me.y)
+                st.travel_best_distance = (distance if st.travel_best_distance is None
+                                           else min(st.travel_best_distance, distance))
+                st.travel_failures = 0
+                # Move packets can contain only a bounded path segment. Re-request
+                # the destination after reaching that segment's end for every mode,
+                # otherwise long solo and party routes stop halfway across the map.
                 self.conn.move_to(*point)
-            st.last_travel_order = now
-            return True
+                st.last_travel_order = now
+                return True
         if st.travel_position is not None:
             st.travel_failures += 1
+            if st.travel_failures >= 3 and not self.is_leader:
+                self.log(f"{me.name}: cannot reach the party hunt spot; hunting nearby while I wait for the leader")
+                st.travel_blocked_until[destination] = now + 300
+                st.travel_position = None
+                st.travel_target = None
+                st.travel_best_distance = None
+                st.travel_failures = 0
+                st.last_travel_order = -1e9
+                return False
             if st.travel_failures >= 3 and self.is_leader:
                 route = self.hunt_route
                 blocked = route.index + 1
                 route.unreachable.add(route.index)
-                if self.s.solo_progression:
-                    route.avoid_until[point] = now + 180
+                route.avoid_until[point] = now + 300
                 if route.advance(now):
                     st.target = None
                     st.travel_position = None
                     st.travel_target = None
+                    st.travel_best_distance = None
                     st.travel_failures = 0
                     st.last_travel_order = -1e9
                     next_point = route.current()
@@ -512,6 +554,7 @@ class PartyMember:
                     route.spot_started_at = route.quiet_since = None
                     st.travel_position = None
                     st.travel_target = None
+                    st.travel_best_distance = None
                     st.travel_failures = 0
                     st.last_travel_order = -1e9
                     self.log(f"{me.name}: no route spot was reachable after 3 attempts; "
@@ -526,7 +569,13 @@ class PartyMember:
             self.log(f"{me.name}: walking to {label} at ({int(point[0])},{int(point[1])})")
         else:
             self.log(f"{me.name}: could not path to the hunt spot at ({int(point[0])},{int(point[1])}); will retry")
-        st.travel_position = (me.x, me.y)
+        # Keep the last confirmed progress position across retries. Otherwise tiny
+        # movements are measured only against the last 15-second sample and never
+        # add up, so a moving character is incorrectly declared stuck.
+        if st.travel_position is None:
+            st.travel_position = (me.x, me.y)
+        st.travel_best_distance = distance if st.travel_best_distance is None else min(
+            st.travel_best_distance, distance)
         st.last_travel_order = now
         return True
 
@@ -620,6 +669,12 @@ class PartyMember:
         if me.dead:
             if st.died_at is None:
                 st.died_at = now
+                st.revive_sent_at = None
+                st.revive_attempts = 0
+                st.travel_position = st.travel_target = None
+                st.travel_best_distance = None
+                st.travel_failures = 0
+                self.hunt_route.spot_started_at = None
                 st.death_times = [t for t in st.death_times if now - t <= self.s.tilt_window] + [now]
                 st.cautious_until = now + self.s.caution_after_death
                 if self.s.solo_progression:
@@ -633,19 +688,31 @@ class PartyMember:
                     st.grudge_type = st.last_target_type
                     st.grudge_level = st.last_target_level
                 self.log(f"{me.name}: died; reviving in town in {self.s.revive_after:.0f}s")
-            elif self._timer_due(now, st.died_at, self.s.revive_after, "revive"):
+            last_request = st.revive_sent_at if st.revive_sent_at is not None else st.died_at
+            wait = min(1.0, self.s.revive_after) if st.revive_sent_at is not None else self.s.revive_after
+            if self._timer_due(now, last_request, wait, "revive"):
                 c.revive()
-                st.died_at = None
+                st.revive_sent_at = now
+                st.revive_attempts += 1
                 st.timer_intervals.pop("revive", None)
-                if self.s.allow_afk and len(st.death_times) >= self.s.tilt_deaths:
-                    # B4: tilted. Revived in town anyway; sulk there for a while.
-                    st.tilted_until = now + random.uniform(self.s.tilt_break_min, self.s.tilt_break_max)
-                    st.afk_until, st.afk_hp = st.tilted_until, 0
-                    st.death_times.clear()
-                    self._emote(POSE_CRY, now)
-                    self._say("ugh", "this map hates me", "brb, need a break", "rip again")
-                    self.log(f"{me.name}: died {self.s.tilt_deaths} times; taking a break in town")
+                if st.revive_attempts == 1 or st.revive_attempts % 3 == 0:
+                    self.log(f"{me.name}: sent revive request {st.revive_attempts}; waiting for town respawn")
             return
+        if st.died_at is not None:
+            elapsed = max(0.0, now - st.died_at)
+            attempts = st.revive_attempts
+            self.log(f"{me.name}: respawn confirmed after {elapsed:.1f}s ({attempts} revive request(s))")
+            st.died_at = st.revive_sent_at = None
+            st.revive_attempts = 0
+            st.timer_intervals.pop("revive", None)
+            if self.s.allow_afk and len(st.death_times) >= self.s.tilt_deaths:
+                # Only take the optional break after the server confirms revival.
+                st.tilted_until = now + random.uniform(self.s.tilt_break_min, self.s.tilt_break_max)
+                st.afk_until, st.afk_hp = st.tilted_until, 0
+                st.death_times.clear()
+                self._emote(POSE_CRY, now)
+                self._say("ugh", "this map hates me", "brb, need a break", "rip again")
+                self.log(f"{me.name}: died {self.s.tilt_deaths} times; taking a break in town")
         st.died_at = None
         if st.last_hp is not None and me.hp < st.last_hp:
             st.under_attack_until = now + 5
@@ -664,8 +731,12 @@ class PartyMember:
         if self.s.solo_progression and self._recover_solo(now):
             return
         busy = self._in_fight()
-        if self.s.solo_progression and not busy and getattr(me, "bag_known", False) and me.bag_free() <= 2:
+        if not busy and getattr(me, "bag_known", False) and me.bag_free() <= 2:
             if self._discard_for_space(now, target_free=4):
+                return
+        if not busy and self.selfcare is not None:
+            chest_space = self.selfcare.chest_space_needed()
+            if chest_space and self._discard_for_space(now, target_free=chest_space):
                 return
         if self.supply_buyer.step(now, is_leader=self.is_leader, in_fight=busy,
                                   berry_needed=now >= self.xp_boost_due.get(HEAVENS_BERRY_ID, 0),
@@ -673,9 +744,15 @@ class PartyMember:
             return
         route = self.hunt_route
         band = me.level if self.s.solo_progression and me.level < 45 else me.level // 5
+        route_point = route.current()
+        route_too_far = (not self.s.solo_progression and st.travel_target is None and route_point is not None and
+                         math.hypot(me.x - route_point[0], me.y - route_point[1]) >
+                         self.s.roam_radius + self.s.hunt_arrival_radius)
         if self.is_leader and not busy and (route.map_name != c.map_name or route.level_band != band or
-                self.s.solo_progression and not route.points and now >= route.retry_at):
-            route.configure(c, self.s, self.log)
+                self.s.solo_progression and not route.points and now >= route.retry_at or route_too_far):
+            if route_too_far:
+                self.log(f"{me.name}: hunt waypoint is outside the local roam area; rebuilding near current position")
+            route.configure(c, self.s, self.log, force=route_too_far)
             route.retry_at = now + 15
         if (c.map_name == "abandonedcity" and not self._in_fight() and c.combine_inputs()
                 and now >= getattr(self, "_return_due", 0)):
@@ -806,6 +883,17 @@ class PartyMember:
         return True
 
     # ---------------- follower ----------------
+    def _hunt_nearby_while_party_unavailable(self, now: float, reason: str) -> bool:
+        """Keep followers useful when party/target visibility is incomplete."""
+        c, st = self.conn, self.state
+        if c.me().hp_pct() <= self._hp_floor(now):
+            return False
+        if st.target is None and now - st.last_party_fallback_log >= 30:
+            self.log(f"{c.me().name}: {reason}; hunting nearby safe monsters")
+            st.last_party_fallback_log = now
+        self._hunt(now, pick_own=True)
+        return st.target is not None
+
     def _follow(self, now: float) -> None:
         c = self.conn
         for inviter in c.invites():
@@ -818,21 +906,29 @@ class PartyMember:
                 self.log(f"{c.me().name}: refused an invite from {name or inviter}")
         roster = [n.casefold() for n in c.party_roster()]
         if self.leader.casefold() not in roster:
+            if not self._hunt_nearby_while_party_unavailable(
+                    now, "leader is not in the party roster"):
+                self._travel_to_hunt_area(now)
             return
-        leader = next((p for p in c.party_members() if p.name.casefold() == self.leader.casefold()), None)
+        leader = next((p for p in c.party_members()
+                       if p.name.casefold() == self.leader.casefold()), None)
         if leader is None:
-            self._travel_to_hunt_area(now)
-            return  # follow the leader's current same-map hunt route; never guess a portal route
+            if not self._hunt_nearby_while_party_unavailable(
+                    now, "leader is not visible on this map"):
+                self._travel_to_hunt_area(now)
+            return
         me = c.me()
-        # Assist: the leader's current target, as reported by its skill notifications.
         target = self._nearby(self.s.hunt_radius * 2)
         target = next((e for e in target if e.id == leader.target_id and e.kind != "player"
                        and e.hp > 0 and now - self.state.gone.get(e.id, -1e9) > 30), None)
+        if leader.target_id:
+            self.state.fought[leader.target_id] = now
         if target is not None and me.hp_pct() > self._hp_floor(now):
             self._attack(target, now)
             return
-        if leader.target_id:
-            self.state.fought[leader.target_id] = now   # the leader's kills drop for the party too
+        if self._hunt_nearby_while_party_unavailable(
+                now, "leader has no visible target"):
+            return
         if self._loot(now):
             return
         if (_dist(me, leader) > self.s.follow_distance

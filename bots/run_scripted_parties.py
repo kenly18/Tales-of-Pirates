@@ -138,6 +138,12 @@ def main() -> int:
                     break
                 log_path = logs_dir / f"scripted-{stamp}-{profile.stem}.log"
                 log_stream = log_path.open("w", encoding="utf-8", newline="\n")
+                log_stream.write(
+                    f"Launcher opened this log for {profile.name} at "
+                    f"{datetime.now().astimezone().isoformat(timespec='seconds')}; "
+                    "waiting for child login/activity lines.\n"
+                )
+                log_stream.flush()
                 log_streams.append(log_stream)
                 profile_arg = str(profile.resolve())
                 args_list = [str(runner_path), profile_arg, "--secrets", str(secrets_path),

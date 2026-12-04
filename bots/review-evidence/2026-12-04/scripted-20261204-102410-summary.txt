@@ -1,0 +1,48 @@
+Started: 2026-12-04T10:24:10-05:00
+Profiles: 20
+Characters: 100
+Duration per party: until manually stopped
+
+party.toml: pid=24696; log=scripted-20261204-102410-party.log; characters=5
+party2.toml: pid=27944; log=scripted-20261204-102410-party2.log; characters=5
+party3.toml: pid=25368; log=scripted-20261204-102410-party3.log; characters=5
+party4.toml: pid=3500; log=scripted-20261204-102410-party4.log; characters=5
+party5.toml: pid=15304; log=scripted-20261204-102410-party5.log; characters=5
+party6.toml: pid=18448; log=scripted-20261204-102410-party6.log; characters=5
+party7.toml: pid=24412; log=scripted-20261204-102410-party7.log; characters=5
+party8.toml: pid=28852; log=scripted-20261204-102410-party8.log; characters=5
+party9.toml: pid=25224; log=scripted-20261204-102410-party9.log; characters=5
+party10.toml: pid=24996; log=scripted-20261204-102410-party10.log; characters=5
+party11.toml: pid=20296; log=scripted-20261204-102410-party11.log; characters=5
+party12.toml: pid=22000; log=scripted-20261204-102410-party12.log; characters=5
+party13.toml: pid=29108; log=scripted-20261204-102410-party13.log; characters=5
+party14.toml: pid=29468; log=scripted-20261204-102410-party14.log; characters=5
+party15.toml: pid=12508; log=scripted-20261204-102410-party15.log; characters=5
+party16.toml: pid=28028; log=scripted-20261204-102410-party16.log; characters=5
+party17.toml: pid=19360; log=scripted-20261204-102410-party17.log; characters=5
+party18.toml: pid=12376; log=scripted-20261204-102410-party18.log; characters=5
+party19.toml: pid=23776; log=scripted-20261204-102410-party19.log; characters=5
+party20.toml: pid=13836; log=scripted-20261204-102410-party20.log; characters=5
+
+Exit codes:
+party.toml: 0; log=scripted-20261204-102410-party.log
+party2.toml: 0; log=scripted-20261204-102410-party2.log
+party3.toml: 0; log=scripted-20261204-102410-party3.log
+party4.toml: 0; log=scripted-20261204-102410-party4.log
+party5.toml: 0; log=scripted-20261204-102410-party5.log
+party6.toml: 0; log=scripted-20261204-102410-party6.log
+party7.toml: 0; log=scripted-20261204-102410-party7.log
+party8.toml: 0; log=scripted-20261204-102410-party8.log
+party9.toml: 0; log=scripted-20261204-102410-party9.log
+party10.toml: 0; log=scripted-20261204-102410-party10.log
+party11.toml: 0; log=scripted-20261204-102410-party11.log
+party12.toml: 0; log=scripted-20261204-102410-party12.log
+party13.toml: 0; log=scripted-20261204-102410-party13.log
+party14.toml: 0; log=scripted-20261204-102410-party14.log
+party15.toml: 0; log=scripted-20261204-102410-party15.log
+party16.toml: 0; log=scripted-20261204-102410-party16.log
+party17.toml: 0; log=scripted-20261204-102410-party17.log
+party18.toml: 0; log=scripted-20261204-102410-party18.log
+party19.toml: 0; log=scripted-20261204-102410-party19.log
+party20.toml: 0; log=scripted-20261204-102410-party20.log
+Finished: 2026-12-04T11:03:20-05:00

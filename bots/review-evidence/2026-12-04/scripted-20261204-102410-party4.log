@@ -1,0 +1,392 @@
+Bot4Leader: loaded a 8-spot hunt route on garner
+Bot4Leader is in garner at (222076, 268970)
+Bot4Leader: level 11
+Bot4Leader: no safely deletable junk; keeping remaining items
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Cleric   logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (222076,268970)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: walking to hunt spot 1/8 at (222076,268970)
+  Bot4Cleric   login attempt in progress for 15.1s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223861,271217)
+  Bot4Cleric   login attempt in progress for 30.2s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Concentration; bag full; will retry later
+  Bot4Cleric   login attempt in progress for 45.4s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223839,270534)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: walking to hunt spot 1/8 at (222076,268970)
+  Bot4Cleric   login attempt in progress for 62.0s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223401,272901)
+  Bot4Cleric   login attempt in progress for 77.2s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Concentration; bag full; will retry later
+Bot4Leader: walking to hunt spot 1/8 at (222076,268970)
+  Bot4Cleric   login attempt in progress for 92.3s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223838,270504)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: no progress to hunt spot 1/8 after 3 attempts; moving the party to spot 2 at (223661,251161)
+Bot4Leader: couldn't buy Concentration; bag full; will retry later
+Bot4Leader: walking to hunt spot 2/8 at (223661,251161)
+  Bot4Cleric   login attempt in progress for 116.3s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223401,272901)
+  Bot4Cleric   login attempt in progress for 134.8s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223991,265044)
+Bot4Leader: couldn't buy Heaven's Berry; bag full; will retry later
+  Bot4Cleric   login attempt in progress for 162.1s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Blade    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (222375,278325)
+Bot4Cleric is in garner at (201849, 255869)
+Bot4Cleric: level 12
+Bot4Cleric: no safely deletable junk; keeping remaining items
+  Bot4Blade    login attempt in progress for 5.2s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9159 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 131500  party: no party  target: None  at (201849,255869)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: no party  target: None  at (223201,273101)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: invited Bot4Cleric
+Bot4Cleric: accepted Bot4Leader's invite
+Bot4Cleric: walking to hunt spot 2/8 at (223661,251161)
+  Bot4Blade    login attempt in progress for 105.4s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9159 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 131500  party: Bot4Leader, Bot4Cleric  target: None  at (203576,254653)
+      invite from Bot4Leader (17)
+      party: Bot4Leader, Bot4Cleric
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223843,270668)
+      party: Bot4Leader, Bot4Cleric
+  Bot4Blade    login attempt in progress for 124.6s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9159 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 131500  party: Bot4Leader, Bot4Cleric  target: None  at (212622,251697)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Concentration; bag full; will retry later
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 140.0s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9159 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 131500  party: Bot4Leader, Bot4Cleric  target: 2952800893  at (223591,251293)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223850,270875)
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 155.0s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9203 Herbalist  HP 510/510 SP 159/167  bag 24/24  gold 132500  party: Bot4Leader, Bot4Cleric  target: None  at (223591,251293)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: walking to hunt spot 2/8 at (223661,251161)
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 170.0s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9203 Herbalist  HP 510/510 SP 165/167  bag 24/24  gold 132500  party: Bot4Leader, Bot4Cleric  target: 2952800893  at (223728,251027)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223833,270346)
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 185.1s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9291 Herbalist  HP 510/510 SP 157/167  bag 24/24  gold 133500  party: Bot4Leader, Bot4Cleric  target: None  at (223728,251027)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Concentration; bag full; will retry later
+Bot4Leader: walking to hunt spot 2/8 at (223661,251161)
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 200.2s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9291 Herbalist  HP 510/510 SP 163/167  bag 24/24  gold 133500  party: Bot4Leader, Bot4Cleric  target: 2952800893  at (223728,251027)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223826,270129)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: no progress to hunt spot 2/8 after 3 attempts; moving the party to spot 3 at (219158,250744)
+Bot4Cleric: walking to hunt spot 3/8 at (219158,250744)
+  Bot4Blade    login attempt in progress for 215.4s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9335 Herbalist  HP 509/510 SP 155/167  bag 24/24  gold 134500  party: Bot4Leader, Bot4Cleric  target: None  at (223728,251027)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Concentration; bag full; will retry later
+Bot4Leader: walking to hunt spot 3/8 at (219158,250744)
+  Bot4Blade    login attempt in progress for 261.8s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9335 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 134500  party: Bot4Leader, Bot4Cleric  target: None  at (219158,250744)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 277.0s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9379 Herbalist  HP 500/510 SP 159/167  bag 24/24  gold 135500  party: Bot4Leader, Bot4Cleric  target: None  at (219039,250834)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: walking to hunt spot 3/8 at (219158,250744)
+  Bot4Blade    login attempt in progress for 327.5s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9379 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 135500  party: Bot4Leader, Bot4Cleric  target: None  at (219039,250834)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Blade    login attempt in progress for 342.8s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9423 Herbalist  HP 501/510 SP 166/167  bag 24/24  gold 136500  party: Bot4Leader, Bot4Cleric  target: None  at (219173,250566)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Leader: couldn't buy Taunt; bag full; will retry later
+Bot4Leader: walking to hunt spot 3/8 at (219158,250744)
+  Bot4Blade    login attempt in progress for 376.7s
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Cleric   Lv12 XP 9423 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 136500  party: Bot4Leader, Bot4Cleric  target: None  at (219173,250566)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: None  at (223401,272901)
+Bot4Blade is in garner at (107230, 279120)
+Bot4Blade: level 11
+Bot4Blade: no safely deletable junk; keeping remaining items
+Bot4Leader: invited Bot4Blade
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Arrow    logging in in 0.0s
+  Bot4Scout    logging in in 0.0s
+  Bot4Blade    Lv11 XP 6357 Newbie     HP 259/259 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (107230,279120)
+  Bot4Cleric   Lv12 XP 9423 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 136500  party: Bot4Leader, Bot4Cleric  target: None  at (219173,250566)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219158,250744)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Blade
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Arrow    login attempt in progress for 100.6s
+  Bot4Scout    logging in in 0.0s
+  Bot4Blade    Lv11 XP 6357 Newbie     HP 259/259 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (160676,276960)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+  Bot4Cleric   Lv12 XP 9423 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 136500  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219173,250566)
+  Bot4Leader   Lv11 XP 7363 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219025,250812)
+Bot4Arrow is in garner at (108575, 279650)
+Bot4Arrow: level 12
+Bot4Arrow: no safely deletable junk; keeping remaining items
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Blade
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Scout    logging in in 0.0s
+  Bot4Arrow    Lv12 XP 8170 Newbie     HP 294/294 SP 74/74  bag 23/24  gold 113476  party: no party  target: None  at (143662,277607)
+  Bot4Blade    Lv11 XP 6357 Newbie     HP 259/259 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (156464,277052)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+  Bot4Cleric   Lv12 XP 9462 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 137500  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (218973,250788)
+  Bot4Leader   Lv11 XP 7402 Swordsman  HP 628/628 SP 56/56  bag 24/24  gold 90480  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219025,250812)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: level 12
+Bot4Leader: invited Bot4Blade
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Scout    login attempt in progress for 121.4s
+  Bot4Arrow    Lv12 XP 8170 Newbie     HP 294/294 SP 74/74  bag 23/24  gold 113476  party: no party  target: None  at (174575,277975)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+  Bot4Blade    Lv11 XP 6357 Newbie     HP 259/259 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (194175,279025)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+  Bot4Cleric   Lv12 XP 9540 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 137500  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219111,250524)
+  Bot4Leader   Lv12 XP 7480 Swordsman  HP 653/653 SP 59/59  bag 24/24  gold 91480  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219123,250530)
+Bot4Scout is in garner at (224500, 270300)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Blade
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: invited Bot4Scout
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Scout: level 13
+Bot4Scout: no safely deletable junk; keeping remaining items
+  Bot4Arrow    Lv12 XP 8170 Newbie     HP 294/294 SP 74/74  bag 23/24  gold 113476  party: no party  target: None  at (219220,276900)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+      invite from Bot4Leader (17)
+  Bot4Blade    Lv11 XP 6357 Newbie     HP 259/259 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (198398,278303)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+      invite from Bot4Leader (17)
+  Bot4Cleric   Lv12 XP 9696 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 137500  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219238,250794)
+  Bot4Leader   Lv12 XP 7636 Swordsman  HP 653/653 SP 59/59  bag 24/24  gold 93480  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219245,250802)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: no party  target: None  at (223916,271765)
+      invite from Bot4Leader (17)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Blade
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: invited Bot4Scout
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Arrow    Lv12 XP 8170 Newbie     HP 294/294 SP 74/74  bag 23/24  gold 113476  party: no party  target: None  at (219220,276900)
+  Bot4Blade    Lv11 XP 6357 Newbie     HP 259/259 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (219220,276900)
+  Bot4Cleric   Lv12 XP 9696 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 137500  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219238,250794)
+  Bot4Leader   Lv12 XP 7636 Swordsman  HP 653/653 SP 57/59  bag 24/24  gold 93480  party: Bot4Leader, Bot4Cleric  target: 2952800890  at (219245,250802)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: no party  target: None  at (223401,272901)
+Bot4Scout: couldn't buy Heal; bag full; will retry later
+Bot4Scout: accepted Bot4Leader's invite
+Bot4Arrow: used Ditto Cake at 301/415 HP
+Bot4Scout: couldn't buy Vigor; bag full; will retry later
+Bot4Scout: walking to hunt spot 3/8 at (219158,250744)
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 23/24  gold 113476  party: no party  target: None  at (219220,276900)
+      invite 17 cancelled (reason 2)
+  Bot4Blade    Lv11 XP 6357 Swordsman  HP 289/405 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (219220,276900)
+      invite 17 cancelled (reason 2)
+  Bot4Cleric   Lv12 XP 9774 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 137500  party: Bot4Leader, Bot4Cleric, Bot4Scout  target: 2952800890  at (219238,250794)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout
+  Bot4Leader   Lv12 XP 7714 Swordsman  HP 653/653 SP 56/59  bag 24/24  gold 94480  party: Bot4Leader, Bot4Cleric, Bot4Scout  target: 2952800890  at (219245,250802)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout  target: None  at (223401,272901)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout
+Bot4Arrow: Peter confirmed promotion to Hunter
+Bot4Blade: used Ditto Cake at 289/405 HP
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Blade
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Blade: Peter confirmed promotion to Swordsman
+Bot4Arrow: got 1 x Range Mastery -> later: not in the item table as a known type, so I'm keeping it
+Bot4Arrow: bought 1 Range Mastery from Grocery - Jimberry
+Bot4Leader: hunt spot 3/8 is quiet
+Bot4Leader: moving party to hunt spot 4/8 at (213929,252287) (time limit reached)
+Bot4Leader: walking to hunt spot 4/8 at (213929,252287)
+Bot4Arrow: reading Range Mastery
+Bot4Cleric: walking to hunt spot 4/8 at (213929,252287)
+Bot4Leader: invited Bot4Blade
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Cleric: Newbie Strike on Bubble Clam
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 24/24  gold 112476  party: no party  target: None  at (220024,270719)
+      invite from Bot4Leader (17)
+  Bot4Blade    Lv11 XP 6357 Swordsman  HP 405/405 SP 74/74  bag 24/24  gold 147480  party: no party  target: None  at (223201,273101)
+      invite from Bot4Leader (17)
+  Bot4Cleric   Lv12 XP 9852 Herbalist  HP 510/510 SP 166/167  bag 24/24  gold 137500  party: Bot4Leader, Bot4Cleric, Bot4Scout  target: 2952800887  at (215117,252041)
+  Bot4Leader   Lv12 XP 7792 Swordsman  HP 653/653 SP 52/59  bag 24/24  gold 95480  party: Bot4Leader, Bot4Cleric, Bot4Scout  target: 2952800887  at (214077,252264)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout  target: None  at (223401,272901)
+Bot4Blade: couldn't buy Taunt; bag full; will retry later
+Bot4Blade: accepted Bot4Leader's invite
+Bot4Leader: invited Bot4Arrow
+Bot4Blade: couldn't buy Concentration; bag full; will retry later
+Bot4Blade: walking to hunt spot 4/8 at (213929,252287)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Scout: couldn't buy Heal; bag full; will retry later
+Bot4Scout: walking to hunt spot 4/8 at (213929,252287)
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 24/24  gold 112476  party: no party  target: None  at (219512,270612)
+      invite 17 cancelled (reason 2)
+      invite from Bot4Leader (17)
+      invite 17 cancelled (reason 2)
+  Bot4Blade    Lv11 XP 6357 Swordsman  HP 405/405 SP 74/74  bag 24/24  gold 147480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: None  at (213929,252287)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade
+  Bot4Cleric   Lv12 XP 10008 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 138500  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952800887  at (213973,252035)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade
+  Bot4Leader   Lv12 XP 7948 Swordsman  HP 653/653 SP 53/59  bag 24/24  gold 96480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952800887  at (213987,252145)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: None  at (223868,271438)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade
+Bot4Blade: put on Husk Gloves
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Blade: Newbie Strike on Bubble Clam
+Bot4Arrow: couldn't buy Pickaxe; bag full; will retry later
+Bot4Arrow: reading Range Mastery
+Bot4Leader: attacking Greedy Shroom (2952790214)
+Bot4Arrow: could not use Range Mastery: the server didn't take it (2 tries; leaving it in the bag)
+Bot4Blade: attacking Greedy Shroom (2952790214)
+Bot4Cleric: attacking Greedy Shroom (2952790214)
+Bot4Leader: walking to hunt spot 4/8 at (213929,252287)
+Bot4Cleric: Newbie Strike on Greedy Shroom
+Bot4Blade: Newbie Strike on Greedy Shroom
+Bot4Leader: invited Bot4Arrow
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 23/24  gold 112476  party: no party  target: None  at (222283,278203)
+      invite from Bot4Leader (17)
+  Bot4Blade    Lv11 XP 6455 Swordsman  HP 405/405 SP 63/74  bag 23/24  gold 148480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952790214  at (213790,252961)
+  Bot4Cleric   Lv12 XP 10100 Herbalist  HP 510/510 SP 159/167  bag 24/24  gold 139500  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952790214  at (213823,252879)
+  Bot4Leader   Lv12 XP 8040 Swordsman  HP 653/653 SP 49/59  bag 24/24  gold 96480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952790214  at (213700,252899)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: None  at (223401,272901)
+Bot4Scout: couldn't buy Heal; bag full; will retry later
+Bot4Scout: walking to hunt spot 4/8 at (213929,252287)
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 23/24  gold 112476  party: no party  target: None  at (222283,278203)
+      invite 17 cancelled (reason 2)
+  Bot4Blade    Lv11 XP 6455 Swordsman  HP 405/405 SP 71/74  bag 23/24  gold 148480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952790214  at (213790,252961)
+  Bot4Cleric   Lv12 XP 10100 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 139500  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952790214  at (213823,252879)
+  Bot4Leader   Lv12 XP 8040 Swordsman  HP 653/653 SP 57/59  bag 24/24  gold 96480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: 2952790214  at (213700,252899)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade  target: None  at (223868,271438)
+Bot4Blade: Newbie Strike on Greedy Shroom
+Bot4Cleric: Newbie Strike on Greedy Shroom
+Bot4Leader: invited Bot4Arrow
+Bot4Leader: walking to hunt spot 4/8 at (213929,252287)
+Bot4Leader: Newbie Strike on Greedy Shroom
+Bot4Leader: walking to hunt spot 4/8 at (213929,252287)
+Bot4Arrow: got 1 x Heaven's Berry -> use: for fights
+Bot4Arrow: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot4Leader: walking to hunt spot 4/8 at (213929,252287)
+Bot4Leader: attacking Bubble Clam (2952800887)
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Blade: Newbie Strike on Bubble Clam
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Arrow: couldn't buy Pickaxe; bag full; will retry later
+Bot4Arrow: accepted Bot4Leader's invite
+Bot4Arrow: walking to hunt spot 4/8 at (213929,252287)
+Bot4Blade: Newbie Strike on Bubble Clam
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 24/24  gold 112475  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: None  at (220523,269802)
+      invite from Bot4Leader (17)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow
+  Bot4Blade    Lv11 XP 6590 Swordsman  HP 405/405 SP 68/74  bag 23/24  gold 149480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213820,252431)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow
+  Bot4Cleric   Lv12 XP 10229 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 140500  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213895,252129)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow
+  Bot4Leader   Lv12 XP 8169 Swordsman  HP 653/653 SP 59/59  bag 24/24  gold 96480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213970,252143)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: None  at (223401,272901)
+      party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow
+Bot4Scout: couldn't buy Heal; bag full; will retry later
+Bot4Scout: walking to hunt spot 4/8 at (213929,252287)
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 24/24  gold 112475  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: None  at (221493,269375)
+  Bot4Blade    Lv11 XP 6664 Swordsman  HP 405/405 SP 70/74  bag 23/24  gold 149480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213820,252431)
+  Bot4Cleric   Lv12 XP 10303 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 141500  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213783,252405)
+  Bot4Leader   Lv12 XP 8243 Swordsman  HP 653/653 SP 59/59  bag 24/24  gold 96480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213812,252397)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: None  at (223401,272901)
+Bot4Blade: Newbie Strike on Bubble Clam
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: Newbie Strike on Bubble Clam
+Bot4Arrow: couldn't buy Pickaxe; bag full; will retry later
+Bot4Leader: raised Firegun to level 4
+Bot4Blade: Newbie Strike on Bubble Clam
+Bot4Cleric: Newbie Strike on Bubble Clam
+Bot4Leader: Newbie Strike on Bubble Clam
+  Bot4Arrow    Lv12 XP 8170 Hunter     HP 415/415 SP 74/74  bag 24/24  gold 112475  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: None  at (220800,269781)
+  Bot4Blade    Lv11 XP 6849 Swordsman  HP 405/405 SP 74/74  bag 23/24  gold 149480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213759,252156)
+  Bot4Cleric   Lv12 XP 10377 Herbalist  HP 510/510 SP 167/167  bag 24/24  gold 142500  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213750,252128)
+  Bot4Leader   Lv12 XP 8391 Swordsman  HP 653/653 SP 59/59  bag 24/24  gold 96480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: 2952800887  at (213728,252273)
+  Bot4Scout    Lv13 XP 12859 Herbalist  HP 520/520 SP 160/160  bag 24/24  gold 103480  party: Bot4Leader, Bot4Cleric, Bot4Scout, Bot4Blade, Bot4Arrow  target: None  at (223401,272901)
+Bot4Scout: couldn't buy Heal; bag full; will retry later
+Bot4Scout: cannot reach the party hunt spot; hunting nearby while I wait for the leader
+Bot4Scout: couldn't buy Vigor; bag full; will retry later
+Stop marker found; logging out the scripted party.

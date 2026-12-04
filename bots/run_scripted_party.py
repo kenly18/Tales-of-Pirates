@@ -477,11 +477,18 @@ def main() -> int:
 
     def connect(character: str):
         account, password = credentials[character]
+        queued_at = time.monotonic()
+        print(f"{character}: queued for the shared GateServer login slot")
         with _scripted_login_slot(login_lock_path):
+            slot_wait = time.monotonic() - queued_at
+            if slot_wait >= 1.0:
+                print(f"{character}: acquired the login slot after {slot_wait:.1f}s")
             if args.stop_file and args.stop_file.exists():
                 raise RuntimeError("fleet stopped")
             conn = TopConnection(host, port, account, password, character, resource_dir=resource_dir,
                                  create=looks.get(character), pin=pin)
+        total_wait = time.monotonic() - queued_at
+        print(f"{character}: connected and entered the world after {total_wait:.1f}s")
         if conn.created_pin:
             print(f"{character}: set the secondary password on account {account}")
         if conn.created_character:
@@ -544,6 +551,7 @@ def main() -> int:
     login_worker = ThreadPoolExecutor(max_workers=1)
     pending_login = None
     pending_name = ""
+    pending_login_started = None
     try:
         if not scheduled:
             for index, character in enumerate(sorted(names, key=lambda n: n.casefold() != leader.casefold())):
@@ -580,6 +588,7 @@ def main() -> int:
                 character = min(reconnect_due, key=reconnect_due.get)
                 if now >= max(next_login_at, reconnect_due[character]):
                     pending_name = character
+                    pending_login_started = time.monotonic()
                     pending_login = login_worker.submit(attempt_reconnect,
                         lambda name=character: connect(name), reconnect_attempts.get(character, 0))
             if pending_login is not None and pending_login.done():
@@ -589,6 +598,7 @@ def main() -> int:
                 except (ValueError, RuntimeError) as exc:
                     result = ("give_up", str(exc))
                 pending_login = None
+                pending_login_started = None
                 next_login_at = time.monotonic()
                 if result[0] == "ok":
                     reconnect_due.pop(character, None)
@@ -623,9 +633,14 @@ def main() -> int:
                     print(f"{character}: {exc}", file=sys.stderr)
             if operator is not None:
                 operator.publish(time.monotonic(), bots, online, active_leader, hunt_route, settings)
-            if online and time.monotonic() - last_report >= 15:
+            if time.monotonic() - last_report >= 15:
                 last_report = time.monotonic()
+                if pending_login is not None and pending_login_started is not None:
+                    elapsed = time.monotonic() - pending_login_started
+                    print(f"  {pending_name:12} login attempt in progress for {elapsed:.1f}s")
                 for character in sorted(reconnect_due):
+                    if pending_login is not None and character == pending_name:
+                        continue
                     print(f"  {character:12} logging in in "
                           f"{max(0.0, reconnect_due[character] - time.monotonic()):.1f}s")
                 for character in sorted(online):
