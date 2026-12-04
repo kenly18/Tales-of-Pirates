@@ -1,0 +1,324 @@
+BotLeader: loaded a 8-spot hunt route on garner
+BotLeader is in garner at (222375, 278325)
+BotLeader: level 13
+BotLeader: no safely deletable junk; keeping remaining items
+  BotArrow     logging in in 0.0s
+  BotBlade     logging in in 0.0s
+  BotCleric    logging in in 0.0s
+  BotScout     logging in in 2.0s
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 22/24  gold 165494  party: no party  target: None  at (222375,278325)
+BotLeader: got 1 x Diligence -> later: not in the item table as a known type, so I'm keeping it
+BotLeader: bought 1 Diligence from Grocery - Jimberry
+BotLeader: reading Diligence
+  BotCleric    login attempt in progress for 14.8s
+  BotArrow     logging in in 0.0s
+  BotBlade     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 23/24  gold 164182  party: no party  target: None  at (224875,277025)
+BotLeader: got 20 x Cake -> use: for fights
+BotLeader: bought 20 Cake from Physican - Ditto
+BotLeader: reading Diligence
+BotLeader: could not use Diligence: the server didn't take it (2 tries; leaving it in the bag)
+  BotCleric    login attempt in progress for 29.9s
+  BotArrow     logging in in 0.0s
+  BotBlade     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: no party  target: None  at (222375,278325)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: hunt spot 1/8 is quiet
+BotCleric is in garner at (198473, 290338)
+BotCleric: level 11
+BotCleric: no safely deletable junk; keeping remaining items
+BotLeader: couldn't buy Party EXP Fruit; bag full; will retry later
+BotLeader: invited BotCleric
+BotCleric: accepted BotLeader's invite
+BotCleric: walking to hunt spot 1/8 at (222375,278325)
+BotLeader: couldn't buy Pickaxe; bag full; will retry later
+BotLeader: walking to hunt spot 1/8 at (222375,278325)
+  BotBlade     login attempt in progress for 14.3s
+  BotArrow     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 23/24  gold 107476  party: BotLeader, BotCleric  target: None  at (199675,284693)
+      invite from BotLeader (2)
+      party: BotLeader, BotCleric
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (219312,270812)
+      party: BotLeader, BotCleric
+  BotBlade     login attempt in progress for 38.9s
+  BotArrow     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 23/24  gold 107476  party: BotLeader, BotCleric  target: None  at (220277,278689)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (219787,274118)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: moving party to hunt spot 2/8 at (198970,283800) (area quiet)
+BotLeader: walking to hunt spot 2/8 at (198970,283800)
+  BotBlade     login attempt in progress for 63.5s
+  BotArrow     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 23/24  gold 107476  party: BotLeader, BotCleric  target: None  at (223201,273101)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (222375,278325)
+BotCleric: got 1 x Heal -> later: not in the item table as a known type, so I'm keeping it
+BotCleric: bought 1 Heal from Grocery - Jimberry
+BotCleric: reading Heal
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: reading Heal
+  BotBlade     login attempt in progress for 78.6s
+  BotArrow     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric  target: None  at (221116,276649)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (222175,278525)
+BotCleric: could not use Heal: the server didn't take it (2 tries; leaving it in the bag)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+  BotBlade     login attempt in progress for 109.6s
+  BotArrow     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric  target: None  at (219312,270812)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (222175,278525)
+BotCleric: couldn't buy Pickaxe; bag full; will retry later
+BotCleric: walking to hunt spot 2/8 at (198970,283800)
+  BotBlade     login attempt in progress for 145.6s
+  BotArrow     logging in in 0.0s
+  BotScout     logging in in 0.0s
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric  target: None  at (219312,270812)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (222175,278525)
+BotBlade is in garner at (198473, 290338)
+BotBlade: level 14
+BotBlade: no safely deletable junk; keeping remaining items
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: invited BotBlade
+BotLeader: walking to hunt spot 2/8 at (198970,283800)
+  BotArrow     login attempt in progress for 23.3s
+  BotScout     logging in in 0.0s
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: no party  target: None  at (198473,290338)
+      invite from BotLeader (2)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric  target: None  at (219407,275702)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric  target: None  at (222175,278525)
+BotBlade: put on Pickaxe
+BotBlade: got 1 x Newbie Sword -> sell: cheap gear
+BotBlade: accepted BotLeader's invite
+BotBlade: walking to hunt spot 2/8 at (198970,283800)
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+  BotArrow     login attempt in progress for 55.3s
+  BotScout     logging in in 0.0s
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade  target: None  at (198970,283800)
+      party: BotLeader, BotCleric, BotBlade
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade  target: None  at (220578,278612)
+      party: BotLeader, BotCleric, BotBlade
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade  target: None  at (218750,278804)
+      party: BotLeader, BotCleric, BotBlade
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: walking to hunt spot 2/8 at (198970,283800)
+  BotArrow     login attempt in progress for 90.4s
+  BotScout     logging in in 0.0s
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade  target: None  at (198970,283800)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade  target: None  at (222175,278525)
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 2/8 at (198970,283800)
+  BotArrow     login attempt in progress for 118.0s
+  BotScout     logging in in 0.0s
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade  target: None  at (198970,283800)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade  target: None  at (220578,278612)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade  target: None  at (219706,278659)
+BotArrow is in garner at (198473, 290338)
+BotArrow: level 12
+BotArrow: no safely deletable junk; keeping remaining items
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: invited BotArrow
+BotLeader: no progress to hunt spot 2/8 after 3 attempts; moving the party to spot 3 at (198473,290338)
+BotBlade: walking to hunt spot 3/8 at (198473,290338)
+BotArrow: accepted BotLeader's invite
+BotLeader: couldn't buy Party EXP Fruit; bag full; will retry later
+BotLeader: walking to hunt spot 3/8 at (198473,290338)
+  BotScout     login attempt in progress for 92.2s
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+      invite from BotLeader (2)
+      party: BotLeader, BotCleric, BotBlade, BotArrow
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+      party: BotLeader, BotCleric, BotBlade, BotArrow
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (222175,278525)
+      party: BotLeader, BotCleric, BotBlade, BotArrow
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (220578,278617)
+      party: BotLeader, BotCleric, BotBlade, BotArrow
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 3/8 at (198473,290338)
+  BotScout     login attempt in progress for 167.8s
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (220578,278617)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (219642,278670)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: walking to hunt spot 3/8 at (198473,290338)
+  BotScout     login attempt in progress for 274.5s
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (220578,278617)
+BotScout is in garner at (219400, 277900)
+BotScout: level 14
+BotScout: no safely deletable junk; keeping remaining items
+BotScout: reading Range Mastery
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 3/8 at (198473,290338)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (220578,278617)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (219457,278681)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 23/24  gold 205977  party: no party  target: None  at (219312,270812)
+BotScout: got 1 x Pickaxe -> later: might be an upgrade; gear stats are not read yet
+BotScout: bought 1 Pickaxe from Blacksmith - Goldie
+BotScout: reading Range Mastery
+BotScout: could not use Range Mastery: the server didn't take it (2 tries; leaving it in the bag)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: invited BotScout
+BotLeader: walking to hunt spot 3/8 at (198473,290338)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (220578,278617)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 23/24  gold 204977  party: no party  target: None  at (222375,278325)
+      invite from BotLeader (2)
+      invite 2 cancelled (reason 2)
+BotScout: got 1 x Heaven's Berry -> use: for fights
+BotScout: bought 1 Heaven's Berry from Newbie Guide - Senna
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 3/8 at (198473,290338)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (198473,290338)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (220578,278617)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow  target: None  at (219207,278695)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: no party  target: None  at (222375,278325)
+BotScout: put on Pickaxe
+BotScout: bag full; checking for safe-to-delete junk before retrying loot
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: invited BotScout
+BotLeader: no progress to hunt spot 3/8 after 3 attempts; moving the party to spot 4 at (198636,296405)
+BotArrow: walking to hunt spot 4/8 at (198636,296405)
+BotBlade: walking to hunt spot 4/8 at (198636,296405)
+BotScout: accepted BotLeader's invite
+BotLeader: couldn't buy Party EXP Fruit; bag full; will retry later
+BotLeader: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+      party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+      party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+      party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220578,278619)
+      party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222375,278325)
+      invite from BotLeader (2)
+      party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout
+BotScout: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (219268,278696)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220788,278525)
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220047,278650)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220850,278594)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204275,281675)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (218550,278739)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204275,281675)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220578,278619)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198802,294855)
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220017,278652)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220606,278625)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220016,278652)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 4/8 at (198636,296405)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220079,278648)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (218240,278758)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: no progress to hunt spot 4/8 after 3 attempts; moving the party to spot 5 at (204821,251418)
+BotScout: walking to hunt spot 5/8 at (204821,251418)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198636,296405)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 24/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198679,294849)
+BotArrow: walking to hunt spot 5/8 at (204821,251418)
+BotBlade: walking to hunt spot 5/8 at (204821,251418)
+  BotArrow     Lv12 XP 9479 Herbalist  HP 570/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (201975,254275)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (198699,294256)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 23/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (199548,260876)
+BotScout: XP boost 3844 consumed
+  BotArrow     Lv12 XP 9479 Herbalist  HP 111/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 502/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (201842,255869)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotScout     Lv14 XP 15338 Hunter     HP 501/501 SP 92/92  bag 23/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (200545,259699)
+BotArrow: used Ditto Cake at 111/570 HP
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: walking to hunt spot 5/8 at (204821,251418)
+BotScout: used Ditto Cake at 143/501 HP
+  BotArrow     Lv12 XP 9479 Herbalist  HP 111/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 57/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220061,278067)
+  BotScout     Lv14 XP 15338 Hunter     HP 143/501 SP 92/92  bag 23/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+BotArrow: used Ditto Cake at 111/570 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotScout: used Ditto Cake at 143/501 HP
+BotCleric: couldn't buy Heaven's Berry; bag full; will retry later
+BotCleric: walking to hunt spot 5/8 at (204821,251418)
+BotScout: used Ditto Cake at 143/501 HP
+  BotArrow     Lv12 XP 9479 Herbalist  HP 111/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 57/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (219483,277942)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (220105,278065)
+  BotScout     Lv14 XP 15338 Hunter     HP 143/501 SP 92/92  bag 23/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+BotArrow: used Ditto Cake at 111/570 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotScout: used Ditto Cake at 143/501 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotArrow: used Ditto Cake at 111/570 HP
+BotScout: used Ditto Cake at 143/501 HP
+BotArrow: used Ditto Cake at 111/570 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotScout: used Ditto Cake at 143/501 HP
+BotArrow: used Ditto Cake at 111/570 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotScout: used Ditto Cake at 143/501 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotArrow: used Ditto Cake at 111/570 HP
+BotScout: used Ditto Cake at 143/501 HP
+BotArrow: used Ditto Cake at 111/570 HP
+BotBlade: used Ditto Cake at 57/502 HP
+BotLeader: couldn't buy Heaven's Berry; bag full; will retry later
+BotLeader: walking to hunt spot 5/8 at (204821,251418)
+BotScout: used Ditto Cake at 143/501 HP
+  BotArrow     Lv12 XP 9479 Herbalist  HP 111/570 SP 161/161  bag 23/24  gold 105477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotBlade     Lv14 XP 15542 Swordsman  HP 57/502 SP 74/74  bag 23/24  gold 143477  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+  BotCleric    Lv11 XP 6157 Herbalist  HP 425/425 SP 127/127  bag 24/24  gold 106756  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotLeader    Lv13 XP 13561 Explorer   HP 440/440 SP 203/203  bag 24/24  gold 164162  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (222175,278525)
+  BotScout     Lv14 XP 15338 Hunter     HP 143/501 SP 92/92  bag 23/24  gold 204976  party: BotLeader, BotCleric, BotBlade, BotArrow, BotScout  target: None  at (204821,251418)
+Stop marker found; logging out the scripted party.

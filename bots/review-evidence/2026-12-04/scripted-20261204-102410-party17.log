@@ -1,0 +1,699 @@
+Bot17Leader: loaded a 8-spot hunt route on garner
+Bot17Leader is in garner at (223039, 278223)
+Bot17Leader: level 4
+  Bot17Arrow   logging in in 0.0s
+  Bot17Blade   logging in in 0.0s
+  Bot17Cleric  logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 2/24  gold 6000  party: no party  target: None  at (223039,278223)
+Bot17Leader: got 20 x Cake -> use: for fights
+Bot17Leader: bought 20 Cake from Physican - Ditto
+  Bot17Cleric  login attempt in progress for 14.8s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Blade   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 3/24  gold 5980  party: no party  target: None  at (222375,278325)
+Bot17Leader: got 1 x Heaven's Berry -> use: for fights
+Bot17Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot17Leader: walking to hunt spot 1/8 at (223039,278223)
+Bot17Leader: hunt spot 1/8 is quiet
+  Bot17Cleric  login attempt in progress for 29.8s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Blade   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 4/24  gold 5979  party: no party  target: None  at (223039,278223)
+Bot17Cleric is in garner at (219400, 277900)
+Bot17Cleric: level 1
+Bot17Cleric: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Cleric: bought 1 Newbie Strike from Grocery - Jimberry
+  Bot17Blade   login attempt in progress for 7.6s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 3/24  gold 0  party: no party  target: None  at (223201,273101)
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 4/24  gold 5979  party: no party  target: None  at (222375,278325)
+Bot17Cleric: reading Newbie Strike
+Bot17Cleric: learned Newbie Strike
+Bot17Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot17Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+Bot17Leader: invited Bot17Cleric
+Bot17Leader: walking to hunt spot 1/8 at (223039,278223)
+Bot17Cleric: accepted Bot17Leader's invite
+Bot17Cleric: walking to hunt spot 1/8 at (223039,278223)
+  Bot17Blade   login attempt in progress for 22.6s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric  target: None  at (222488,278406)
+      invite from Bot17Leader (145)
+      party: Bot17Leader, Bot17Cleric
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 4/24  gold 5978  party: Bot17Leader, Bot17Cleric  target: None  at (222375,278325)
+      party: Bot17Leader, Bot17Cleric
+Bot17Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot17Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+Bot17Leader: walking to hunt spot 1/8 at (223039,278223)
+Bot17Leader: moving party to hunt spot 2/8 at (212538,280688) (area quiet)
+Bot17Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot17Cleric: walking to hunt spot 2/8 at (212538,280688)
+  Bot17Blade   login attempt in progress for 37.7s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric  target: None  at (220241,278652)
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 4/24  gold 5977  party: Bot17Leader, Bot17Cleric  target: None  at (212538,280688)
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Cleric: level 2
+Bot17Leader: got 1 x Heaven's Berry -> use: for fights
+Bot17Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+  Bot17Blade   login attempt in progress for 52.8s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv2  XP 7 Newbie     HP 124/124 SP 26/26  bag 2/24  gold 1000  party: Bot17Leader, Bot17Cleric  target: 2952800916  at (212091,280715)
+  Bot17Leader  Lv4  XP 58 Newbie     HP 183/183 SP 35/35  bag 5/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (222175,278525)
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Leader: hunt spot 2/8 is quiet
+  Bot17Blade   login attempt in progress for 68.3s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 29/29  bag 2/24  gold 1000  party: Bot17Leader, Bot17Cleric  target: 2952800916  at (213604,280281)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 30/35  bag 5/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (212538,280688)
+Bot17Cleric: level 3
+Bot17Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Cleric: got 20 x Cake -> use: for fights
+Bot17Cleric: bought 20 Cake from Physican - Ditto
+Bot17Leader: got 1 x Red Date -> use: for fights
+  Bot17Blade   login attempt in progress for 83.5s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 29/29  bag 3/24  gold 980  party: Bot17Leader, Bot17Cleric  target: 2952800916  at (222375,278325)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 33/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (212538,280688)
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot17Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot17Cleric: walking to hunt spot 2/8 at (212538,280688)
+Bot17Leader: hunt spot 2/8 is quiet
+  Bot17Blade   login attempt in progress for 98.7s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 29/29  bag 4/24  gold 979  party: Bot17Leader, Bot17Cleric  target: 2952800916  at (218589,278801)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 29/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (212538,280688)
+Bot17Leader: Newbie Strike on Little Squirt
+  Bot17Blade   login attempt in progress for 113.9s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 29/29  bag 3/24  gold 979  party: Bot17Leader, Bot17Cleric  target: 2952800916  at (222175,278525)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 32/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: 2952800917  at (212538,280688)
+Bot17Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot17Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot17Leader: hunt spot 2/8 is quiet
+  Bot17Blade   login attempt in progress for 129.0s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 29/29  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric  target: 2952800916  at (212570,280660)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 28/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (212538,280688)
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+  Bot17Blade   login attempt in progress for 144.1s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 23/29  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric  target: 2952800917  at (212570,280660)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 24/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: 2952800917  at (212538,280688)
+Bot17Leader: hunt spot 2/8 is quiet
+Bot17Leader: moving party to hunt spot 3/8 at (208739,281498) (time limit reached)
+Bot17Leader: walking to hunt spot 3/8 at (208739,281498)
+Bot17Cleric: put points into SPR +2
+Bot17Leader: hunt spot 3/8 is quiet
+Bot17Cleric: walking to hunt spot 3/8 at (208739,281498)
+  Bot17Blade   login attempt in progress for 159.1s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 26/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric  target: 2952800917  at (208739,281498)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 27/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (208739,281498)
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Leader: hunt spot 3/8 is quiet
+  Bot17Blade   login attempt in progress for 174.1s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 16 Newbie     HP 139/139 SP 22/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric  target: 2952800914  at (208739,281498)
+  Bot17Leader  Lv4  XP 76 Newbie     HP 183/183 SP 23/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: None  at (208739,281498)
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Leader: Newbie Strike on Little Squirt
+  Bot17Blade   login attempt in progress for 189.3s
+  Bot17Arrow   logging in in 0.0s
+  Bot17Scout   logging in in 0.0s
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 25/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric  target: 2952800914  at (208744,281647)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 26/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric  target: 2952800914  at (208739,281498)
+Bot17Blade is in garner at (224500, 270300)
+Bot17Blade: level 1
+Bot17Leader: invited Bot17Blade
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Leader: hunt spot 3/8 is quiet
+Bot17Blade: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Blade: bought 1 Newbie Strike from Grocery - Jimberry
+Bot17Blade: reading Newbie Strike
+Bot17Blade: learned Newbie Strike
+Bot17Blade: accepted Bot17Leader's invite
+  Bot17Arrow   login attempt in progress for 11.1s
+  Bot17Scout   logging in in 0.0s
+  Bot17Blade   Lv1  XP 0 Newbie     HP 5/100 SP 3/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: None  at (223401,272901)
+      invite from Bot17Leader (145)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 14/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: 2952800914  at (208744,281647)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 22/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: None  at (208739,281498)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade
+Bot17Blade: walking to hunt spot 3/8 at (208739,281498)
+Bot17Cleric: Newbie Strike on Little Squirt
+  Bot17Arrow   login attempt in progress for 51.8s
+  Bot17Scout   logging in in 0.0s
+  Bot17Blade   Lv1  XP 0 Newbie     HP 21/100 SP 11/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: None  at (223204,274475)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 22/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: 2952800914  at (208744,281647)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 30/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: None  at (208739,281498)
+  Bot17Arrow   login attempt in progress for 89.8s
+  Bot17Scout   logging in in 0.0s
+  Bot17Blade   Lv1  XP 0 Newbie     HP 37/100 SP 19/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: None  at (210198,280842)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 23/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: 2952800914  at (208744,281647)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade  target: None  at (208739,281498)
+Bot17Leader: moving party to hunt spot 4/8 at (201166,281081) (area quiet)
+Bot17Leader: walking to hunt spot 4/8 at (201166,281081)
+Bot17Blade: walking to hunt spot 4/8 at (201166,281081)
+Bot17Cleric: walking to hunt spot 4/8 at (201166,281081)
+Bot17Leader: hunt spot 4/8 is quiet
+Bot17Arrow is in garner at (119181, 302465)
+Bot17Arrow: level 1
+Bot17Leader: invited Bot17Arrow
+Bot17Arrow: accepted Bot17Leader's invite
+Bot17Arrow: walking to hunt spot 4/8 at (201166,281081)
+  Bot17Scout   login attempt in progress for 160.8s
+  Bot17Arrow   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (121306,302011)
+      invite from Bot17Leader (145)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow
+  Bot17Blade   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 35/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800914  at (201166,281081)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow
+  Bot17Scout   login attempt in progress for 353.9s
+  Bot17Arrow   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (138162,297385)
+  Bot17Blade   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 35/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800914  at (201166,281081)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Scout   login attempt in progress for 594.6s
+  Bot17Arrow   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (138620,297164)
+  Bot17Blade   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 35/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800914  at (201166,281081)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 8/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+Bot17Scout is in garner at (224500, 270300)
+Bot17Scout: level 1
+  Bot17Arrow   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (167680,289339)
+  Bot17Blade   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 35/35  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800914  at (201166,281081)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 7/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Scout   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (224500,270300)
+Bot17Leader: XP boost 849 consumed
+  Bot17Arrow   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (169190,287894)
+  Bot17Blade   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 35/35  bag 3/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800914  at (201166,281081)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 7/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Scout   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223401,272901)
+Bot17Cleric: XP boost 3844 consumed
+Bot17Leader: XP boost 3844 consumed
+Bot17Leader: invited Bot17Scout
+Bot17Leader: Newbie Strike on Little Squidy
+  Bot17Arrow   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (199598,281398)
+  Bot17Blade   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: None  at (201166,281081)
+  Bot17Cleric  Lv3  XP 34 Newbie     HP 139/139 SP 35/35  bag 3/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800914  at (201166,281081)
+  Bot17Leader  Lv4  XP 94 Newbie     HP 183/183 SP 35/35  bag 6/24  gold 5976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow  target: 2952800908  at (201166,281081)
+  Bot17Scout   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223401,272901)
+Bot17Arrow: level 3
+Bot17Blade: level 3
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: level 4
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Leader: level 5
+Bot17Arrow: attacking Little Squidy (2952800908)
+Bot17Scout: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Scout: bought 1 Newbie Strike from Grocery - Jimberry
+Bot17Scout: reading Newbie Strike
+Bot17Scout: learned Newbie Strike
+Bot17Scout: accepted Bot17Leader's invite
+Bot17Scout: walking to hunt spot 4/8 at (201166,281081)
+  Bot17Arrow   Lv3  XP 18 Newbie     HP 150/150 SP 29/29  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201305,281083)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout
+  Bot17Blade   Lv3  XP 18 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout
+  Bot17Cleric  Lv4  XP 70 Newbie     HP 154/154 SP 38/38  bag 3/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout
+  Bot17Leader  Lv5  XP 130 Newbie     HP 198/198 SP 38/38  bag 6/24  gold 6976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout
+  Bot17Scout   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (223129,274999)
+      invite from Bot17Leader (145)
+      party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Leader: Newbie Strike on Little Squidy
+  Bot17Arrow   Lv3  XP 18 Newbie     HP 150/150 SP 29/29  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201305,281083)
+  Bot17Blade   Lv3  XP 18 Newbie     HP 130/130 SP 29/29  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+  Bot17Cleric  Lv4  XP 70 Newbie     HP 154/154 SP 38/38  bag 3/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+  Bot17Leader  Lv5  XP 130 Newbie     HP 198/198 SP 38/38  bag 6/24  gold 6976  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+  Bot17Scout   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (203231,280554)
+Bot17Arrow: put points into AGI +2
+Bot17Blade: put points into CON +1, STR +1
+Bot17Leader: opening Newbie Chest
+Bot17Leader: got 1 x Winged Chest -> use: for fights
+Bot17Leader: got 1 x Newbie Sword -> sell: cheap gear
+Bot17Leader: got 1 x Novice Shirt -> sell: cheap gear
+Bot17Leader: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Leader: opened Newbie Chest
+Bot17Arrow: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Blade: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Leader: loaded a 8-spot hunt route on garner
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Arrow: attacking Little Squirt (2952800905)
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Blade: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+  Bot17Arrow   Lv3  XP 18 Newbie     HP 150/150 SP 29/29  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200843,280460)
+  Bot17Blade   Lv3  XP 18 Newbie     HP 139/139 SP 24/29  bag 4/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200843,280460)
+  Bot17Cleric  Lv4  XP 70 Newbie     HP 154/154 SP 33/38  bag 4/24  gold 978  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (200843,280460)
+  Bot17Leader  Lv5  XP 130 Newbie     HP 198/198 SP 33/38  bag 10/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200843,280460)
+  Bot17Scout   Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (205227,280045)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: hunt spot 1/8 is quiet
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Cleric: level 5
+Bot17Scout: level 2
+Bot17Scout: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Cleric: opening Newbie Chest
+Bot17Cleric: got 1 x Winged Chest -> use: for fights
+Bot17Cleric: got 1 x Newbie Sword -> sell: cheap gear
+Bot17Cleric: got 1 x Novice Shirt -> sell: cheap gear
+Bot17Cleric: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Cleric: opened Newbie Chest
+Bot17Cleric: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Cleric: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+  Bot17Arrow   Lv3  XP 32 Newbie     HP 150/150 SP 29/29  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200807,280593)
+  Bot17Blade   Lv3  XP 32 Newbie     HP 139/139 SP 20/29  bag 4/24  gold 1000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200802,280556)
+  Bot17Cleric  Lv5  XP 116 Newbie     HP 169/169 SP 41/41  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (200930,280305)
+  Bot17Leader  Lv5  XP 160 Newbie     HP 198/198 SP 29/38  bag 10/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201166,281081)
+  Bot17Scout   Lv2  XP 10 Newbie     HP 135/135 SP 20/26  bag 2/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200756,280504)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Arrow: attacking Little Squidy (2952800908)
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Arrow: level 4
+Bot17Scout: level 3
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Blade: level 4
+Bot17Leader: hunt spot 1/8 is quiet
+Bot17Blade: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Blade: got 1 x Octopus Ink -> sell: basic stuff for the shop
+  Bot17Arrow   Lv4  XP 64 Newbie     HP 165/165 SP 32/32  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (200975,281009)
+  Bot17Blade   Lv4  XP 64 Newbie     HP 154/154 SP 32/32  bag 6/24  gold 2000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201074,281066)
+  Bot17Cleric  Lv5  XP 182 Newbie     HP 169/169 SP 37/41  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201015,281045)
+  Bot17Leader  Lv5  XP 226 Newbie     HP 198/198 SP 25/38  bag 11/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (201166,281081)
+  Bot17Scout   Lv3  XP 32 Newbie     HP 150/150 SP 24/29  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (200991,281052)
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Scout: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Arrow: attacking Little Squirt (2952800905)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+  Bot17Arrow   Lv4  XP 64 Newbie     HP 165/165 SP 32/32  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201195,280944)
+  Bot17Blade   Lv4  XP 64 Newbie     HP 154/154 SP 27/32  bag 6/24  gold 2000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201290,281016)
+  Bot17Cleric  Lv5  XP 182 Newbie     HP 169/169 SP 33/41  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201208,281214)
+  Bot17Leader  Lv5  XP 226 Newbie     HP 198/198 SP 21/38  bag 11/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201166,281081)
+  Bot17Scout   Lv3  XP 32 Newbie     HP 150/150 SP 20/29  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200730,280516)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Arrow: attacking Little Squidy (2952800908)
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Leader: hunt spot 1/8 is quiet
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Blade: attacking Little Squirt (2952800905)
+Bot17Cleric: Newbie Strike on Little Squirt
+  Bot17Arrow   Lv4  XP 64 Newbie     HP 165/165 SP 32/32  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201195,280944)
+  Bot17Blade   Lv4  XP 64 Newbie     HP 154/154 SP 23/32  bag 6/24  gold 2000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201290,281016)
+  Bot17Cleric  Lv5  XP 182 Newbie     HP 169/169 SP 29/41  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201208,281214)
+  Bot17Leader  Lv5  XP 226 Newbie     HP 198/198 SP 17/38  bag 11/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200812,280601)
+  Bot17Scout   Lv3  XP 32 Newbie     HP 150/150 SP 16/29  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201314,281061)
+Bot17Arrow: attacking Little Squirt (2952800905)
+Bot17Leader: level 6
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Scout: level 4
+Bot17Scout: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: attacking Little Squidy (2952800908)
+Bot17Arrow: attacking Little Squidy (2952800908)
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot17Cleric: attacking Little Squidy (2952800908)
+  Bot17Arrow   Lv4  XP 78 Newbie     HP 165/165 SP 32/32  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201030,281117)
+  Bot17Blade   Lv4  XP 78 Newbie     HP 154/154 SP 19/32  bag 6/24  gold 3000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201119,281213)
+  Bot17Cleric  Lv5  XP 212 Newbie     HP 169/169 SP 18/41  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201072,280947)
+  Bot17Leader  Lv6  XP 256 Newbie     HP 213/213 SP 35/41  bag 11/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+  Bot17Scout   Lv4  XP 42 Newbie     HP 165/165 SP 28/32  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201132,281017)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Scout: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Red Date -> use: for fights
+Bot17Leader: attacking Little Squirt (2952800905)
+Bot17Arrow: attacking Little Squirt (2952800905)
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Scout: Newbie Strike on Little Squirt
+Bot17Cleric: level 6
+  Bot17Arrow   Lv4  XP 99 Newbie     HP 165/165 SP 32/32  bag 3/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200582,280344)
+  Bot17Blade   Lv4  XP 99 Newbie     HP 154/154 SP 15/32  bag 6/24  gold 4000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200582,280344)
+  Bot17Cleric  Lv6  XP 257 Newbie     HP 184/184 SP 38/44  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200582,280344)
+  Bot17Leader  Lv6  XP 301 Newbie     HP 213/213 SP 32/41  bag 11/24  gold 9476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200745,280657)
+  Bot17Scout   Lv4  XP 57 Newbie     HP 165/165 SP 24/32  bag 5/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200579,280536)
+Bot17Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Red Date -> use: for fights
+Bot17Blade: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Newbie Gloves -> sell: cheap gear
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Arrow: level 5
+Bot17Arrow: attacking Little Squidy (2952800908)
+Bot17Blade: level 5
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+  Bot17Arrow   Lv5  XP 115 Newbie     HP 180/180 SP 35/35  bag 4/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201056,280927)
+  Bot17Blade   Lv5  XP 115 Newbie     HP 169/169 SP 35/35  bag 7/24  gold 4000  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201291,281142)
+  Bot17Cleric  Lv6  XP 290 Newbie     HP 184/184 SP 34/44  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201067,281180)
+  Bot17Leader  Lv6  XP 334 Newbie     HP 213/213 SP 28/41  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+  Bot17Scout   Lv4  XP 68 Newbie     HP 165/165 SP 20/32  bag 5/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201017,280942)
+Bot17Blade: opening Newbie Chest
+Bot17Arrow: opening Newbie Chest
+Bot17Blade: got 1 x Winged Chest -> use: for fights
+Bot17Blade: got 1 x Newbie Sword -> sell: cheap gear
+Bot17Blade: got 1 x Novice Shirt -> sell: cheap gear
+Bot17Blade: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot17Blade: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Blade: opened Newbie Chest
+Bot17Leader: attacking Little Squirt (2952800905)
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Scout: Newbie Strike on Little Squirt
+Bot17Arrow: got 1 x Winged Chest -> use: for fights
+Bot17Arrow: got 1 x Newbie Sword -> sell: cheap gear
+Bot17Arrow: got 1 x Novice Shirt -> sell: cheap gear
+Bot17Arrow: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Arrow: opened Newbie Chest
+Bot17Leader: Newbie Strike on Little Squirt
+Bot17Arrow: attacking Little Squirt (2952800905)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+  Bot17Arrow   Lv5  XP 115 Newbie     HP 180/180 SP 35/35  bag 8/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200990,280483)
+  Bot17Blade   Lv5  XP 115 Newbie     HP 169/169 SP 24/35  bag 11/24  gold 6500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201018,280447)
+  Bot17Cleric  Lv6  XP 290 Newbie     HP 184/184 SP 30/44  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200980,280440)
+  Bot17Leader  Lv6  XP 334 Newbie     HP 213/213 SP 24/41  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201166,281081)
+  Bot17Scout   Lv4  XP 68 Newbie     HP 165/165 SP 9/32  bag 5/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200980,280495)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Arrow: reading Newbie Strike
+Bot17Arrow: learned Newbie Strike
+Bot17Leader: put on Newbie Gloves
+  Bot17Arrow   Lv5  XP 115 Newbie     HP 180/180 SP 35/35  bag 7/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200825,280367)
+  Bot17Blade   Lv5  XP 115 Newbie     HP 169/169 SP 27/35  bag 11/24  gold 6500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200825,280367)
+  Bot17Cleric  Lv6  XP 290 Newbie     HP 184/184 SP 33/44  bag 11/24  gold 3478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201312,281048)
+  Bot17Leader  Lv6  XP 334 Newbie     HP 213/213 SP 27/41  bag 12/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200825,280367)
+  Bot17Scout   Lv4  XP 68 Newbie     HP 165/165 SP 12/32  bag 5/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201315,281068)
+Bot17Scout: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Leader: attacking Little Squirt (2952800905)
+Bot17Blade: attacking Little Squirt (2952800905)
+Bot17Cleric: attacking Little Squirt (2952800905)
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Scout: level 5
+Bot17Scout: attacking Little Squirt (2952800905)
+Bot17Arrow: attacking Little Squirt (2952800905)
+Bot17Arrow: Newbie Strike on Little Squirt
+Bot17Blade: Newbie Strike on Little Squirt
+Bot17Cleric: Newbie Strike on Little Squirt
+Bot17Scout: Newbie Strike on Little Squirt
+  Bot17Arrow   Lv5  XP 168 Newbie     HP 180/180 SP 24/35  bag 7/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200886,280681)
+  Bot17Blade   Lv5  XP 168 Newbie     HP 169/169 SP 23/35  bag 11/24  gold 6500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200807,280588)
+  Bot17Cleric  Lv6  XP 435 Newbie     HP 184/184 SP 29/44  bag 11/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200881,280664)
+  Bot17Leader  Lv6  XP 445 Newbie     HP 213/213 SP 23/41  bag 12/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200812,280601)
+  Bot17Scout   Lv5  XP 105 Newbie     HP 180/180 SP 35/35  bag 6/24  gold 0  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (200887,280660)
+Bot17Scout: opening Newbie Chest
+Bot17Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Winged Chest -> use: for fights
+Bot17Scout: got 1 x Newbie Sword -> sell: cheap gear
+Bot17Scout: got 1 x Novice Shirt -> sell: cheap gear
+Bot17Scout: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot17Scout: opened Newbie Chest
+Bot17Blade: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Bottle -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Blade: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: level 7
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Leader: level 7
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 27/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201166,280941)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 13/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201141,280943)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 199/199 SP 47/47  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201229,280956)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (201166,281081)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 32/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800905  at (201116,280950)
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Leader: hunt spot 1/8 is quiet
+Bot17Leader: moving party to hunt spot 2/8 at (198970,283800) (time limit reached)
+Bot17Leader: walking to hunt spot 2/8 at (198970,283800)
+Bot17Cleric: walking to hunt spot 2/8 at (198970,283800)
+Bot17Leader: hunt spot 2/8 is quiet
+Bot17Scout: walking to hunt spot 2/8 at (198970,283800)
+Bot17Arrow: walking to hunt spot 2/8 at (198970,283800)
+Bot17Leader: put points into AGI +1, STR +2
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 23/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 16/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (199105,283765)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 199/199 SP 43/47  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (198970,283800)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 28/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 26/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 19/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (199105,283765)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 199/199 SP 46/47  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (198970,283800)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 31/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+Bot17Leader: put on Newbie Sword
+Bot17Leader: got 1 x Newbie Knife -> sell: cheap gear
+Bot17Cleric: put on Newbie Sword
+Bot17Cleric: got 1 x Newbie Knife -> sell: cheap gear
+Bot17Leader: moving party to hunt spot 3/8 at (198473,290338) (area quiet)
+Bot17Leader: walking to hunt spot 3/8 at (198473,290338)
+Bot17Blade: walking to hunt spot 3/8 at (198473,290338)
+Bot17Cleric: walking to hunt spot 3/8 at (198473,290338)
+Bot17Leader: hunt spot 3/8 is quiet
+Bot17Scout: walking to hunt spot 3/8 at (198473,290338)
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 29/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198731,285327)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 22/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198505,290037)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 199/199 SP 47/47  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198693,287512)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (198473,290338)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 34/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198970,283800)
+Bot17Arrow: walking to hunt spot 3/8 at (198473,290338)
+Bot17Leader: put on Novice Shirt
+Bot17Leader: got 1 x Newbie Vest -> sell: cheap gear
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 32/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198488,290097)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 25/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198473,290338)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 199/199 SP 47/47  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198473,290338)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (198473,290338)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 35/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198570,290438)
+Bot17Cleric: put points into CON +2, SPR +2
+Bot17Cleric: put on Novice Shirt
+Bot17Leader: moving party to hunt spot 4/8 at (198636,296405) (area quiet)
+Bot17Leader: walking to hunt spot 4/8 at (198636,296405)
+Bot17Blade: walking to hunt spot 4/8 at (198636,296405)
+Bot17Cleric: got 1 x Newbie Vest -> sell: cheap gear
+Bot17Cleric: walking to hunt spot 4/8 at (198636,296405)
+Bot17Scout: walking to hunt spot 4/8 at (198636,296405)
+Bot17Arrow: walking to hunt spot 4/8 at (198636,296405)
+Bot17Leader: hunt spot 4/8 is quiet
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 35/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198636,296405)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 28/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198636,296405)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 214/219 SP 50/53  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198600,295498)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (198636,296405)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 35/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198686,296535)
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 35/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198636,296405)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 31/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198636,296405)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 219/219 SP 53/53  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198744,296493)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (198636,296405)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 35/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198686,296535)
+Bot17Leader: moving party to hunt spot 5/8 at (192992,298481) (area quiet)
+Bot17Leader: walking to hunt spot 5/8 at (192992,298481)
+Bot17Blade: walking to hunt spot 5/8 at (192992,298481)
+Bot17Cleric: walking to hunt spot 5/8 at (192992,298481)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Scout: walking to hunt spot 5/8 at (192992,298481)
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 35/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (197207,297111)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 34/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (192992,298481)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 219/219 SP 53/53  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (195689,297568)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 44/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193065,298351)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 35/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800908  at (198686,296535)
+Bot17Arrow: walking to hunt spot 5/8 at (192992,298481)
+Bot17Leader: attacking Little Squidy (2952800962)
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Leader: Newbie Strike on Little Squidy
+  Bot17Arrow   Lv5  XP 200 Newbie     HP 180/180 SP 29/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (192992,298481)
+  Bot17Blade   Lv5  XP 200 Newbie     HP 169/169 SP 29/35  bag 11/24  gold 7500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (192992,298481)
+  Bot17Cleric  Lv7  XP 501 Newbie     HP 219/219 SP 47/53  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193072,298398)
+  Bot17Leader  Lv7  XP 511 Newbie     HP 228/228 SP 33/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193065,298351)
+  Bot17Scout   Lv5  XP 127 Newbie     HP 180/180 SP 29/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (192970,298309)
+Bot17Leader: hunt spot 5/8 is quiet
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+  Bot17Arrow   Lv5  XP 222 Newbie     HP 180/180 SP 25/35  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193122,298408)
+  Bot17Blade   Lv5  XP 222 Newbie     HP 169/169 SP 25/35  bag 11/24  gold 8500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193122,298408)
+  Bot17Cleric  Lv7  XP 545 Newbie     HP 219/219 SP 43/53  bag 12/24  gold 4478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193072,298398)
+  Bot17Leader  Lv7  XP 555 Newbie     HP 228/228 SP 29/44  bag 13/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193189,298434)
+  Bot17Scout   Lv5  XP 149 Newbie     HP 180/180 SP 25/35  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193118,298327)
+Bot17Leader: attacking Little Squidy (2952800962)
+Bot17Blade: attacking Little Squidy (2952800962)
+Bot17Arrow: attacking Little Squidy (2952800962)
+Bot17Cleric: attacking Little Squidy (2952800962)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Scout: attacking Little Squidy (2952800962)
+Bot17Arrow: level 6
+Bot17Blade: level 6
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Blade: put points into CON +1, STR +1
+Bot17Scout: put points into SPR +2
+Bot17Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Squidy Cap -> sell: basic stuff for the shop
+  Bot17Arrow   Lv6  XP 266 Newbie     HP 195/195 SP 33/38  bag 8/24  gold 3500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193122,298408)
+  Bot17Blade   Lv6  XP 277 Newbie     HP 184/195 SP 38/38  bag 11/24  gold 8500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193122,298408)
+  Bot17Cleric  Lv7  XP 633 Newbie     HP 219/219 SP 39/53  bag 12/24  gold 5478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193072,298398)
+  Bot17Leader  Lv7  XP 643 Newbie     HP 228/228 SP 32/44  bag 14/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193189,298434)
+  Bot17Scout   Lv5  XP 193 Newbie     HP 180/180 SP 21/41  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193118,298327)
+Bot17Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Blade: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Leader: hunt spot 5/8 is quiet
+Bot17Arrow: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Leader: attacking Little Squidy (2952800962)
+Bot17Blade: attacking Little Squidy (2952800962)
+Bot17Cleric: attacking Little Squidy (2952800962)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Scout: attacking Little Squidy (2952800962)
+  Bot17Arrow   Lv6  XP 321 Newbie     HP 195/195 SP 29/38  bag 8/24  gold 4500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193122,298408)
+  Bot17Blade   Lv6  XP 332 Newbie     HP 195/195 SP 33/38  bag 11/24  gold 8500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193122,298408)
+  Bot17Cleric  Lv7  XP 743 Newbie     HP 219/219 SP 36/53  bag 13/24  gold 6478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193072,298398)
+  Bot17Leader  Lv7  XP 776 Newbie     HP 228/228 SP 28/44  bag 14/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193189,298434)
+  Bot17Scout   Lv5  XP 248 Newbie     HP 180/180 SP 17/41  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193118,298327)
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Blade: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Scout: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Blade: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Leader: hunt spot 5/8 is quiet
+  Bot17Arrow   Lv6  XP 321 Newbie     HP 195/195 SP 25/38  bag 9/24  gold 4500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193122,298408)
+  Bot17Blade   Lv6  XP 332 Newbie     HP 195/195 SP 29/38  bag 11/24  gold 8500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (193122,298408)
+  Bot17Cleric  Lv7  XP 743 Newbie     HP 219/219 SP 32/53  bag 14/24  gold 6478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193072,298398)
+  Bot17Leader  Lv7  XP 776 Newbie     HP 228/228 SP 31/44  bag 14/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (193189,298434)
+  Bot17Scout   Lv5  XP 248 Newbie     HP 180/180 SP 13/41  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193118,298327)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Scout: level 6
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Leader: hunt spot 5/8 is quiet
+Bot17Scout: put points into CON +2, SPR +1
+Bot17Blade: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot17Arrow: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Cleric: got 1 x Squidy Cap -> sell: basic stuff for the shop
+  Bot17Arrow   Lv6  XP 354 Newbie     HP 195/195 SP 21/38  bag 9/24  gold 4500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193122,298408)
+  Bot17Blade   Lv6  XP 354 Newbie     HP 195/195 SP 25/38  bag 11/24  gold 9500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193122,298408)
+  Bot17Cleric  Lv7  XP 787 Newbie     HP 219/219 SP 28/53  bag 14/24  gold 6478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193072,298398)
+  Bot17Leader  Lv7  XP 820 Newbie     HP 228/228 SP 28/44  bag 14/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: None  at (193189,298434)
+  Bot17Scout   Lv6  XP 270 Newbie     HP 195/213 SP 39/47  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800932  at (193118,298327)
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Leader: got 1 x Bottle -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+  Bot17Arrow   Lv6  XP 376 Newbie     HP 195/195 SP 18/38  bag 9/24  gold 4500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193122,298408)
+  Bot17Blade   Lv6  XP 376 Newbie     HP 195/195 SP 21/38  bag 11/24  gold 10500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193122,298408)
+  Bot17Cleric  Lv7  XP 831 Newbie     HP 219/219 SP 24/53  bag 14/24  gold 6478  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193072,298398)
+  Bot17Leader  Lv7  XP 864 Newbie     HP 228/228 SP 24/44  bag 15/24  gold 10476  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193189,298434)
+  Bot17Scout   Lv6  XP 292 Newbie     HP 210/213 SP 35/47  bag 10/24  gold 2500  party: Bot17Leader, Bot17Cleric, Bot17Blade, Bot17Arrow, Bot17Scout  target: 2952800962  at (193118,298327)
+Bot17Leader: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot17Leader: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot17Leader: Newbie Strike on Little Squidy
+Bot17Arrow: attacking Little Squidy (2952800932)
+Bot17Blade: Newbie Strike on Little Squidy
+Bot17Cleric: attacking Little Squidy (2952800932)
+Bot17Scout: Newbie Strike on Little Squidy
+Bot17Leader: walking to hunt spot 5/8 at (192992,298481)
+Bot17Cleric: Newbie Strike on Little Squidy
+Bot17Arrow: Newbie Strike on Little Squidy
+Bot17Leader: walking to hunt spot 5/8 at (192992,298481)
+Bot17Leader: walking to hunt spot 5/8 at (192992,298481)
+Stop marker found; logging out the scripted party.

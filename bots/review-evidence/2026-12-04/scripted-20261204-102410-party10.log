@@ -1,0 +1,216 @@
+Bot10Leader: loaded a 8-spot hunt route on garner
+Bot10Leader is in garner at (180320, 281390)
+Bot10Leader: level 1
+Bot10Leader: hunt spot 1/8 is quiet
+  Bot10Arrow   logging in in 0.0s
+  Bot10Blade   logging in in 0.0s
+  Bot10Cleric  logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+  Bot10Cleric  login attempt in progress for 14.8s
+  Bot10Arrow   logging in in 0.0s
+  Bot10Blade   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+Bot10Leader: moving party to hunt spot 2/8 at (173690,295599) (area quiet)
+Bot10Leader: walking to hunt spot 2/8 at (173690,295599)
+  Bot10Cleric  login attempt in progress for 138.3s
+  Bot10Arrow   logging in in 0.0s
+  Bot10Blade   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+  Bot10Cleric  login attempt in progress for 260.9s
+  Bot10Arrow   logging in in 0.0s
+  Bot10Blade   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+  Bot10Cleric  login attempt in progress for 353.6s
+  Bot10Arrow   logging in in 0.0s
+  Bot10Blade   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (175708,292061)
+Bot10Cleric is in garner at (180320, 281390)
+Bot10Cleric: level 1
+Bot10Leader: invited Bot10Cleric
+  Bot10Arrow   logging in in 0.0s
+  Bot10Blade   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Leader: invited Bot10Cleric
+  Bot10Blade   login attempt in progress for 152.7s
+  Bot10Arrow   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: walking to hunt spot 2/8 at (173690,295599)
+  Bot10Blade   login attempt in progress for 263.9s
+  Bot10Arrow   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Blade is in garner at (186194, 281155)
+Bot10Blade: level 1
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+Bot10Leader: walking to hunt spot 2/8 at (173690,295599)
+  Bot10Arrow   logging in in 0.0s
+  Bot10Scout   logging in in 0.0s
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+  Bot10Arrow   login attempt in progress for 141.5s
+  Bot10Scout   logging in in 0.0s
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Arrow is in garner at (186178, 281221)
+Bot10Arrow: level 1
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+Bot10Leader: invited Bot10Arrow
+  Bot10Scout   logging in in 0.0s
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (186178,281221)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+Bot10Leader: invited Bot10Arrow
+  Bot10Scout   login attempt in progress for 192.0s
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (186178,281221)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+Bot10Scout is in garner at (189046, 281075)
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+Bot10Leader: invited Bot10Arrow
+Bot10Leader: invited Bot10Scout
+Bot10Leader: could not path to the hunt spot at (173690,295599); will retry
+Bot10Scout: level 1
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (186178,281221)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+  Bot10Scout   Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (189046,281075)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+Bot10Leader: invited Bot10Arrow
+Bot10Leader: invited Bot10Scout
+Bot10Leader: could not path to the hunt spot at (173690,295599); will retry
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (186178,281221)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: no party  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (174475,295475)
+  Bot10Scout   Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (189046,281075)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+Bot10Leader: invited Bot10Cleric
+Bot10Leader: invited Bot10Blade
+Bot10Leader: invited Bot10Arrow
+Bot10Leader: invited Bot10Scout
+Bot10Leader: no progress to hunt spot 2/8 after 3 attempts; moving the party to spot 3 at (176739,297157)
+Bot10Scout: accepted Bot10Leader's invite
+Bot10Blade: accepted Bot10Leader's invite
+Bot10Cleric: accepted Bot10Leader's invite
+Bot10Leader: walking to hunt spot 3/8 at (176739,297157)
+Bot10Scout: walking to hunt spot 3/8 at (176739,297157)
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (186178,281221)
+      invite from Bot10Leader (58)
+      invite 58 cancelled (reason 2)
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (186194,281155)
+      invite from Bot10Leader (58)
+      party: Bot10Leader, Bot10Scout, Bot10Blade
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (180320,281390)
+      invite from Bot10Leader (58)
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (176739,297157)
+      party: Bot10Leader, Bot10Scout
+      party: Bot10Leader, Bot10Scout, Bot10Blade
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric
+  Bot10Scout   Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (188150,282388)
+      party: Bot10Leader, Bot10Scout
+      party: Bot10Leader, Bot10Scout, Bot10Blade
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric
+Bot10Blade: walking to hunt spot 3/8 at (176739,297157)
+Bot10Cleric: walking to hunt spot 3/8 at (176739,297157)
+Bot10Leader: invited Bot10Arrow
+Bot10Leader: attacking Little Squirt (2952800957)
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (186178,281221)
+  Bot10Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (176739,297157)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (179521,282739)
+  Bot10Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: 2952800957  at (176739,297157)
+  Bot10Scout   Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric  target: None  at (176739,297157)
+Bot10Arrow: accepted Bot10Leader's invite
+Bot10Blade: attacking Little Squirt (2952800957)
+Bot10Leader: level 2
+Bot10Leader: hunt spot 3/8 is quiet
+Bot10Leader: moving party to hunt spot 4/8 at (170901,299846) (time limit reached)
+Bot10Leader: walking to hunt spot 4/8 at (170901,299846)
+Bot10Scout: level 2
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (186178,281221)
+      invite from Bot10Leader (58)
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow
+  Bot10Blade   Lv2  XP 10 Newbie     HP 144/144 SP 29/29  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: 2952800957  at (176739,297157)
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (177307,294019)
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow
+  Bot10Leader  Lv2  XP 10 Newbie     HP 135/135 SP 32/32  bag 2/24  gold 1000  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (175009,297411)
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow
+  Bot10Scout   Lv2  XP 10 Newbie     HP 124/124 SP 35/35  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (175181,297493)
+      party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow
+Bot10Arrow: walking to hunt spot 4/8 at (170901,299846)
+Bot10Blade: level 2
+Bot10Cleric: walking to hunt spot 4/8 at (170901,299846)
+Bot10Scout: put points into AGI +1
+  Bot10Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (173825,297575)
+  Bot10Blade   Lv2  XP 10 Newbie     HP 144/144 SP 29/29  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: 2952800957  at (175004,297271)
+  Bot10Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 35/35  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (173825,297575)
+  Bot10Leader  Lv2  XP 10 Newbie     HP 135/135 SP 32/32  bag 2/24  gold 1000  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (175009,297411)
+  Bot10Scout   Lv2  XP 10 Newbie     HP 124/124 SP 35/35  bag 2/24  gold 0  party: Bot10Leader, Bot10Scout, Bot10Blade, Bot10Cleric, Bot10Arrow  target: None  at (175045,297546)
+Stop marker found; logging out the scripted party.

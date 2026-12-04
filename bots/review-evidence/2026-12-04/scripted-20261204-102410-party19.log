@@ -1,0 +1,392 @@
+Bot19Leader: loaded a 7-spot hunt route on garner
+Bot19Leader is in garner at (221177, 278660)
+Bot19Leader: level 1
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Cleric  logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (221177,278660)
+Bot19Leader: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot19Leader: bought 1 Newbie Strike from Grocery - Jimberry
+Bot19Leader: reading Newbie Strike
+Bot19Leader: learned Newbie Strike
+Bot19Leader: walking to hunt spot 1/7 at (221177,278660)
+Bot19Leader: hunt spot 1/7 is quiet
+  Bot19Cleric  login attempt in progress for 15.0s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (221177,278660)
+  Bot19Cleric  login attempt in progress for 30.0s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (221177,278660)
+Bot19Leader: moving party to hunt spot 2/7 at (212538,280688) (area quiet)
+Bot19Leader: walking to hunt spot 2/7 at (212538,280688)
+  Bot19Cleric  login attempt in progress for 46.9s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (221177,278660)
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: level 2
+  Bot19Cleric  login attempt in progress for 68.6s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv2  XP 7 Newbie     HP 135/135 SP 32/32  bag 2/24  gold 1000  party: no party  target: 2952800917  at (212538,280688)
+Bot19Leader: got 20 x Cake -> use: for fights
+Bot19Leader: bought 20 Cake from Physican - Ditto
+  Bot19Cleric  login attempt in progress for 84.2s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv2  XP 7 Newbie     HP 135/135 SP 32/32  bag 3/24  gold 980  party: no party  target: 2952800917  at (224875,277025)
+Bot19Leader: got 1 x Heaven's Berry -> use: for fights
+Bot19Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot19Leader: walking to hunt spot 2/7 at (212538,280688)
+  Bot19Cleric  login attempt in progress for 100.4s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv2  XP 7 Newbie     HP 135/135 SP 32/32  bag 4/24  gold 979  party: no party  target: 2952800917  at (222375,278325)
+  Bot19Cleric  login attempt in progress for 115.6s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv2  XP 7 Newbie     HP 135/135 SP 32/32  bag 3/24  gold 979  party: no party  target: 2952800917  at (222175,278525)
+Bot19Leader: got 1 x Heaven's Berry -> use: for fights
+Bot19Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+  Bot19Cleric  login attempt in progress for 130.7s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv2  XP 7 Newbie     HP 135/135 SP 32/32  bag 4/24  gold 978  party: no party  target: 2952800917  at (219051,278719)
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: level 3
+Bot19Leader: hunt spot 2/7 is quiet
+  Bot19Cleric  login attempt in progress for 145.8s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv3  XP 21 Newbie     HP 150/150 SP 35/35  bag 4/24  gold 1978  party: no party  target: None  at (212538,280688)
+  Bot19Cleric  login attempt in progress for 160.8s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv3  XP 21 Newbie     HP 150/150 SP 35/35  bag 4/24  gold 1978  party: no party  target: None  at (212538,280688)
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: level 4
+Bot19Leader: hunt spot 2/7 is quiet
+Bot19Leader: moving party to hunt spot 3/7 at (208739,281498) (time limit reached)
+Bot19Leader: walking to hunt spot 3/7 at (208739,281498)
+Bot19Leader: hunt spot 3/7 is quiet
+  Bot19Cleric  login attempt in progress for 175.8s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 35 Newbie     HP 165/165 SP 38/38  bag 4/24  gold 2978  party: no party  target: None  at (208739,281498)
+Bot19Leader: Newbie Strike on Little Squirt
+  Bot19Cleric  login attempt in progress for 190.8s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 35 Newbie     HP 165/165 SP 32/38  bag 4/24  gold 2978  party: no party  target: 2952800914  at (208739,281498)
+Bot19Leader: hunt spot 3/7 is quiet
+  Bot19Cleric  login attempt in progress for 206.0s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 35 Newbie     HP 165/165 SP 35/38  bag 4/24  gold 2978  party: no party  target: None  at (208739,281498)
+Bot19Leader: Newbie Strike on Little Squirt
+  Bot19Cleric  login attempt in progress for 221.0s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 49 Newbie     HP 165/165 SP 31/38  bag 4/24  gold 3978  party: no party  target: 2952800914  at (208739,281498)
+Bot19Leader: hunt spot 3/7 is quiet
+  Bot19Cleric  login attempt in progress for 236.1s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 49 Newbie     HP 165/165 SP 34/38  bag 4/24  gold 3978  party: no party  target: None  at (208739,281498)
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: hunt spot 3/7 is quiet
+  Bot19Cleric  login attempt in progress for 251.2s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 63 Newbie     HP 165/165 SP 30/38  bag 4/24  gold 4978  party: no party  target: None  at (208739,281498)
+Bot19Leader: Newbie Strike on Little Squirt
+  Bot19Cleric  login attempt in progress for 266.2s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 77 Newbie     HP 165/165 SP 33/38  bag 4/24  gold 5978  party: no party  target: 2952800914  at (208739,281498)
+Bot19Leader: hunt spot 3/7 is quiet
+  Bot19Cleric  login attempt in progress for 281.3s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 77 Newbie     HP 165/165 SP 29/38  bag 4/24  gold 5978  party: no party  target: None  at (208739,281498)
+Bot19Leader: moving party to hunt spot 4/7 at (201166,281081) (time limit reached)
+Bot19Leader: walking to hunt spot 4/7 at (201166,281081)
+  Bot19Cleric  login attempt in progress for 296.4s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv4  XP 77 Newbie     HP 165/165 SP 32/38  bag 4/24  gold 5978  party: no party  target: None  at (202414,281142)
+Bot19Leader: Newbie Strike on Little Squidy
+Bot19Leader: level 5
+Bot19Leader: Newbie Strike on Little Squidy
+Bot19Leader: opening Newbie Chest
+Bot19Leader: got 1 x Winged Chest -> use: for fights
+Bot19Leader: got 1 x Newbie Sword -> sell: cheap gear
+Bot19Leader: got 1 x Novice Shirt -> sell: cheap gear
+Bot19Leader: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot19Leader: opened Newbie Chest
+  Bot19Cleric  login attempt in progress for 311.4s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 107 Newbie     HP 180/180 SP 35/41  bag 8/24  gold 9478  party: no party  target: 2952800908  at (201166,281081)
+Bot19Leader: loaded a 8-spot hunt route on garner
+Bot19Leader: hunt spot 1/8 is quiet
+Bot19Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: walking to hunt spot 1/8 at (201166,281081)
+  Bot19Cleric  login attempt in progress for 326.5s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 121 Newbie     HP 180/180 SP 38/41  bag 11/24  gold 9478  party: no party  target: 2952800905  at (201166,281081)
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: attacking Little Squidy (2952800908)
+  Bot19Cleric  login attempt in progress for 341.7s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 121 Newbie     HP 180/180 SP 27/41  bag 11/24  gold 9478  party: no party  target: 2952800908  at (201078,280961)
+Bot19Leader: got 1 x Blurry Blueprint -> use: for fights
+Bot19Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+  Bot19Cleric  login attempt in progress for 356.9s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 121 Newbie     HP 180/180 SP 30/41  bag 15/24  gold 9478  party: no party  target: 2952800908  at (201078,280961)
+Bot19Leader: Newbie Strike on Little Squidy
+Bot19Leader: Newbie Strike on Little Squidy
+  Bot19Cleric  login attempt in progress for 372.1s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 151 Newbie     HP 162/180 SP 26/41  bag 16/24  gold 10478  party: no party  target: 2952800908  at (201078,280961)
+Bot19Leader: got 1 x Red Date -> use: for fights
+Bot19Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot19Leader: walking to hunt spot 1/8 at (201166,281081)
+Bot19Leader: Newbie Strike on Little Squirt
+  Bot19Cleric  login attempt in progress for 387.2s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 165 Newbie     HP 174/180 SP 22/41  bag 16/24  gold 11478  party: no party  target: 2952800905  at (201076,280797)
+Bot19Leader: Newbie Strike on Little Squirt
+Bot19Leader: attacking Little Squidy (2952800908)
+  Bot19Cleric  login attempt in progress for 402.4s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 165 Newbie     HP 180/180 SP 11/41  bag 16/24  gold 11478  party: no party  target: 2952800908  at (201121,280939)
+Bot19Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot19Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot19Leader: hunt spot 1/8 is quiet
+Bot19Leader: Newbie Strike on Little Squirt
+  Bot19Cleric  login attempt in progress for 417.5s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 7/41  bag 16/24  gold 12478  party: no party  target: 2952800905  at (200897,280741)
+Bot19Leader: Newbie Strike on Little Squidy
+  Bot19Cleric  login attempt in progress for 432.7s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 3/41  bag 16/24  gold 12478  party: no party  target: 2952800908  at (201082,280975)
+Bot19Leader: walking to hunt spot 1/8 at (201166,281081)
+  Bot19Cleric  login attempt in progress for 447.9s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 7/41  bag 16/24  gold 12478  party: no party  target: 2952800908  at (200753,280304)
+Bot19Leader: Newbie Strike on Little Squidy
+Bot19Leader: hunt spot 1/8 is quiet
+Bot19Leader: moving party to hunt spot 2/8 at (198970,283800) (time limit reached)
+Bot19Leader: walking to hunt spot 2/8 at (198970,283800)
+  Bot19Cleric  login attempt in progress for 463.0s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 3/41  bag 16/24  gold 12478  party: no party  target: None  at (198970,283800)
+Bot19Leader: hunt spot 2/8 is quiet
+  Bot19Cleric  login attempt in progress for 478.0s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 6/41  bag 16/24  gold 12478  party: no party  target: None  at (198970,283800)
+Bot19Leader: moving party to hunt spot 3/8 at (198473,290338) (area quiet)
+Bot19Leader: walking to hunt spot 3/8 at (198473,290338)
+  Bot19Cleric  login attempt in progress for 493.2s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 9/41  bag 16/24  gold 12478  party: no party  target: None  at (198817,285892)
+Bot19Leader: put points into AGI +1, STR +3
+Bot19Leader: hunt spot 3/8 is quiet
+  Bot19Cleric  login attempt in progress for 508.3s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 12/41  bag 16/24  gold 12478  party: no party  target: None  at (198473,290338)
+Bot19Leader: moving party to hunt spot 4/8 at (198636,296405) (area quiet)
+Bot19Leader: walking to hunt spot 4/8 at (198636,296405)
+  Bot19Cleric  login attempt in progress for 523.5s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 15/41  bag 16/24  gold 12478  party: no party  target: None  at (198576,294500)
+Bot19Leader: hunt spot 4/8 is quiet
+  Bot19Cleric  login attempt in progress for 538.6s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 18/41  bag 16/24  gold 12478  party: no party  target: None  at (198636,296405)
+Bot19Leader: moving party to hunt spot 5/8 at (192992,298481) (area quiet)
+Bot19Leader: walking to hunt spot 5/8 at (192992,298481)
+  Bot19Cleric  login attempt in progress for 553.7s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Blade   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 21/41  bag 16/24  gold 12478  party: no party  target: None  at (197151,296983)
+Bot19Cleric: loaded a 8-spot hunt route on garner
+Bot19Cleric is in garner at (72296, 313387)
+Bot19Cleric: level 1
+Bot19Leader: loaded a 8-spot hunt route on garner
+Bot19Leader: invited Bot19Cleric
+Bot19Leader: Newbie Strike on Little Squidy
+Bot19Cleric: accepted Bot19Leader's invite
+Bot19Cleric: walking to hunt spot 1/8 at (193851,298231)
+Bot19Leader: Newbie Strike on Little Squidy
+  Bot19Blade   login attempt in progress for 223.2s
+  Bot19Arrow   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric  target: None  at (72296,313387)
+      invite from Bot19Leader (54)
+      party: Bot19Leader, Bot19Cleric
+  Bot19Leader  Lv5  XP 179 Newbie     HP 180/180 SP 41/41  bag 16/24  gold 12478  party: Bot19Leader, Bot19Cleric  target: 2952800932  at (193611,298298)
+      party: Bot19Leader, Bot19Cleric
+Bot19Blade: loaded a 6-spot hunt route on garner
+Bot19Blade is in garner at (222897, 278694)
+Bot19Blade: level 1
+Bot19Cleric: walking to hunt spot 1/6 at (222897,278694)
+Bot19Leader: invited Bot19Blade
+Bot19Leader: walking to hunt spot 1/6 at (222897,278694)
+  Bot19Arrow   logging in in 0.0s
+  Bot19Scout   logging in in 0.0s
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite from Bot19Leader (54)
+      invite 54 cancelled (reason 2)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric  target: None  at (121824,299953)
+  Bot19Leader  Lv5  XP 209 Newbie     HP 180/180 SP 41/41  bag 16/24  gold 13478  party: Bot19Leader, Bot19Cleric  target: 2952800932  at (193463,298315)
+Bot19Leader: loaded a 8-spot hunt route on garner
+  Bot19Arrow   login attempt in progress for 130.6s
+  Bot19Scout   logging in in 0.0s
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric  target: None  at (121824,299953)
+  Bot19Leader  Lv5  XP 209 Newbie     HP 180/180 SP 41/41  bag 15/24  gold 13478  party: Bot19Leader, Bot19Cleric  target: 2952800932  at (200175,283125)
+Bot19Cleric: walking to hunt spot 1/8 at (200175,283125)
+Bot19Leader: XP boost 3844 consumed
+Bot19Leader: invited Bot19Blade
+Bot19Leader: hunt spot 1/8 is quiet
+  Bot19Arrow   login attempt in progress for 325.7s
+  Bot19Scout   logging in in 0.0s
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite from Bot19Leader (54)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric  target: None  at (121824,299953)
+  Bot19Leader  Lv5  XP 209 Newbie     HP 180/180 SP 41/41  bag 15/24  gold 13478  party: Bot19Leader, Bot19Cleric  target: None  at (200175,283125)
+Bot19Arrow: loaded a 8-spot hunt route on garner
+Bot19Arrow is in garner at (72296, 313387)
+Bot19Arrow: level 1
+Bot19Cleric: walking to hunt spot 1/8 at (72296,313387)
+Bot19Leader: hunt waypoint is outside the local roam area; rebuilding near current position
+Bot19Leader: loaded a 8-spot hunt route on garner
+Bot19Leader: invited Bot19Blade
+Bot19Leader: invited Bot19Arrow
+Bot19Leader: hunt spot 1/8 is quiet
+  Bot19Scout   logging in in 0.0s
+  Bot19Arrow   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (72296,313387)
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 3/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite 54 cancelled (reason 2)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric  target: None  at (121824,299953)
+  Bot19Leader  Lv5  XP 209 Newbie     HP 180/180 SP 41/41  bag 15/24  gold 13478  party: Bot19Leader, Bot19Cleric  target: None  at (200175,283125)
+Bot19Arrow: accepted Bot19Leader's invite
+Bot19Blade: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot19Blade: bought 1 Newbie Strike from Grocery - Jimberry
+Bot19Cleric: walking to hunt spot 1/8 at (200175,283125)
+Bot19Leader: invited Bot19Blade
+Bot19Leader: moving party to hunt spot 2/8 at (201166,281081) (area quiet)
+Bot19Leader: walking to hunt spot 2/8 at (201166,281081)
+  Bot19Scout   login attempt in progress for 257.3s
+  Bot19Arrow   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (72296,313387)
+      invite from Bot19Leader (54)
+      party: Bot19Leader, Bot19Cleric, Bot19Arrow
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 3/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite from Bot19Leader (54)
+      invite 54 cancelled (reason 2)
+      invite from Bot19Leader (54)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (121824,299953)
+      party: Bot19Leader, Bot19Cleric, Bot19Arrow
+  Bot19Leader  Lv5  XP 209 Newbie     HP 180/180 SP 41/41  bag 15/24  gold 13478  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (200175,283125)
+      party: Bot19Leader, Bot19Cleric, Bot19Arrow
+Bot19Scout: loaded a 6-spot hunt route on garner
+Bot19Scout is in garner at (222889, 278707)
+Bot19Arrow: walking to hunt spot 1/6 at (222889,278707)
+Bot19Blade: reading Newbie Strike
+Bot19Cleric: walking to hunt spot 1/6 at (222889,278707)
+Bot19Leader: loaded a 8-spot hunt route on garner
+Bot19Leader: invited Bot19Blade
+Bot19Leader: invited Bot19Scout
+Bot19Leader: Newbie Strike on Little Squidy
+Bot19Scout: level 1
+  Bot19Arrow   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (121648,299964)
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite 54 cancelled (reason 2)
+      invite from Bot19Leader (54)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (121824,299953)
+  Bot19Leader  Lv5  XP 209 Newbie     HP 180/180 SP 41/41  bag 15/24  gold 13478  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: 2952800908  at (201166,281081)
+  Bot19Scout   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (222625,277245)
+      invite from Bot19Leader (54)
+Bot19Arrow: walking to hunt spot 1/8 at (201166,281081)
+Bot19Blade: learned Newbie Strike
+Bot19Cleric: walking to hunt spot 1/8 at (201166,281081)
+Bot19Leader: invited Bot19Blade
+Bot19Leader: invited Bot19Scout
+Bot19Leader: Newbie Strike on Little Squidy
+  Bot19Arrow   Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (121648,299964)
+  Bot19Blade   Lv1  XP 0 Newbie     HP 120/120 SP 29/29  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite 54 cancelled (reason 2)
+  Bot19Cleric  Lv1  XP 0 Newbie     HP 100/100 SP 23/23  bag 2/24  gold 0  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: None  at (121824,299953)
+  Bot19Leader  Lv5  XP 234 Newbie     HP 180/180 SP 41/41  bag 15/24  gold 13478  party: Bot19Leader, Bot19Cleric, Bot19Arrow  target: 2952800908  at (201166,281081)
+  Bot19Scout   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite 54 cancelled (reason 2)
+Stop marker found; logging out the scripted party.

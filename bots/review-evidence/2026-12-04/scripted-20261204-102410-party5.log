@@ -1,0 +1,183 @@
+Bot5Leader: loaded a 8-spot hunt route on garner
+Bot5Leader is in garner at (209658, 251798)
+Bot5Leader: level 6
+Bot5Leader: Newbie Strike on Bubble Clam
+  Bot5Arrow    logging in in 0.0s
+  Bot5Blade    logging in in 0.0s
+  Bot5Cleric   logging in in 0.0s
+  Bot5Scout    logging in in 0.0s
+  Bot5Leader   Lv6  XP 292 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 29475  party: no party  target: 2952800882  at (209658,251798)
+Bot5Leader: used Ditto Cake at 153/222 HP
+Bot5Leader: Newbie Strike on Bubble Clam
+  Bot5Cleric   login attempt in progress for 14.8s
+  Bot5Arrow    logging in in 0.0s
+  Bot5Blade    logging in in 0.0s
+  Bot5Scout    logging in in 0.0s
+  Bot5Leader   Lv6  XP 292 Newbie     HP 169/222 SP 34/38  bag 14/24  gold 29475  party: no party  target: 2952800882  at (209658,251798)
+Bot5Leader: used Ditto Cake at 126/222 HP
+Bot5Cleric: loaded a 8-spot hunt route on garner
+Bot5Cleric is in garner at (25893, 270564)
+Bot5Cleric: level 1
+Bot5Leader: Newbie Strike on Bubble Clam
+Bot5Leader: invited Bot5Cleric
+Bot5Leader: walking to hunt spot 1/8 at (25893,270564)
+  Bot5Blade    login attempt in progress for 23.3s
+  Bot5Arrow    logging in in 0.0s
+  Bot5Scout    logging in in 0.0s
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (25893,270564)
+      invite from Bot5Leader (198)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 33/38  bag 14/24  gold 30475  party: no party  target: 2952800882  at (209658,251798)
+Bot5Cleric: accepted Bot5Leader's invite
+Bot5Leader: loaded a 8-spot hunt route on garner
+Bot5Leader: invited Bot5Cleric
+Bot5Leader: Newbie Strike on Bubble Clam
+Bot5Cleric: walking to hunt spot 1/8 at (208148,252142)
+Bot5Leader: walking to hunt spot 1/8 at (208148,252142)
+  Bot5Blade    login attempt in progress for 98.2s
+  Bot5Arrow    logging in in 0.0s
+  Bot5Scout    logging in in 0.0s
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric  target: None  at (25893,270564)
+      party: Bot5Leader, Bot5Cleric
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric  target: 2952800881  at (207571,252280)
+      party: Bot5Leader, Bot5Cleric
+Bot5Blade: loaded a 8-spot hunt route on garner
+Bot5Blade is in garner at (25893, 270564)
+Bot5Blade: level 1
+Bot5Cleric: walking to hunt spot 1/8 at (25893,270564)
+Bot5Leader: invited Bot5Blade
+Bot5Leader: walking to hunt spot 1/8 at (25893,270564)
+  Bot5Arrow    login attempt in progress for 56.2s
+  Bot5Scout    logging in in 0.0s
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (25893,270564)
+      invite from Bot5Leader (198)
+      invite 198 cancelled (reason 2)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric  target: None  at (28169,270531)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric  target: 2952800881  at (208148,252142)
+Bot5Arrow is in garner at (25893, 270564)
+Bot5Arrow: level 1
+Bot5Leader: loaded a 8-spot hunt route on garner
+Bot5Leader: invited Bot5Blade
+Bot5Leader: invited Bot5Arrow
+Bot5Leader: hunt spot 1/8 is quiet
+Bot5Arrow: accepted Bot5Leader's invite
+Bot5Blade: accepted Bot5Leader's invite
+Bot5Cleric: walking to hunt spot 1/8 at (206602,252511)
+Bot5Leader: hunt waypoint is outside the local roam area; rebuilding near current position
+Bot5Leader: loaded a 1-spot hunt route on garner
+Bot5Leader: hunt spot 1/1 is quiet
+  Bot5Scout    login attempt in progress for 94.6s
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (25893,270564)
+      invite from Bot5Leader (198)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (25893,270564)
+      invite from Bot5Leader (198)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (27380,270013)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (161825,256575)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade
+Bot5Arrow: walking to hunt spot 1/1 at (161825,256575)
+Bot5Blade: walking to hunt spot 1/1 at (161825,256575)
+Bot5Cleric: walking to hunt spot 1/1 at (161825,256575)
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (area quiet)
+  Bot5Scout    login attempt in progress for 381.5s
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (83945,267825)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (161825,256575)
+Bot5Scout is in garner at (25893, 270564)
+Bot5Leader: invited Bot5Scout
+Bot5Leader: hunt spot 1/1 is quiet
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (time limit reached)
+Bot5Scout: level 5
+Bot5Scout: opening Newbie Chest
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 2/24  gold 2000  party: no party  target: None  at (25893,270564)
+Bot5Arrow: walking to hunt spot 1/1 at (161825,256575)
+Bot5Blade: walking to hunt spot 1/1 at (161825,256575)
+Bot5Cleric: walking to hunt spot 1/1 at (161825,256575)
+Bot5Leader: invited Bot5Scout
+Bot5Leader: hunt spot 1/1 is quiet
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (time limit reached)
+Bot5Scout: got 1 x Winged Chest -> use: for fights
+Bot5Scout: got 1 x Newbie Sword -> sell: cheap gear
+Bot5Scout: got 1 x Novice Shirt -> sell: cheap gear
+Bot5Scout: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot5Scout: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot5Scout: opened Newbie Chest
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 6/24  gold 4500  party: no party  target: None  at (25893,270564)
+      invite from Bot5Leader (198)
+      invite 198 cancelled (reason 2)
+      invite from Bot5Leader (198)
+Bot5Arrow: walking to hunt spot 1/1 at (161825,256575)
+Bot5Blade: walking to hunt spot 1/1 at (161825,256575)
+Bot5Cleric: walking to hunt spot 1/1 at (161825,256575)
+Bot5Leader: invited Bot5Scout
+Bot5Leader: hunt spot 1/1 is quiet
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (time limit reached)
+Bot5Scout: reading Newbie Strike
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 5/24  gold 4500  party: no party  target: None  at (25893,270564)
+      invite 198 cancelled (reason 2)
+      invite from Bot5Leader (198)
+Bot5Arrow: cannot reach the party hunt spot; hunting nearby while I wait for the leader
+Bot5Blade: cannot reach the party hunt spot; hunting nearby while I wait for the leader
+Bot5Cleric: cannot reach the party hunt spot; hunting nearby while I wait for the leader
+Bot5Leader: hunt spot 1/1 is quiet
+Bot5Scout: learned Newbie Strike
+Bot5Scout: accepted Bot5Leader's invite
+Bot5Scout: walking to hunt spot 1/1 at (161825,256575)
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (122114,263108)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (161825,256575)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 5/24  gold 4500  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (27340,269987)
+      party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (area quiet)
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 5/24  gold 4500  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+Bot5Leader: hunt spot 1/1 is quiet
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 5/24  gold 4500  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (area quiet)
+Bot5Scout: walking to hunt spot 1/1 at (161825,256575)
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 5/24  gold 4500  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+Bot5Arrow: walking to hunt spot 1/1 at (161825,256575)
+Bot5Blade: walking to hunt spot 1/1 at (161825,256575)
+Bot5Cleric: walking to hunt spot 1/1 at (161825,256575)
+Bot5Leader: hunt spot 1/1 is quiet
+Bot5Leader: moving party to hunt spot 1/1 at (161825,256575) (time limit reached)
+Bot5Scout: walking to hunt spot 1/1 at (161825,256575)
+  Bot5Arrow    Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Blade    Lv1  XP 0 Newbie     HP 120/120 SP 23/23  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+  Bot5Cleric   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (122114,263108)
+  Bot5Leader   Lv6  XP 336 Newbie     HP 222/222 SP 38/38  bag 14/24  gold 30475  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (161825,256575)
+  Bot5Scout    Lv5  XP 152 Newbie     HP 189/189 SP 50/50  bag 5/24  gold 4500  party: Bot5Leader, Bot5Cleric, Bot5Arrow, Bot5Blade, Bot5Scout  target: None  at (63025,265975)
+Stop marker found; logging out the scripted party.

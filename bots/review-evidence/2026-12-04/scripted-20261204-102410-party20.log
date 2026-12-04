@@ -1,0 +1,786 @@
+Bot20Leader: loaded a 6-spot hunt route on garner
+Bot20Leader is in garner at (223200, 278700)
+Bot20Leader: level 1
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Cleric  logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (223200,278700)
+Bot20Leader: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Leader: bought 1 Newbie Strike from Grocery - Jimberry
+Bot20Leader: reading Newbie Strike
+Bot20Leader: learned Newbie Strike
+Bot20Leader: walking to hunt spot 1/6 at (223200,278700)
+  Bot20Cleric  login attempt in progress for 14.9s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (223722,277731)
+Bot20Leader: hunt spot 1/6 is quiet
+  Bot20Cleric  login attempt in progress for 30.2s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (223201,278701)
+  Bot20Cleric  login attempt in progress for 45.2s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (223201,278701)
+Bot20Leader: moving party to hunt spot 2/6 at (212538,280688) (area quiet)
+Bot20Leader: walking to hunt spot 2/6 at (212538,280688)
+Bot20Leader: hunt spot 2/6 is quiet
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: level 2
+  Bot20Cleric  login attempt in progress for 60.3s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv2  XP 7 Newbie     HP 124/124 SP 35/35  bag 2/24  gold 0  party: no party  target: 2952800917  at (212538,280688)
+Bot20Leader: hunt spot 2/6 is quiet
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 75.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv2  XP 7 Newbie     HP 124/124 SP 35/35  bag 4/24  gold 0  party: no party  target: None  at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 90.6s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv2  XP 14 Newbie     HP 124/124 SP 29/35  bag 4/24  gold 0  party: no party  target: 2952800917  at (212538,280688)
+Bot20Leader: hunt spot 2/6 is quiet
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 105.8s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv2  XP 14 Newbie     HP 124/124 SP 32/35  bag 5/24  gold 0  party: no party  target: None  at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: level 3
+  Bot20Cleric  login attempt in progress for 120.9s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 21 Newbie     HP 139/139 SP 38/38  bag 5/24  gold 0  party: no party  target: 2952800917  at (212538,280688)
+Bot20Leader: hunt spot 2/6 is quiet
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Date -> use: for fights
+Bot20Leader: got 1 x Blurry Blueprint -> use: for fights
+  Bot20Cleric  login attempt in progress for 136.1s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 21 Newbie     HP 139/139 SP 38/38  bag 7/24  gold 0  party: no party  target: None  at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 159.0s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 28 Newbie     HP 139/139 SP 36/38  bag 7/24  gold 1000  party: no party  target: 2952800917  at (212538,280688)
+Bot20Leader: got 20 x Cake -> use: for fights
+Bot20Leader: bought 20 Cake from Physican - Ditto
+  Bot20Cleric  login attempt in progress for 174.1s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 28 Newbie     HP 139/139 SP 38/38  bag 8/24  gold 980  party: no party  target: 2952800917  at (222375,278325)
+Bot20Leader: got 1 x Heaven's Berry -> use: for fights
+Bot20Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Leader: walking to hunt spot 2/6 at (212538,280688)
+  Bot20Cleric  login attempt in progress for 190.5s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 28 Newbie     HP 139/139 SP 38/38  bag 9/24  gold 979  party: no party  target: 2952800917  at (222375,278325)
+  Bot20Cleric  login attempt in progress for 205.5s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 28 Newbie     HP 139/139 SP 38/38  bag 8/24  gold 979  party: no party  target: 2952800917  at (222175,278525)
+Bot20Leader: got 1 x Heaven's Berry -> use: for fights
+Bot20Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+  Bot20Cleric  login attempt in progress for 220.5s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 28 Newbie     HP 139/139 SP 38/38  bag 9/24  gold 978  party: no party  target: 2952800917  at (219987,278661)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: hunt spot 2/6 is quiet
+Bot20Leader: moving party to hunt spot 3/6 at (208739,281498) (time limit reached)
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+  Bot20Cleric  login attempt in progress for 235.5s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv3  XP 28 Newbie     HP 139/139 SP 38/38  bag 9/24  gold 978  party: no party  target: None  at (209327,281347)
+Bot20Leader: hunt spot 3/6 is quiet
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: level 4
+  Bot20Cleric  login attempt in progress for 250.7s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 42 Newbie     HP 154/154 SP 41/41  bag 9/24  gold 978  party: no party  target: 2952800914  at (208593,281531)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: hunt spot 3/6 is quiet
+Bot20Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Newbie Gloves -> sell: cheap gear
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: attacking Little Squirt (2952800913)
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+Bot20Leader: hunt spot 3/6 is quiet
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+  Bot20Cleric  login attempt in progress for 265.9s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 56 Newbie     HP 154/154 SP 30/41  bag 11/24  gold 1978  party: no party  target: 2952800913  at (208739,281498)
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 281.1s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 70 Newbie     HP 147/154 SP 26/41  bag 11/24  gold 2978  party: no party  target: 2952800914  at (208739,281498)
+Bot20Leader: got 1 x Red Date -> use: for fights
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+Bot20Leader: hunt spot 3/6 is quiet
+  Bot20Cleric  login attempt in progress for 296.2s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 70 Newbie     HP 154/154 SP 29/41  bag 11/24  gold 2978  party: no party  target: None  at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: hunt spot 3/6 is quiet
+Bot20Leader: got 1 x Red Date -> use: for fights
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 311.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 84 Newbie     HP 154/154 SP 25/41  bag 11/24  gold 2978  party: no party  target: None  at (208739,281498)
+Bot20Leader: put points into CON +1, STR +2
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 326.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 84 Newbie     HP 158/165 SP 28/41  bag 11/24  gold 2978  party: no party  target: 2952800914  at (208693,281356)
+Bot20Leader: hunt spot 3/6 is quiet
+  Bot20Cleric  login attempt in progress for 341.6s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv4  XP 84 Newbie     HP 165/165 SP 24/41  bag 11/24  gold 2978  party: no party  target: None  at (208693,281356)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+Bot20Leader: hunt spot 3/6 is quiet
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: walking to hunt spot 3/6 at (208739,281498)
+Bot20Leader: attacking Little Squirt (2952800914)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: level 5
+  Bot20Cleric  login attempt in progress for 356.8s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 112 Newbie     HP 180/180 SP 44/44  bag 11/24  gold 2978  party: no party  target: 2952800914  at (208739,281498)
+Bot20Leader: opening Newbie Chest
+Bot20Leader: got 1 x Winged Chest -> use: for fights
+Bot20Leader: got 1 x Newbie Sword -> sell: cheap gear
+Bot20Leader: got 1 x Novice Shirt -> sell: cheap gear
+Bot20Leader: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Leader: opened Newbie Chest
+Bot20Leader: loaded a 8-spot hunt route on garner
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 371.8s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 112 Newbie     HP 180/180 SP 44/44  bag 15/24  gold 5478  party: no party  target: None  at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 387.0s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 126 Newbie     HP 180/180 SP 38/44  bag 15/24  gold 6478  party: no party  target: 2952800914  at (208739,281498)
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Blurry Blueprint -> use: for fights
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 402.1s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 126 Newbie     HP 180/180 SP 41/44  bag 15/24  gold 6478  party: no party  target: None  at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: put on Newbie Gloves
+Bot20Leader: hunt spot 1/8 is quiet
+  Bot20Cleric  login attempt in progress for 417.2s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 140 Newbie     HP 180/180 SP 37/44  bag 14/24  gold 7478  party: no party  target: None  at (208739,281498)
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 432.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 140 Newbie     HP 180/180 SP 40/44  bag 14/24  gold 7478  party: no party  target: None  at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 447.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 154 Newbie     HP 180/180 SP 36/44  bag 14/24  gold 8478  party: no party  target: None  at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 462.5s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 168 Newbie     HP 180/180 SP 39/44  bag 14/24  gold 9478  party: no party  target: 2952800914  at (208739,281498)
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 477.8s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 168 Newbie     HP 180/180 SP 36/44  bag 14/24  gold 9478  party: no party  target: None  at (208739,281498)
+Bot20Leader: moving party to hunt spot 2/8 at (212538,280688) (time limit reached)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: hunt spot 2/8 is quiet
+  Bot20Cleric  login attempt in progress for 492.9s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 168 Newbie     HP 180/180 SP 39/44  bag 14/24  gold 9478  party: no party  target: None  at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: attacking Little Squirt (2952800917)
+  Bot20Cleric  login attempt in progress for 508.0s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 182 Newbie     HP 180/180 SP 35/44  bag 14/24  gold 10478  party: no party  target: 2952800917  at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 523.0s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 196 Newbie     HP 180/180 SP 31/44  bag 14/24  gold 11478  party: no party  target: 2952800917  at (211823,280658)
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Leader: attacking Little Squirt (2952800916)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+  Bot20Cleric  login attempt in progress for 538.2s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 210 Newbie     HP 180/180 SP 27/44  bag 14/24  gold 12478  party: no party  target: 2952800916  at (212538,280688)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: attacking Little Squirt (2952800917)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 553.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 224 Newbie     HP 180/180 SP 16/44  bag 14/24  gold 13478  party: no party  target: 2952800917  at (212538,280688)
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Blurry Blueprint -> use: for fights
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+  Bot20Cleric  login attempt in progress for 568.4s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 224 Newbie     HP 180/180 SP 19/44  bag 14/24  gold 13478  party: no party  target: 2952800917  at (211797,280583)
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Cleric  login attempt in progress for 583.7s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 15/44  bag 14/24  gold 14478  party: no party  target: 2952800917  at (212577,280770)
+Bot20Leader: hunt spot 2/8 is quiet
+  Bot20Cleric  login attempt in progress for 598.7s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 18/44  bag 14/24  gold 14478  party: no party  target: None  at (212577,280770)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Cleric: loaded a 6-spot hunt route on garner
+Bot20Cleric is in garner at (224500, 270300)
+Bot20Cleric: level 1
+Bot20Leader: invited Bot20Cleric
+Bot20Leader: walking to hunt spot 1/6 at (224500,270300)
+  Bot20Arrow   logging in in 0.0s
+  Bot20Blade   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (223401,272901)
+      invite from Bot20Leader (170)
+      invite 170 cancelled (reason 2)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 20/44  bag 14/24  gold 14478  party: no party  target: 2952800917  at (212577,280770)
+Bot20Cleric: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Cleric: bought 1 Newbie Strike from Grocery - Jimberry
+Bot20Cleric: reading Newbie Strike
+Bot20Cleric: learned Newbie Strike
+  Bot20Blade   login attempt in progress for 14.8s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: no party  target: None  at (223401,272901)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 23/44  bag 14/24  gold 14478  party: no party  target: 2952800917  at (222375,278325)
+Bot20Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot20Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+Bot20Leader: loaded a 8-spot hunt route on garner
+Bot20Leader: invited Bot20Cleric
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Cleric: accepted Bot20Leader's invite
+Bot20Cleric: walking to hunt spot 1/8 at (222375,278325)
+Bot20Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot20Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+  Bot20Blade   login attempt in progress for 30.0s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric  target: None  at (222375,278325)
+      invite from Bot20Leader (170)
+      party: Bot20Leader, Bot20Cleric
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 26/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric  target: None  at (222375,278325)
+      party: Bot20Leader, Bot20Cleric
+  Bot20Blade   login attempt in progress for 45.1s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric  target: None  at (222375,278325)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 29/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric  target: None  at (222375,278325)
+Bot20Leader: moving party to hunt spot 2/8 at (212538,280688) (area quiet)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+  Bot20Blade   login attempt in progress for 60.8s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric  target: None  at (222375,278325)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 32/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric  target: None  at (222375,278325)
+Bot20Cleric: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Cleric: Newbie Strike on Little Squirt
+  Bot20Blade   login attempt in progress for 75.9s
+  Bot20Arrow   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric  target: 2952800917  at (212551,280691)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 35/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric  target: 2952800917  at (212538,280688)
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Blade: loaded a 7-spot hunt route on garner
+Bot20Blade is in garner at (219400, 277900)
+Bot20Blade: level 1
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Leader: loaded a 8-spot hunt route on garner
+  Bot20Arrow   logging in in 0.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: no party  target: None  at (219400,277900)
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 30/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric  target: 2952800917  at (212551,280691)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 33/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric  target: None  at (212538,280688)
+Bot20Leader: invited Bot20Blade
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Blade: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Blade: bought 1 Newbie Strike from Grocery - Jimberry
+Bot20Blade: reading Newbie Strike
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Blade: learned Newbie Strike
+Bot20Blade: accepted Bot20Leader's invite
+Bot20Blade: walking to hunt spot 1/8 at (212538,280688)
+Bot20Cleric: Newbie Strike on Little Squirt
+  Bot20Arrow   login attempt in progress for 61.4s
+  Bot20Scout   logging in in 0.0s
+  Bot20Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (223105,274686)
+      invite from Bot20Leader (170)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 32/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: 2952800917  at (212551,280691)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 39/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (212538,280688)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade
+Bot20Cleric: Newbie Strike on Little Squirt
+  Bot20Arrow   login attempt in progress for 88.2s
+  Bot20Scout   logging in in 0.0s
+  Bot20Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (213958,279952)
+  Bot20Cleric  Lv1  XP 0 Newbie     HP 109/109 SP 31/32  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: 2952800917  at (212551,280691)
+  Bot20Leader  Lv5  XP 238 Newbie     HP 180/180 SP 44/44  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (212538,280688)
+Bot20Leader: put points into CON +1
+Bot20Cleric: level 2
+Bot20Leader: level 6
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Arrow   login attempt in progress for 132.0s
+  Bot20Scout   logging in in 0.0s
+  Bot20Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (217227,278257)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 2/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: 2952800917  at (214062,280169)
+  Bot20Leader  Lv6  XP 250 Newbie     HP 204/204 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: 2952800917  at (212538,280688)
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Leader: moving party to hunt spot 2/8 at (208739,281498) (time limit reached)
+Bot20Leader: walking to hunt spot 2/8 at (208739,281498)
+  Bot20Arrow   login attempt in progress for 151.4s
+  Bot20Scout   logging in in 0.0s
+  Bot20Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (211117,280996)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 2/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: 2952800917  at (219093,278759)
+  Bot20Leader  Lv6  XP 250 Newbie     HP 204/204 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (208739,281498)
+Bot20Blade: walking to hunt spot 2/8 at (208739,281498)
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Arrow: loaded a 6-spot hunt route on garner
+Bot20Arrow is in garner at (224500, 270300)
+Bot20Arrow: level 1
+Bot20Leader: loaded a 8-spot hunt route on garner
+Bot20Leader: invited Bot20Arrow
+Bot20Leader: hunt spot 1/8 is quiet
+  Bot20Scout   login attempt in progress for 3.3s
+  Bot20Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223401,272901)
+      invite from Bot20Leader (170)
+  Bot20Blade   Lv1  XP 0 Newbie     HP 129/129 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (208739,281498)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 2/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: 2952800917  at (224875,277025)
+  Bot20Leader  Lv6  XP 250 Newbie     HP 204/204 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade  target: None  at (208739,281498)
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Blade: level 2
+Bot20Blade: Newbie Strike on Little Squirt
+Bot20Arrow: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Arrow: bought 1 Newbie Strike from Grocery - Jimberry
+Bot20Arrow: reading Newbie Strike
+Bot20Cleric: got 20 x Cake -> use: for fights
+Bot20Cleric: bought 20 Cake from Physican - Ditto
+Bot20Arrow: learned Newbie Strike
+Bot20Arrow: accepted Bot20Leader's invite
+Bot20Arrow: walking to hunt spot 1/8 at (208739,281498)
+  Bot20Scout   login attempt in progress for 97.9s
+  Bot20Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (223204,274475)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow
+  Bot20Blade   Lv2  XP 6 Newbie     HP 144/144 SP 29/29  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 3/24  gold 980  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222375,278325)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow
+  Bot20Leader  Lv6  XP 262 Newbie     HP 204/204 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow
+Bot20Scout: loaded a 6-spot hunt route on garner
+Bot20Scout is in garner at (223200, 278700)
+Bot20Arrow: walking to hunt spot 1/6 at (223200,278700)
+Bot20Leader: loaded a 8-spot hunt route on garner
+Bot20Leader: put points into CON +1
+Bot20Scout: level 1
+Bot20Arrow: walking to hunt spot 1/8 at (208739,281498)
+  Bot20Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (219800,277010)
+  Bot20Blade   Lv2  XP 6 Newbie     HP 144/144 SP 29/29  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 3/24  gold 980  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222375,278325)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 49/129 SP 13/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Blade: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot20Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Leader: invited Bot20Scout
+Bot20Leader: hunt spot 1/8 is quiet
+  Bot20Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (210239,280943)
+  Bot20Blade   Lv2  XP 6 Newbie     HP 144/144 SP 29/29  bag 3/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 4/24  gold 979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222375,278325)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (208739,281498)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 81/129 SP 21/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Blade: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Cleric: walking to hunt spot 1/8 at (208739,281498)
+  Bot20Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (213984,279559)
+  Bot20Blade   Lv2  XP 6 Newbie     HP 144/144 SP 29/29  bag 3/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 4/24  gold 979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222375,278325)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (208739,281498)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 117/129 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+      invite from Bot20Leader (170)
+      invite 170 cancelled (reason 2)
+Bot20Scout: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Scout: bought 1 Newbie Strike from Grocery - Jimberry
+  Bot20Arrow   Lv1  XP 0 Newbie     HP 109/109 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (208739,281498)
+  Bot20Blade   Lv2  XP 6 Newbie     HP 144/144 SP 29/29  bag 4/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 4/24  gold 979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (216957,279327)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 14/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (210239,281052)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 3/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Blade: got 1 x Newbie Gloves -> sell: cheap gear
+Bot20Scout: reading Newbie Strike
+Bot20Scout: learned Newbie Strike
+Bot20Arrow: Newbie Strike on Little Squirt
+Bot20Blade: Newbie Strike on Little Squirt
+Bot20Arrow: level 2
+Bot20Blade: level 3
+Bot20Cleric: got 1 x Heaven's Berry -> use: for fights
+Bot20Cleric: bought 1 Heaven's Berry from Newbie Guide - Senna
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 124/124 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 4/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/124 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222175,278525)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 14/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (222175,278525)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Cleric: put points into CON +1
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 124/124 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 4/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (210240,281053)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 124/135 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222175,278525)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 14/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (222175,278525)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Arrow: Newbie Strike on Little Squirt
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 38/124 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 4/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (216826,279219)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 135/135 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222175,278525)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 14/24  gold 14476  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (222175,278525)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Arrow: moving away from level 3 Little Squirt during travel
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 40/124 SP 26/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 4/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (215350,279605)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 135/135 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800917  at (222175,278525)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: None  at (222175,278525)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: no party  target: None  at (223201,273101)
+Bot20Leader: got 1 x Heaven's Berry -> use: for fights
+Bot20Leader: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Arrow: Newbie Strike on Little Squirt
+Bot20Leader: invited Bot20Scout
+Bot20Leader: walking to hunt spot 1/8 at (208739,281498)
+Bot20Scout: accepted Bot20Leader's invite
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 5/24  gold 980  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (224875,277025)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 135/135 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (222175,278525)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (220579,278624)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (223201,273101)
+      invite from Bot20Leader (170)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout
+Bot20Arrow: moving away from level 3 Little Squirt during travel
+Bot20Blade: got 20 x Cake -> use: for fights
+Bot20Blade: bought 20 Cake from Physican - Ditto
+Bot20Scout: walking to hunt spot 1/8 at (208739,281498)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+      party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 5/24  gold 980  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (224875,277025)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 135/135 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (219909,278653)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (216911,279287)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (223105,274686)
+Bot20Scout: Newbie Strike on Little Squirt
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 159/159 SP 32/32  bag 5/24  gold 980  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (222375,278325)
+  Bot20Cleric  Lv2  XP 6 Newbie     HP 135/135 SP 35/35  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (218372,278876)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (216911,279287)
+  Bot20Scout   Lv1  XP 0 Newbie     HP 129/129 SP 23/23  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208631,281602)
+Bot20Cleric: level 3
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Scout: level 2
+Bot20Blade: got 1 x Heaven's Berry -> use: for fights
+Bot20Blade: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Blade: put points into CON +2
+Bot20Blade: walking to hunt spot 1/8 at (208739,281498)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 177/177 SP 32/32  bag 6/24  gold 979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (220788,278525)
+  Bot20Cleric  Lv3  XP 17 Newbie     HP 150/150 SP 37/38  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Leader  Lv6  XP 262 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (208739,281498)
+  Bot20Scout   Lv2  XP 5 Newbie     HP 144/144 SP 26/26  bag 2/24  gold 1000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208631,281602)
+Bot20Blade: put on Newbie Gloves
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Scout: Newbie Strike on Little Squirt
+Bot20Cleric: level 4
+Bot20Cleric: put points into CON +1, SPR +1
+Bot20Leader: hunt spot 1/8 is quiet
+Bot20Leader: moving party to hunt spot 2/8 at (212538,280688) (time limit reached)
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+Bot20Scout: level 3
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 177/177 SP 32/32  bag 5/24  gold 979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (216702,279456)
+  Bot20Cleric  Lv4  XP 39 Newbie     HP 174/174 SP 44/44  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Leader  Lv6  XP 284 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 14475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (212538,280688)
+  Bot20Scout   Lv3  XP 15 Newbie     HP 159/159 SP 29/29  bag 2/24  gold 2000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (210137,281182)
+Bot20Arrow: walking to hunt spot 2/8 at (212538,280688)
+Bot20Cleric: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: Newbie Strike on Little Squirt
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 177/177 SP 32/32  bag 4/24  gold 979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (216702,279456)
+  Bot20Cleric  Lv4  XP 50 Newbie     HP 174/174 SP 44/44  bag 4/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (212538,280688)
+  Bot20Leader  Lv6  XP 295 Newbie     HP 213/213 SP 43/47  bag 15/24  gold 15475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (212538,280688)
+  Bot20Scout   Lv3  XP 20 Newbie     HP 159/159 SP 29/29  bag 2/24  gold 2000  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (224875,277025)
+Bot20Arrow: walking to hunt spot 2/8 at (212538,280688)
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Leader: got 1 x Squirt Handkerchief -> sell: basic stuff for the shop
+Bot20Scout: got 20 x Cake -> use: for fights
+Bot20Scout: bought 20 Cake from Physican - Ditto
+Bot20Leader: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Red Stone -> sell: basic stuff for the shop
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Blade: got 1 x Heaven's Berry -> use: for fights
+Bot20Blade: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Blade: walking to hunt spot 2/8 at (212538,280688)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 177/177 SP 32/32  bag 5/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (222175,278525)
+  Bot20Cleric  Lv4  XP 72 Newbie     HP 174/174 SP 39/44  bag 4/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (212538,280688)
+  Bot20Leader  Lv6  XP 317 Newbie     HP 213/213 SP 40/47  bag 15/24  gold 15475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (212538,280688)
+  Bot20Scout   Lv3  XP 20 Newbie     HP 159/159 SP 29/29  bag 3/24  gold 1980  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (222375,278325)
+Bot20Arrow: walking to hunt spot 2/8 at (212538,280688)
+Bot20Cleric: got 1 x Red Date -> use: for fights
+Bot20Scout: got 1 x Heaven's Berry -> use: for fights
+Bot20Scout: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Scout: walking to hunt spot 2/8 at (212538,280688)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv3  XP 18 Newbie     HP 177/177 SP 32/32  bag 5/24  gold 978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (213884,280169)
+  Bot20Cleric  Lv4  XP 72 Newbie     HP 174/174 SP 43/44  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (212538,280688)
+  Bot20Leader  Lv6  XP 317 Newbie     HP 213/213 SP 44/47  bag 14/24  gold 15475  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (222175,278525)
+  Bot20Scout   Lv3  XP 20 Newbie     HP 159/159 SP 29/29  bag 4/24  gold 1979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (222375,278325)
+Bot20Arrow: cannot reach the party hunt spot; hunting nearby while I wait for the leader
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Blade: Newbie Strike on Little Squirt
+Bot20Blade: level 4
+Bot20Scout: level 4
+Bot20Leader: got 1 x Party EXP Fruit -> use: for fights
+Bot20Leader: bought 1 Party EXP Fruit from Newbie Guide - Senna
+Bot20Leader: walking to hunt spot 2/8 at (212538,280688)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 40 Newbie     HP 192/192 SP 35/35  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (212538,280688)
+  Bot20Cleric  Lv4  XP 94 Newbie     HP 174/174 SP 40/44  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (212538,280688)
+  Bot20Leader  Lv6  XP 317 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (213495,280367)
+  Bot20Scout   Lv4  XP 54 Newbie     HP 174/174 SP 32/32  bag 3/24  gold 1979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (216432,279348)
+Bot20Leader: hunt spot 2/8 is quiet
+Bot20Leader: moving party to hunt spot 3/8 at (201166,281081) (time limit reached)
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+Bot20Arrow: walking to hunt spot 3/8 at (201166,281081)
+Bot20Blade: walking to hunt spot 3/8 at (201166,281081)
+Bot20Cleric: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Cleric: walking to hunt spot 3/8 at (201166,281081)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 40 Newbie     HP 192/192 SP 35/35  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (202775,281019)
+  Bot20Cleric  Lv4  XP 94 Newbie     HP 174/174 SP 44/44  bag 6/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (210945,280730)
+  Bot20Leader  Lv6  XP 317 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (201166,281081)
+  Bot20Scout   Lv4  XP 54 Newbie     HP 174/174 SP 32/32  bag 3/24  gold 1979  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (222175,278525)
+Bot20Leader: Newbie Strike on Little Squidy
+Bot20Arrow: walking to hunt spot 3/8 at (201166,281081)
+Bot20Scout: got 1 x Heaven's Berry -> use: for fights
+Bot20Scout: bought 1 Heaven's Berry from Newbie Guide - Senna
+Bot20Scout: walking to hunt spot 3/8 at (201166,281081)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 40 Newbie     HP 192/192 SP 35/35  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (201166,281081)
+  Bot20Cleric  Lv4  XP 94 Newbie     HP 174/174 SP 44/44  bag 6/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800917  at (201237,280960)
+  Bot20Leader  Lv6  XP 317 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201166,281081)
+  Bot20Scout   Lv4  XP 54 Newbie     HP 174/174 SP 32/32  bag 4/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (220578,278607)
+Bot20Arrow: walking to hunt spot 3/8 at (201166,281081)
+Bot20Blade: Newbie Strike on Little Squidy
+Bot20Cleric: Newbie Strike on Little Squidy
+Bot20Leader: Newbie Strike on Little Squidy
+Bot20Leader: hunt spot 3/8 is quiet
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 40 Newbie     HP 192/192 SP 31/35  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201166,281081)
+  Bot20Cleric  Lv4  XP 94 Newbie     HP 174/174 SP 40/44  bag 6/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201237,280960)
+  Bot20Leader  Lv6  XP 317 Newbie     HP 213/213 SP 42/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (201166,281081)
+  Bot20Scout   Lv4  XP 54 Newbie     HP 174/174 SP 32/32  bag 4/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (210491,280090)
+Bot20Arrow: cannot reach the party hunt spot; hunting nearby while I wait for the leader
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Blade: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+Bot20Leader: Newbie Strike on Little Squidy
+Bot20Blade: Newbie Strike on Little Squidy
+Bot20Cleric: Newbie Strike on Little Squidy
+Bot20Cleric: level 5
+Bot20Scout: level 5
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 90 Newbie     HP 192/192 SP 20/35  bag 5/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201091,280950)
+  Bot20Cleric  Lv5  XP 142 Newbie     HP 189/189 SP 47/47  bag 6/24  gold 2978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201147,281036)
+  Bot20Leader  Lv6  XP 365 Newbie     HP 213/213 SP 31/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201277,281181)
+  Bot20Scout   Lv5  XP 102 Newbie     HP 189/189 SP 35/35  bag 4/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (205089,280657)
+Bot20Scout: opening Newbie Chest
+Bot20Scout: got 1 x Winged Chest -> use: for fights
+Bot20Scout: got 1 x Newbie Sword -> sell: cheap gear
+Bot20Scout: got 1 x Novice Shirt -> sell: cheap gear
+Bot20Scout: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot20Scout: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Scout: opened Newbie Chest
+Bot20Cleric: opening Newbie Chest
+Bot20Cleric: got 1 x Winged Chest -> use: for fights
+Bot20Cleric: got 1 x Newbie Sword -> sell: cheap gear
+Bot20Cleric: got 1 x Novice Shirt -> sell: cheap gear
+Bot20Cleric: got 1 x Tier 1 Promotion Manual -> sell: basic stuff for the shop
+Bot20Cleric: got 1 x Newbie Strike -> later: not in the item table as a known type, so I'm keeping it
+Bot20Cleric: opened Newbie Chest
+Bot20Cleric: got 1 x Squidy Cap -> sell: basic stuff for the shop
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 90 Newbie     HP 192/192 SP 23/35  bag 6/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201227,280964)
+  Bot20Cleric  Lv5  XP 142 Newbie     HP 189/189 SP 47/47  bag 11/24  gold 5478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201315,281017)
+  Bot20Leader  Lv6  XP 365 Newbie     HP 213/213 SP 34/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800908  at (201227,280964)
+  Bot20Scout   Lv5  XP 102 Newbie     HP 189/189 SP 35/35  bag 8/24  gold 4478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (201197,281100)
+Bot20Blade: got 1 x Squidy Cap -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Ink -> sell: basic stuff for the shop
+Bot20Cleric: got 1 x Animal Sweat -> sell: basic stuff for the shop
+Bot20Leader: got 1 x Octopus Tentacle -> sell: basic stuff for the shop
+Bot20Leader: Newbie Strike on Little Squirt
+Bot20Blade: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Scout: Newbie Strike on Little Squirt
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+Bot20Leader: walking to hunt spot 3/8 at (201166,281081)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv4  XP 90 Newbie     HP 192/192 SP 19/35  bag 6/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (200799,280544)
+  Bot20Cleric  Lv5  XP 142 Newbie     HP 189/189 SP 43/47  bag 12/24  gold 5478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (200844,280457)
+  Bot20Leader  Lv6  XP 365 Newbie     HP 213/213 SP 30/47  bag 16/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (200844,280457)
+  Bot20Scout   Lv5  XP 102 Newbie     HP 189/189 SP 30/35  bag 8/24  gold 4478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (200725,280531)
+Bot20Blade: Newbie Strike on Little Squirt
+Bot20Cleric: Newbie Strike on Little Squirt
+Bot20Leader: hunt spot 3/8 is quiet
+Bot20Leader: moving party to hunt spot 4/8 at (198970,283800) (time limit reached)
+Bot20Leader: walking to hunt spot 4/8 at (198970,283800)
+Bot20Scout: Newbie Strike on Little Squirt
+Bot20Arrow: walking to hunt spot 4/8 at (198970,283800)
+Bot20Blade: level 5
+Bot20Blade: walking to hunt spot 4/8 at (198970,283800)
+Bot20Cleric: walking to hunt spot 4/8 at (198970,283800)
+Bot20Scout: walking to hunt spot 4/8 at (198970,283800)
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv5  XP 112 Newbie     HP 207/207 SP 38/38  bag 6/24  gold 1978  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (198970,283800)
+  Bot20Cleric  Lv5  XP 164 Newbie     HP 189/189 SP 47/47  bag 12/24  gold 6478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (199426,283116)
+  Bot20Leader  Lv6  XP 398 Newbie     HP 213/213 SP 47/47  bag 16/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (198970,283800)
+  Bot20Scout   Lv5  XP 124 Newbie     HP 189/189 SP 35/35  bag 8/24  gold 4478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (200223,281726)
+Bot20Arrow: walking to hunt spot 4/8 at (198970,283800)
+Bot20Blade: opening Newbie Chest
+  Bot20Arrow   Lv2  XP 12 Newbie     HP 13/124 SP 23/26  bag 2/24  gold 0  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800914  at (208739,281498)
+  Bot20Blade   Lv5  XP 112 Newbie     HP 207/207 SP 38/38  bag 10/24  gold 4478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (198970,283800)
+  Bot20Cleric  Lv5  XP 164 Newbie     HP 189/189 SP 47/47  bag 11/24  gold 6478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (198970,283800)
+  Bot20Leader  Lv6  XP 398 Newbie     HP 213/213 SP 47/47  bag 15/24  gold 15474  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: None  at (198970,283800)
+  Bot20Scout   Lv5  XP 124 Newbie     HP 189/189 SP 35/35  bag 8/24  gold 4478  party: Bot20Leader, Bot20Cleric, Bot20Blade, Bot20Arrow, Bot20Scout  target: 2952800905  at (198970,283800)
+Stop marker found; logging out the scripted party.
