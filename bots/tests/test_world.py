@@ -203,9 +203,15 @@ class WorldTests(unittest.TestCase):
         ch = self.character("lead", caution=0.5, social=0.0)
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
+        active_target = next((e for e in ch._nearby(ch.s.hunt_radius * 2)
+                              if e.kind == "monster" and e.hp > 0), None)
+        self.assertIsNotNone(active_target, f"mock combat target disappeared: {self.gate.log[-10:]}")
+        ch.state.target = active_target.id
         # Isolate the retreat path from every restore item; other tests cover potion-first behavior.
         ch.fighter.drink_if_needed = lambda _now: False
         self.gate.hurt("Ayla", 15)                  # 15 of 200 HP, mid-fight
+        self.assertLess(ch.conn.me().hp_pct(), ch.profile.retreat_hp, "mock damage was not observed")
+        self.assertTrue(ch._in_fight(), "retreat case must still have a live combat target")
         moves_before = len(self.gate.move_requests)
         self.run_world(5, until=lambda: ch.decision.activity == "retreat"
                        and len(self.gate.move_requests) > moves_before)
