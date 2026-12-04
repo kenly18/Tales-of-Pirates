@@ -865,6 +865,8 @@ class LlamaPlanner:
 
 # ---------------------------------------------------------------- the manager rule
 MAX_LEASE_HOURS = 12.0
+HEARTBEAT_EVERY = 10.0       # seconds between beats of an until-stopped lease
+HEARTBEAT_MAX_AGE = 180.0    # an until-stopped lease whose last beat is older than this is dead
 
 
 class ManagerLease:
@@ -888,7 +890,7 @@ class ManagerLease:
         self.ok = False
         self.manager: str | None = None
         self.until: datetime | None = None
-        self.why = "no AI manager has checked in"
+        self.why = "no supervisor has checked in"
 
     def check(self, now: float, wall: datetime | None = None) -> bool:
         if now < self.next_read:
@@ -909,7 +911,7 @@ def read_lease(path: Path, wall: datetime | None = None):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return False, None, None, "no AI manager has checked in"
+        return False, None, None, "no supervisor has checked in"
     except (OSError, ValueError) as exc:
         return False, None, None, f"manager.json unreadable: {exc}"
     if not isinstance(data, dict):
@@ -917,6 +919,18 @@ def read_lease(path: Path, wall: datetime | None = None):
     who = str(data.get("manager") or "").strip()
     if not who:
         return False, None, None, "manager.json names no manager"
+    if data.get("mode") == "until_stopped":
+        # Rule 0 (amended 2026-12-04): the supervisor holds the lease until the world is stopped.
+        # The runner beats every few seconds; no beat for three minutes means it is gone (a slow login can hold the loop for a while).
+        try:
+            beat = datetime.fromisoformat(str(data["beat"]))
+            if beat.tzinfo is None:
+                raise ValueError("times need a UTC offset")
+        except (KeyError, ValueError) as exc:
+            return False, who, None, f"manager.json beat: {exc}"
+        if (wall - beat).total_seconds() > HEARTBEAT_MAX_AGE:
+            return False, who, None, f"{who}'s world stopped answering at {beat.isoformat(timespec='seconds')}"
+        return True, who, None, f"supervised by {who} until the world is stopped"
     try:
         since = datetime.fromisoformat(str(data["since"]))
         until = datetime.fromisoformat(str(data["until"]))
@@ -929,6 +943,37 @@ def read_lease(path: Path, wall: datetime | None = None):
     if until <= wall:
         return False, who, until, f"{who}'s check-in ran out at {until.isoformat(timespec='minutes')}"
     return True, who, until, f"managed by {who} until {until.isoformat(timespec='minutes')}"
+
+
+def write_supervisor_lease(path: Path, manager: str, note: str = "", wall: datetime | None = None) -> dict:
+    """An until-stopped lease: valid while its owner keeps beating (see beat_supervisor_lease)."""
+    if not manager.strip():
+        raise ValueError("say who is supervising")
+    wall = wall or datetime.now(timezone.utc).astimezone()
+    stamp = wall.isoformat(timespec="seconds")
+    data = {"manager": manager.strip(), "mode": "until_stopped", "since": stamp, "beat": stamp,
+            "note": clean_line(note, 200) if note else ""}
+    _write_json(Path(path), data)
+    return data
+
+
+def beat_supervisor_lease(path: Path, data: dict, wall: datetime | None = None) -> None:
+    wall = wall or datetime.now(timezone.utc).astimezone()
+    data["beat"] = wall.isoformat(timespec="seconds")
+    _write_json(Path(path), data)
+
+
+def release_supervisor_lease(path: Path, manager: str) -> bool:
+    """Remove the lease, but only if it is still this supervisor's until-stopped lease."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict) or data.get("mode") != "until_stopped" \
+            or str(data.get("manager", "")).casefold() != manager.strip().casefold():
+        return False
+    Path(path).unlink(missing_ok=True)
+    return True
 
 
 def write_lease(path: Path, manager: str, hours: float, note: str = "",

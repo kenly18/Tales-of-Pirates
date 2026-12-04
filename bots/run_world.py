@@ -39,7 +39,9 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
-from topbots.manager import EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter, read_lease
+from topbots.manager import (HEARTBEAT_EVERY, EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter,
+                             beat_supervisor_lease, read_lease, release_supervisor_lease,
+                             write_supervisor_lease)
 
 SAVE_EVERY = 300
 
@@ -128,8 +130,9 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
     if managed:
         print(f"  ok  {why}")
     else:
-        print(f"  WAIT {why}. Rule 0: no AI manager, no bots. The world will wait, with nobody")
+        print(f"  WAIT {why}. Rule 0: no supervisor, no bots. The world will wait, with nobody")
         print("       logged in, until one checks in:  python manage.py checkin --by ChatGPT --hours 2")
+        print("       or the owner starts it with Start-World.bat (run_world.py --supervisor Owner).")
     print("Ready." if ok else "Fix the items above first.")
     return 0 if ok else 1
 
@@ -144,6 +147,9 @@ def main() -> int:
     ap.add_argument("--minutes", type=float, default=0,
                     help="everyone logs in now and stops after this long (0 = follow schedules)")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--supervisor", metavar="NAME",
+                    help="Rule 0: NAME supervises this world until it is stopped (the owner, via "
+                         "Start-World.bat); the lease is released when the runner exits")
     args = ap.parse_args()
 
     cfg = load_world(args.world_file)
@@ -157,7 +163,11 @@ def main() -> int:
 
     world = cfg.get("world", {})
     data_dir = data_dir_for(cfg, args.world_file)
-    lease = ManagerLease(data_dir / "manager.json")
+    lease_path = data_dir / "manager.json"
+    lease = ManagerLease(lease_path)
+    supervisor = (args.supervisor or "").strip()
+    held = write_supervisor_lease(lease_path, supervisor, "until the world is stopped") if supervisor else None
+    next_beat = time.monotonic() + HEARTBEAT_EVERY
     # What the characters can know about the game: this server's skills, skill books, newbie
     # chests and class quests (topbots/knowledge.py). Without it they still play, unknowing.
     try:
@@ -318,7 +328,12 @@ def main() -> int:
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
-            # Rule 0: nobody plays unless an AI manager has checked in (manage.py checkin).
+            # Rule 0: nobody plays without a supervisor: the owner (--supervisor) or a manager
+            # who checked in (manage.py checkin).
+            if held is not None and now >= next_beat:
+                next_beat = now + HEARTBEAT_EVERY
+                beat_supervisor_lease(lease_path, held)
+                lease.next_read = 0.0
             managed = lease.check(now)
             if managed != was_managed:
                 was_managed, last_sched = managed, -1e9
@@ -326,12 +341,12 @@ def main() -> int:
                 events.log("world", "manager", **lease.describe())
             if not managed:
                 for name in sorted(online):
-                    go_offline(name, f"no AI manager ({lease.why})", say_bye=True)
-                    print(f"{name} logged off: no AI manager")
+                    go_offline(name, f"no supervisor ({lease.why})", say_bye=True)
+                    print(f"{name} logged off: no supervisor")
                 due.clear()
                 if now - last_wait_note >= 300:
                     last_wait_note = now
-                    print(f"Waiting for an AI manager to check in ({lease.why}).")
+                    print(f"Waiting for a supervisor to check in ({lease.why}).")
             if now - last_stop_check >= 2:
                 last_stop_check = now
                 if stop_file.exists():
@@ -429,6 +444,8 @@ def main() -> int:
     finally:
         for name in list(online):
             go_offline(name, "runner stopped", say_bye=True)
+        if held is not None:
+            release_supervisor_lease(lease_path, supervisor)
         credentials.clear()
         if planner is not None:
             planner.close()

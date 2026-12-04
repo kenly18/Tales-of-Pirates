@@ -1,4 +1,4 @@
-"""The AI manager's controls for the world of characters (Rule 0: no AI manager, no bots).
+"""The AI manager's controls for the world of characters (Rule 0: no supervisor, no bots).
 
 Whoever manages the characters (Claude, ChatGPT, later the Llama on ai01) uses this:
 

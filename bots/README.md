@@ -2,7 +2,7 @@
 
 This repository contains an offline Tales of Pirates simulator and a source-specific Mothanna DX9 live character system. The simulator uses Python 3.11+ standard library; the live GateServer adapter also needs the optional dependency in `requirements-live.txt`.
 
-The approved live runner is `run_world.py`: each character has its own local-model AI planner, one-second mind, memory, and goals. The AI supervisor checks the world through a lease and intervenes only when needed. The owner’s Rule 0 prohibits live play without AI management. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, party scenario, or the local-model AI.
+The approved live runner is `run_world.py`: each character has its own local-model AI planner, one-second mind, memory, and goals. A supervisor holds a lease and intervenes only when needed. The owner’s Rule 0 (amended 2026-12-04) is: no supervisor, no bots. On 2026-11-30, all 20 configured test characters logged out cleanly and logged back in without a 1104 refusal. That run confirms session cleanup and relogin; it does not certify every behavior, map transition, shop, party scenario, or the local-model AI.
 
 Use [`INDEX.md`](INDEX.md) to find the right guide, code area, tests, and current evidence. [`COORDINATION.md`](../COORDINATION.md) records active work ownership.
 
@@ -34,12 +34,15 @@ to town, take a break, choose a class path, use a listed skill book/chest, or ac
 specific party invite. Party code coordinates invitations and group safety after those
 character choices. Nobody is told who leads.
 
-**Rule 0 (owner, 2026-11-30): a character without active AI management does not run.**
-The world lets characters play only while an AI manager holds an active check-in. Set
-`character_ai_provider = "external"` to let ChatGPT/Claude issue each character's action
-through the validated mailbox without Ollama. Set it to `"ollama"` for a persistent local
-model. In either mode, no character moves without its own valid AI action. With no manager
-check-in, or when one runs out, every character says goodbye and logs off.
+**Rule 0 (owner, 2026-11-30; amended 2026-12-04): no supervisor, no bots.**
+The world lets characters play only while a named supervisor holds the lease. When the
+owner double-clicks `Start-World.bat` he is the supervisor, and the lease lasts until he
+stops the world (`Stop-World.bat`, Ctrl+C or the STOP file); it is released when the runner
+exits. Claude or ChatGPT can supervise with `manage.py checkin --by NAME --hours N`, which
+runs out after N hours. When the lease ends every character says goodbye and logs off.
+The bots play on their own rule-based mind. `character_ai_provider = "none"` is the
+default; `"external"` (ChatGPT/Claude through the validated mailbox) and `"ollama"` are
+optional extras and are not needed for the lease.
 
 On the server machine, from `bots\`:
 

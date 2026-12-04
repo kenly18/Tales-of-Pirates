@@ -1,7 +1,8 @@
 # Managing the world of characters (for the AI manager)
 
-Rule 0: a bot that is not managed by an AI does not run. Whoever checks in (ChatGPT for now,
-Claude, later the Llama on ai01) is the manager until they check out. This page is the job.
+Rule 0 (amended 2026-12-04): no supervisor, no bots. The owner supervises from the moment he
+starts `Start-World.bat` until he stops the world. Whoever else checks in (ChatGPT, Claude,
+later an AI manager) is the manager until their hours run out or they check out. This page is the job.
 Commands run from `go-live-server-build\bots\` on the server PC (`py` = Python 3.11+).
 
 ## Start
