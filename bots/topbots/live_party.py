@@ -730,7 +730,13 @@ class PartyMember:
             c = self.conn
             name = c.items.name(item) if getattr(c, "items", None) is not None else f"item#{item}"
             refusals = [r for _a, _i, r in getattr(c, "item_failures", [])[-3:]]
-            why = f"; the server said {refusals[-1]!r}" if refusals else "; the server gave no reason"
+            notices = [text for t, text in getattr(c, "sysinfo", [])[-3:] if now - t <= 30]
+            if notices:
+                why = f"; the server said {notices[-1]!r}"
+            elif refusals:
+                why = f"; the server said {refusals[-1]!r}"
+            else:
+                why = "; the server gave no reason"
             me = c.me()
             self.log(f"{me.name}: {name} did not take effect after {tries} tries at "
                      f"{me.hp}/{me.max_hp} HP{why}; pausing it for {pause:.0f}s")

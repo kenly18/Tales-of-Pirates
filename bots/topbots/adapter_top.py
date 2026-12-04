@@ -73,6 +73,7 @@ MC_SYNSKILLBAG = 510
 MC_TEAM = 519
 MC_FAILEDACTION = 520
 MC_PING = 515
+MC_SYSINFO = 517          # CCharacter::SystemNotice: the server's own text ("Target item is locked.", ...)
 MC_ENTERMAP = 516
 MC_TALK_PAGE = 801
 MC_FUNC_PAGE = 802
@@ -632,6 +633,7 @@ class TopConnection:
         self._skill_ready_at: dict[int, float] = {}
         self._team_status: dict[int, dict] = {}        # world ID -> hp, max_hp, sp, max_sp, level, at
         self.action_failures: list[tuple[float, int, str]] = []   # (time, action type, reason)
+        self.sysinfo: list[tuple[float, str]] = []                # (time, text) of server system notices
         self._last_send = time.monotonic()
         self._acting = False
         self._my_last_swing: tuple[float, int | None] = (-1e9, None)
@@ -1184,6 +1186,13 @@ class TopConnection:
             self.team_events.append(f"invite {inviter} cancelled (reason {reason})")
         elif command == PC_TEAM_REFRESH:
             self._apply_team_refresh(r)
+        elif command == MC_SYSINFO:
+            # The server explains refusals here (live run 2026-12-04: 818 silent cake uses). Keep
+            # the text so the log can say why; nothing is parsed out of it.
+            text = r.sequence().split(b"\0", 1)[0].decode("cp1252", errors="replace").strip()
+            if text:
+                self.sysinfo.append((self.now(), text[:200]))
+                del self.sysinfo[:-50]
         elif command == MC_PING:
             # The client echoes the five 32-bit fields in the server ping packet.
             if len(payload) >= 20:

@@ -219,5 +219,73 @@ class EliteSpawnsAreNotHuntingSpots(unittest.TestCase):
         self.assertEqual(elite_monster_ids(small, "garner"), set())
 
 
+class ServerNoticesAreKept(unittest.TestCase):
+    """MC_SYSINFO (517) is where the server says why it refused something."""
+
+    def setUp(self):
+        try:
+            from topbots.adapter_top import MC_SYSINFO, TopConnection, _Message
+        except ImportError:                                     # no `cryptography` in this environment
+            self.skipTest("adapter needs cryptography")
+        self.MC_SYSINFO, self._Message = MC_SYSINFO, _Message
+        self.conn = TopConnection.__new__(TopConnection)
+        self.conn.sysinfo = []
+        self.conn.now = lambda: 42.0
+
+    def _packet(self, text: bytes):
+        import struct
+        return self._Message(self.MC_SYSINFO, struct.pack(">H", len(text)) + text)
+
+    def test_the_notice_text_is_kept_without_its_terminator(self):
+        self.conn._handle_packet(self._packet(b"Target item is locked.\0"))
+        self.assertEqual(self.conn.sysinfo, [(42.0, "Target item is locked.")])
+
+    def test_an_empty_notice_is_ignored_and_the_list_is_trimmed(self):
+        self.conn._handle_packet(self._packet(b"\0"))
+        self.assertEqual(self.conn.sysinfo, [])
+        for i in range(60):
+            self.conn._handle_packet(self._packet(f"n{i}".encode() + b"\0"))
+        self.assertEqual(len(self.conn.sysinfo), 50)
+        self.assertEqual(self.conn.sysinfo[-1][1], "n59")
+
+    def test_a_stall_note_prefers_a_fresh_server_notice(self):
+        me = FakeMe()
+        conn = FakeConn(me)
+        conn.sysinfo = [(4.0, "You cannot use items now.")]
+        member = _member(me, conn)
+        kit = _fighter(conn)
+        kit.state.stall_events.append((5.0, CAKE, 3, 20.0))
+        member._note_potion_stalls(kit, 5.0)
+        text = [x for x in member.logged if isinstance(x, str)][0]
+        self.assertIn("You cannot use items now.", text)
+
+
+class LogAnalyzer(unittest.TestCase):
+    def _log(self):
+        def status(hp, x=1000, y=2000, target="None", lv=7, xp=500, party="no party"):
+            return (f"  Bot9Leader   Lv{lv}  XP {xp} Newbie     HP {hp}/200 SP 40/40  bag 14/24  gold 10  "
+                    f"party: {party}  target: {target}  at ({x},{y})")
+        lines = [status(200, target="55"), status(8, 5000, 5000, "55")]          # a sudden drop at (5000, 5000)
+        for _ in range(8):                                                         # then frozen for 2 minutes
+            lines += [status(8, 5000, 5000, "55"), "Bot9Leader: used Ditto Cake at 8/200 HP"]
+        return "\n".join(lines) + "\n"
+
+    def test_it_finds_the_frozen_character_the_potion_loop_and_the_drop(self):
+        import tempfile
+        import analyze_party_logs as a
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "run-party.log")
+            path.write_text(self._log())
+            r = a.analyse([path])
+        self.assertEqual(r["characters"], 1)
+        self.assertEqual(r["frozen_hurt"][0]["character"], "Bot9Leader")
+        self.assertGreaterEqual(r["frozen_hurt"][0]["samples"], 8)
+        self.assertEqual(r["frozen_hurt"][0]["potion_lines_at_that_hp"], 8)
+        self.assertEqual(r["potion_loops"][0]["repeats"], 8)
+        self.assertEqual(r["sudden_hp_drops"]["total"], 1)
+        self.assertEqual(r["sudden_hp_drops"]["hotspots"][0]["near"], (5000, 5000))
+        self.assertIn("Hurt and frozen", a.format_text(r))
+
+
 if __name__ == "__main__":
     unittest.main()
