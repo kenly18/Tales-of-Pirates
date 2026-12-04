@@ -409,7 +409,7 @@ def _read_actor_base(r: _Reader) -> dict:
     r.u32()     # event entity ID
     r.u8()      # event entity type
     r.u16()     # event ID
-    r.string()  # event name
+    actor["event_name"] = r.string()
 
     # Character look packet. The client protocol has 34 equipment positions and
     # five instance attributes per item (defITEM_INSTANCE_ATTR_NUM). We only consume
@@ -979,6 +979,7 @@ class TopConnection:
             target_id=None,
             job=str(attrs.get(ATTR_JOB, "")),
             party_id=actor["leader_id"] or None,
+            event_name=actor["event_name"],
         )
         # Kept separately because the common Entity model has no NPC classification.
         setattr(entity, "npc_type", npc_type)

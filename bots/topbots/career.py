@@ -39,6 +39,7 @@ PHASES = ((20, "reach level 20 on the starting maps"),
 
 STALL_MINUTES = {10: 40, 20: 60, 30: 90, 99: 120}     # no level-up in this long while playing
 DEATHS_WINDOW, DEATHS_MANY = 30 * 60, 3
+LEVEL_GOAL = 45
 
 
 def class_fit(p, job: int) -> float:

@@ -28,6 +28,7 @@ class Entity:
     party_id: int | None = None
     effects: frozenset = frozenset()   # monsters: seal, curse, cripple; players: buff_atk, buff_def
     qty: int = 1                   # items: how many
+    event_name: str = ""               # event-backed objects: server-synchronized event label
 
     def hp_pct(self) -> float:
         return 100.0 * self.hp / self.max_hp if self.max_hp else 0.0

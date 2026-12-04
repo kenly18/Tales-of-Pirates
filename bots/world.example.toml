@@ -14,18 +14,19 @@ data_dir = "bot-data"     # minds/, state/, logs/, intents/ (git-ignored)
 think_every_seconds = 1   # each character re-evaluates its own live situation
 society_every_seconds = 1 # parties and nearby group opportunities are reviewed each second
 state_every = 1            # fresh manager dashboard files
+level_phase = 45           # reach level 45, then prefer safe Forsaken City grounds
 
 [schedule]
 profile = "evening"       # each character still gets its own days and hours
 always_on = true          # testing: everyone logs in now and stays until stopped
 
 [manager]
-# ChatGPT/Claude can play each character through the validated intent mailbox.
-# Set to "ollama" to have this runner call an installed local model instead.
-character_ai_provider = "external"
+# Rule-based minds play independently; AI suggestions are optional.
+# Set to "ollama" for an installed local model or "external" for a validated mailbox.
+character_ai_provider = "none"
 ollama_url = ""
 model = "llama3.2:3b"
-require_character_ai = true # no character moves without its own AI action
+require_character_ai = false
 plan_seconds = 60            # used only with character_ai_provider = "ollama"
 planner_workers = 4          # used only with character_ai_provider = "ollama"
 timeout = 45                 # used only with character_ai_provider = "ollama"

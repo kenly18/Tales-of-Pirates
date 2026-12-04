@@ -22,7 +22,7 @@ except ImportError:  # pragma: no cover
     cryptography = None
 
 if cryptography is not None:
-    from mock_gate import MockGate
+    from mock_gate import Actor, MockGate
     from test_live import ACCOUNTS, _tables, _until
     from topbots.adapter_top import TopConnection
     from topbots.live_character import LiveCharacter, hunting_areas
@@ -34,6 +34,9 @@ SPOTS = [SimpleNamespace(key="s1", map_name="garner", monster_id=103, monster_na
                          level=5, x=1200, y=1000, spawn_count=3),
          SimpleNamespace(key="s2", map_name="garner", monster_id=104, monster_name="Wolf King",
                          level=30, x=3000, y=1000, spawn_count=1)]
+FORSAKEN_SPOTS = [SimpleNamespace(key="fc1", map_key="abandonedcity", map_name="Forsaken City",
+                                  monster_id=201, monster_name="Forsaken Guard", level=30,
+                                  x=1000, y=1000, spawn_count=1)]
 
 
 class FakeCatalog:
@@ -43,7 +46,11 @@ class FakeCatalog:
         self.real = real
 
     def spots_for_map(self, map_name):
-        return tuple(SPOTS) if map_name == "garner" else ()
+        if map_name == "garner":
+            return tuple(SPOTS)
+        if map_name == "abandonedcity":
+            return tuple(FORSAKEN_SPOTS)
+        return ()
 
     def npcs_for_map(self, map_name):
         return self.real.npcs_for_map(map_name) if self.real is not None else ()
@@ -104,11 +111,12 @@ class WorldTests(unittest.TestCase):
         return [r for r in rows if r["type"] == kind]
 
     def test_a_newbie_opens_the_chest_reads_newbie_strike_and_has_a_career(self):
-        """The character AI must choose chest/book use and a class path explicitly."""
+        """The optional AI can still choose an item/class through validated intents."""
         from topbots.knowledge import GameKnowledge
         from topbots.knowledge import JOBS
         k = GameKnowledge.load(Path(__file__).parent / "fixtures" / "knowledge")
         ch = self.character("lead", knowledge=k, chattiness=0.0, social=0.0)
+        ch.selfcare.step = lambda *_: None  # isolate the optional manager-selected item flow
         box = IntentBox(self.data / "intents", ch, log=lambda *_: None, events=self.events)
         def choose(verb, args):
             ok, why, intent = box.validate({"seq": 1, "verb": verb, "args": args,
@@ -147,6 +155,83 @@ class WorldTests(unittest.TestCase):
         self.assertEqual(ch.career.first_class, legal[0].job)
         ch.save()
         self.assertTrue((self.data / "minds" / "Ayla.career.json").is_file())
+
+    def test_the_rule_mind_sets_a_level_goal_and_learns_from_a_chest_without_ai(self):
+        from topbots.knowledge import GameKnowledge
+        k = GameKnowledge.load(Path(__file__).parent / "fixtures" / "knowledge")
+        ch = self.character("lead", knowledge=k, chattiness=0.0, social=0.0)
+        self.assertIsNotNone(ch.career.first_class)
+        self.gate.give_item(self.gate.by_name("Ayla"), 20, 436)
+        learned = self.run_world(25, until=lambda: ch.conn.skill_levels().get(475, 0) > 0)
+        self.assertTrue(learned, (self.gate.actions[-10:], self.gate.log[-10:], ch.selfcare.summary()))
+        goals = ch.mind.goals(time.monotonic())
+        self.assertTrue(any(g["kind"] == "level" and g["value"] == 45 for g in goals))
+        self.assertEqual([a[2] for a in self.gate.actions if a[1] == "use"], [436, 6050])
+        self.run_world(5, until=lambda: bool(self.events_of("Ayla", "learned")))
+        self.assertTrue(self.events_of("Ayla", "learned"))
+
+    def test_level_45_character_routes_to_go_live_forsaken_portal(self):
+        ch = self.character("lead", chattiness=0.0, social=0.0)
+        ch.profile.caution = 0.0
+        me = ch.conn.me()
+        me.level, me.x, me.y = 45, 1000, 1000
+        with patch.object(ch.conn, "move_to", return_value=True) as move:
+            self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
+            move.assert_not_called()
+        self.assertTrue(ch.forsaken_route_waiting_for_portal)
+        portal = Actor(0x70000011, 0x70000012, 0x70000013, "Map Entry", 5000, 5000,
+                       is_player=False)
+        portal.event_name = "Forsaken City"
+        session = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+        self.gate.see(session, portal)
+        self.assertTrue(_until(lambda: any(
+            entity.event_name == "Forsaken City" for entity in ch.conn.nearby(100_000))))
+        with patch.object(ch.conn, "move_to", return_value=True) as move:
+            self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
+        self.assertFalse(ch.forsaken_route_waiting_for_portal)
+        move.assert_called_once_with(5000, 5000)
+        self.assertTrue(ch.forsaken_route_active)
+        self.assertFalse(ch.forsaken_route_waiting)
+
+    def test_forsaken_route_respects_entry_levels_party_and_map_transition(self):
+        ch = self.character("lead", chattiness=0.0, social=0.0)
+        ch.profile.caution = 0.0
+        me = ch.conn.me()
+        me.x, me.y = 1000, 1000
+        with patch.object(ch.conn, "move_to", return_value=True) as move:
+            for level in (29, 44, 46):
+                me.level = level
+                self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
+            me.level = 45
+            ch.conn.party_roster = lambda: ["Bram"]
+            ch.society.member_info = lambda _name: {"level": 46, "hp_pct": 100.0, "activity": ""}
+            self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
+            move.assert_not_called()
+
+            ch.conn.party_roster = lambda: []
+            with patch.object(ch.conn.world_catalog, "spots_for_map", return_value=()):
+                self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
+            move.assert_not_called()
+
+            ch.conn.party_roster = lambda: ["Bram"]
+            ch.society.member_info = lambda _name: {"level": 30, "hp_pct": 100.0, "activity": ""}
+            portal = Actor(0x70000011, 0x70000012, 0x70000013, "Map Entry", 5000, 5000,
+                           is_player=False)
+            portal.event_name = "Forsaken City"
+            session = next(s for s in self.gate.players() if s.actor.name == "Ayla")
+            self.gate.see(session, portal)
+            self.assertTrue(_until(lambda: any(
+                entity.event_name == "Forsaken City" for entity in ch.conn.nearby(100_000))))
+            self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
+            move.assert_called_once_with(5000, 5000)
+            me.x, me.y = 5000, 5000
+            self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
+            self.assertTrue(ch.forsaken_route_waiting)
+            self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
+            move.assert_called_once_with(5000, 5000)
+            ch.conn.map_name = "abandonedcity"
+            self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
+            self.assertFalse(ch.forsaken_route_active)
 
     def test_external_character_action_gates_play_and_bad_route_fails_closed(self):
         ch = self.character("lead", chattiness=0.0, social=0.0)

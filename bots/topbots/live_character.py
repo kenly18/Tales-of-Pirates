@@ -25,8 +25,8 @@ import time
 
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
-from .career import load_career, save_career
-from .mind import Decision, Mate, Mind, Situation, SpotView, load_self, save_self
+from .career import LEVEL_GOAL, load_career, save_career
+from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
@@ -37,6 +37,13 @@ AREA_JOIN = 2500          # spawn points of one monster this close together form
 ARRIVED = 700             # "at the area" radius
 STUCK_AFTER = 40.0        # seconds without getting closer before a trip is given up
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
+FORSAKEN_CITY_MIN_LEVEL = 30
+FORSAKEN_CITY_MAX_LEVEL = 45
+# Go-Live patches 006/011 move the always-open Forsaken entry to Argent City.
+FORSAKEN_CITY_ENTRY_MAP = "garner"
+FORSAKEN_CITY_ENTRY_SEARCH_RADIUS = 100_000
+# Source touch range is 350; stopping within 100 leaves a 250-unit margin.
+FORSAKEN_CITY_ENTRY_RADIUS = 100
 
 
 def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
@@ -78,7 +85,8 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
 
 class LiveCharacter(PartyMember):
     def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
-                 data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None):
+                 data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None,
+                 level_phase: int = LEVEL_GOAL):
         super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
                          progress=progress, hunt_route=PartyHuntRoute())
         self.name = conn.me().name
@@ -98,7 +106,12 @@ class LiveCharacter(PartyMember):
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
         self.career = load_career(data_dir, self.name)
+        self.level_phase = level_phase
+        if self.knowledge is not None:
+            self.career.choose(self.knowledge, self.profile, self._body(),
+                               random.Random(f"career:{self.name}"))
         self.next_career = 0.0
+        self._career_intent_seq = 0
         self.death_times: list[float] = []
         self._event("login", profile=profile.summary(), traits=self._traits(),
                     career=self.career.summary()["class"] if knowledge is not None else None)
@@ -128,6 +141,11 @@ class LiveCharacter(PartyMember):
         self.last_line_at = -1e9
         self.dead_noted = False
         self._areas_cache: tuple[str, list] = ("", [])
+        self.forsaken_route_active = False
+        self.forsaken_route_waiting = False
+        self.forsaken_route_waiting_for_portal = False
+        self.forsaken_route_position: tuple[float, float] | None = None
+        self.forsaken_route_move_at = -1e9
 
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)
@@ -157,14 +175,16 @@ class LiveCharacter(PartyMember):
 
     # ---------------- knowing yourself, and the career ----------------
     def _self_care(self, now: float) -> bool:
-        """Check an AI-selected chest/book action; never choose an item autonomously."""
+        """Check an AI-selected item first, then use rule-based between-fight care."""
         busy = self._in_fight() or (self.decision is not None and self.decision.activity == "retreat")
         if busy:
             return False
         waiting_for_result = self.selfcare.pending is not None
         done = self.selfcare.check_pending(now)
+        if done is None and not waiting_for_result:
+            done = self.selfcare.step(now, busy)
         if done is None:
-            return waiting_for_result
+            return waiting_for_result or self.selfcare.pending is not None
         self.log(f"{self.name}: {done}")
         self.state.busy_until = now + 1.0
         if done.startswith("learned"):
@@ -181,6 +201,11 @@ class LiveCharacter(PartyMember):
         changes = self.career.update(self.knowledge, level=me.level, job=job,
                                      bag=dict(getattr(me, "bag_ids", None) or {}),
                                      skills=dict(c.skill_levels()), selfcare=self.selfcare)
+        self._career_intent_seq += 1
+        self.mind.add_intent(Intent(
+            -self._career_intent_seq, "set_goal", {"kind": "level", "value": self.level_phase},
+            f"keep progressing toward level {self.level_phase}, then farm Forsaken City sustainably",
+            "career", now + 2 * CAREER_EVERY))
         for before, step in changes:
             self._event("career", step=step.title, status=step.status, was=before, why=step.why,
                         level=me.level)
@@ -190,8 +215,7 @@ class LiveCharacter(PartyMember):
                                              deaths=self.death_times):
             self.log(f"{self.name}: struggling: {s['detail']}")
             self._event("struggle", what=s["kind"], detail=s["detail"])
-        # Career status is observation for the character AI. It does not add a rule-driven
-        # goal or select the next activity; the AI receives the roadmap in its own context.
+        # Career steps remain observational; the level goal is also surfaced to the mind.
 
     def _line(self, now: float, *lines: str, every: float = 45) -> None:
         """Say something now and then, by how chatty this character is."""
@@ -271,7 +295,8 @@ class LiveCharacter(PartyMember):
             spot_quiet_seconds=(now - self.area_quiet_since) if self.area_quiet_since else 0.0,
             session_minutes=(now - self.session_start) / 60,
             minutes_alone=(now - self.alone_since) / 60 if not roster else 0.0,
-            in_town=now < self.town_until, hp_floor=self._hp_floor(now))
+            in_town=now < self.town_until, hp_floor=self._hp_floor(now),
+            level_phase=self.level_phase)
 
     # ---------------- one tick ----------------
     def tick(self) -> None:
@@ -300,6 +325,8 @@ class LiveCharacter(PartyMember):
         self._check_career(now)
         if self._self_care(now):
             return
+        if self._travel_to_forsaken_city(now):
+            return
         me = self.conn.me()
         urgent = (me.hp_pct() < self.profile.retreat_hp and self.decision is not None
                   and self.decision.activity != "retreat")
@@ -312,6 +339,125 @@ class LiveCharacter(PartyMember):
                    "town": self._do_town, "explore": self._do_explore,
                    "socialize": self._do_socialize}.get(d.activity, self._do_rest)
         handler(now)
+
+    def _cancel_forsaken_route(self, stop_action: bool = True) -> None:
+        if stop_action and self.forsaken_route_active:
+            end_action = getattr(self.conn, "stop_action", None)
+            if end_action is not None:
+                end_action()
+        self.forsaken_route_active = False
+        self.forsaken_route_waiting = False
+        self.forsaken_route_waiting_for_portal = False
+        self.forsaken_route_position = None
+        self.forsaken_route_move_at = -1e9
+
+    def _wait_for_forsaken_portal(self, map_name: str, level: int) -> bool:
+        if not self.forsaken_route_waiting_for_portal:
+            stop_action = getattr(self.conn, "stop_action", None)
+            if stop_action is not None:
+                stop_action()
+            self.forsaken_route_active = True
+            self.forsaken_route_waiting_for_portal = True
+            self.forsaken_route_position = None
+            self.forsaken_route_move_at = -1e9
+            self.state.target = None
+            self.trip = None
+            self.log(f"{self.name}: waiting for the Forsaken City portal to be synchronized")
+            self._event("forsaken_entry_unseen", map=map_name, level=level)
+        return True
+
+    def _forsaken_party_is_eligible(self, me) -> bool:
+        max_level = min(self.level_phase, FORSAKEN_CITY_MAX_LEVEL)
+        if not FORSAKEN_CITY_MIN_LEVEL <= me.level <= max_level:
+            return False
+
+        visible = {member.name.casefold(): member.level for member in self.conn.party_members()}
+        for name in self.conn.party_roster():
+            if name.casefold() == me.name.casefold():
+                continue
+            info = self.society.member_info(name) if self.society is not None else None
+            level = info.get("level") if info else visible.get(name.casefold())
+            if level is None or not FORSAKEN_CITY_MIN_LEVEL <= level <= max_level:
+                return False
+        return True
+
+    def _has_safe_forsaken_spot(self, situation: Situation) -> bool:
+        catalog = getattr(self.conn, "world_catalog", None)
+        if catalog is None or not hasattr(catalog, "spots_for_map"):
+            return False
+        for spot in catalog.spots_for_map("abandonedcity"):
+            map_key = getattr(spot, "map_key", "abandonedcity")
+            key = spot.key if ":" in spot.key else f"{map_key}:{spot.key}"
+            view = SpotView(key, spot.monster_name, spot.level, spot.x, spot.y)
+            score, _ = self.mind.score_spot(view, situation)
+            if score > -1e8:
+                return True
+        return False
+
+    def _travel_to_forsaken_city(self, now: float) -> bool:
+        """Use the synchronized Go-Live portal only when the whole party can enter."""
+        map_name = str(self.conn.map_name).casefold()
+        if self.mind._is_forsaken_city_map(map_name):
+            self._cancel_forsaken_route(stop_action=False)
+            return False
+        if map_name != FORSAKEN_CITY_ENTRY_MAP:
+            self._cancel_forsaken_route()
+            return False
+
+        me = self.conn.me()
+        if me.level < self.level_phase or not self._forsaken_party_is_eligible(me):
+            self._cancel_forsaken_route()
+            return False
+
+        situation = self.situation(now)
+        if (situation.fighting or me.hp_pct() < self.profile.retreat_hp
+                or (situation.bag_free is not None and situation.bag_free <= 1)
+                or not self._has_safe_forsaken_spot(situation)):
+            self._cancel_forsaken_route()
+            return False
+        if self.forsaken_route_waiting:
+            return True
+
+        entry = next((entity for entity in self.conn.nearby(FORSAKEN_CITY_ENTRY_SEARCH_RADIUS)
+                      if entity.event_name.strip().casefold() == "forsaken city"), None)
+        if entry is None:
+            return self._wait_for_forsaken_portal(map_name, me.level)
+        self.forsaken_route_waiting_for_portal = False
+
+        x, y = entry.x, entry.y
+        distance = math.hypot(me.x - x, me.y - y)
+        if distance <= FORSAKEN_CITY_ENTRY_RADIUS:
+            stop_action = getattr(self.conn, "stop_action", None)
+            if stop_action is not None:
+                stop_action()
+            self.forsaken_route_active = True
+            self.forsaken_route_waiting = True
+            self.forsaken_route_position = None
+            self.state.target = None
+            self.trip = None
+            self.log(f"{self.name}: waiting at the Argent portal for Forsaken City")
+            self._event("forsaken_entry_wait", map=map_name, x=x, y=y, level=me.level)
+            return True
+
+        if self.forsaken_route_position is not None and math.hypot(
+                me.x - self.forsaken_route_position[0],
+                me.y - self.forsaken_route_position[1]) > 100:
+            self.forsaken_route_position = (me.x, me.y)
+            self.forsaken_route_move_at = now
+            return True
+        if now - self.forsaken_route_move_at < self.s.travel_retry:
+            return True
+
+        self.forsaken_route_active = True
+        self.forsaken_route_position = (me.x, me.y)
+        self.forsaken_route_move_at = now
+        if not self.conn.move_to(x, y):
+            self.log(f"{self.name}: could not path to the Forsaken City portal; will retry")
+            self._event("forsaken_entry_path_failed", map=map_name, x=x, y=y, level=me.level)
+        else:
+            self.log(f"{self.name}: walking to the Argent portal for Forsaken City")
+            self._event("forsaken_entry_move", map=map_name, x=x, y=y, level=me.level)
+        return True
 
     def _think(self, now: float) -> None:
         sit = self.situation(now)
