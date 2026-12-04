@@ -26,6 +26,8 @@ class LiveCakeBuyer:
         self.failed_until = 0.0
         self.move_attempts = 0
         self.vendor_distance = math.inf
+        self.cleanup_free_before = 0
+        self.cleanup_name = ""
 
     def _reset(self):
         self.phase = "idle"
@@ -34,6 +36,8 @@ class LiveCakeBuyer:
         self.dialogue_mark = None
         self.move_attempts = 0
         self.vendor_distance = math.inf
+        self.cleanup_free_before = 0
+        self.cleanup_name = ""
 
     def _fail(self, now: float, why: str) -> bool:
         self.failed_until = now + 300.0
@@ -86,7 +90,37 @@ class LiveCakeBuyer:
             return False
         if now < self.failed_until or me.gold <= 0:
             return False
+        if self.phase == "cleanup":
+            free = c.me().bag_free()
+            if free > self.cleanup_free_before:
+                self.log(f"{c.me().name}: safely discarded {self.cleanup_name} to make room for Ditto Cakes")
+                if self.event is not None:
+                    self.event("bag_cleanup", item=self.cleanup_name)
+                self._reset()
+            elif now >= self.wait_until:
+                return self._fail(now, "safe inventory cleanup did not free a slot")
+            else:
+                self.next_action_at = now + 0.5
+                return True
         if self.phase == "idle":
+            record = getattr(c, "items", {}).get(CAKE_ID)
+            if record is not None and c.me().bag_free() <= 0:
+                slots = c.bag_slots() if hasattr(c, "bag_slots") else {}
+                stack_max = max(1, int(getattr(record, "stack", 1)))
+                cake_space = sum(stack_max - qty for _grid, (item, qty) in slots.items()
+                                 if item == CAKE_ID and qty < stack_max)
+                if cake_space <= 0:
+                    discard = getattr(c, "discard_one_safe_stack", None)
+                    ok, name = discard() if callable(discard) else (False, None)
+                    if not ok:
+                        return self._fail(now, "bag full; no safe-to-delete general materials")
+                    self.cleanup_free_before = c.me().bag_free()
+                    self.cleanup_name = str(name or "general material")
+                    self.phase = "cleanup"
+                    self.wait_until = now + 6
+                    self.next_action_at = now + 0.5
+                    self.log(f"{c.me().name}: deleting safe-to-discard {self.cleanup_name} for cake space")
+                    return True
             self.vendor = self._vendor_for()
             if self.vendor is None:
                 return self._fail(now, "Ditto's Argent shop is missing from the map catalog")
@@ -172,7 +206,7 @@ class LiveCakeBuyer:
                 cake_space = sum(stack_max - qty for _grid, (item, qty) in slots.items()
                                  if item == CAKE_ID and qty < stack_max)
                 if cake_space <= 0 and c.me().bag_free() <= 0:
-                    return self._fail(now, "bag full")
+                    return self._fail(now, "bag full; no safe-to-delete general materials")
                 if count < 1:
                     return self._fail(now, "not enough gold")
                 if not c.buy_from_npc(self.npc_id, CAKE_ID, count):

@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .game import Entity, Me
-from .live_items import JOB_NAMES, ItemTable
+from .live_items import JOB_NAMES, ItemTable, LiveAppraiser
 from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
 from .terrain import TerrainMap
@@ -130,6 +130,7 @@ ACTION_SKILL_SRC = 3
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
+ACTION_ITEM_DELETE = 13        # EActionType: delete one item stack from the bag
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
 ACTION_FACE = 19
@@ -599,6 +600,7 @@ class TopConnection:
         self._npc_names: set[str] = set()
         self._item_names: dict[int, str] = {}
         self.items = ItemTable()
+        self.item_policy = LiveAppraiser(self.items)
         self.skills = SkillTable()
         self.restores = RestoreTable()
         self.world_catalog: LiveWorldCatalog | None = None
@@ -607,6 +609,7 @@ class TopConnection:
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
+            self.item_policy = LiveAppraiser(self.items, resource_dir=resource_dir)
             self.skills = SkillTable.load(resource_dir)
             self.restores = RestoreTable.load(resource_dir)
             self.world_catalog = LiveWorldCatalog.load(
@@ -1346,6 +1349,32 @@ class TopConnection:
         """Return a fresh grid -> (item ID, quantity) snapshot for safe inventory work."""
         self.poll()
         return dict(self._bag)
+    def discard_grid(self, grid: int, expected_item_id: int) -> bool:
+        """Delete one whole stack only after the source-backed policy approves it."""
+        self.poll()
+        grid, expected_item_id = int(grid), int(expected_item_id)
+        held = self._bag.get(grid)
+        if (not self._bag_known or held is None or held[0] != expected_item_id
+                or held[1] <= 0 or not self.item_policy.safe_to_discard(expected_item_id)):
+            return False
+        me = self.me()
+        payload = (_u32(me.id) + _u32(self._action_id)
+                   + bytes((ACTION_ITEM_DELETE,)) + _u16(grid))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        return True
+
+    def discard_one_safe_stack(self) -> tuple[bool, str | None]:
+        """Delete the cheapest verified expendable stack, if one is available."""
+        self.poll()
+        if not self._bag_known:
+            return False, None
+        candidate = self.item_policy.discard_candidate(dict(self._bag))
+        if candidate is None:
+            return False, None
+        grid, item_id, _count, name = candidate
+        return self.discard_grid(grid, item_id), name
+
     def nearby(self, radius: float) -> list[Entity]:
         me = self.me()
         limit = float(radius)
