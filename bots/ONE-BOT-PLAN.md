@@ -135,9 +135,9 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
 3. **Level phase** (`builds/go-live/PROGRESSION-PLAN.md`): `[world] level_phase = 45`.
    - Grounds above the phase are skipped.
    - Dark Swamp, Demonic World and Chaos Argent are never chosen in phase 45.
-   - Forsaken City only from level 30, and only in a party unless the bot's caution is low.
+   - Forsaken City only at level 45, and only in a party unless the bot's caution is low. The game admits level 30 and up, but the owner decided (2026-12-04) that characters die too fast at 30 and get a real chance at 45, even with a party.
 
-   The numbers are owner decision D-S2.
+   The numbers are owner decision D-S2 (decided).
 3a. **The route to Forsaken City (source-backed, corrected 2026-12-04).**
    - The pinned upstream source opens the portal on `magicsea`, only at hours 02, 06, 10, 14, 18 and 22 (`abandonedcity/ctrl.lua`), and `entry.lua` admits levels 30 to 45 only.
    - **Go-Live changes that.** Patch 006 moves the entry to `garner` (Argent City) and opens it all the time; patches 011 and 012 fix its look and the arrival point. So on this server the route is one map: walk to the portal actor in Argent, then the map changes to `abandonedcity`. There is no boat leg and no timed window to wait for.
@@ -300,7 +300,7 @@ Record each run in `LIVE-TEST-LOG.md`.
 ## 6. Owner decisions
 
 - **D-S1, Rule 0.** Today's wording is "no AI manager, no bots". Proposed: "no checked-in supervisor, no bots". The supervisor can be the owner, ChatGPT or Claude, and `Start-World.bat` checks the owner in when he starts it. The bots no longer need an AI to play; the lease stays the off switch.
-- **D-S2, level phase.** 45, with Forsaken City from level 30, as in `PROGRESSION-PLAN.md`? (PR #11 enters Forsaken City only at level 45, with the whole party between 30 and 45.)
+- **D-S2, level phase: decided 2026-12-04.** Phase 45, and Forsaken City only at level 45 (not from 30), because characters die too fast at 30. PR #11 already does this: it enters only at level 45, with the whole party between 30 and 45. `PROGRESSION-PLAN.md` still says "from level 30" and should be changed to match.
 - **D-S4, one runner.** PR #13's scripted fleet and PR #11's `run_world.py` are two runners. Keep `run_world.py` (recommended), or keep the scripted fleet?
 - **D-S3, later.** If a cheap way to run an AI turns up (for example a GPU in ai01), set `character_ai_provider` and `ai_chat`. Nothing else changes.
 
