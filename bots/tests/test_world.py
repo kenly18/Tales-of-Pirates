@@ -198,6 +198,8 @@ class WorldTests(unittest.TestCase):
         self.assertTrue(sent, "healthy resting characters remained excluded from party matching")
 
     def test_a_badly_hurt_character_retreats_instead_of_freezing(self):
+        # Keep the monster alive so the test remains a live combat, not a stale target.
+        self.gate.monster.hp = 100
         ch = self.character("lead", caution=0.5, social=0.0)
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
