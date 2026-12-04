@@ -258,11 +258,17 @@ def _script_item_references(table: ItemTable, script_dir: Path) -> tuple[frozens
         re.compile(r'"((?:\\.|[^"\\])*)"'),
         re.compile(r"'((?:\\.|[^'\\])*)'"),
     )
+    mission_scripts = [
+        path for path in script_dir.rglob("*.lua")
+        if path.relative_to(script_dir).parts
+        and path.relative_to(script_dir).parts[0].casefold() == "misscript"
+    ]
+    if not mission_scripts:
+        result = (frozenset(), False)
+        _SCRIPT_REFERENCE_CACHE[key] = result
+        return result
     files_seen = 0
-    for path in script_dir.rglob("*.lua"):
-        relative_parts = path.relative_to(script_dir).parts
-        if not relative_parts or relative_parts[0].casefold() != "misscript":
-            continue
+    for path in mission_scripts:
         try:
             script = path.read_text(encoding="cp1252", errors="replace")
         except OSError:
@@ -275,6 +281,6 @@ def _script_item_references(table: ItemTable, script_dir: Path) -> tuple[frozens
         for string_pattern in string_patterns:
             for match in string_pattern.finditer(script):
                 used.update(names_to_ids.get(match.group(1).casefold(), ()))
-    result = (frozenset(used), files_seen > 0)
+    result = (frozenset(used), files_seen == len(mission_scripts))
     _SCRIPT_REFERENCE_CACHE[key] = result
     return result
