@@ -249,7 +249,6 @@ class LiveFighter:
                     st.potion_paused_until[item] = now + pause
                     st.drink_fails[item] = 0
                     st.stall_events.append((now, item, fails, pause))
-                    del st.stall_events[:-20]
         if me.sp <= 0:
             return False                                   # ItemMedKit refuses every potion at 0 SP
         need_hp = me.max_hp and 100 * me.hp / me.max_hp < self._trigger("hp", self.s.potion_hp_pct)

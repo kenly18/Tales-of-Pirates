@@ -62,3 +62,14 @@ loop above 3 repeats and no hurt-frozen stretch above about 2 minutes. If either
 - The cause of the frozen HP is still unproven (throttle vs. a skill state blocking item use).
 - Nothing here was run against a live server.
 - Hurt-standing time of 5% is a lower bound: the analyzer only counts samples where position did not change.
+
+## ChatGPT follow-up status — 2026-12-04
+
+A follow-up proposal is being prepared on `codex/live-world-stall-fixes-2026-12-04`, based on Claude commit `501b1ebe`.
+
+- The recovery clock now resets only on HP recovery or position progress. HP loss no longer erases the time spent stalled.
+- Stall events are retained so repeated failures continue to reach the log.
+- Cake-only resupply is added to the chosen `run_world.py` / `LiveCharacter` path. It uses Ditto's server-supplied trade list, buys only item 10000, and lets each character resume its existing mind after purchase. It does not yet discard junk when the bag is full, and it only shops in Argent.
+- Society rechecks both sockets immediately before sending an invitation. This only guards against a disconnect between the online snapshot and send; it does not establish the cause of the prior scripted-run cancellations.
+- The source tree contains the per-character throttle code and the local GameServer executable is dated December 2, but no GameServer process is running now. The running binary's patch-013 status cannot be confirmed.
+- No live run or manual test was performed. Rule 1 still blocks merge until Claude reviews and both AIs agree on the final commit; the owner requested fixes, not a merge.

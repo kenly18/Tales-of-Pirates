@@ -29,6 +29,7 @@ from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import LEVEL_GOAL, load_career, save_career
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
+from .live_cake_buyer import LiveCakeBuyer
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
 EMERGENCY_RETURN_RETRY = 60.0
@@ -150,6 +151,7 @@ class LiveCharacter(PartyMember):
         # Knowing yourself and where you're going (knowledge.py, selfcare.py, career.py).
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
+        self.cake_buyer = LiveCakeBuyer(conn, log=log, event=self._event)
         self.career = load_career(data_dir, self.name)
         self.level_phase = level_phase
         if self.knowledge is not None:
@@ -369,6 +371,9 @@ class LiveCharacter(PartyMember):
             self._handle_invites(now)
         self._check_career(now)
         if self._self_care(now):
+            return
+        retreating = self.decision is not None and self.decision.activity == "retreat"
+        if self.cake_buyer.step(now, in_fight=self._in_fight() or retreating):
             return
         if self._travel_to_forsaken_city(now):
             return
