@@ -338,10 +338,11 @@ Record each run in `LIVE-TEST-LOG.md`.
 
 ## 6. Owner decisions
 
-- **D-S1, Rule 0.** Today's wording is "no AI manager, no bots". Proposed: "no checked-in supervisor, no bots". The supervisor can be the owner, ChatGPT or Claude, and `Start-World.bat` checks the owner in when he starts it. The bots no longer need an AI to play; the lease stays the off switch.
+- **D-S1, Rule 0: decided 2026-12-04, option B.** A named supervisor holds the lease; the supervisor can be the owner, ChatGPT, Claude or, later, the Ollama manager. `Start-World.bat` checks the owner in for a set time (proposed 4 hours, with a countdown on screen) when he double-clicks it. The STOP file and lease expiry still log everybody off. Every runner must check the lease (`run_scripted_party.py` does not today), or be retired. The wording change to COORDINATION.md, README, MANAGING and `Start-World.bat` is its own small PR, because Rule 0 is the owner's rule.
+  Rule 0 text to propose: *"No supervisor, no bots. Live characters run only through `bots/run_world.py` while a named supervisor (the owner, Claude, ChatGPT or the Ollama manager) holds an unexpired lease; when it runs out they log off."*
 - **D-S2, level phase: decided 2026-12-04.** Phase 45, and Forsaken City only at level 45 (not from 30), because characters die too fast at 30. PR #11 already does this: it enters only at level 45, with the whole party between 30 and 45. `PROGRESSION-PLAN.md` still says "from level 30" and should be changed to match.
 - **D-S4, one runner.** PR #13's scripted fleet and PR #11's `run_world.py` are two runners. Keep `run_world.py` (recommended), or keep the scripted fleet?
-- **D-S3, later.** If a cheap way to run an AI turns up (for example a GPU in ai01), set `character_ai_provider` and `ai_chat`. Nothing else changes.
+- **D-S3, the AI comes after the scripted bot is solid (owner, 2026-12-04).** The order is: first make the rule-based bot as good as it can be (the packages above); then switch the AI on to manage it. Ollama now answers faster on the owner's PC, so it is the first candidate for the manager role. Turning it on is a setting (`[manager] character_ai_provider = "ollama"`, plus `ai_chat`), checked against the C7 numbers before and after, not a rebuild. "Scripted" here means the one rule-based mind in `run_world.py`, not PR #13's scripted fleet.
 
 ## 7. Rule 1
 
