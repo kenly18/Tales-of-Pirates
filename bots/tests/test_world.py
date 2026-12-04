@@ -31,9 +31,9 @@ if cryptography is not None:
     from topbots.manager import EventLog, IntentBox, StateWriter
 
 SPOTS = [SimpleNamespace(key="s1", map_name="garner", monster_id=103, monster_name="Forest Spirit",
-                         level=5, x=1200, y=1000, spawn_count=3),
+                         level=5, x=1200, y=1000, spawn_count=3, radius=700),
          SimpleNamespace(key="s2", map_name="garner", monster_id=104, monster_name="Wolf King",
-                         level=30, x=3000, y=1000, spawn_count=1)]
+                         level=30, x=3000, y=1000, spawn_count=1, radius=700)]
 
 
 class FakeCatalog:
