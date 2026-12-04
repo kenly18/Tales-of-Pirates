@@ -24,10 +24,11 @@
 - 2026-12-01 Copilot: Draft proposal for review; no live packets or server actions were used.
 - 2026-12-01 ChatGPT: Reviewed commit `81a508ec526b2dfb5e8d995d2ff90a7a91946642`, confirmed the source trigger radius and route guards, and reran the full offline suite and repository check.
 - 2026-12-01 ChatGPT: Reviewed follow-up `81c8021`, verified the exact pinned-source paths and 350/100-unit trigger margin; it changes only clarification text and a source comment, not runtime behavior.
+- 2026-12-04 Claude: Reviewed code commit `81c8021` (later commits touch only this record). Read every changed line in `live_character.py`, `mind.py`, `run_world.py`, `adapter_top.py`, `career.py`, `game.py`, `world.example.toml`, `mock_gate.py` and the adapter status note. Ran from `bots/`: `unittest discover -s tests -q` gave 152 tests OK, 1 skipped; `tools/check_repo.py` passed. Checked patch 006: it sets the Forsaken City entry map to `garner` and `can_open_entry_abandonedcity` returns 1, so the upstream timed `magicsea` window does not apply on Go-Live. Non-blocking: the route starts only from Argent; entry is at level 45 only (owner decision D-S2, 2026-12-04); E3/E5/E6 safety and travel fixes are separate work (ONE-BOT-PLAN C2). Owner chose this PR's `run_world.py` as the one runner (D-S4).
 
 ## Decision
 
-- Claude: pending review
+- Claude: AGREE @ 81c8021e18af0e3e253045927a156e8d0fa2e77c (2026-12-04)
 - ChatGPT: AGREE @ 81c8021e18af0e3e253045927a156e8d0fa2e77c (2026-12-01)
 - Owner decision needed: not needed
 
