@@ -159,6 +159,48 @@ class SelfCare:
             self.event("struggle", what="use_item", item=item, name=name, why=why, tries=n)
         self.next_at = 0.0
 
+    def chest_space_needed(self) -> int:
+        """Return the free-slot target for a chest this character can open now.
+
+        Do not clear inventory for chests that are still level- or class-locked,
+        or while another item use is waiting for server confirmation.
+        """
+        if self.k is None or self.pending is not None:
+            return 0
+        try:
+            me = self.conn.me()
+            if not getattr(me, "bag_known", True):
+                return 0
+            bag = dict(getattr(me, "bag_ids", None) or {})
+            if not bag:
+                return 0
+            job_fn = getattr(self.conn, "job_id", None)
+            job = int(job_fn()) if callable(job_fn) else 0
+            level = int(getattr(me, "level", 0))
+            free_fn = getattr(me, "bag_free", None)
+            if callable(free_fn):
+                free = max(0, int(free_fn()))
+            else:
+                slots_fn = getattr(me, "slots_used", None)
+                used = int(slots_fn()) if callable(slots_fn) else 0
+                free = max(0, int(getattr(me, "bag_size", 0)) - used)
+        except (AttributeError, TypeError, ValueError):
+            return 0
+
+        required = 0
+        for raw_item, raw_count in bag.items():
+            try:
+                item, count = int(raw_item), int(raw_count)
+            except (TypeError, ValueError):
+                continue
+            if count <= 0 or item in self.gave_up or item not in self.k.chests:
+                continue
+            chest = self.k.chests[item]
+            if level < chest.min_level or (chest.needs_class and job == 0):
+                continue
+            required = max(required, int(chest.free_slots))
+        return required if free < required else 0
+
     def summary(self) -> dict:
         names = self.k.item_names if self.k is not None else {}
         return {"done": self.done[-10:],
