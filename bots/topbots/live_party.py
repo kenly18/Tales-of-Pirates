@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from dataclasses import dataclass, field
 
 from .adapter_top import ACTION_MOVE, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
@@ -183,7 +184,8 @@ class PartyHuntRoute:
         spots = catalog.spots_for_map(map_name) if catalog is not None else ()
         min_level = max(1, me.level - (10 if solo else settings.max_level_gap))
         max_level = me.level + (min(3, settings.max_level_gap) if solo else settings.max_level_gap)
-        now = conn.now()
+        now_fn = getattr(conn, "now", None)
+        now = now_fn() if callable(now_fn) else time.monotonic()
         self.avoid_until = {point: until for point, until in self.avoid_until.items() if until > now}
         candidates = []
         for spot in spots:
@@ -225,10 +227,14 @@ class PartyHuntRoute:
             candidates.remove(next_spot)
 
         if self.points:
-            # Rebuilding for a new level band should continue near the character,
-            # instead of resetting the party to the first waypoint every time.
-            self.index = min(range(len(self.points)), key=lambda i: math.hypot(
-                self.points[i][0] - position[0], self.points[i][1] - position[1]))
+            if solo:
+                # Candidate order prioritizes level fit, so keep its best spot first
+                # instead of pinning progression to the nearest old low-level camp.
+                self.index = 0
+            else:
+                # For party routes, rebuild near the character to avoid a long reset.
+                self.index = min(range(len(self.points)), key=lambda i: math.hypot(
+                    self.points[i][0] - position[0], self.points[i][1] - position[1]))
             log(f"{me.name}: loaded a {len(self.points)}-spot hunt route on {map_name}")
 
     def current(self) -> tuple[float, float] | None:
