@@ -178,6 +178,21 @@ and `WpeProtection=1`.
   when the current map's terrain files cannot be loaded.
 - POI detours and stop-short behavior are not implemented; those need route intent and a
   live world catalog rather than invented map coordinates.
+- **Forsaken City route (offline-tested only):** At the level goal, a character uses the
+  synchronized "Forsaken City" event actor's world position in Argent; it does not guess
+  a coordinate or send a portal-interaction packet. Travel starts only when that actor
+  has been synchronized to the adapter, every party member's known level is within the
+  source gate (30-45), and the catalog contains a mind-approved Forsaken City spot. The
+  character then waits for the range-triggered map transition; the source trigger range
+  is 350 units and the bot's 100-unit arrival threshold leaves a 250-unit margin. Go-Live
+  patches 006/011 move the portal from the pinned source's time-gated Shaitan location to
+  Argent and open its schedule continuously; patch 012 sets the arrival near the Seaport
+  Commander. If the portal actor is absent, the bot stops its current action and waits
+  without guessing a destination; it resumes when the actor is synchronized.
+  The baseline dynamic Shaitan portal/notice route is not implemented, and no boat route
+  is needed for the patched Argent path. `abandonedcity/entry.lua` checks only levels at
+  entry; the Little Daniel generator recipe remains unverified because the pinned
+  `NpcScript01.lua` resolves to an invalid symbolic link. No live travel was performed.
 - NPC menus permit explicit, server-provided choices but do not yet plan multi-hop routes
   between maps. Boat travel remains unimplemented; no real-server travel was performed.
 - Item names are shown as `item#<ID>` until the server's item table is loaded.

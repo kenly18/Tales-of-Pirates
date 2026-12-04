@@ -106,7 +106,8 @@ def base(a: "Actor") -> bytes:
             + u16(0) + u32(0) + string("") + string("") + u32(0) + string("") + u16(0)
             + i32(a.x) + i32(a.y) + i32(40) + u16(0) + u32(a.leader) + u8(1 if a.is_player else 0)
             + u8(0)                                         # side
-            + u32(0) + u8(0) + u16(0) + string("")          # event
+            + u32(a.event_entity_id) + u8(a.event_entity_type) + u16(a.event_id)
+            + string(a.event_name)
             + look(a.is_player))
 
 
@@ -150,6 +151,8 @@ class Actor:
         self.sp, self.job = 50, 0
         self.ap, self.tp = 4, 1                # unspent attribute and skill points
         self.leader = 0
+        self.event_entity_id, self.event_entity_type, self.event_id = 0, 0, 0
+        self.event_name = ""
         self.skills = {DEFAULT_SKILL: (1, 0, 0)}
         self.bag: dict[int, tuple[int, int]] = {0: (1847, 5), 1: (3142, 1), 2: (1, 1)} if is_player else {}
 

@@ -4,10 +4,9 @@
     python run_world.py world.toml --secrets bot-accounts.toml --minutes 120   # everyone now, 2 h
     python run_world.py world.toml --check
 
-Every [[bot]] in the file is its own character: no leader, no fixed party. Its local AI
-planner makes strategic choices from that character's own state and game knowledge;
-live_character + mind handle immediate reactions, and live_society coordinates parties.
-The supervisor can suggest a change only through the same validated intent mailbox.
+Every [[bot]] in the file is its own character: no leader, no fixed party. Its built-in
+rule-based mind makes choices from the character's own state and game knowledge; an
+optional AI planner can only add suggestions. live_society coordinates parties.
 All characters run in this one process so they can meet each other.
 
 Files (under [world] data_dir, git-ignored):
@@ -32,6 +31,7 @@ from pathlib import Path
 from run_party import (LOGIN_SPACING, _reconnect_delay, attempt_reconnect, load_secrets)
 from topbots.adapter_top import GATE_PORT, TopConnection, new_character_look
 from topbots.brain import Ollama
+from topbots.career import LEVEL_GOAL
 from topbots.daily_life import PlaySchedule
 from topbots.knowledge import GameKnowledge
 from topbots.live_character import LiveCharacter
@@ -68,6 +68,15 @@ def data_dir_for(cfg: dict, world_file: Path) -> Path:
 def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: Path) -> int:
     import socket
     ok = True
+    try:
+        level_phase = int(cfg.get("world", {}).get("level_phase", LEVEL_GOAL))
+    except (TypeError, ValueError):
+        level_phase = 0
+    if level_phase != LEVEL_GOAL:
+        print(f"  FAIL world.level_phase must be {LEVEL_GOAL} for the current progression plan")
+        ok = False
+    else:
+        print(f"  ok  progression goal: level {LEVEL_GOAL}, then safe Forsaken City farming")
     res = Path(resource_dir)
     for name in ("ItemInfo.txt", "skillinfo.txt", "monsterlist.txt"):
         found = res.is_dir() and any(p.name.casefold() == name.casefold() for p in res.iterdir())
@@ -83,11 +92,12 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
             ok = False
     mgr = cfg.get("manager", {})
     ai_url = mgr.get("ollama_url", "").strip()
-    ai_required = bool(mgr.get("require_character_ai", True))
-    ai_provider = str(mgr.get("character_ai_provider", "ollama")).strip().casefold()
-    if ai_provider in ("external", "chatgpt", "claude"):
-        print("  ok  external character AI selected; no Ollama is required. Characters wait for "
-              "their own validated action from the active AI manager.")
+    ai_required = bool(mgr.get("require_character_ai", False))
+    ai_provider = str(mgr.get("character_ai_provider", "none")).strip().casefold()
+    if ai_provider == "none":
+        print("  ok  no AI: characters play on their own rule-based minds")
+    elif ai_provider in ("external", "chatgpt", "claude"):
+        print("  ok  external AI suggestions enabled; rule-based minds continue playing without them.")
     elif ai_provider != "ollama":
         print(f"  FAIL unknown manager.character_ai_provider: {ai_provider!r}")
         ok = False
@@ -96,7 +106,7 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
             print("  FAIL per-character AI is required, but manager.ollama_url is empty")
             ok = False
         else:
-            print("  WARN no character AI provider is configured; characters will stay stopped")
+            print("  ok  no AI suggestions configured; rule-based minds play independently")
     else:
         try:
             names = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
@@ -169,21 +179,27 @@ def main() -> int:
     mgr = cfg.get("manager", {})
     planner = None
     ai_url = mgr.get("ollama_url", "").strip()
-    ai_required = bool(mgr.get("require_character_ai", True))
-    ai_provider = str(mgr.get("character_ai_provider", "ollama")).strip().casefold()
+    ai_required = bool(mgr.get("require_character_ai", False))
+    ai_provider = str(mgr.get("character_ai_provider", "none")).strip().casefold()
     external_ai = ai_provider in ("external", "chatgpt", "claude")
+    level_phase = int(world.get("level_phase", LEVEL_GOAL))
+    if level_phase != LEVEL_GOAL:
+        raise SystemExit(f"world.level_phase must be {LEVEL_GOAL} for the current progression plan")
     think_every = float(world.get("think_every_seconds", 1))
     if think_every <= 0:
         raise SystemExit("world.think_every_seconds must be positive")
-    if external_ai:
-        print("Character AI: external assistant; characters wait for their own validated action. "
-              f"Fast safety/body loop {think_every:.0f}s, manager review {society_every:.0f}s.")
+    if ai_provider == "none":
+        print(f"Character AI: none; rule-based minds play independently. "
+              f"Safety/body loop {think_every:.0f}s, party review {society_every:.0f}s.")
+    elif external_ai:
+        print("Character AI: external suggestions optional; rule-based minds continue playing. "
+              f"Safety/body loop {think_every:.0f}s, party review {society_every:.0f}s.")
     elif ai_provider != "ollama":
         raise SystemExit(f"unknown manager.character_ai_provider: {ai_provider!r}")
     elif not ai_url:
         if ai_required:
             raise SystemExit("per-character AI is required; set [manager] ollama_url and install the configured model")
-        print("WARNING: no character AI provider is configured; characters will stay stopped.")
+        print("No AI suggestions configured; rule-based minds play independently.")
     else:
         ollama = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
                         timeout=float(mgr.get("timeout", 45)))
@@ -247,11 +263,12 @@ def main() -> int:
         if ch is None:
             ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
                                              data_dir=data_dir / "minds", society=society, events=events,
-                                             think_every=(think_every, think_every), knowledge=knowledge)
+                                             think_every=(think_every, think_every), knowledge=knowledge,
+                                             level_phase=level_phase)
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
         else:
             ch.replace_connection(conn)
-        ch.character_ai_managed = ai_required and (planner is not None or external_ai)
+        ch.character_ai_managed = planner is not None or external_ai
         if planner is not None:
             ch.character_ai_status = {
                 "enabled": True, "provider": "ollama", "model": planner.ai.model,
@@ -297,6 +314,7 @@ def main() -> int:
     last_stop_check = 0.0
     was_managed: bool | None = None
     last_wait_note = -1e9
+    ai_unavailable: set[str] = set()
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
@@ -363,13 +381,7 @@ def main() -> int:
                     boxes[name].poll(now)
                     if planner is not None:
                         planner.step(now, ch, boxes[name], ch.areas())
-                        # A live character does not move under a fallback strategy while its
-                        # own AI is thinking, has failed, or has let its plan expire.
-                        if planner.has_plan(name, now):
-                            ch.tick()
                     elif external_ai:
-                        # ChatGPT/Claude can operate the same characters through the validated
-                        # mailbox. A character waits in place until its own action arrives.
                         active = boxes[name].has_character_ai_action(now)
                         ch.character_ai_status = {
                             **getattr(ch, "character_ai_status", {}),
@@ -377,26 +389,21 @@ def main() -> int:
                             "last_result": (getattr(ch, "character_ai_status", {}).get("last_result")
                                             if active else "waiting for character action"),
                         }
-                        if active:
-                            ch.tick()
-                    else:
-                        # No player logic is permitted when no character-AI provider exists.
-                        pass
+                    ch.tick()
                 except (ConnectionError, OSError) as exc:
                     go_offline(name, f"connection lost: {exc}")
                     due[name] = now + _reconnect_delay(attempts.get(name, 0) + 1)
                     print(f"{name}: connection lost; reconnecting", file=sys.stderr)
                 except (ValueError, RuntimeError) as exc:
                     print(f"{name}: {exc}", file=sys.stderr)
-            stale_ai = (planner.stale_characters(sorted(online), now, world_started_at)
-                        if planner is not None and ai_required else [])
-            if stale_ai:
-                why = planner.last_error or "these characters have no recent individual AI plan"
-                names_text = ", ".join(stale_ai)
-                print(f"Character AI is stale for {names_text} ({why}); logging the world out for safety.",
-                      file=sys.stderr)
-                events.log("world", "character_ai_unavailable", characters=stale_ai, error=why)
-                break
+            stale_ai = set(planner.stale_characters(sorted(online), now, world_started_at)
+                           if planner is not None else [])
+            for name in sorted(stale_ai - ai_unavailable):
+                events.log(name, "ai_unavailable", error=planner.last_error or "no recent character AI plan")
+                ai_unavailable.add(name)
+            for name in sorted((ai_unavailable - stale_ai) & online):
+                events.log(name, "ai_back")
+                ai_unavailable.remove(name)
             society.step(now)
             states.write(now, [chars[n] for n in sorted(online)], society)
             if now - last_save >= SAVE_EVERY:

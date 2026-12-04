@@ -196,6 +196,18 @@ class Society:
             looking.remove(starter)
 
     def _invite(self, host, guest, now: float) -> bool:
+        # Recheck after the online snapshot: a connection can drop before the send.
+        if getattr(host, "offline", False) or getattr(guest, "offline", False):
+            if self.events is not None:
+                self.events.log(host.name, "invite_skipped_offline", guest=guest.name)
+            return False
+        try:
+            host.conn.me()
+            guest.conn.me()
+        except Exception:
+            if self.events is not None:
+                self.events.log(host.name, "invite_skipped_offline", guest=guest.name)
+            return False
         pair = (host.name.casefold(), guest.name.casefold())
         if now - self.invited_at.get(pair, -1e9) < 120:
             return False

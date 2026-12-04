@@ -49,6 +49,7 @@ class LiveMonster:
     level: int
     hp: int
     catalog_type: MonsterType
+    attack: int = 0                    # CharacterInfo column 66: the top of its damage range
 
 
 @dataclass(frozen=True)
@@ -216,6 +217,7 @@ class LiveWorldCatalog:
                 "quest_ids": _integer_list(fields[51]),
                 "level": _integer(fields, 60),
                 "hp": _integer(fields, 61),
+                "attack": _integer(fields, 66),
             }
 
         spawned: dict[str, Counter] = {}
@@ -275,7 +277,7 @@ class LiveWorldCatalog:
             monsters[label] = monster_type
             monster_ids[label] = monster_id
             monsters_by_id[monster_id] = LiveMonster(
-                monster_id, name, row["level"], row["hp"], monster_type
+                monster_id, name, row["level"], row["hp"], monster_type, row["attack"]
             )
 
         areas: dict[str, tuple[float, float, float, tuple[str, ...]]] = {}

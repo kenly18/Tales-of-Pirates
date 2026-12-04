@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .game import Entity, Me
-from .live_items import JOB_NAMES, ItemTable
+from .live_items import JOB_NAMES, ItemTable, LiveAppraiser
 from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
 from .terrain import TerrainMap
@@ -73,10 +73,15 @@ MC_SYNSKILLBAG = 510
 MC_TEAM = 519
 MC_FAILEDACTION = 520
 MC_PING = 515
+MC_SYSINFO = 517          # CCharacter::SystemNotice: the server's own text ("Target item is locked.", ...)
 MC_ENTERMAP = 516
 MC_TALK_PAGE = 801
 MC_FUNC_PAGE = 802
 MC_CLOSE_TALK = 803
+MC_TRADE_PAGE = 805
+MC_TRADE_RESULT = 806
+MC_TRADE_DATA = 807
+MC_TRADE_ALLDATA = 808
 MC_LOGIN = 931
 MC_NEWCHA = 935
 MC_CREATE_PASSWORD2 = 941
@@ -86,6 +91,11 @@ MC_SEND_SERVER_PUBLIC_KEY = 943
 CM_REQUEST_TALK = 301
 CM_TALK_PAGE = 302
 CM_FUNC_ITEM = 303
+CM_REQUEST_TRADE = 308
+CM_TRADE_ITEM = 309
+
+ROLE_TRADE_BUY = 1
+TRADE_GOODS = 2
 
 # GroupServer team (party) commands, forwarded by the GateServer (NetCommand.h).
 CP_TEAM_INVITE = 6001
@@ -120,6 +130,7 @@ ACTION_SKILL_SRC = 3
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
+ACTION_ITEM_DELETE = 13        # EActionType: delete one item stack from the bag
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
 ACTION_FACE = 19
@@ -409,7 +420,7 @@ def _read_actor_base(r: _Reader) -> dict:
     r.u32()     # event entity ID
     r.u8()      # event entity type
     r.u16()     # event ID
-    r.string()  # event name
+    actor["event_name"] = r.string()
 
     # Character look packet. The client protocol has 34 equipment positions and
     # five instance attributes per item (defITEM_INSTANCE_ATTR_NUM). We only consume
@@ -589,6 +600,7 @@ class TopConnection:
         self._npc_names: set[str] = set()
         self._item_names: dict[int, str] = {}
         self.items = ItemTable()
+        self.item_policy = LiveAppraiser(self.items)
         self.skills = SkillTable()
         self.restores = RestoreTable()
         self.world_catalog: LiveWorldCatalog | None = None
@@ -597,6 +609,7 @@ class TopConnection:
         if resource_dir is not None:
             self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
             self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
+            self.item_policy = LiveAppraiser(self.items, resource_dir=resource_dir)
             self.skills = SkillTable.load(resource_dir)
             self.restores = RestoreTable.load(resource_dir)
             self.world_catalog = LiveWorldCatalog.load(
@@ -617,6 +630,7 @@ class TopConnection:
         self._actors: dict[int, dict] = {}
         self._chat: list[tuple[float, str, str, str]] = []
         self.dialogues: list[NpcDialogue] = []
+        self.trade_pages: dict[int, dict[int, tuple[int, ...]]] = {}
         self.closed_talks: list[int] = []
         self.map_events: list[tuple[float, str, str]] = []
         self.protocol_errors: list[str] = []
@@ -632,6 +646,7 @@ class TopConnection:
         self._skill_ready_at: dict[int, float] = {}
         self._team_status: dict[int, dict] = {}        # world ID -> hp, max_hp, sp, max_sp, level, at
         self.action_failures: list[tuple[float, int, str]] = []   # (time, action type, reason)
+        self.sysinfo: list[tuple[float, str]] = []                # (time, text) of server system notices
         self._last_send = time.monotonic()
         self._acting = False
         self._my_last_swing: tuple[float, int | None] = (-1e9, None)
@@ -979,6 +994,7 @@ class TopConnection:
             target_id=None,
             job=str(attrs.get(ATTR_JOB, "")),
             party_id=actor["leader_id"] or None,
+            event_name=actor["event_name"],
         )
         # Kept separately because the common Entity model has no NPC classification.
         setattr(entity, "npc_type", npc_type)
@@ -1029,6 +1045,30 @@ class TopConnection:
         if ATTR_JOB in attrs:
             entity.job = str(attrs[ATTR_JOB])
 
+    def _parse_trade_page(self, r: _Reader) -> None:
+        """Read the item IDs from an ordinary server-supplied NPC shop page."""
+        npc_id = r.u32()
+        trade_mode = r.u8()
+        r.u32()  # trade parameter (only used by trade-goods/boat shops)
+        type_count = r.u8()
+        if type_count > 4:
+            raise ProtocolError(f"implausible NPC trade type count: {type_count}")
+        pages: dict[int, tuple[int, ...]] = {}
+        for _ in range(type_count):
+            item_type = r.u8()
+            item_count = r.u8()
+            if item_type > 3 or item_count > 120:
+                raise ProtocolError("implausible NPC trade inventory")
+            item_ids = []
+            for _ in range(item_count):
+                item_ids.append(r.u16())
+                if trade_mode == TRADE_GOODS:
+                    r.u16()
+                    r.u32()
+                    r.u8()
+            pages[item_type] = tuple(item_ids)
+        self.trade_pages[npc_id] = pages
+
     def _handle_packet(self, message: _Message) -> None:
         command, payload = message.command, message.payload
         r = _Reader(payload)
@@ -1060,6 +1100,8 @@ class TopConnection:
         elif command == MC_CLOSE_TALK:
             self.closed_talks.append(r.u32())
             del self.closed_talks[:-50]
+        elif command in (MC_TRADE_PAGE, MC_TRADE_ALLDATA):
+            self._parse_trade_page(r)
         elif command == MC_CHABEGINSEE:
             actor, npc_type, attrs = self._actor_from_packet(r)
             if actor["id"] != getattr(self._me, "id", None):
@@ -1183,6 +1225,13 @@ class TopConnection:
             self.team_events.append(f"invite {inviter} cancelled (reason {reason})")
         elif command == PC_TEAM_REFRESH:
             self._apply_team_refresh(r)
+        elif command == MC_SYSINFO:
+            # The server explains refusals here (live run 2026-12-04: 818 silent cake uses). Keep
+            # the text so the log can say why; nothing is parsed out of it.
+            text = r.sequence().split(b"\0", 1)[0].decode("cp1252", errors="replace").strip()
+            if text:
+                self.sysinfo.append((self.now(), text[:200]))
+                del self.sysinfo[:-50]
         elif command == MC_PING:
             # The client echoes the five 32-bit fields in the server ping packet.
             if len(payload) >= 20:
@@ -1294,6 +1343,37 @@ class TopConnection:
         if self._me is None:
             raise RuntimeError("character has not entered a map")
         return self._me
+
+
+    def bag_slots(self) -> dict[int, tuple[int, int]]:
+        """Return a fresh grid -> (item ID, quantity) snapshot for safe inventory work."""
+        self.poll()
+        return dict(self._bag)
+    def discard_grid(self, grid: int, expected_item_id: int) -> bool:
+        """Delete one whole stack only after the source-backed policy approves it."""
+        self.poll()
+        grid, expected_item_id = int(grid), int(expected_item_id)
+        held = self._bag.get(grid)
+        if (not self._bag_known or held is None or held[0] != expected_item_id
+                or held[1] <= 0 or not self.item_policy.safe_to_discard(expected_item_id)):
+            return False
+        me = self.me()
+        payload = (_u32(me.id) + _u32(self._action_id)
+                   + bytes((ACTION_ITEM_DELETE,)) + _u16(grid))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        return True
+
+    def discard_one_safe_stack(self) -> tuple[bool, str | None]:
+        """Delete the cheapest verified expendable stack, if one is available."""
+        self.poll()
+        if not self._bag_known:
+            return False, None
+        candidate = self.item_policy.discard_candidate(dict(self._bag))
+        if candidate is None:
+            return False, None
+        grid, item_id, _count, name = candidate
+        return self.discard_grid(grid, item_id), name
 
     def nearby(self, radius: float) -> list[Entity]:
         me = self.me()
@@ -1463,6 +1543,38 @@ class TopConnection:
             raise ValueError("NPC option was not present in the received dialogue page")
         self._send(CM_REQUEST_TALK, _u32(npc.id) + _u16(CM_FUNC_ITEM) + bytes((page, index)))
 
+
+    def buy_from_npc(self, npc_id: int, item_id: int, count: int = 1) -> bool:
+        """Buy only an item on a trade page the server sent for this visible NPC."""
+        self.poll()
+        npc_id, item_id, count = int(npc_id), int(item_id), int(count)
+        npc = self._entities.get(npc_id)
+        if npc is None or npc.kind != "npc" or not self._bag_known or count < 1:
+            return False
+        pages = self.trade_pages.get(npc_id, {})
+        found = next(((item_type, item_ids.index(item_id))
+                      for item_type, item_ids in pages.items() if item_id in item_ids), None)
+        if found is None:
+            return False
+        item_type, item_index = found
+        record = getattr(self, "items", None)
+        record = record.get(item_id) if record is not None else None
+        stack_max = max(1, int(getattr(record, "stack", 1)))
+        target_grid = None
+        for grid, (held_id, held_count) in sorted(self._bag.items()):
+            if held_id == item_id and held_count < stack_max:
+                target_grid = grid
+                count = min(count, stack_max - held_count)
+                break
+        if target_grid is None:
+            target_grid = next((grid for grid in range(self._bag_capacity)
+                                if grid not in self._bag), None)
+        if target_grid is None or not 1 <= count <= 255:
+            return False
+        payload = (_u32(npc_id) + _u16(CM_TRADE_ITEM)
+                   + bytes((ROLE_TRADE_BUY, item_type, item_index, target_grid, count)))
+        self._send(CM_REQUEST_TRADE, payload)
+        return True
     def return_to_spawn(self) -> bool:
         """Use the source-defined Old Ticket only when its item-table type is verified."""
         ticket = self.items.get(3141)

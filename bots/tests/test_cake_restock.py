@@ -1,0 +1,306 @@
+"""Review tests for PR #16 (Claude, 2026-12-04): cake-only restock, safe bag cleanup, the shop
+page parser, the hurt watchdog under damage, and the invite re-check.
+
+Run with:  python3 -m unittest tests.test_cake_restock   (from the bots folder)
+Small fakes only; no GateServer and no `cryptography` needed, except the packet tests, which skip.
+"""
+import os
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+
+from topbots.live_cake_buyer import CAKE_ID, CAKE_TARGET, LiveCakeBuyer  # noqa: E402
+from topbots.live_items import ItemTable, LiveAppraiser, LiveItem  # noqa: E402
+from topbots.live_party import HURT_STEP_AWAY_AFTER, HURT_TO_TOWN_AFTER, PartyMember, _State  # noqa: E402
+
+VENDOR = SimpleNamespace(name="Physician - Ditto", dialog_script="r_talk03", x=223000, y=277000)
+GARNER = "garner"
+
+
+def _item(item_id, name, price=2, type_=41, deletable=True, stack=10):
+    return LiveItem(id=item_id, name=name, type=type_, tradable=True, pickable=True, stack=stack,
+                    price=price, level=0, deletable=deletable)
+
+
+class FakeMe:
+    def __init__(self, cakes=0, gold=500, free=5, x=190000.0, y=290000.0):
+        self.bag_ids = {CAKE_ID: cakes} if cakes else {}
+        self.gold, self.free, self.x, self.y = gold, free, x, y
+        self.name, self.bag_known = "Bot9Blade", True
+        self.hp, self.max_hp, self.dead = 100, 200, False
+
+    def bag_free(self):
+        return self.free
+
+    def hp_pct(self):
+        return 100.0 * self.hp / self.max_hp
+
+
+class FakeShopConn:
+    """Enough of TopConnection for the buyer; the 'server' answers every request."""
+
+    def __init__(self, me, junk=None, vendor_visible=True, offers_cakes=True, buy_works=True,
+                 cleanup_immediate=False):
+        self.me_, self.map_name = me, GARNER
+        self.world_catalog = SimpleNamespace(npcs_for_map=lambda m: (VENDOR,) if m == GARNER else ())
+        self.items = ItemTable({CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=50)})
+        self.dialogues, self.trade_pages = [], {}
+        self.moves, self.sent, self.deleted = [], [], []
+        self.junk = junk                       # (grid, item_id, count, name) the policy would offer
+        self.vendor_visible, self.offers_cakes, self.buy_works = vendor_visible, offers_cakes, buy_works
+        self.cleanup_immediate = cleanup_immediate
+        self.slots, self.pending = {}, None
+
+    def me(self):
+        if self.pending is not None:                  # the server's answer arrives a few polls later
+            self.pending -= 1
+            if self.pending <= 0:
+                self.me_.free += 1
+                self.pending = None
+        return self.me_
+
+    def nearby(self, radius):
+        if not self.vendor_visible:
+            return []
+        return [SimpleNamespace(kind="npc", id=77, name=VENDOR.name, x=VENDOR.x, y=VENDOR.y)]
+
+    def walkable(self, x, y):
+        return True
+
+    def move_to(self, x, y):
+        self.moves.append((x, y))
+        self.me_.x, self.me_.y = x, y          # teleports: walking is not what is under test
+        return True
+
+    def bag_slots(self):
+        return dict(self.slots)
+
+    def discard_one_safe_stack(self):
+        if self.junk is None:
+            return False, None
+        grid, item_id, _count, name = self.junk
+        self.deleted.append(grid)
+        if self.cleanup_immediate:
+            self.me_.free += 1                       # inventory packet arrived before the next poll
+        else:
+            self.pending = 3
+        return True, name
+
+    def request_talk(self, npc_id):
+        self.sent.append(("talk", npc_id))
+        self.dialogues.append(SimpleNamespace(npc_id=npc_id, page=1, text="hi", options=("Trade", "Leave")))
+
+    def select_talk_option(self, npc_id, page, index):
+        self.sent.append(("option", index))
+        if self.offers_cakes:
+            self.trade_pages[npc_id] = {2: (CAKE_ID,)}
+
+    def buy_from_npc(self, npc_id, item_id, count):
+        self.sent.append(("buy", item_id, count))
+        if self.buy_works:
+            self.me_.bag_ids[CAKE_ID] = self.me_.bag_ids.get(CAKE_ID, 0) + count
+        return True
+
+
+def _run(buyer, start=0.0, seconds=200.0, **kw):
+    t, results = start, []
+    while t < start + seconds:
+        results.append(buyer.step(t, **kw))
+        t += 1.0
+    return results
+
+
+class CakeBuyer(unittest.TestCase):
+    def test_a_character_without_cakes_walks_to_ditto_buys_and_is_released(self):
+        conn = FakeShopConn(FakeMe(cakes=0))
+        events = []
+        buyer = LiveCakeBuyer(conn, log=lambda *_: None, event=lambda k, **f: events.append((k, f)))
+        results = _run(buyer)
+        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+        self.assertEqual(conn.me_.bag_ids[CAKE_ID], CAKE_TARGET)
+        self.assertEqual(events[-1][0], "cake_restocked")
+        self.assertFalse(results[-1], "must hand the character back to its normal mind")
+        self.assertTrue(any(results), "must hold the tick while shopping")
+
+    def test_a_character_with_enough_cakes_is_never_touched(self):
+        conn = FakeShopConn(FakeMe(cakes=5))
+        self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=30)))
+        self.assertEqual((conn.moves, conn.sent), ([], []))
+
+    def test_it_buys_only_what_gold_allows(self):
+        conn = FakeShopConn(FakeMe(cakes=0, gold=7))
+        _run(LiveCakeBuyer(conn, log=lambda *_: None))
+        self.assertIn(("buy", CAKE_ID, 7), conn.sent)
+
+    def test_a_fight_or_another_map_releases_it_at_once(self):
+        conn = FakeShopConn(FakeMe(cakes=0))
+        buyer = LiveCakeBuyer(conn, log=lambda *_: None)
+        self.assertTrue(buyer.step(0.0))                         # started walking
+        self.assertFalse(buyer.step(1.0, in_fight=True))
+        self.assertEqual(buyer.phase, "idle")
+        conn.map_name = "darkblue"
+        self.assertFalse(buyer.step(2.0))
+
+    def test_a_full_bag_with_nothing_safe_to_delete_gives_up_for_five_minutes_without_deleting(self):
+        conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=None)
+        buyer = LiveCakeBuyer(conn, log=lambda *_: None)
+        self.assertFalse(buyer.step(0.0))
+        self.assertEqual(conn.deleted, [])
+        self.assertEqual(conn.sent, [])
+        self.assertGreater(buyer.failed_until, 299.0)
+        self.assertFalse(buyer.step(100.0))                      # still paused
+
+    def test_a_full_bag_frees_exactly_one_safe_stack_then_shops(self):
+        conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=(3, 4396, 9, "Frozen Root"))
+        _run(LiveCakeBuyer(conn, log=lambda *_: None))
+        self.assertEqual(conn.deleted, [3])
+        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+
+    def test_it_does_not_miss_a_slot_when_delete_is_confirmed_immediately(self):
+        conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=(3, 4396, 9, "Frozen Root"),
+                            cleanup_immediate=True)
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=200)
+        self.assertEqual(conn.deleted, [3])
+        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+
+    def test_a_vendor_that_never_appears_or_never_lists_cakes_fails_closed(self):
+        for kw in ({"vendor_visible": False}, {"offers_cakes": False}, {"buy_works": False}):
+            conn = FakeShopConn(FakeMe(cakes=0), **kw)
+            buyer = LiveCakeBuyer(conn, log=lambda *_: None)
+            results = _run(buyer, seconds=200)
+            self.assertFalse(results[-1], kw)
+            self.assertGreater(buyer.failed_until, 0, kw)
+            self.assertEqual(conn.deleted, [], kw)
+
+
+class DiscardPolicy(unittest.TestCase):
+    def _policy(self, items, scripts=None):
+        table = ItemTable({i.id: i for i in items})
+        if scripts is None:
+            return LiveAppraiser(table)
+        root = Path(tempfile.mkdtemp())
+        mis = root / "script" / "MisScript"
+        mis.mkdir(parents=True)
+        (mis / "q1.lua").write_text(scripts, encoding="cp1252")
+        return LiveAppraiser(table, resource_dir=root)
+
+    def test_without_the_mission_scripts_nothing_is_ever_deletable(self):
+        policy = self._policy([_item(4396, "Frozen Root")])
+        self.assertFalse(policy.safe_to_discard(4396))
+
+    def test_a_cheap_deletable_general_drop_is_safe_when_scripts_do_not_name_it(self):
+        policy = self._policy([_item(4396, "Frozen Root")], scripts="local x = 12345")
+        self.assertTrue(policy.safe_to_discard(4396))
+
+    def test_an_item_a_mission_names_by_id_or_by_name_is_protected(self):
+        items = [_item(4396, "Frozen Root"), _item(4397, "Root")]
+        policy = self._policy(items, scripts='TakeItem(4396)  ; "Root"')
+        self.assertFalse(policy.safe_to_discard(4396))
+        self.assertFalse(policy.safe_to_discard(4397))
+
+    def test_gear_potions_expensive_or_undeletable_items_are_never_offered(self):
+        items = [_item(1, "Iron Sword", type_=1), _item(2, "Cake", type_=31), _item(3, "Gem of Soul"),
+                 _item(4, "Shiny Pebble", price=500), _item(5, "Pebble", deletable=False)]
+        policy = self._policy(items, scripts="")
+        self.assertEqual([i for i in range(1, 6) if policy.safe_to_discard(i)], [])
+
+    def test_a_recipe_is_never_offered_even_if_cheap_and_deletable(self):
+        policy = self._policy([_item(6593, "Dumpling Recipe", price=1), _item(4396, "Frozen Root")], scripts="")
+        self.assertFalse(policy.safe_to_discard(6593))
+        self.assertTrue(policy.safe_to_discard(4396))
+        self.assertEqual(policy.discard_candidate({0: (6593, 1)}), None)
+
+    def test_the_cheapest_safe_stack_is_chosen_and_blocked_ids_are_skipped(self):
+        items = [_item(10, "Frozen Root", price=2), _item(11, "Bee Antenna", price=12)]
+        policy = self._policy(items, scripts="")
+        bag = {0: (10, 3), 1: (11, 5)}
+        self.assertEqual(policy.discard_candidate(bag)[:2], (0, 10))
+        self.assertEqual(policy.discard_candidate(bag, blocked=[10])[:2], (1, 11))
+
+    def test_real_item_table_if_present(self):
+        base = Path(os.environ.get("TOP_RESOURCE_DIR", "/home/claude/data/mres/server/GameServer/resource"))
+        if not (base / "ItemInfo.txt").exists() or not (base / "script" / "MisScript").is_dir():
+            self.skipTest("no server resource folder here")
+        table = ItemTable.load(base / "ItemInfo.txt")
+        policy = LiveAppraiser(table, resource_dir=base)
+        safe = [i for i in table.items.values() if policy.safe_to_discard(i.id)]
+        self.assertTrue(safe, "expected some junk materials to qualify")
+        self.assertTrue(all(i.type == 41 and 1 <= i.price <= 50 and i.deletable for i in safe))
+
+
+class ShopPackets(unittest.TestCase):
+    def setUp(self):
+        try:
+            from topbots.adapter_top import TopConnection
+        except ImportError:
+            self.skipTest("adapter needs cryptography")
+        self.TopConnection = TopConnection
+        self.conn = TopConnection.__new__(TopConnection)
+        self.conn.trade_pages = {}
+
+    def _page(self, mode, pages):
+        out = struct.pack(">IBIB", 77, mode, 0, len(pages))
+        for item_type, ids in pages:
+            out += bytes((item_type, len(ids)))
+            for i in ids:
+                out += struct.pack(">H", i)
+                if mode == 2:
+                    out += struct.pack(">HIB", 5, 100, 1)
+        return out
+
+    def test_an_ordinary_shop_page_and_a_goods_page_are_read_to_the_end(self):
+        from topbots.adapter_top import _Reader
+        for mode in (1, 2):
+            r = _Reader(self._page(mode, [(0, (1, 2)), (2, (10000, 3844))]))
+            self.conn._parse_trade_page(r)
+            self.assertEqual(self.conn.trade_pages[77], {0: (1, 2), 2: (10000, 3844)})
+            self.assertEqual(r.pos, len(r.data), "left bytes unread")
+
+    def test_nonsense_pages_are_refused(self):
+        from topbots.adapter_top import ProtocolError, _Reader
+        with self.assertRaises(ProtocolError):
+            self.conn._parse_trade_page(_Reader(struct.pack(">IBIB", 77, 1, 0, 9)))
+
+
+class DamageDoesNotRestartTheWatchdog(unittest.TestCase):
+    def _member(self, me):
+        conn = SimpleNamespace(me=lambda: me, nearby=lambda r: [], move_to=lambda x, y: True,
+                               map_name=GARNER, world_catalog=SimpleNamespace(map_starts={GARNER: (1.0, 2.0)}))
+        m = PartyMember.__new__(PartyMember)
+        m.conn, m.state, m.logged = conn, _State(), []
+        m.s = SimpleNamespace(perception_radius=3000)
+        m.log = lambda *a: m.logged.append(a)
+        m._event = lambda *a, **k: m.logged.append((a, k))
+        return m
+
+    def test_hits_taken_while_standing_still_do_not_postpone_the_escape(self):
+        me = FakeMe()
+        me.hp, me.x, me.y = 60, 5.0, 5.0
+        m = self._member(me)
+        acted = False
+        for t in range(0, int(HURT_STEP_AWAY_AFTER) + 10, 3):
+            me.hp = max(1, me.hp - 1)                    # a monster keeps hitting
+            acted = m._hurt_watchdog(float(t)) or acted
+        self.assertTrue(acted, "never stepped away while being hit")
+
+    def test_regeneration_between_hits_still_counts_as_standing_still(self):
+        """A +1 regen tick after each hit must not look like recovery (net HP is still falling)."""
+        me = FakeMe()
+        me.hp, me.x, me.y = 60, 5.0, 5.0
+        m = self._member(me)
+        acted = False
+        for t in range(0, int(HURT_TO_TOWN_AFTER) + 10, 3):
+            me.hp = me.hp - 6 if (t // 3) % 2 == 0 else me.hp + 1     # net loss, but HP rises on odd ticks
+            me.hp = max(1, me.hp)
+            acted = m._hurt_watchdog(float(t)) or acted
+        self.assertTrue(acted, "a net-losing character never reached the escape threshold")
+
+
+if __name__ == "__main__":
+    unittest.main()
