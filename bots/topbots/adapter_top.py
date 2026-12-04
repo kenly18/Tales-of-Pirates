@@ -128,6 +128,7 @@ ITEM_ERRORS = {          # EItemOptRet in CompCommand.h
 ACTION_MOVE = 1
 ACTION_SKILL = 2
 ACTION_SKILL_SRC = 3
+ACTION_SKILL_TAR = 4      # someone was hit: carries the target's new HP (CFightAble::NotiSkillTarToEyeshot)
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
@@ -1161,6 +1162,33 @@ class TopConnection:
                 self.item_failures.append((self.now(), item, ITEM_ERRORS.get(code, f"error {code}")))
                 del self.item_failures[:-50]
                 self._pending_pick = None
+            elif action == ACTION_SKILL_TAR:
+                # Damage, heals and deaths arrive here, not in MC_SYNATTR (live run 2026-12-04:
+                # characters died, the bot still saw its last HP, sat "resting" for 25 minutes and
+                # never revived). Layout: FightAble.cpp NotiSkillTarToEyeshot / client SC_NotiAction.
+                r.u8()        # fight ID
+                r.u16()       # fight state
+                r.u8()        # critical
+                r.u8()        # miss
+                if r.u8():    # beaten back to a new position
+                    r.i32()
+                    r.i32()
+                source_id = r.u32()
+                r.i32()
+                r.i32()
+                r.u32()       # skill ID
+                r.i32()
+                r.i32()
+                r.u16()       # execution time
+                self._update_attrs(actor_id, _read_attrs(r))
+                try:
+                    if r.u8():
+                        _read_skill_state(r)
+                    if r.u8():                      # the attacker's own changes (SP spent, ...)
+                        r.u16()
+                        self._update_attrs(source_id, _read_attrs(r))
+                except (ProtocolError, IndexError, struct.error):
+                    pass                            # the target's HP above is what matters
             elif action == ACTION_SKILL_SRC:
                 r.u8()  # fight ID
                 r.u16()  # angle

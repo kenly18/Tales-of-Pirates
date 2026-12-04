@@ -345,5 +345,60 @@ class WeaponGuard(unittest.TestCase):
         self.assertEqual(state["equipped"], [])
 
 
+class UnseenDeath(unittest.TestCase):
+    """Live run 2026-12-04: deaths came only in skill-hit packets, which were ignored, so dead
+    characters 'rested' at their last HP for 25 minutes and never revived."""
+
+    def test_a_skill_hit_packet_updates_my_hp_and_a_lethal_one_marks_me_dead(self):
+        try:
+            from topbots.adapter_top import (ACTION_SKILL_TAR, ATTR_HP, MC_NOTIACTION, TopConnection,
+                                             _Message)
+        except ImportError:
+            self.skipTest("adapter needs cryptography")
+        import struct
+        conn = TopConnection.__new__(TopConnection)
+        conn._me = SimpleNamespace(id=7)
+        conn._attrs, conn._self_actor, conn._entities = {ATTR_HP: 400}, None, {}
+        conn.sysinfo = []
+
+        def hit(hp, attacker_part=True):
+            body = struct.pack(">II", 7, 1) + bytes((ACTION_SKILL_TAR, 0)) + struct.pack(">H", 0) + bytes((0, 0, 0))
+            body += struct.pack(">Iii", 99, 1, 2) + struct.pack(">Iii", 25, 3, 4) + struct.pack(">H", 300)
+            body += bytes((2,)) + struct.pack(">H", 1) + bytes((ATTR_HP,)) + struct.pack(">i", hp)
+            body += bytes((0,))                                         # no skill states
+            body += (bytes((1,)) + struct.pack(">H", 0) + bytes((2,)) + struct.pack(">H", 0)) if attacker_part else bytes((0,))
+            return _Message(MC_NOTIACTION, body)
+
+        conn._handle_packet(hit(120))
+        self.assertEqual(conn._attrs[ATTR_HP], 120)
+        conn._handle_packet(hit(0, attacker_part=False))
+        self.assertEqual(conn._attrs[ATTR_HP], 0)
+
+    def test_a_frozen_hurt_character_asks_to_revive_once_then_walks_to_town(self):
+        me = FakeMe(hp=6)
+        conn = FakeConn(me)
+        conn.revives = 0
+        conn.revive = lambda: setattr(conn, "revives", conn.revives + 1)
+        m = _member(me, conn)
+        m._hurt_watchdog(0.0)
+        m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 1)
+        me.x, me.y = conn.moves[-1]                                   # it did step away...
+        m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 2)                    # ...which restarts the clock
+        for t in range(int(HURT_STEP_AWAY_AFTER) + 3, int(HURT_STEP_AWAY_AFTER + HURT_TO_TOWN_AFTER) + 30, 3):
+            m._hurt_watchdog(float(t))
+        self.assertEqual(conn.revives, 1)
+        self.assertTrue(any(isinstance(x, tuple) and x[0] == "hurt_revive_attempt" for x in m.logged))
+
+
+class TownPoints(unittest.TestCase):
+    def test_every_map_with_npcs_has_a_town_point_on_an_npc(self):
+        from topbots.live_catalog import LiveWorldCatalog
+        cat = LiveWorldCatalog.__new__(LiveWorldCatalog)
+        town = [SimpleNamespace(x=1000 + i, y=1000, name=f"n{i}") for i in range(5)]
+        far = [SimpleNamespace(x=90000, y=90000, name="hermit")]
+        cat.npcs_by_map = {"Garner": tuple(town + far)}
+        self.assertIn(cat.map_starts["garner"], {(n.x, n.y) for n in town})
+
+
 if __name__ == "__main__":
     unittest.main()
