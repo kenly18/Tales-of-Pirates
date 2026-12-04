@@ -11,7 +11,13 @@
 - **Risks:** a sale the server refuses (e.g. while reading a book: `SafeSale` refuses during `IsReadBook`) pauses errands 5 minutes and logs the server's notice. Selling happens only in Argent.
 - **Does it undo or change agreed behaviour?** No; it adds the missing sell step.
 
-## Review checklist (filled in by the reviewer)
+### Added after reading the live logs (2026-12-04 18:10, 20 characters, about 40 minutes of play)
+
+- **Pickaxes were treated as armor.** `live_items.py` listed item type 19 as "headpiece"; in ItemInfo all five type-19 items are pickaxes (right hand). The gear step put a level-10 Pickaxe on over a sword, the server then had no inborn attack skill for that look (`m_sDefSkillNo` = 0, `Character.cpp` skill refresh), and Bot3Leader logged "the server has not sent this character's basic-attack skill yet" hundreds of times without ever hitting. Type 19 is now kind "tool" (never worn).
+- **Weapon guard** (`live_progress.py`): the gear step only swaps a weapon for the same weapon type; 4 s after any weapon swap it checks the basic attack and puts the old weapon back if it is gone; a character that logs in with no basic attack tries its other bag weapons one at a time.
+- `potion_stalled` events now carry the server's notice and whether the character was dead, so the cake refusals (Bot2Cleric stuck at 51/465, Bot2Arrow at 39/620 for 10 minutes) can be explained from the log alone.
+- Tests: 5 more in `test_stuck_fixes.py` (tool kind, no tool over a sword, take a bad weapon off, recover at login, no action when the attack is there).
+ (filled in by the reviewer)
 
 - [ ] Reviewer read every changed line.
 - [ ] Reviewer ran the tests.

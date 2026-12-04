@@ -102,6 +102,12 @@ class _ProgressState:
     maxed_skills: set = field(default_factory=set)
     tried_skill: tuple | None = None    # (skill ID, level before, points before, time)
     tried_gear: set = field(default_factory=set)
+    # Live run 2026-12-04: a character that put on a weapon its class has no inborn skill for
+    # (the server's m_sDefSkillNo became 0) could not attack at all. Check after each weapon swap.
+    weapon_check: tuple | None = None   # (due, previous item ID, new item ID, new name)
+    bad_weapons: set = field(default_factory=set)
+    no_attack_since: float | None = None
+    next_weapon_try: float = 0.0
 
 
 class LiveProgress:
@@ -148,7 +154,7 @@ class LiveProgress:
         """At most one progress action per call; nothing while fighting."""
         if not self.s.enabled or busy:
             return None
-        return self._stats(now) or self._skills(now) or self._gear(now)
+        return self._weapon_guard(now) or self._stats(now) or self._skills(now) or self._gear(now)
 
     def _delay(self) -> float:
         return self.rng.uniform(self.s.spend_delay_min, self.s.spend_delay_max)
@@ -211,6 +217,47 @@ class LiveProgress:
             return f"raised {name} to level {levels[sid] + 1}"
         return None
 
+    def _weapon_guard(self, now: float) -> str | None:
+        """Never keep a weapon the character cannot attack with (no basic-attack skill)."""
+        st, c = self.state, self.conn
+        if not hasattr(c, "default_skill"):
+            return None
+        items = getattr(c, "items", None)
+        bag = c.me().bag_ids or {}
+        if st.weapon_check is not None:
+            due, previous, new_id, new_name = st.weapon_check
+            if now < due:
+                return None
+            st.weapon_check = None
+            if c.default_skill() == 0:
+                st.bad_weapons.add(new_id)
+                if previous and bag.get(previous, 0) > 0 and c.equip(previous):
+                    return f"took off {new_name}: I can't attack with it"
+            return None
+        if c.default_skill() != 0:
+            st.no_attack_since = None
+            return None
+        if st.no_attack_since is None:
+            st.no_attack_since = now
+            return None
+        if now - st.no_attack_since < 10 or now < st.next_weapon_try or items is None:
+            return None
+        # Already holding something it can't attack with (e.g. from an earlier session):
+        # try the other weapons in the bag, one at a time, until a basic attack appears.
+        worn = set(c.equipped().values())
+        for item_id in sorted(bag, key=lambda i: getattr(items.get(i), "level", 0)):
+            rec = items.get(item_id)
+            if (rec is None or rec.kind != "weapon" or item_id in st.bad_weapons or item_id in worn
+                    or not c.can_wear(item_id)):
+                continue
+            st.next_weapon_try = now + 8.0
+            current = next(iter(i for i in worn if getattr(items.get(i), "kind", "") == "weapon"), None)
+            if c.equip(item_id):
+                st.weapon_check = (now + 4.0, current, item_id, rec.name)
+                return f"switching to {rec.name}: my weapon gives me no basic attack"
+        st.next_weapon_try = now + 60.0
+        return None
+
     def _gear(self, now: float) -> str | None:
         st, c = self.state, self.conn
         items = getattr(c, "items", None)
@@ -227,17 +274,23 @@ class LiveProgress:
         best = None
         for item_id in bag:
             rec = items.get(item_id)
-            if (rec is None or item_id in st.tried_gear or rec.kind not in ("weapon", "armor")
+            if (rec is None or item_id in st.tried_gear or item_id in st.bad_weapons
+                    or rec.kind not in ("weapon", "armor")
                     or not rec.slots or rec.slots[0] not in GEAR_SLOTS or not c.can_wear(item_id)):
                 continue
             current = items.get(worn.get(rec.slots[0], 0))
             current_level = current.level if current is not None else -1
+            if rec.kind == "weapon" and current is not None and current.type != rec.type:
+                continue          # keep to the weapon kind it fights with: a pickaxe is not a better sword
             if rec.level > current_level and (best is None or rec.level > best.level):
                 best = rec
         if best is None:
             return None
         st.tried_gear.add(best.id)                             # one try each; the bag check confirms
+        previous = worn.get(best.slots[0]) if best.slots else None
         if c.equip(best.id):
+            if best.kind == "weapon":
+                st.weapon_check = (now + 4.0, previous, best.id, best.name)
             return f"put on {best.name}"
         return None
 

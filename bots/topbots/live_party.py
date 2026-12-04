@@ -743,7 +743,9 @@ class PartyMember:
                      f"{me.hp}/{me.max_hp} HP{why}; pausing it for {pause:.0f}s")
             event = getattr(self, "_event", None)
             if event is not None:
-                event("potion_stalled", item=int(item), tries=tries, pause=pause, hp=me.hp, max_hp=me.max_hp)
+                event("potion_stalled", item=int(item), tries=tries, pause=pause, hp=me.hp, max_hp=me.max_hp,
+                      server=why.removeprefix("; the server said ").strip() or None,
+                      dead=bool(getattr(me, "dead", False)))
         st.seen_stalls = len(events)
 
     def _hurt_watchdog(self, now: float) -> bool:

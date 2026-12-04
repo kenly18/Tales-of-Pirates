@@ -287,5 +287,63 @@ class LogAnalyzer(unittest.TestCase):
         self.assertIn("Hurt and frozen", a.format_text(r))
 
 
+class WeaponGuard(unittest.TestCase):
+    """Live run 2026-12-04: Bot3Leader held a weapon with no basic attack and never hit anything."""
+
+    def _progress(self, default, bag, worn, items):
+        from topbots.live_progress import LiveProgress, ProgressSettings
+        me = SimpleNamespace(name="Bot3Leader", bag_ids=dict(bag), level=15)
+        conn = SimpleNamespace(me=lambda: me, items=items, equipped=lambda: dict(worn),
+                               can_wear=lambda i: True, default_skill=lambda: state["default"])
+        state = {"default": default, "equipped": []}
+
+        def equip(item_id):
+            state["equipped"].append(item_id)
+            state["default"] = 25 if item_id == 1 else 0           # item 1 is a sword it can use
+            return True
+        conn.equip = equip
+        p = LiveProgress(conn, ProgressSettings(enabled=True))
+        return p, state
+
+    def _items(self):
+        from topbots.live_items import ItemTable, LiveItem
+        def w(i, name, lv, t=1):
+            return LiveItem(id=i, name=name, type=t, tradable=True, pickable=True, stack=1, price=10, level=lv,
+                            deletable=True, slots=(9,))
+        return ItemTable({1: w(1, "Short Sword", 5), 2: w(2, "Pickaxe", 10, t=19)})     # 19: pickaxes
+
+    def test_a_weapon_that_removes_the_basic_attack_is_taken_off_again(self):
+        p, state = self._progress(25, {2: 1, 1: 1}, {9: 1}, self._items())
+        p.state.weapon_check = (4.0, 1, 2, "Pickaxe")
+        state["default"] = 0                                        # the Pickaxe went on
+        self.assertIn("took off Pickaxe", p._weapon_guard(5.0))
+        self.assertEqual(state["equipped"], [1])
+        self.assertIn(2, p.state.bad_weapons)
+
+    def test_a_character_logging_in_without_a_basic_attack_tries_its_other_weapons(self):
+        p, state = self._progress(0, {1: 1}, {9: 2}, self._items())
+        self.assertIsNone(p._weapon_guard(0.0))
+        self.assertIsNone(p._weapon_guard(5.0))                     # waits 10 s for the skill bag
+        self.assertIn("switching to Short Sword", p._weapon_guard(11.0))
+        self.assertIsNone(p._weapon_guard(16.0))                    # the check passes: it can attack
+        self.assertEqual(state["default"], 25)
+
+    def test_pickaxes_are_tools_not_armor(self):
+        self.assertEqual(self._items().get(2).kind, "tool")
+
+    def test_a_higher_level_tool_is_never_chosen_over_the_sword_it_fights_with(self):
+        p, state = self._progress(25, {2: 1}, {9: 1}, self._items())
+        p.state.gear_due = 0.0
+        p.state.seen_bag = frozenset({2})
+        self.assertIsNone(p._gear(1.0))
+        self.assertEqual(state["equipped"], [])
+
+    def test_nothing_happens_while_the_basic_attack_is_there(self):
+        p, state = self._progress(25, {1: 1, 2: 1}, {9: 1}, self._items())
+        for t in range(0, 60, 5):
+            self.assertIsNone(p._weapon_guard(float(t)))
+        self.assertEqual(state["equipped"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
