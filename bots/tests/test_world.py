@@ -213,8 +213,14 @@ class WorldTests(unittest.TestCase):
                 self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
             move.assert_not_called()
 
+            for member_level in (30, 44):                       # owner 2026-12-04: bots enter at 45 only
+                ch.conn.party_roster = lambda: ["Bram"]
+                ch.society.member_info = lambda _name, lv=member_level: {"level": lv, "hp_pct": 100.0, "activity": ""}
+                self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
+            move.assert_not_called()
+
             ch.conn.party_roster = lambda: ["Bram"]
-            ch.society.member_info = lambda _name: {"level": 30, "hp_pct": 100.0, "activity": ""}
+            ch.society.member_info = lambda _name: {"level": 45, "hp_pct": 100.0, "activity": ""}
             portal = Actor(0x70000011, 0x70000012, 0x70000013, "Map Entry", 5000, 5000,
                            is_player=False)
             portal.event_name = "Forsaken City"

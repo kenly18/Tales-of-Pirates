@@ -308,7 +308,9 @@ class Mind:
 
     @staticmethod
     def _forsaken_city_entry_eligible(sit: Situation) -> bool:
-        return all(30 <= level <= sit.level_phase
+        # Owner decision 2026-12-04: bots enter only at the phase level (45), every member;
+        # the server's 30-45 range is for players.
+        return all(sit.level_phase <= level <= sit.level_phase
                    for level in [sit.level, *(mate.level for mate in sit.party)])
 
     def _safe_forsaken_city_spot(self, spot: SpotView, sit: Situation) -> bool:
@@ -333,7 +335,7 @@ class Mind:
         if later_phase:
             return -1e9, "later-phase ground is closed in this level phase"
         if forsaken_city and not self._forsaken_city_entry_eligible(sit):
-            return -1e9, f"Forsaken City entry requires every party member to be level 30-{sit.level_phase}"
+            return -1e9, f"Forsaken City entry requires every party member to be level {sit.level_phase}"
         # Solo players hunt at or a little below their level; groups and bold players go
         # higher. Live pilot 2026-11-30: five level-12 Newbies nearly died to level-13
         # Oysters, so a monster above the weakest member's level is a real risk.
