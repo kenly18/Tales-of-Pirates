@@ -1539,10 +1539,30 @@ class TopConnection:
         if self.resource_dir is not None:
             if self.terrain is None:
                 return False
+            dangerous = ()
+            if self.world_catalog is not None:
+                dangerous = tuple(
+                    (spot.x, spot.y, max(700, min(spot.radius, 1800)) + 300)
+                    for spot in self.world_catalog.spots_for_map(self.map_name)
+                    if spot.level > me.level + 5 and
+                    min(math.hypot(spot.x - me.x, spot.y - me.y),
+                        math.hypot(spot.x - x, spot.y - y)) < 40_000
+                )
+
+            def safe_cell(cell_x: int, cell_y: int) -> bool:
+                px, py = cell_x * 50 + 25, cell_y * 50 + 25
+                for sx, sy, radius in dangerous:
+                    distance = (px - sx) ** 2 + (py - sy) ** 2
+                    start_distance = (me.x - sx) ** 2 + (me.y - sy) ** 2
+                    if distance <= radius ** 2 and (start_distance > radius ** 2 or
+                                                     distance + 50 ** 2 < start_distance):
+                        return False
+                return True
+
             # A bounded search keeps one route from freezing every bot in the loop; on a
             # long trip it returns the first leg and the bot re-plans as it goes.
             route = self.terrain.find_path(me.x, me.y, x, y, max_expansions=MOVE_SEARCH_BUDGET,
-                                           partial=True)
+                                           partial=True, safe_cell=safe_cell if dangerous else None)
             if route is None:
                 return False
             points = b"".join(struct.pack("<ii", px, py) for px, py in route)

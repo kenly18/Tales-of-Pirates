@@ -59,7 +59,7 @@ class PartySettings:
     invite_every: float = 15          # seconds between repeat invites to the same member
     move_every: float = 2.0           # seconds between follow moves (GateServer counts commands)
     attack_every: float = 3.0         # seconds between attack requests on the same target
-    revive_after: float = 8.0
+    revive_after: float = 2.0
     loot: bool = True
     loot_radius: float = 1200         # how far a bot walks for a drop
     loot_window: float = 120          # drops of monsters fought in the last two minutes
@@ -165,8 +165,12 @@ class PartyHuntRoute:
         if settings.hunt_map and map_name.casefold() not in ("abandonedcity", settings.hunt_map.casefold()):
             return  # live movement is same-map only; do not guess portal routes
 
-        anchor = ((settings.hunt_x, settings.hunt_y)
-                  if not solo and settings.hunt_x is not None and settings.hunt_map.casefold() == map_name.casefold() and me.level < 5 else (me.x, me.y))
+        configured_anchor = (settings.hunt_x, settings.hunt_y)
+        nearby_anchor = (settings.hunt_x is not None and
+                         settings.hunt_map.casefold() == map_name.casefold() and
+                         math.hypot(me.x - settings.hunt_x, me.y - settings.hunt_y) <= settings.roam_radius)
+        anchor = (configured_anchor if not solo and nearby_anchor and me.level < 5
+                  else (me.x, me.y))
         try:
             if not solo and conn.walkable(*anchor):
                 self.points.append((float(anchor[0]), float(anchor[1])))
@@ -253,6 +257,8 @@ class _State:
     observed_target: int | None = None
     target_hp: int = 0
     damage_seen_at: float = 0.0
+    last_hp: int | None = None
+    under_attack_until: float = 0.0
     recovering: bool = False
     retreat_due: float = 0.0
     last_level: int | None = None
@@ -447,7 +453,9 @@ class PartyMember:
             return False
         point = self.hunt_route.current()
         if point is None and self.s.hunt_x is not None and not self.s.solo_progression:
-            point = (self.s.hunt_x, self.s.hunt_y)
+            me = self.conn.me()
+            if math.hypot(me.x - self.s.hunt_x, me.y - self.s.hunt_y) <= self.s.roam_radius:
+                point = (self.s.hunt_x, self.s.hunt_y)
         if point is None:
             return False
         me, st = self.conn.me(), self.state
@@ -639,6 +647,9 @@ class PartyMember:
                     self.log(f"{me.name}: died {self.s.tilt_deaths} times; taking a break in town")
             return
         st.died_at = None
+        if st.last_hp is not None and me.hp < st.last_hp:
+            st.under_attack_until = now + 5
+        st.last_hp = me.hp
         if me.level != st.last_level:
             self.log(f"{me.name}: level {me.level}; solo goal is level 45" if self.s.solo_progression
                      else f"{me.name}: level {me.level}")
@@ -647,6 +658,8 @@ class PartyMember:
         if self._daily_routine(now):
             return
         if self._support(now):
+            return
+        if self._defend_during_travel(now):
             return
         if self.s.solo_progression and self._recover_solo(now):
             return
@@ -904,6 +917,35 @@ class PartyMember:
     def _in_fight(self) -> bool:
         target = next((e for e in self._nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
         return target is not None and target.hp > 0 and target.id not in self.state.gone
+
+    def _defend_during_travel(self, now: float) -> bool:
+        """Interrupt a travel order when a monster starts hitting this character."""
+        if now > self.state.under_attack_until:
+            return False
+        me = self.conn.me()
+        threats = [entity for entity in self._nearby(self.s.hunt_radius)
+                   if entity.kind == "monster" and entity.hp > 0 and
+                   (entity.target_id == me.id or _dist(me, entity) <= 700)]
+        if not threats:
+            return False
+        threats.sort(key=lambda entity: (entity.target_id != me.id, _dist(me, entity)))
+        threat = threats[0]
+        if threat.level > self._target_ceiling(me) or me.hp_pct() <= self._hp_floor(now):
+            if now >= self.state.retreat_due:
+                self.state.retreat_due = now + 5
+                self.conn.stop_action()
+                if self.conn.return_to_spawn():
+                    self.log(f"{me.name}: retreating from level {threat.level} {threat.name} during travel")
+                else:
+                    dx, dy = me.x - threat.x, me.y - threat.y
+                    distance = max(1.0, math.hypot(dx, dy))
+                    if self.conn.move_to(me.x + dx / distance * 1500,
+                                         me.y + dy / distance * 1500):
+                        self.log(f"{me.name}: moving away from level {threat.level} "
+                                 f"{threat.name} during travel")
+            return True
+        self._attack(threat, now)
+        return True
 
     # ---------------- loot ----------------
     def _read_item_news(self, now: float) -> None:
