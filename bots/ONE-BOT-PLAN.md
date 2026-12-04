@@ -146,6 +146,18 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
    - **Still open, tracked, not claimed done:** the route starts only from Argent. Other maps, the upstream timed Shaitan portal and boat itineraries are not supported. Until a map-route graph exists, a level-45 bot that is not in Argent rests safely. Little Daniel's generator recipe can't be verified (the pinned `NpcScript01.lua` is a broken symlink), so no cost is asserted.
 4. Tests: port PR #5's `GroundTests` (joining into mixed regions within a level band; any listed monster at a safe level). Add hunting that works through a ground's spawn points when nothing is in sight, and the phase cap.
 
+### C3b: Parties share one goal (owner requirement, 2026-12-04)
+
+- A party has one leader. Members follow the leader and take its goal and hunting ground (the mind's `party_spot`, plus PR #9's `_do_follow`). The leader is chosen by a rule the owner picks (highest level, or whoever started the party).
+- **Low HP never removes a member.** It steps back, heals, uses food or goes to town, then walks back to the leader and stays in the party.
+- **A member leaves only for a lasting reason:**
+  - the party's ground is too low a level to give it real xp;
+  - the ground is too high or the level gate (30 to 45 for Forsaken City) no longer fits it;
+  - it can't keep up, or it has had no progress for a long time;
+  - its own goal has changed for good (class change, a quest).
+  It tells the party and leaves cleanly, and may join another.
+- Tests: a member that retreats at low HP rejoins and stays on the roster; a member on a ground far below its level leaves; a leader who logs out or dies is replaced; a member outside the level gate does not follow the party into Forsaken City.
+
 ### C4: It hears and answers (the only new code)
 
 **1. Hearing.** Port `_listen` from PR #9 into `LiveCharacter`. A line counts as said to it when:
