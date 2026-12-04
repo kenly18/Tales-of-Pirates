@@ -166,10 +166,10 @@ Parties will carry cakes, and some will have a Herbalist, who can heal and attac
   - the healer heals the lowest-HP member first, and uses Group Heal when two or more are hurt;
   - the healer attacks with Spirit Bolt only when nobody needs healing and its SP allows, and it keeps a reserve of SP for heals;
   - the leader and the ground choice count a healer: a party with one can hunt a little higher, and one without a healer stays lower (this feeds the mind's `group` danger allowance, which today counts only party size).
-- **Cakes and food.** Cake heals 180 HP with a 1 s cooldown (E9, from the item table). Each member carries some and eats one when its HP drops, without leaving the fight and not while the healer is already healing it. Low supplies is a reason to go to town together, not alone.
-- **Sharing and restocking.** The party checks cakes and SP before moving on, and the plan for a town trip is made once for the party, not per member.
+- **Cakes and food.** Cake heals 180 HP with a 1 s cooldown (E9, from the item table). Each member carries some and eats one when its HP drops, without leaving the fight and not while the healer is already healing it. A member who runs out of cakes goes to town alone and rejoins; the rest of the party keeps hunting (owner decision, 2026-12-04).
+- **Restocking is per member.** Only the member who is low on cakes (or SP) goes to town, then walks back to the leader. The party does not stop or go back together. If the healer is the one leaving, the others are told, and they hunt more carefully (lower ground, more cakes each) until it returns.
 - **Safety still wins.** A member whose HP stays low despite the healer and cakes steps back and rejoins later (C3b).
-- Tests: the healer heals the lowest-HP member first and uses Group Heal for two; the healer attacks only when everyone is healthy; a member eats a cake under its threshold and not above it; a party with a healer is allowed a higher ground than the same party without one.
+- Tests: the healer heals the lowest-HP member first and uses Group Heal for two; the healer attacks only when everyone is healthy; a member eats a cake under its threshold and not above it; a member with no cakes leaves for town alone and the party keeps hunting; a party with a healer is allowed a higher ground than the same party without one.
 
 ### C4: It hears and answers (the only new code)
 
