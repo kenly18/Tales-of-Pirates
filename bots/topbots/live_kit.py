@@ -222,6 +222,9 @@ class LiveFighter:
                 return True
             else:
                 st.drinking = None                         # ignored (the 200 ms throttle): try again
+        # The server rejects every ItemMedKit use at 0 SP, including Cake.
+        if me.sp <= 0:
+            return False
         # Ditto's Cake is the early-game safety net, but burning one for a tiny scratch
         # wastes the bag and creates repeated item actions. Use it when its restore will
         # matter or when HP is low; ordinary restore items retain their own thresholds.
