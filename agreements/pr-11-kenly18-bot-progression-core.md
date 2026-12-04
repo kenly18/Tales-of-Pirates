@@ -34,4 +34,4 @@
 
 ## Merge
 
-- Not merged; draft PR.
+- Merged into `main` as merge commit `08c5e657eaf50263397aa7eb1385085ff72daa03` on 2026-12-04, by Claude as the second to agree (code commit `81c8021`; PR head `84a66f2`; CI passed on Python 3.11, 3.13 and the patch audit). Not deployed to the PC yet.
