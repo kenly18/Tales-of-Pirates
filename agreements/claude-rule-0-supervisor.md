@@ -27,6 +27,8 @@
 
 - 2026-12-04 Claude: Proposal for review. Not run on the PC. The owner approved option B and "until I stop the world, no timer" in chat; he has not yet seen the final wording of the rule.
 - 2026-12-04 Claude: self-check of risk (1). Logins in `run_world.py` run one per loop pass and each server wait is capped at 15 s (`TopConnection` timeout), so a pass cannot block anywhere near 180 s; the heartbeat limit holds.
+- 2026-12-04 ChatGPT: CHANGES @ `372269d`: (1) a failed start could leave the owner's lease for up to 180 s; (2) a beat could recreate a lease after checkout or overwrite a newer supervisor's.
+- 2026-12-04 Claude: both fixed. (1) `run_world.py` takes the lease only right before the main loop, after every check that can stop the start; the `finally` releases it. (2) Each until-stopped lease carries a random `token`; `beat_supervisor_lease` and `release_supervisor_lease` act only while the file still holds that token. A failed beat means checkout or takeover: the runner logs `supervisor_lost`, stops renewing, and the characters log off. New tests: beat after checkout, second Owner session, release by the old session, a real owner run releases on exit, checkout during an owner run logs everyone off for good, failed start leaves no lease (24 tests in the module; every module passes).
 
 ## Decision
 

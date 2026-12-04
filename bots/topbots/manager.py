@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 import os
 import random
 import tempfile
@@ -952,25 +953,35 @@ def write_supervisor_lease(path: Path, manager: str, note: str = "", wall: datet
     wall = wall or datetime.now(timezone.utc).astimezone()
     stamp = wall.isoformat(timespec="seconds")
     data = {"manager": manager.strip(), "mode": "until_stopped", "since": stamp, "beat": stamp,
+            "token": secrets.token_hex(8),
             "note": clean_line(note, 200) if note else ""}
     _write_json(Path(path), data)
     return data
 
 
-def beat_supervisor_lease(path: Path, data: dict, wall: datetime | None = None) -> None:
-    wall = wall or datetime.now(timezone.utc).astimezone()
-    data["beat"] = wall.isoformat(timespec="seconds")
-    _write_json(Path(path), data)
-
-
-def release_supervisor_lease(path: Path, manager: str) -> bool:
-    """Remove the lease, but only if it is still this supervisor's until-stopped lease."""
+def _same_holder(path: Path, held: dict) -> bool:
+    """True while manager.json is still the very lease this process wrote (same token)."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    if not isinstance(data, dict) or data.get("mode") != "until_stopped" \
-            or str(data.get("manager", "")).casefold() != manager.strip().casefold():
+    return (isinstance(data, dict) and data.get("mode") == "until_stopped"
+            and bool(held.get("token")) and data.get("token") == held.get("token"))
+
+
+def beat_supervisor_lease(path: Path, held: dict, wall: datetime | None = None) -> bool:
+    """Renew only our own lease. False means it was checked out or replaced: stop renewing."""
+    if not _same_holder(path, held):
+        return False
+    wall = wall or datetime.now(timezone.utc).astimezone()
+    held["beat"] = wall.isoformat(timespec="seconds")
+    _write_json(Path(path), held)
+    return True
+
+
+def release_supervisor_lease(path: Path, held: dict) -> bool:
+    """Remove the lease, but only if it is still the one this process wrote."""
+    if not _same_holder(path, held):
         return False
     Path(path).unlink(missing_ok=True)
     return True

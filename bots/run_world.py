@@ -166,8 +166,6 @@ def main() -> int:
     lease_path = data_dir / "manager.json"
     lease = ManagerLease(lease_path)
     supervisor = (args.supervisor or "").strip()
-    held = write_supervisor_lease(lease_path, supervisor, "until the world is stopped") if supervisor else None
-    next_beat = time.monotonic() + HEARTBEAT_EVERY
     # What the characters can know about the game: this server's skills, skill books, newbie
     # chests and class quests (topbots/knowledge.py). Without it they still play, unknowing.
     try:
@@ -325,6 +323,10 @@ def main() -> int:
     was_managed: bool | None = None
     last_wait_note = -1e9
     ai_unavailable: set[str] = set()
+    # Rule 0: take the owner's lease only now, after every check that can stop the start, so a
+    # failed start never leaves a lease behind. From here the finally below releases it.
+    held = write_supervisor_lease(lease_path, supervisor, "until the world is stopped") if supervisor else None
+    next_beat = time.monotonic() + HEARTBEAT_EVERY
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
@@ -332,7 +334,12 @@ def main() -> int:
             # who checked in (manage.py checkin).
             if held is not None and now >= next_beat:
                 next_beat = now + HEARTBEAT_EVERY
-                beat_supervisor_lease(lease_path, held)
+                if not beat_supervisor_lease(lease_path, held):
+                    # Checked out (manage.py checkout) or taken over by another supervisor:
+                    # this runner no longer holds the lease and must not bring it back.
+                    print(f"\n=== {supervisor}'s lease was ended or replaced; no longer renewing it ===")
+                    events.log("world", "supervisor_lost", supervisor=supervisor)
+                    held = None
                 lease.next_read = 0.0
             managed = lease.check(now)
             if managed != was_managed:
@@ -445,7 +452,7 @@ def main() -> int:
         for name in list(online):
             go_offline(name, "runner stopped", say_bye=True)
         if held is not None:
-            release_supervisor_lease(lease_path, supervisor)
+            release_supervisor_lease(lease_path, held)
         credentials.clear()
         if planner is not None:
             planner.close()
