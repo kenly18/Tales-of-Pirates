@@ -45,7 +45,8 @@ class FakeMe:
 class FakeShopConn:
     """Enough of TopConnection for the buyer; the 'server' answers every request."""
 
-    def __init__(self, me, junk=None, vendor_visible=True, offers_cakes=True, buy_works=True):
+    def __init__(self, me, junk=None, vendor_visible=True, offers_cakes=True, buy_works=True,
+                 cleanup_immediate=False):
         self.me_, self.map_name = me, GARNER
         self.world_catalog = SimpleNamespace(npcs_for_map=lambda m: (VENDOR,) if m == GARNER else ())
         self.items = ItemTable({CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=50)})
@@ -53,6 +54,7 @@ class FakeShopConn:
         self.moves, self.sent, self.deleted = [], [], []
         self.junk = junk                       # (grid, item_id, count, name) the policy would offer
         self.vendor_visible, self.offers_cakes, self.buy_works = vendor_visible, offers_cakes, buy_works
+        self.cleanup_immediate = cleanup_immediate
         self.slots, self.pending = {}, None
 
     def me(self):
@@ -84,7 +86,10 @@ class FakeShopConn:
             return False, None
         grid, item_id, _count, name = self.junk
         self.deleted.append(grid)
-        self.pending = 3
+        if self.cleanup_immediate:
+            self.me_.free += 1                       # inventory packet arrived before the next poll
+        else:
+            self.pending = 3
         return True, name
 
     def request_talk(self, npc_id):
@@ -154,6 +159,13 @@ class CakeBuyer(unittest.TestCase):
     def test_a_full_bag_frees_exactly_one_safe_stack_then_shops(self):
         conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=(3, 4396, 9, "Frozen Root"))
         _run(LiveCakeBuyer(conn, log=lambda *_: None))
+        self.assertEqual(conn.deleted, [3])
+        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+
+    def test_it_does_not_miss_a_slot_when_delete_is_confirmed_immediately(self):
+        conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=(3, 4396, 9, "Frozen Root"),
+                            cleanup_immediate=True)
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=200)
         self.assertEqual(conn.deleted, [3])
         self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
 
