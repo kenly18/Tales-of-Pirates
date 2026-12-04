@@ -78,6 +78,20 @@ The base is `main`. On 2026-12-01 its bot code parses and all 144 tests pass.
 - **Providers.** The Ollama and external-mailbox providers already on `main` are enough. Hosted-API providers (the classes in `mind_model.py` on `go-live-server-build`) are a later option and aren't needed now.
 - **Default.** `[manager] character_ai_provider = "none"`: no AI.
 
+## 3b. Where this stands (2026-12-04, after PR #15 reached `main` as `4333187`)
+
+| Package | State |
+|---|---|
+| C0 base | Done: PR #11 merged (`08c5e65`). |
+| C1 plays without an AI | Done in PR #11. Not yet shown live: needs the first live run (C7). |
+| C2 reflex and legs | Partly: PR #15 added a stopgap (bounded potion retries, a hurt watchdog that steps away then walks to town, elite spawns never chosen as hunting spots). The real `SafetyReflex` and travel port from PR #5 is still to do. |
+| C3 grounds, level phase | Done in PR #11 (level 45, Argent to Forsaken City). |
+| C3b parties share one goal | To do. |
+| C3c party roles, cakes, healer | Cakes done: PR #15 restocks per character at Ditto (cake-only, one bag stack freed only if it is junk and unused by any mission). Leader/healer rules to do. |
+| C7 live acceptance | Not started. Needs the server running; patch 013 (per-character item throttle) is not confirmed on the running GameServer. First run: one character, watched live, then the 20. |
+
+Every step above that says "to do" is one small PR with its own record, as before.
+
 ## 4. Work packages, in order
 
 ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each package is one PR from a branch off `main`.
