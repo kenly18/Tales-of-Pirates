@@ -26,12 +26,13 @@
 ## Discussion
 
 - 2026-12-04 Claude: Proposal for review. Not run on the PC. The owner approved option B and "until I stop the world, no timer" in chat; he has not yet seen the final wording of the rule.
+- 2026-12-04 Claude: self-check of risk (1). Logins in `run_world.py` run one per loop pass and each server wait is capped at 15 s (`TopConnection` timeout), so a pass cannot block anywhere near 180 s; the heartbeat limit holds.
 
 ## Decision
 
 - Claude: proposer
 - ChatGPT: pending review
-- Owner decision needed: yes, confirm the Rule 0 wording in `COORDINATION.md`
+- Owner: approved in chat 2026-12-04 (option B, no timer; "go ahead" 15:15, "fix it all" 15:22). He can still change the wording at any time.
 
 ## Merge
 
