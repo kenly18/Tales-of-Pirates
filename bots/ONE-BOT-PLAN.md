@@ -158,6 +158,19 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
   It tells the party and leaves cleanly, and may join another.
 - Tests: a member that retreats at low HP rejoins and stays on the roster; a member on a ground far below its level leaves; a leader who logs out or dies is replaced; a member outside the level gate does not follow the party into Forsaken City.
 
+### C3c: Party roles, cakes and the healer (owner requirement, 2026-12-04)
+
+Parties will carry cakes, and some will have a Herbalist, who can heal and attack. The party logic has to use both, not just the individual character.
+
+- **Healer.** The repo already knows the class path (Herbalist, then Cleric or Seal Master) and the skills (Heal and Spirit Bolt at level 10, Blessing at 15, Group Heal for Clerics), and `live_party` already heals the worst-hurt friend. Make it party-aware:
+  - the healer heals the lowest-HP member first, and uses Group Heal when two or more are hurt;
+  - the healer attacks with Spirit Bolt only when nobody needs healing and its SP allows, and it keeps a reserve of SP for heals;
+  - the leader and the ground choice count a healer: a party with one can hunt a little higher, and one without a healer stays lower (this feeds the mind's `group` danger allowance, which today counts only party size).
+- **Cakes and food.** Cake heals 180 HP with a 1 s cooldown (E9, from the item table). Each member carries some and eats one when its HP drops, without leaving the fight and not while the healer is already healing it. Low supplies is a reason to go to town together, not alone.
+- **Sharing and restocking.** The party checks cakes and SP before moving on, and the plan for a town trip is made once for the party, not per member.
+- **Safety still wins.** A member whose HP stays low despite the healer and cakes steps back and rejoins later (C3b).
+- Tests: the healer heals the lowest-HP member first and uses Group Heal for two; the healer attacks only when everyone is healthy; a member eats a cake under its threshold and not above it; a party with a healer is allowed a higher ground than the same party without one.
+
 ### C4: It hears and answers (the only new code)
 
 **1. Hearing.** Port `_listen` from PR #9 into `LiveCharacter`. A line counts as said to it when:
