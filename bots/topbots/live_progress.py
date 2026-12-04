@@ -99,6 +99,7 @@ class _ProgressState:
     skill_due: float | None = None
     gear_due: float | None = None
     seen_bag: frozenset = frozenset()
+    gear_requirements: tuple[int, int] | None = None
     maxed_skills: set = field(default_factory=set)
     tried_skill: tuple | None = None    # (skill ID, level before, points before, time)
     tried_gear: set = field(default_factory=set)
@@ -223,6 +224,11 @@ class LiveProgress:
         if items is None or not len(items):
             return None
         bag = frozenset(c.me().bag_ids or {})
+        requirements = (c.me().level, c.job_id()) if hasattr(c, "job_id") else (c.me().level, c.me().job)
+        if requirements != st.gear_requirements:
+            st.gear_requirements = requirements
+            st.tried_gear.clear()
+            st.gear_due = now + self.rng.uniform(self.s.gear_delay_min, self.s.gear_delay_max)
         if bag != st.seen_bag:
             st.seen_bag = bag
             st.gear_due = now + self.rng.uniform(self.s.gear_delay_min, self.s.gear_delay_max)
@@ -244,6 +250,7 @@ class LiveProgress:
             return None
         st.tried_gear.add(best.id)                             # one try each; the bag check confirms
         if c.equip(best.id):
+            st.gear_due = now + 5
             return f"put on {best.name}"
         return None
 

@@ -49,8 +49,9 @@ class SupplyGoal:
 class LiveSupplyBuyer:
     """Buy cakes and XP items from the actual Argent NPC shops when needed."""
 
-    def __init__(self, conn, log=print):
+    def __init__(self, conn, log=print, *, solo=False):
         self.conn, self.log = conn, log
+        self.solo = solo
         self.phase = "idle"
         self.goal: SupplyGoal | None = None
         self.vendor = None
@@ -60,6 +61,7 @@ class LiveSupplyBuyer:
         self.wait_until = 0.0
         self.next_action_at = 0.0
         self.move_attempts = 0
+        self.vendor_distance = math.inf
         self.talk_attempts = 0
         root = getattr(conn, "resource_dir", None)
         self.knowledge, self.stock = shop_knowledge(root) if root else (None, {})
@@ -72,9 +74,10 @@ class LiveSupplyBuyer:
         self.vendor = None
         self.npc_id = None
         self.move_attempts = 0
+        self.vendor_distance = math.inf
         self.talk_attempts = 0
 
-    def _goals(self, me, is_leader: bool, now: float) -> list[SupplyGoal]:
+    def _goals(self, me, is_leader: bool, now: float, *, berry_needed=True, has_party=True) -> list[SupplyGoal]:
         bag = dict(getattr(me, "bag_ids", None) or {})
         goals = []
         if self.knowledge and hasattr(self.conn, "body"):
@@ -86,12 +89,12 @@ class LiveSupplyBuyer:
             for book in eligible_class_books(self.knowledge, job, me.level, self.conn.skill_levels(), bag):
                 if book.item_id in self.stock.get("r_talk07", ()) and book.price <= me.gold:
                     goals.append(SupplyGoal("r_talk07", book.item_id, 1, book.name))
-        if bag.get(CAKE_ID, 0) < CAKE_TOP_UP_AT:
+        if bag.get(CAKE_ID, 0) < CAKE_TOP_UP_AT and me.gold > 0:
             goals.append(SupplyGoal(DITTO_SCRIPT, CAKE_ID, CAKE_TARGET, "Cake"))
-        if bag.get(HEAVENS_BERRY_ID, 0) < 1:
+        if berry_needed and bag.get(HEAVENS_BERRY_ID, 0) < 1 and me.gold > 0:
             goals.append(SupplyGoal(SENNA_SCRIPT, HEAVENS_BERRY_ID, 1, "Heaven's Berry"))
         # Party EXP Fruit only benefits a party when its leader consumes it.
-        if is_leader and bag.get(PARTY_EXP_FRUIT_ID, 0) < 1:
+        if has_party and is_leader and bag.get(PARTY_EXP_FRUIT_ID, 0) < 1 and me.gold > 0:
             goals.append(SupplyGoal(SENNA_SCRIPT, PARTY_EXP_FRUIT_ID, 1, "Party EXP Fruit"))
         if hasattr(self.conn, "combine_inputs") and self.conn.combine_inputs():
             goals.insert(0, SupplyGoal("r_trade01", -100, 0, "gem combination"))
@@ -122,7 +125,8 @@ class LiveSupplyBuyer:
                 if slot not in choices or (rec.level, -rec.price) > (choices[slot].level, -choices[slot].price):
                     choices[slot] = rec
             goals.extend(SupplyGoal("r_trade01", rec.id, 1, rec.name) for rec in choices.values())
-        return [g for g in goals if now >= self.failed_until.get((g.item_id, g.script), 0.0)]
+        return [g for g in goals if now >= self.failed_until.get((g.item_id, g.script), 0.0)
+                and (g.item_id < 0 or not self.stock or g.item_id in self.stock.get(g.script, ()))]
 
     def _vendor_for(self, script: str):
         catalog = getattr(self.conn, "world_catalog", None)
@@ -152,7 +156,14 @@ class LiveSupplyBuyer:
         self._reset()
         return False
 
-    def step(self, now: float, *, is_leader: bool, in_fight: bool = False) -> bool:
+    def interrupt(self) -> None:
+        self._reset()
+
+    def recover(self, now: float) -> bool:
+        return self.step(now, is_leader=False, recovery=True)
+
+    def step(self, now: float, *, is_leader: bool, in_fight: bool = False,
+             berry_needed: bool = True, has_party: bool = True, recovery: bool = False) -> bool:
         """Advance one safe shop action; True means the shop routine owns this tick."""
         care = self.care.step(now, busy=in_fight or self.phase != "idle")
         if care:
@@ -174,11 +185,17 @@ class LiveSupplyBuyer:
         if not getattr(me, "bag_known", True):
             return False
         if self.phase == "idle":
-            goals = self._goals(me, is_leader, now)
+            goals = self._goals(me, is_leader, now, berry_needed=berry_needed, has_party=has_party)
+            if recovery:
+                goals = [g for g in goals if g.item_id == CAKE_ID]
+            elif self.solo and math.hypot(me.x - CITY_CENTER[0], me.y - CITY_CENTER[1]) > CITY_RADIUS:
+                # Save long trips for basic survival and the mandatory promotions.
+                goals = [g for g in goals if g.script == "r_talk86" or (
+                    g.item_id == CAKE_ID and not (me.bag_ids or {}).get(CAKE_ID) and me.gold >= 20)]
             if not goals:
                 return False
             x, y = CITY_CENTER
-            if goals[0].item_id > 0 and math.hypot(me.x - x, me.y - y) > CITY_RADIUS:
+            if not self.solo and goals[0].item_id > 0 and math.hypot(me.x - x, me.y - y) > CITY_RADIUS:
                 return False
             self.goal = goals[0]  # cake first, then personal XP and party XP
             self.vendor = self._vendor_for(self.goal.script)
@@ -202,9 +219,17 @@ class LiveSupplyBuyer:
             npc = self._visible_npc(vendor)
             npc_distance = math.hypot(npc.x - me.x, npc.y - me.y) if npc is not None else math.inf
             if distance > TALK_RADIUS or (npc is not None and npc_distance > TALK_RADIUS):
+                if distance < self.vendor_distance - 100:
+                    self.move_attempts = 0
+                self.vendor_distance = distance
                 if self.move_attempts >= 3:
                     return self._fail(now, "the vendor couldn't be reached")
-                if not self.conn.move_to(vendor.x, vendor.y):
+                # The NPC can occupy a blocked tile. Stop beside it.
+                candidates = [(vendor.x + dx, vendor.y + dy)
+                              for dx, dy in ((0, 0), (200, 0), (0, 200), (-200, 0), (0, -200))]
+                spot = next((xy for xy in sorted(candidates, key=lambda xy: math.hypot(xy[0]-me.x, xy[1]-me.y))
+                             if not hasattr(self.conn, "walkable") or self.conn.walkable(*xy)), None)
+                if spot is None or not self.conn.move_to(*spot):
                     self.move_attempts += 1
                     self.next_action_at = now + 3
                     return True
@@ -271,6 +296,7 @@ class LiveSupplyBuyer:
                 if option is None:
                     return self._fail(now, "the NPC did not offer a shop option")
                 try:
+                    self.conn.trade_pages.pop(npc_id, None)
                     self.conn.select_talk_option(npc_id, menu.page, option)
                 except (AttributeError, ValueError, RuntimeError):
                     return self._fail(now, "the server rejected the shop menu selection")

@@ -87,6 +87,7 @@ class PartySettings:
     # Scripted stress runs can disable long pauses so every test character keeps
     # hunting, following, recovering, or changing locations unless disconnected.
     allow_afk: bool = True
+    solo_progression: bool = False
     # B1: each bot gets its own reaction speed around the settings above
     per_bot_variation: bool = True
     # B2: seconds before noticing a party member's HP has dropped
@@ -147,10 +148,14 @@ class PartyHuntRoute:
     unreachable: set[int] = field(default_factory=set)
 
     level_band: int = -1
+    retry_at: float = 0.0
+    avoid_until: dict[tuple[float, float], float] = field(default_factory=dict)
 
     def configure(self, conn, settings: PartySettings, log=print) -> None:
         map_name = str(getattr(conn, "map_name", ""))
-        band = conn.me().level // 5
+        me = conn.me()
+        solo = settings.solo_progression and me.level < 45
+        band = me.level if solo else me.level // 5
         if self.points and self.level_band == band and self.map_name.casefold() == map_name.casefold():
             return
         self.level_band = band
@@ -160,24 +165,28 @@ class PartyHuntRoute:
         if settings.hunt_map and map_name.casefold() not in ("abandonedcity", settings.hunt_map.casefold()):
             return  # live movement is same-map only; do not guess portal routes
 
-        me = conn.me()
         anchor = ((settings.hunt_x, settings.hunt_y)
-                  if settings.hunt_x is not None and settings.hunt_map.casefold() == map_name.casefold() and me.level < 5 else (me.x, me.y))
+                  if not solo and settings.hunt_x is not None and settings.hunt_map.casefold() == map_name.casefold() and me.level < 5 else (me.x, me.y))
         try:
-            if conn.walkable(*anchor):
+            if not solo and conn.walkable(*anchor):
                 self.points.append((float(anchor[0]), float(anchor[1])))
         except (AttributeError, TypeError, ValueError):
             pass
 
         catalog = getattr(conn, "world_catalog", None)
         spots = catalog.spots_for_map(map_name) if catalog is not None else ()
-        min_level = max(1, me.level - settings.max_level_gap)
-        max_level = me.level + settings.max_level_gap
+        min_level = max(1, me.level - (10 if solo else settings.max_level_gap))
+        max_level = me.level + (min(3, settings.max_level_gap) if solo else settings.max_level_gap)
+        if solo:
+            now = conn.now()
+            self.avoid_until = {point: until for point, until in self.avoid_until.items() if until > now}
         candidates = []
         for spot in spots:
             if not min_level <= spot.level <= max_level or spot.spawn_count < 1:
                 continue
-            if math.hypot(spot.x - anchor[0], spot.y - anchor[1]) > settings.roam_radius:
+            if solo and (spot.x, spot.y) in self.avoid_until:
+                continue
+            if not solo and math.hypot(spot.x - anchor[0], spot.y - anchor[1]) > settings.roam_radius:
                 continue
             try:
                 if not conn.walkable(spot.x, spot.y):
@@ -190,7 +199,17 @@ class PartyHuntRoute:
         # would be the same practical hunting area are represented by one waypoint.
         while len(self.points) < settings.max_hunt_spots and candidates:
             origin = self.points[-1] if self.points else anchor
-            candidates.sort(key=lambda spot: (math.hypot(spot.x - origin[0], spot.y - origin[1]),
+            if solo:
+                # Favor monsters at or just below our level. The map's spawn
+                # gaps make a lower-level camp preferable to standing still.
+                candidates.sort(key=lambda spot: (
+                    abs(spot.level - me.level) * 6_000
+                    + max(0, spot.level - me.level) * 4_000
+                    + math.hypot(spot.x - origin[0], spot.y - origin[1]),
+                    -spot.spawn_count,
+                ))
+            else:
+                candidates.sort(key=lambda spot: (math.hypot(spot.x - origin[0], spot.y - origin[1]),
                                               spot.level, spot.monster_name))
             next_spot = next((spot for spot in candidates
                               if all(math.hypot(spot.x - x, spot.y - y) >= 1500
@@ -231,6 +250,12 @@ class _State:
     last_invite: dict = field(default_factory=dict)
     last_move: float = -1e9
     last_attack: float = -1e9
+    observed_target: int | None = None
+    target_hp: int = 0
+    damage_seen_at: float = 0.0
+    recovering: bool = False
+    retreat_due: float = 0.0
+    last_level: int | None = None
     target: int | None = None
     died_at: float | None = None
     fought: dict = field(default_factory=dict)       # monster ID -> last time we or the party hit it
@@ -302,8 +327,9 @@ class PartyMember:
         self.hunt_route.configure(conn, self.s, self.log)
         self.kit = kit
         self.state = _State()
-        self.supply_buyer = LiveSupplyBuyer(conn, log)
-        self.xp_boosts_sent: set[int] = set()
+        self.supply_buyer = LiveSupplyBuyer(conn, log, solo=self.s.solo_progression)
+        self.xp_boost_due: dict[int, float] = {}
+        self.xp_boost_pending: tuple[int, int, float] | None = None
         self._profile = self._reaction_profile()
         table = getattr(conn, "items", None)
         self.appraiser = (LiveAppraiser(table, resource_dir=getattr(conn, "resource_dir", None))
@@ -324,8 +350,8 @@ class PartyMember:
         """Bind a fresh login and discard state tied to the previous world session."""
         self.conn = conn
         self.state = _State()
-        self.supply_buyer = LiveSupplyBuyer(conn, self.log)
-        self.xp_boosts_sent = set()
+        self.supply_buyer = LiveSupplyBuyer(conn, self.log, solo=self.s.solo_progression)
+        self.xp_boost_pending = None
         self.hunt_route.configure(conn, self.s, self.log)
         table = getattr(conn, "items", None)
         self.appraiser = (LiveAppraiser(table, resource_dir=getattr(conn, "resource_dir", None))
@@ -420,7 +446,7 @@ class PartyMember:
         if self.s.hunt_map and self.conn.map_name.casefold() not in ("abandonedcity", self.s.hunt_map.casefold()):
             return False
         point = self.hunt_route.current()
-        if point is None and self.s.hunt_x is not None:
+        if point is None and self.s.hunt_x is not None and not self.s.solo_progression:
             point = (self.s.hunt_x, self.s.hunt_y)
         if point is None:
             return False
@@ -439,13 +465,16 @@ class PartyMember:
             st.travel_failures = 0
             st.last_travel_order = -1e9
             return False
-        if now - st.last_travel_order < self.s.travel_retry:
+        if now < st.move_retry_after or now - st.last_travel_order < self.s.travel_retry:
             return True
         if st.travel_position is not None and math.hypot(
                 me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
             # The previous path is making progress; let it finish without restarting it.
             st.travel_position = (me.x, me.y)
             st.travel_failures = 0
+            # A partial route may have ended between checks. Send the next leg.
+            if self.s.solo_progression:
+                self.conn.move_to(*point)
             st.last_travel_order = now
             return True
         if st.travel_position is not None:
@@ -454,6 +483,8 @@ class PartyMember:
                 route = self.hunt_route
                 blocked = route.index + 1
                 route.unreachable.add(route.index)
+                if self.s.solo_progression:
+                    route.avoid_until[point] = now + 180
                 if route.advance(now):
                     st.target = None
                     st.travel_position = None
@@ -468,6 +499,7 @@ class PartyMember:
                 if route.points:
                     route.points.clear()
                     route.unreachable.clear()
+                    route.retry_at = now + 3
                     route.index = 0
                     route.spot_started_at = route.quiet_since = None
                     st.travel_position = None
@@ -582,6 +614,13 @@ class PartyMember:
                 st.died_at = now
                 st.death_times = [t for t in st.death_times if now - t <= self.s.tilt_window] + [now]
                 st.cautious_until = now + self.s.caution_after_death
+                if self.s.solo_progression:
+                    point = self.hunt_route.current()
+                    if point is not None:
+                        self.hunt_route.avoid_until[point] = now + 300
+                    self.hunt_route.points.clear()
+                    st.recovering = True
+                    self.supply_buyer.interrupt()
                 if st.last_target_type:
                     st.grudge_type = st.last_target_type
                     st.grudge_level = st.last_target_level
@@ -590,7 +629,7 @@ class PartyMember:
                 c.revive()
                 st.died_at = None
                 st.timer_intervals.pop("revive", None)
-                if len(st.death_times) >= self.s.tilt_deaths:
+                if self.s.allow_afk and len(st.death_times) >= self.s.tilt_deaths:
                     # B4: tilted. Revived in town anyway; sulk there for a while.
                     st.tilted_until = now + random.uniform(self.s.tilt_break_min, self.s.tilt_break_max)
                     st.afk_until, st.afk_hp = st.tilted_until, 0
@@ -600,15 +639,31 @@ class PartyMember:
                     self.log(f"{me.name}: died {self.s.tilt_deaths} times; taking a break in town")
             return
         st.died_at = None
+        if me.level != st.last_level:
+            self.log(f"{me.name}: level {me.level}; solo goal is level 45" if self.s.solo_progression
+                     else f"{me.name}: level {me.level}")
+            st.last_level = me.level
         self._read_item_news(now)
         if self._daily_routine(now):
             return
         if self._support(now):
             return
-        if self.supply_buyer.step(now, is_leader=self.is_leader, in_fight=self._in_fight()):
+        if self.s.solo_progression and self._recover_solo(now):
             return
-        if self.is_leader and self.hunt_route.level_band != me.level // 5:
-            self.hunt_route.configure(c, self.s, self.log)
+        busy = self._in_fight()
+        if self.s.solo_progression and not busy and getattr(me, "bag_known", False) and me.bag_free() <= 2:
+            if self._discard_for_space(now, target_free=4):
+                return
+        if self.supply_buyer.step(now, is_leader=self.is_leader, in_fight=busy,
+                                  berry_needed=now >= self.xp_boost_due.get(HEAVENS_BERRY_ID, 0),
+                                  has_party=bool(self.members)):
+            return
+        route = self.hunt_route
+        band = me.level if self.s.solo_progression and me.level < 45 else me.level // 5
+        if self.is_leader and not busy and (route.map_name != c.map_name or route.level_band != band or
+                self.s.solo_progression and not route.points and now >= route.retry_at):
+            route.configure(c, self.s, self.log)
+            route.retry_at = now + 15
         if (c.map_name == "abandonedcity" and not self._in_fight() and c.combine_inputs()
                 and now >= getattr(self, "_return_due", 0)):
             self._return_due = now + 60
@@ -630,9 +685,7 @@ class PartyMember:
                     if not c.enter_forsaken_city():
                         c.move_to(229900, 275400)
             return
-        if c.map_name == "abandonedcity" and self.hunt_route.map_name != c.map_name:
-            self.hunt_route.configure(c, self.s, self.log)
-        if self._use_xp_boosts():
+        if self._use_xp_boosts(now):
             return
         if self.progress is not None:
             done = self.progress.act(now, busy=self._in_fight())
@@ -664,7 +717,7 @@ class PartyMember:
                 st.timer_intervals.pop(key, None)
         if not self._in_fight() and self._loot(now):
             return
-        if self._travel_to_hunt_area(now):
+        if (not self.s.solo_progression or not self._in_fight()) and self._travel_to_hunt_area(now):
             return
         self._hunt(now, pick_own=True)
         self._maybe_advance_hunt_route(now)
@@ -686,7 +739,8 @@ class PartyMember:
             route.quiet_since = None
             return
         visible = [e for e in self._nearby(self.s.hunt_radius) if e.kind == "monster" and e.hp > 0
-                   and e.level <= me.level + self.s.max_level_gap]
+                   and e.level <= self._target_ceiling(me)
+                   and now - self.state.gone.get(e.id, -math.inf) > 30]
         if visible:
             route.quiet_since = None
         else:
@@ -708,6 +762,35 @@ class PartyMember:
                      f"at ({int(next_point[0])},{int(next_point[1])}) "
                      f"({'area quiet' if quiet_long_enough else 'time limit reached'})")
             self._travel_to_hunt_area(now)
+
+    def _recover_solo(self, now: float) -> bool:
+        c, st, me = self.conn, self.state, self.conn.me()
+        if not me.max_hp:
+            return False
+        if me.hp_pct() >= 70:
+            st.recovering = False
+        if me.hp_pct() <= self._hp_floor(now) and not st.recovering:
+            st.recovering = True
+            st.target = None
+            c.stop_action()
+            self.supply_buyer.interrupt()
+            point = self.hunt_route.current()
+            if point is not None:
+                self.hunt_route.avoid_until[point] = now + 180
+                self.hunt_route.points.clear()
+            self.log(f"{me.name}: critical HP; retreating to recover")
+        if not st.recovering:
+            return False
+        if now >= st.retreat_due and self.supply_buyer.phase == "idle":
+            st.retreat_due = now + 5
+            if c.map_name != "garner" or math.hypot(me.x - CITY_CENTER[0], me.y - CITY_CENTER[1]) > 500:
+                if c.return_to_spawn():
+                    st.retreat_due = now + 10
+                    return True
+                if c.map_name == "garner":
+                    c.move_to(*CITY_CENTER)
+        self.supply_buyer.recover(now)
+        return True
 
     # ---------------- follower ----------------
     def _follow(self, now: float) -> None:
@@ -752,6 +835,10 @@ class PartyMember:
             self._maybe_idle_emote(now)
 
     # ---------------- shared ----------------
+    def _target_ceiling(self, me) -> int:
+        gap = min(3, self.s.max_level_gap) if self.s.solo_progression and me.level < 45 else self.s.max_level_gap
+        return me.level + gap
+
     def _hunt(self, now: float, pick_own: bool) -> None:
         c, me = self.conn, self.conn.me()
         if me.hp_pct() <= self._hp_floor(now):
@@ -760,7 +847,7 @@ class PartyMember:
         current = visible.get(self.state.target)
         if current is None or current.hp <= 0:
             candidates = [e for e in visible.values() if e.hp > 0
-                          and e.level <= me.level + self.s.max_level_gap
+                          and e.level <= self._target_ceiling(me)
                           and now - self.state.gone.get(e.id, -1e9) > 30]
             if not candidates:
                 self.state.target = None
@@ -788,25 +875,30 @@ class PartyMember:
             self.log(f"{self.conn.me().name}: {done}")
         return bool(done)
 
-    def _use_xp_boosts(self) -> bool:
-        """Use Senna's XP items at the right moment for their actual game effects."""
+    def _use_xp_boosts(self, now: float) -> bool:
+        c, me = self.conn, self.conn.me()
+        bag = me.bag_ids or {}
+        pending = self.xp_boost_pending
+        if pending:
+            item, before, sent = pending
+            if bag.get(item, 0) < before:
+                self.xp_boost_due[item] = now + 900
+                self.xp_boost_pending = None
+                self.log(f"{me.name}: XP boost {item} consumed")
+            elif now - sent >= 8:
+                self.xp_boost_due[item] = now + 60
+                self.xp_boost_pending = None
+            else:
+                return False
         if self._in_fight():
             return False
-        c, me = self.conn, self.conn.me()
-        bag = dict(getattr(me, "bag_ids", None) or {})
-        city_distance = math.hypot(me.x - CITY_CENTER[0], me.y - CITY_CENTER[1])
-        away_from_argent_start = c.map_name.casefold() != "garner" or city_distance > 5_000
-        if (away_from_argent_start and HEAVENS_BERRY_ID not in self.xp_boosts_sent
-                and bag.get(HEAVENS_BERRY_ID, 0) > 0 and c.use_item(HEAVENS_BERRY_ID)):
-            self.xp_boosts_sent.add(HEAVENS_BERRY_ID)
-            self.log(f"{me.name}: used Heaven's Berry for its 2x XP effect")
-            return True
-        roster = c.party_roster()
-        if (self.is_leader and len(roster) > 1 and PARTY_EXP_FRUIT_ID not in self.xp_boosts_sent
-                and bag.get(PARTY_EXP_FRUIT_ID, 0) > 0 and c.use_item(PARTY_EXP_FRUIT_ID)):
-            self.xp_boosts_sent.add(PARTY_EXP_FRUIT_ID)
-            self.log(f"{me.name}: used Party EXP Fruit for the party's 1.5x XP effect")
-            return True
+        outside = c.map_name.casefold() != "garner" or math.hypot(
+            me.x - CITY_CENTER[0], me.y - CITY_CENTER[1]) > 5_000
+        for item, eligible in ((HEAVENS_BERRY_ID, outside),
+                               (PARTY_EXP_FRUIT_ID, self.is_leader and len(c.party_roster()) > 1)):
+            if eligible and bag.get(item, 0) and now >= self.xp_boost_due.get(item, 0) and c.use_item(item):
+                self.xp_boost_pending = (item, bag[item], now)
+                return True
         return False
 
     def _in_fight(self) -> bool:
@@ -962,6 +1054,15 @@ class PartyMember:
 
     def _attack(self, target, now: float) -> None:
         st = self.state
+        if target.id != st.observed_target or target.hp < st.target_hp:
+            st.observed_target, st.damage_seen_at = target.id, now
+        st.target_hp = target.hp
+        if self.s.solo_progression and now - st.damage_seen_at >= 20:
+            self.conn.stop_action()
+            st.gone[target.id] = now
+            st.target = st.observed_target = None
+            self.log(f"{self.conn.me().name}: no damage to {target.name}; trying another target")
+            return
         st.fought[target.id] = now
         st.last_fight_at = now
         st.last_target_type, st.last_target_level = target.name, target.level

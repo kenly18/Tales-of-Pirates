@@ -241,8 +241,6 @@ class LiveFighter:
                 st.potion_ready[cake_id] = now + max(1, cake.cooldown)
                 self._triggers.pop("hp", None)
                 return True
-        if me.sp <= 0:
-            return False
         need_hp = me.max_hp and 100 * me.hp / me.max_hp < self._trigger("hp", self.s.potion_hp_pct)
         need_sp = me.max_sp and 100 * me.sp / me.max_sp < self._trigger("sp", self.s.potion_sp_pct)
         if not (need_hp or need_sp):

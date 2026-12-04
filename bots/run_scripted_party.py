@@ -412,15 +412,21 @@ def main() -> int:
     # This is a continuous scripted stress run: by default, characters keep
     # hunting, following, recovering, or moving instead of taking long AFK breaks.
     party_settings.setdefault("allow_afk", False)
+    party_settings["solo_progression"] = len(members) == 1
     settings = PartySettings(**party_settings)
     kit = KitSettings(**cfg.get("kit", {}))
-    progress = ProgressSettings(**cfg.get("progress", {}))
+    progress_options = dict(cfg.get("progress", {}))
+    if settings.solo_progression:
+        for name, default in (("spend_delay_min", 1), ("spend_delay_max", 8),
+                              ("gear_delay_min", 1), ("gear_delay_max", 5), ("save_chance", 0)):
+            progress_options.setdefault(name, default)
+    progress = ProgressSettings(**progress_options)
     hunt_route = PartyHuntRoute()
     operator = OperatorControl(args.operator_file) if args.operator_file else None
     schedule_cfg = cfg.get("schedule", {})
     schedule = PlaySchedule(
         profile=schedule_cfg.get("profile", "evening"),
-        always_on=bool(schedule_cfg.get("always_on", False)),
+        always_on=bool(schedule_cfg.get("always_on", settings.solo_progression)),
         seed=schedule_cfg.get("seed", leader),
     )
     # C1: with no --minutes, the runner keeps running and logs each bot in and out on its
@@ -631,7 +637,7 @@ def main() -> int:
                         schedule_disconnect(character, time.monotonic())
                         continue
                     bag = f"bag {me.slots_used()}/{me.bag_size}" if me.bag_known else "bag unknown"
-                    print(f"  {me.name:12} {me.job:10} HP {me.hp}/{me.max_hp} SP {me.sp}/{me.max_sp}  {bag}"
+                    print(f"  {me.name:12} Lv{me.level:<2} XP {me.xp} {me.job:10} HP {me.hp}/{me.max_hp} SP {me.sp}/{me.max_sp}  {bag}"
                           f"  gold {me.gold}  party: {roster}  target: {b.state.target}"
                           f"  at ({int(me.x)},{int(me.y)})")
                     for line in b.conn.team_events[-3:]:
