@@ -32,7 +32,7 @@ class FakeMe:
     def __init__(self, cakes=0, gold=500, free=5, x=190000.0, y=290000.0):
         self.bag_ids = {CAKE_ID: cakes} if cakes else {}
         self.gold, self.free, self.x, self.y = gold, free, x, y
-        self.name, self.bag_known = "Bot9Blade", True
+        self.name, self.bag_known, self.level = "Bot9Blade", True, 12
         self.hp, self.max_hp, self.dead = 100, 200, False
 
     def bag_free(self):
@@ -300,6 +300,99 @@ class DamageDoesNotRestartTheWatchdog(unittest.TestCase):
             me.hp = max(1, me.hp)
             acted = m._hurt_watchdog(float(t)) or acted
         self.assertTrue(acted, "a net-losing character never reached the escape threshold")
+
+
+class SellingJunk(unittest.TestCase):
+    """2026-12-04 live run: full bags sent characters to town and back with nothing sold."""
+
+    def _conn(self, cakes, bag, free=0, refs_known=True, refs=()):
+        conn = FakeShopConn(FakeMe(cakes=cakes, free=free))
+        items = {CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=50),
+                 4396: _item(4396, "Frozen Root", price=2),
+                 20: _item(20, "Newbie Sword", price=30, type_=1),
+                 4422: _item(4422, "Tough Deer Skin", price=33),
+                 3844: _item(3844, "Heaven's Berry", price=900)}
+        conn.items = ItemTable(items)
+        conn.item_policy = LiveAppraiser(conn.items)
+        conn.item_policy._script_refs_known = refs_known
+        conn.item_policy._script_item_refs = frozenset(refs)
+        conn.slots = dict(bag)
+        conn.sales = []
+
+        def sell(npc_id, grid, count):
+            conn.sales.append((grid, count))
+            item_id, held = conn.slots[grid]
+            if held - count <= 0:
+                conn.slots.pop(grid)
+                conn.me_.free += 1
+            else:
+                conn.slots[grid] = (item_id, held - count)
+            return True
+        conn.sell_to_npc = sell
+        return conn
+
+    def test_a_full_bag_sells_junk_and_keeps_valuables_then_goes_back_to_playing(self):
+        bag = {0: (4396, 9), 1: (20, 1), 2: (3844, 1), 3: (CAKE_ID, 20)}
+        conn = self._conn(cakes=20, bag=bag)
+        events = []
+        buyer = LiveCakeBuyer(conn, log=lambda *_: None, event=lambda k, **f: events.append((k, f)))
+        results = _run(buyer, seconds=120)
+        self.assertEqual(sorted(g for g, _n in conn.sales), [0, 1])
+        self.assertIn(2, conn.slots, "a valuable item was sold")
+        self.assertIn(3, conn.slots, "cakes were sold")
+        self.assertNotIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent, "enough cakes: nothing bought")
+        self.assertTrue(any(k == "sold_junk" for k, _f in events))
+        self.assertFalse(results[-1])
+        self.assertEqual(conn.deleted, [], "selling, not deleting")
+
+    def test_sells_first_then_buys_cakes_in_the_same_visit(self):
+        conn = self._conn(cakes=0, bag={0: (4396, 9), 1: (20, 1)})
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=150)
+        self.assertEqual(len(conn.sales), 2)
+        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+
+    def test_materials_a_mission_names_or_unknown_scripts_are_not_sold(self):
+        for refs_known, refs in ((True, (4396,)), (False, ())):
+            conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (4422, 2)}, refs_known=refs_known, refs=refs)
+            buyer = LiveCakeBuyer(conn, log=lambda *_: None)
+            _run(buyer, seconds=120)
+            self.assertNotIn(0, [g for g, _n in conn.sales])
+            if not refs_known:
+                self.assertEqual(conn.sales, [], "without the mission scripts no material is sold")
+
+    def test_a_bag_with_room_and_enough_cakes_never_visits(self):
+        conn = self._conn(cakes=20, bag={0: (4396, 9)}, free=5)
+        self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=20)))
+        self.assertEqual((conn.moves, conn.sales), ([], []))
+
+    def test_a_refused_sale_fails_closed(self):
+        conn = self._conn(cakes=20, bag={0: (20, 1)})
+        conn.sell_to_npc = lambda npc, grid, count: True          # sent, but the bag never changes
+        buyer = LiveCakeBuyer(conn, log=lambda *_: None)
+        results = _run(buyer, seconds=120)
+        self.assertFalse(results[-1])
+        self.assertGreater(buyer.failed_until, 0)
+
+
+class SalePacket(unittest.TestCase):
+    def test_the_sale_packet_matches_the_client(self):
+        try:
+            from topbots.adapter_top import CM_REQUEST_TRADE, TopConnection
+        except ImportError:
+            self.skipTest("adapter needs cryptography")
+        conn = TopConnection.__new__(TopConnection)
+        conn.poll = lambda: None
+        conn._entities = {77: SimpleNamespace(kind="npc")}
+        conn.trade_pages = {77: {}}
+        conn._bag_known, conn._bag = True, {5: (20, 3)}
+        sent = []
+        conn._send = lambda cmd, payload: sent.append((cmd, payload))
+        self.assertTrue(conn.sell_to_npc(77, 5, 2))
+        self.assertEqual(sent, [(CM_REQUEST_TRADE, struct.pack(">IH", 77, 309) + bytes((0, 5, 2)))])
+        self.assertFalse(conn.sell_to_npc(77, 5, 4), "more than the stack holds")
+        self.assertFalse(conn.sell_to_npc(77, 6, 1), "empty grid")
+        conn.trade_pages = {}
+        self.assertFalse(conn.sell_to_npc(77, 5, 1), "no shop page open")
 
 
 if __name__ == "__main__":

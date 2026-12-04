@@ -94,6 +94,7 @@ CM_FUNC_ITEM = 303
 CM_REQUEST_TRADE = 308
 CM_TRADE_ITEM = 309
 
+ROLE_TRADE_SALE = 0     # NpcSdk.lua MsgProc: sale, then bag grid and count (CCharacter::SafeSale)
 ROLE_TRADE_BUY = 1
 TRADE_GOODS = 2
 
@@ -1575,6 +1576,23 @@ class TopConnection:
                    + bytes((ROLE_TRADE_BUY, item_type, item_index, target_grid, count)))
         self._send(CM_REQUEST_TRADE, payload)
         return True
+    def sell_to_npc(self, npc_id: int, grid: int, count: int) -> bool:
+        """Sell one bag stack to a visible NPC whose shop page the server has sent.
+
+        Layout from the client's CS_Sale and NpcSdk.lua: npc id, CMD_CM_TRADEITEM, ROLE_TRADE_SALE,
+        bag grid, count. The server checks tradability itself (CCharacter::SafeSale).
+        """
+        self.poll()
+        npc_id, grid, count = int(npc_id), int(grid), int(count)
+        npc = self._entities.get(npc_id)
+        held = self._bag.get(grid)
+        if (npc is None or npc.kind != "npc" or npc_id not in self.trade_pages or not self._bag_known
+                or held is None or not 1 <= count <= min(255, held[1]) or not 0 <= grid <= 255):
+            return False
+        payload = _u32(npc_id) + _u16(CM_TRADE_ITEM) + bytes((ROLE_TRADE_SALE, grid, count))
+        self._send(CM_REQUEST_TRADE, payload)
+        return True
+
     def return_to_spawn(self) -> bool:
         """Use the source-defined Old Ticket only when its item-table type is verified."""
         ticket = self.items.get(3141)
