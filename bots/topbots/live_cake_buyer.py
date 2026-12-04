@@ -111,10 +111,13 @@ class LiveCakeBuyer:
                                  if item == CAKE_ID and qty < stack_max)
                 if cake_space <= 0:
                     discard = getattr(c, "discard_one_safe_stack", None)
+                    free_before_delete = c.me().bag_free()
                     ok, name = discard() if callable(discard) else (False, None)
                     if not ok:
                         return self._fail(now, "bag full; no safe-to-delete general materials")
-                    self.cleanup_free_before = c.me().bag_free()
+                    # Snapshot before sending the async delete action: a fast bag update can
+                    # arrive before the next tick, and a post-send baseline would miss it.
+                    self.cleanup_free_before = free_before_delete
                     self.cleanup_name = str(name or "general material")
                     self.phase = "cleanup"
                     self.wait_until = now + 6

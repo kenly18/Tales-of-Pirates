@@ -231,7 +231,7 @@ class _State:
     seen_failures: int = 0
     seen_stalls: int = 0                              # kit stall events already logged
     hurt_sig: tuple | None = None                     # (x, y) while hurt; incoming damage is not progress
-    hurt_hp: int | None = None                        # last HP; only a rise counts as recovery
+    hurt_hp: int | None = None                        # HP when the clock started; recovery = above it by a margin
     hurt_since: float | None = None
     hurt_stage: int = 0                               # 0 none, 1 stepped away, 2 walking to town, 3 gave up
     hurt_walk_at: float = -1e9
@@ -752,7 +752,8 @@ class PartyMember:
         45 s: step away from whatever is near (breaks a stuck fight state). 120 s: walk to the
         map's town point on foot, a leg every 6 s (the Old Ticket is refused under 50% HP,
         and move_to sends only the first leg). 10 min: say so loudly; a person or the runner
-        decides. Any change in HP or position resets it, so a fight that is going on is left alone.
+        decides. Moving, or HP recovering above where the clock started (by 2% of max HP), resets it;
+        taking damage does not, so a character that is being hit still gets pulled out.
         """
         c, st = self.conn, self.state
         me = c.me()
@@ -760,12 +761,12 @@ class PartyMember:
             st.hurt_since, st.hurt_sig, st.hurt_hp, st.hurt_stage = None, None, None, 0
             return False
         sig = (round(me.x / 100), round(me.y / 100))
-        healed = st.hurt_hp is not None and me.hp > st.hurt_hp
+        # Recovery means HP above where the clock started, by a margin: a +1 regeneration tick
+        # between two hits is not recovery while the net trend is still down.
+        healed = st.hurt_hp is not None and me.hp > st.hurt_hp + max(1, 0.02 * me.max_hp)
         if st.hurt_sig != sig or st.hurt_since is None or healed:
             st.hurt_sig, st.hurt_hp, st.hurt_since, st.hurt_stage = sig, me.hp, now, 0
             return False
-        # A lower HP sample means danger is worsening, not that the character made progress.
-        st.hurt_hp = me.hp
         waited = now - st.hurt_since
         event = getattr(self, "_event", None)
         if waited >= HURT_GIVE_UP_AFTER:
