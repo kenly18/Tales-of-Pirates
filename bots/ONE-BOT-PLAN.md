@@ -85,10 +85,11 @@ The base is `main`. On 2026-12-01 its bot code parses and all 144 tests pass.
 | C0 base | Done: PR #11 merged (`08c5e65`). |
 | C1 plays without an AI | Done in PR #11. Not yet shown live: needs the first live run (C7). |
 | C2 reflex and legs | Partly: PR #15 added a stopgap (bounded potion retries, a hurt watchdog that steps away then walks to town, elite spawns never chosen as hunting spots). The real `SafetyReflex` and travel port from PR #5 is still to do. |
-| C3 grounds, level phase | Done in PR #11 (level 45, Argent to Forsaken City). |
+| C3 level phase and portal | Done in PR #11 (phase 45, Argent portal to Forsaken City). Entry narrowed to "every member at 45" in PR #19 (pending review). |
+| C3 grounds and spawn search | To do: mixed hunting grounds and the spawn-point search from PR #5 are not ported. |
 | C3b parties share one goal | To do. |
-| C3c party roles, cakes, healer | Cakes done: PR #15 restocks per character at Ditto (cake-only, one bag stack freed only if it is junk and unused by any mission). Leader/healer rules to do. |
-| C7 live acceptance | Not started. Needs the server running; patch 013 (per-character item throttle) is not confirmed on the running GameServer. First run: one character, watched live, then the 20. |
+| C3c party roles, cakes, healer | Cakes in Argent done: PR #15 restocks per character at Ditto (cake-only, one bag stack freed only if it is junk and unused by any mission). Restock for a character already inside Forsaken City is not done (no return/re-entry route yet); until it is, the pre-entry supply rule in C3c applies. Leader/healer rules to do. |
+| C7 live acceptance | Not started. Needs the server running; patch 013 (per-character item throttle) is not confirmed on the running GameServer. First run: one character, watched live, then 50 (D-S5). The level 1 to 45 journey (C7) is the capstone and stays incomplete until it passes live. |
 
 Every step above that says "to do" is one small PR with its own record, as before.
 
@@ -99,7 +100,7 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
 ### C0: Start from the healthy base
 
 - **Update 2026-12-04: PR #11 is now the base.** `kenly18-bot-progression-core` (draft, 152 tests pass, ChatGPT agrees at `81c8021`) already does most of C1 and the phase part of C3: `character_ai_provider = "none"` by default, the AI stale-check no longer logs the world out (E2), every character is ticked without a fresh AI action (E1), self-care and the career goal are back, `level_phase = 45` caps the grounds, and a level-45 eligible party walks to the Forsaken City portal. Merge it first (both AGREE), then build the rest on top of it.
-- **Overlaps to settle before more building.** PR #12 (`smart-bot-runtime`, base `go-live-server-build`, conflicting) reworks travel and safety, which is C2. PR #13 (`consolidate-scripted-bots`) adds a second runner, `run_scripted_party.py`, with its own level-45 route, and deletes `run_live.py` and the World start files. Two runners and two Forsaken City routes break "one bot type". The owner decides which runner stays. Claude's recommendation: the rule-based mind in `run_world.py` stays (PR #11), and anything useful in #12 and #13 (travel, safety, shopping, class steps) is rebased onto it as its own small PR.
+- **Runner: decided (owner, 2026-12-04, D-S4).** `run_world.py` (PR #11) is the one runner. PR #13's scripted fleet is not the direction. Anything useful in PR #12 and #13 (travel, safety, shopping, class steps) comes later as its own small PR onto `run_world.py`; PR #15 already did this for the cake shop.
 - Branch `chatgpt/one-bot` from `main` (with PR #11 merged), and run the suite.
 - Take PR #5's `safety.py`, `travel.py` and `grounds.py` from `claude/wp-2-orders-executor`, plus the tests named in C2 and C3.
 - Take PR #9's `_listen` logic from `claude/play-with-owner`.
@@ -156,7 +157,7 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
    - The pinned upstream source opens the portal on `magicsea`, only at hours 02, 06, 10, 14, 18 and 22 (`abandonedcity/ctrl.lua`), and `entry.lua` admits levels 30 to 45 only.
    - **Go-Live changes that.** Patch 006 moves the entry to `garner` (Argent City) and opens it all the time; patches 011 and 012 fix its look and the arrival point. So on this server the route is one map: walk to the portal actor in Argent, then the map changes to `abandonedcity`. There is no boat leg and no timed window to wait for.
    - The bot must use the portal actor's server-synchronized position (`event_name == "Forsaken City"`), stop inside the 350-unit touch range (it stops within 100), and never guess coordinates or send an unverified interaction packet. If the actor isn't synchronized it waits and logs `forsaken_entry_unseen`.
-   - The whole party must be level 30 to 45 and a safe Forsaken City ground must exist, or it doesn't go.
+   - The character and every party member must be level 45 (the phase level), and a safe Forsaken City ground must exist, or it doesn't go. The server's 30 to 45 range is for players only (PR #19).
    - **Still open, tracked, not claimed done:** the route starts only from Argent. Other maps, the upstream timed Shaitan portal and boat itineraries are not supported. Until a map-route graph exists, a level-45 bot that is not in Argent rests safely. Little Daniel's generator recipe can't be verified (the pinned `NpcScript01.lua` is a broken symlink), so no cost is asserted.
 4. Tests: port PR #5's `GroundTests` (joining into mixed regions within a level band; any listed monster at a safe level). Add hunting that works through a ground's spawn points when nothing is in sight, and the phase cap.
 
@@ -166,7 +167,7 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
 - **Low HP never removes a member.** It steps back, heals, uses food or goes to town, then walks back to the leader and stays in the party.
 - **A member leaves only for a lasting reason:**
   - the party's ground is too low a level to give it real xp;
-  - the ground is too high or the level gate (30 to 45 for Forsaken City) no longer fits it;
+  - the ground is too high or the level gate (45 for Forsaken City) no longer fits it;
   - it can't keep up, or it has had no progress for a long time;
   - its own goal has changed for good (class change, a quest).
   It tells the party and leaves cleanly, and may join another.
@@ -183,6 +184,7 @@ Parties will carry cakes, and some will have a Herbalist, who can heal and attac
 - **Cakes and food.** Cake heals 180 HP with a 1 s cooldown (E9, from the item table). Each member carries some and eats one when its HP drops, without leaving the fight and not while the healer is already healing it. A member who runs out of cakes goes to town alone and rejoins; the rest of the party keeps hunting (owner decision, 2026-12-04).
 - **Restocking is per member.** Only the member who is low on cakes (or SP) goes to town, then walks back to the leader. The party does not stop or go back together. If the healer is the one leaving, the others are told, and they hunt more carefully (lower ground, more cakes each) until it returns.
 - **Safety still wins.** A member whose HP stays low despite the healer and cakes steps back and rejoins later (C3b).
+- **Forsaken City supply (pending).** Cake restock works only in Argent (PR #15). Until a return and re-entry route exists, the pre-entry rule is: every member tops up to 20 cakes in Argent before walking to the portal, and a member that runs out inside Forsaken City hunts only the gentlest ground and rests to heal; at 0 cakes and under 40% HP for long, the hurt watchdog applies. Restock from inside Forsaken City (leave, buy, re-enter, rejoin) is a later package and must be tested live before it is claimed.
 - Tests: the healer heals the lowest-HP member first and uses Group Heal for two; the healer attacks only when everyone is healthy; a member eats a cake under its threshold and not above it; a member with no cakes leaves for town alone and the party keeps hunting; a party with a healer is allowed a higher ground than the same party without one.
 
 ### C4: It hears and answers (the only new code)
@@ -290,7 +292,7 @@ Do this after C1-C5 are merged, as one commit. Git history keeps everything.
 
 ### C7: Live acceptance
 
-Run 1 character for 1 hour, then 5 characters for 2 hours, then all 20 for an evening. After each run:
+Run 1 character for 1 hour, then 5 characters for 2 hours, then 50 for an evening (D-S5; 100 when a bigger log sample is wanted). After each run:
 
 - **From `report.py`:**
   - deaths per hour;
@@ -305,10 +307,20 @@ Run 1 character for 1 hour, then 5 characters for 2 hours, then all 20 for an ev
   - response time;
   - repeats.
 - **Forsaken City gate (the capstone goal stays "incomplete" until this passes live):**
-  - an eligible party (all level 30 to 45) in Argent walks to the synchronized portal actor, the map changes to `abandonedcity`, and it hunts a mind-approved ground;
-  - a character outside the 30 to 45 window, or a party with one ineligible member, does not enter;
+  - an eligible party (every member level 45) in Argent walks to the synchronized portal actor, the map changes to `abandonedcity`, and it hunts a mind-approved ground;
+  - a character below 45, or a party with any member below 45, does not enter;
   - with the actor not synchronized, it waits and logs `forsaken_entry_unseen` instead of guessing;
   - a character at level 45 never levels past the gate (it disengages outside Forsaken City).
+- **The level 1 to 45 journey (the owner's goal; capstone, incomplete until it passes live).** Start fresh level-1 characters and record, for each, the time and any failure and recovery at every milestone:
+  1. leaves the start town and levels on safe grounds (deaths per hour, stuck time);
+  2. opens the Newbie Chest and learns its first skill books;
+  3. takes the level-9 class change at Peter (or its class NPC) and spends stat points;
+  4. upgrades gear from chests, drops and shops, and changes zones as it outgrows them;
+  5. takes the level-40 promotion;
+  6. reaches 45 and stops levelling outside Forsaken City;
+  7. joins or forms an all-45 party, tops up cakes, walks to the Argent portal and enters;
+  8. farms Forsaken City for at least an hour with no wipe, restocking under the rule above.
+  Each step that fails gets its own fix and its own small PR. Tracking: `report.py` levels and career steps, `LIVE-TEST-LOG.md` per run.
 - **The owner's own look:** does it play and talk like a person?
 
 Record each run in `LIVE-TEST-LOG.md`.
@@ -341,7 +353,7 @@ Record each run in `LIVE-TEST-LOG.md`.
 - **D-S1, Rule 0: decided 2026-12-04, option B, amended the same day: no timer.** A named supervisor holds the lease, and that is the owner by default. `Start-World.bat` checks the owner in and the lease lasts until he stops the world (`Stop-World.bat`, Ctrl+C or the STOP file), not for a set number of hours. The lease is cleared when the runner exits, so a forgotten window does not leave a stale check-in. Every runner must check the lease (`run_scripted_party.py` does not today), or be retired. The wording change to COORDINATION.md, README, MANAGING and `Start-World.bat` is its own small PR, because Rule 0 is the owner's rule.
   Rule 0 text to propose: *"No supervisor, no bots. Live characters run only through `bots/run_world.py` while a named supervisor (the owner, Claude, ChatGPT or, later, an AI manager) holds the lease; it ends when the owner stops the world or the runner exits."*
 - **D-S2, level phase: decided 2026-12-04.** Phase 45, and Forsaken City only at level 45 (not from 30), because characters die too fast at 30. PR #11 already does this: it enters only at level 45, with the whole party between 30 and 45. `PROGRESSION-PLAN.md` now notes that the 30–45 range is for players and the bots enter at 45.
-- **D-S4, one runner.** PR #13's scripted fleet and PR #11's `run_world.py` are two runners. Keep `run_world.py` (recommended), or keep the scripted fleet?
+- **D-S4, one runner: decided 2026-12-04.** Keep `run_world.py` (PR #11). PR #13's scripted fleet is not the direction; useful pieces of #12/#13 come later as small PRs onto `run_world.py`. Running 50 or 100 characters is done through `run_world.py` too (D-S5).
 - **D-S3, the AI stays off for now (owner, 2026-12-04).** Ollama on the owner's PC is still slow, so the bots play on their own rule-based mind only (`character_ai_provider = "none"`). The order is: make that bot as good as it can be (the packages above), then revisit an AI manager when a faster option exists; turning it on is a setting, checked against the C7 numbers before and after, not a rebuild. "Scripted" here means the one rule-based mind in `run_world.py`, not PR #13's scripted fleet.
 - **D-S5, how many bots (owner, 2026-12-04).** One bot type; the count is only a setting. Use 50 on the owner's PC to keep it fast and up to 100 when a big log sample is wanted. Every character runs the same rules, so a bigger run just gives more evidence. `run_world.py` runs all of them in one process; its login time and CPU use at 50 and 100 have not been measured and are part of C7.
 
