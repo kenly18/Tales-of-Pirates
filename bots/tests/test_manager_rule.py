@@ -21,8 +21,9 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "tests"))
 
 import manage  # noqa: E402
-from topbots.manager import (IntentBox, LlamaPlanner, ManagerLease, read_lease,
-                             write_lease)  # noqa: E402
+from topbots.manager import (HEARTBEAT_MAX_AGE, IntentBox, LlamaPlanner, ManagerLease,  # noqa: E402
+                             beat_supervisor_lease, read_lease, release_supervisor_lease,
+                             write_lease, write_supervisor_lease)
 from topbots.mind import Intent  # noqa: E402
 
 try:
@@ -40,7 +41,7 @@ class LeaseTests(unittest.TestCase):
     def test_nobody_checked_in_means_not_managed(self):
         ok, who, _, why = read_lease(self.path, NOW)
         self.assertFalse(ok)
-        self.assertIn("no AI manager", why)
+        self.assertIn("no supervisor", why)
 
     def test_a_check_in_is_valid_until_it_runs_out(self):
         write_lease(self.path, "ChatGPT", 2, "testing", wall=NOW)
@@ -255,9 +256,40 @@ character = "Bram"
             rows += [json.loads(line) for line in f.read_text().splitlines()]
         return [r for r in rows if r["type"] == kind]
 
+    def test_the_owner_supervises_until_stopped_and_the_lease_is_gone_afterwards(self):
+        import run_world
+        self.argv = self.argv + ["--supervisor", "Owner"]
+        with patch.object(run_world, "HEARTBEAT_EVERY", 0.5):
+            text = self.run_world(5)
+        self.assertEqual({r["bot"] for r in self.events("login")}, {"Ayla", "Bram"}, text)
+        self.assertFalse((self.data / "manager.json").exists(), "the lease must be released on exit")
+
+    def test_checkout_during_an_owner_session_logs_everyone_off_for_good(self):
+        import run_world
+        self.argv = self.argv + ["--supervisor", "Owner"]
+
+        def checkout():
+            time.sleep(4.0)
+            (self.data / "manager.json").unlink(missing_ok=True)
+        with patch.object(run_world, "HEARTBEAT_EVERY", 0.5):
+            text = self.run_world(10, during=checkout)
+        self.assertIn("no longer renewing", text)
+        offs = [r for r in self.events("logout") if "no supervisor" in r.get("reason", "")]
+        self.assertEqual({r["bot"] for r in offs}, {"Ayla", "Bram"}, text)
+        self.assertFalse((self.data / "manager.json").exists())
+
+    def test_a_failed_start_leaves_no_lease(self):
+        import run_world
+        bad = self.world.read_text(encoding="utf-8").replace('data_dir = "data"', 'data_dir = "data"\nsociety_every_seconds = 0')
+        self.world.write_text(bad, encoding="utf-8")
+        self.argv = self.argv + ["--supervisor", "Owner"]
+        with self.assertRaises(SystemExit):
+            self.run_world(2)
+        self.assertFalse((self.data / "manager.json").exists())
+
     def test_without_a_manager_nobody_logs_in(self):
         text = self.run_world(4)
-        self.assertIn("no AI manager", text)
+        self.assertIn("no supervisor", text)
         self.assertEqual(self.events("login"), [])
 
     def test_a_check_in_brings_them_online_and_its_end_logs_them_off(self):
@@ -268,10 +300,88 @@ character = "Bram"
             (self.data / "manager.json").unlink()
         text = self.run_world(14, during=manager)
         self.assertEqual({r["bot"] for r in self.events("login")}, {"Ayla", "Bram"}, text)
-        offs = [r for r in self.events("logout") if "no AI manager" in r.get("reason", "")]
+        offs = [r for r in self.events("logout") if "no supervisor" in r.get("reason", "")]
         self.assertEqual({r["bot"] for r in offs}, {"Ayla", "Bram"}, text)
         # They logged out the way the client does (CMD_CM_LOGOUT), not by dropping the line.
         self.assertEqual(sorted(self.gate.logouts), ["f1", "lead"], text)
+
+
+class SupervisorLeaseTests(unittest.TestCase):
+    """Rule 0 amended 2026-12-04: the owner supervises until he stops the world."""
+
+    def setUp(self):
+        self.path = Path(tempfile.mkdtemp()) / "manager.json"
+
+    def test_an_until_stopped_lease_has_no_end_time_while_it_keeps_beating(self):
+        data = write_supervisor_lease(self.path, "Owner", wall=NOW)
+        ok, who, until, why = read_lease(self.path, NOW + timedelta(hours=30))
+        self.assertFalse(ok, "30 hours with no beat must not count")
+        later = NOW
+        for _ in range(500):                                       # 500 beats, 10 s apart: well over 12 hours
+            later += timedelta(seconds=10)
+            beat_supervisor_lease(self.path, data, later)
+        ok, who, until, why = read_lease(self.path, later + timedelta(seconds=5))
+        self.assertTrue(ok, why)
+        self.assertEqual((who, until), ("Owner", None))
+        self.assertIn("until the world is stopped", why)
+
+    def test_a_runner_that_stopped_beating_loses_the_lease(self):
+        write_supervisor_lease(self.path, "Owner", wall=NOW)
+        ok, _w, _u, why = read_lease(self.path, NOW + timedelta(seconds=HEARTBEAT_MAX_AGE + 5))
+        self.assertFalse(ok)
+        self.assertIn("stopped answering", why)
+
+    def test_a_beat_without_a_timezone_or_missing_is_refused(self):
+        self.path.write_text(json.dumps({"manager": "Owner", "mode": "until_stopped", "beat": "2026-12-04T10:00:00"}))
+        self.assertFalse(read_lease(self.path, NOW)[0])
+        self.path.write_text(json.dumps({"manager": "Owner", "mode": "until_stopped"}))
+        self.assertFalse(read_lease(self.path, NOW)[0])
+
+    def test_release_removes_only_this_processs_lease(self):
+        mine = write_supervisor_lease(self.path, "Owner", wall=NOW)
+        other = dict(mine, token="someone-else")
+        self.assertFalse(release_supervisor_lease(self.path, other))
+        self.assertTrue(self.path.exists())
+        self.assertTrue(release_supervisor_lease(self.path, mine))
+        self.assertFalse(self.path.exists())
+        write_lease(self.path, "ChatGPT", 2, wall=NOW)             # a timed check-in is never released this way
+        self.assertFalse(release_supervisor_lease(self.path, mine))
+        self.assertTrue(self.path.exists())
+
+    def test_a_beat_after_checkout_does_not_bring_the_lease_back(self):
+        mine = write_supervisor_lease(self.path, "Owner", wall=NOW)
+        self.path.unlink()                                          # manage.py checkout
+        self.assertFalse(beat_supervisor_lease(self.path, mine, NOW + timedelta(seconds=10)))
+        self.assertFalse(self.path.exists())
+
+    def test_a_second_owner_session_takes_over_and_the_first_cannot_touch_it(self):
+        first = write_supervisor_lease(self.path, "Owner", wall=NOW)
+        second = write_supervisor_lease(self.path, "Owner", wall=NOW + timedelta(seconds=5))
+        self.assertNotEqual(first["token"], second["token"])
+        self.assertFalse(beat_supervisor_lease(self.path, first, NOW + timedelta(seconds=10)))
+        self.assertFalse(release_supervisor_lease(self.path, first))
+        self.assertEqual(json.loads(self.path.read_text())["token"], second["token"])
+        self.assertTrue(beat_supervisor_lease(self.path, second, NOW + timedelta(seconds=10)))
+
+    def test_the_timed_check_in_still_expires_and_is_capped(self):
+        write_lease(self.path, "ChatGPT", 2, wall=NOW)
+        self.assertTrue(read_lease(self.path, NOW + timedelta(hours=1))[0])
+        self.assertFalse(read_lease(self.path, NOW + timedelta(hours=3))[0])
+
+    def test_the_runner_lease_object_follows_the_beat_and_the_checkout(self):
+        data = write_supervisor_lease(self.path, "Owner", wall=NOW)
+        lease = ManagerLease(self.path, every=0.0)
+        wall = datetime.now(timezone.utc).astimezone()
+        beat_supervisor_lease(self.path, data, wall)
+        self.assertTrue(lease.check(1.0, wall))
+        self.assertIsNone(lease.describe()["until"])
+        self.path.unlink()                                          # manage.py checkout
+        self.assertFalse(lease.check(2.0, wall))
+
+    def test_start_world_bat_names_the_owner_as_supervisor(self):
+        bat = (HERE / "Start-World.bat").read_text(encoding="utf-8", errors="replace")
+        self.assertIn("--supervisor Owner", bat)
+        self.assertNotIn("checkin --by", bat)
 
 
 if __name__ == "__main__":

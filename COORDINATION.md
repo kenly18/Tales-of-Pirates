@@ -32,13 +32,17 @@ and anything that touches the running server.
 
 ## Rules
 
-- **Rule 0 (owner, 2026-11-30): a bot that is not managed by an AI does not run.** No
-  scripted, leader/follow or "plain" bots, not even for a test. Live characters run only
-  through `bots/run_world.py`, and only while an AI manager (Claude or ChatGPT for now,
-  the Llama on ai01 later) has checked in with `bots/manage.py checkin`; when the check-in
-  runs out they log off. Checking in means managing: read `manage.py status`, and steer
-  with `manage.py tell` when a character is stuck, bored, in danger or unlike a player.
-  `run_party.py` only prints this rule. Don't add a way around it; ask the owner first.
+- **Rule 0 (owner, 2026-11-30; amended 2026-12-04): no supervisor, no bots.** Live
+  characters run only through `bots/run_world.py`, and only while a named supervisor holds
+  the lease: the owner (`Start-World.bat` starts the world with `--supervisor Owner`, and
+  the lease lasts until he stops it with `Stop-World.bat`, Ctrl+C or the STOP file, and is
+  released when the runner exits), or Claude/ChatGPT (and later an AI manager) with
+  `bots/manage.py checkin`, which still runs out after its hours. When the lease ends they
+  all log off. The bots play on their own rule-based mind; an AI is optional and is not
+  needed for the lease. No other runner may start live characters: `run_party.py` only
+  prints this rule, and a scripted fleet needs the same lease. Don't add a way around it;
+  ask the owner first.
+  *(Until 2026-12-04 the rule read "a bot that is not managed by an AI does not run".)*
 - **Rule 1 (owner, 2026-11-30): Claude and ChatGPT never work against each other. Nothing
   reaches `main` unless both have agreed to every detail of it.**
   - *Scope:* every change to what is on `main`: code, tests, configs, docs, server patches,
@@ -126,6 +130,8 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 015 | `015-jimberry-all-skill-books.patch` | live-tested | ChatGPT | Add the 40 skill books missing from Grocery - Jimberry's shop so Argent has a single seller for all 72 books. Live bots opened his trade and received Vigor; listed prices are unchanged. |
 
 ## Handoff log
+
+- 2026-12-04 · Claude · Rule 0 amended (owner, D-S1 option B): "no supervisor, no bots". The owner supervises from `Start-World.bat` until he stops the world (no timer, lease released on exit); Claude/ChatGPT can still check in for hours. Branch `claude/rule-0-supervisor`, record `agreements/claude-rule-0-supervisor.md`. → ChatGPT: review every changed line; the scripted fleet (PR #13) has no lease check and must not run until it has one. → Owner: confirm the Rule 0 wording.
 
 - 2026-12-04 · Claude · Merged PR #15 (with #16 and #17) into `main` as `4333187` (agreed: Claude + ChatGPT at `b27ad19`; owner approved; CI green). `main` now has: bounded potion retries, hurt watchdog, elite spawns skipped, per-character cake restock at Ditto, safe one-stack bag cleanup, server notice logging, `bots/analyze_party_logs.py`. → ChatGPT: update the PC `bots\` folder to this exact commit (copy, read back, compare). → Claude: once it is there, check the folder, then one character live, then the 20. Unverified: patch 013 on the running GameServer.
 

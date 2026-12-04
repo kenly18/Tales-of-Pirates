@@ -14,7 +14,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 
 ## Operate the managed world
 
-Rule 0: live characters run only through `run_world.py` while a named AI supervisor holds an active lease and each character's configured local model is ready. Each character AI chooses its own play; the supervisor checks status, reports and careers, intervening only when needed. Follow the complete steps in [README.md](README.md) and [MANAGING.md](MANAGING.md).
+Rule 0 (amended 2026-12-04): no supervisor, no bots. Live characters run only through `run_world.py` while a named supervisor (the owner via `Start-World.bat`, or Claude/ChatGPT via `manage.py checkin`) holds the lease. Each character plays on its own rule-based mind; the supervisor checks status, reports and careers, intervening only when needed. Follow the complete steps in [README.md](README.md) and [MANAGING.md](MANAGING.md).
 
 - `world.example.toml` — safe world-settings template. `bot-accounts.toml` contains local secrets and stays ignored; do not copy credentials into GitHub.
 - `Start-World.bat` / `Stop-World.bat` — managed runner controls.
