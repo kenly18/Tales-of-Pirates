@@ -230,7 +230,8 @@ class _State:
     bag_full_until: float = -1e9
     seen_failures: int = 0
     seen_stalls: int = 0                              # kit stall events already logged
-    hurt_sig: tuple | None = None                     # (HP, x, y) while hurt: unchanged = stalled
+    hurt_sig: tuple | None = None                     # (x, y) while hurt; incoming damage is not progress
+    hurt_hp: int | None = None                        # last HP; only a rise counts as recovery
     hurt_since: float | None = None
     hurt_stage: int = 0                               # 0 none, 1 stepped away, 2 walking to town, 3 gave up
     hurt_walk_at: float = -1e9
@@ -756,12 +757,15 @@ class PartyMember:
         c, st = self.conn, self.state
         me = c.me()
         if not me.max_hp or me.dead or me.hp_pct() >= HURT_STALL_PCT:
-            st.hurt_since, st.hurt_sig, st.hurt_stage = None, None, 0
+            st.hurt_since, st.hurt_sig, st.hurt_hp, st.hurt_stage = None, None, None, 0
             return False
-        sig = (me.hp, round(me.x / 100), round(me.y / 100))
-        if st.hurt_sig != sig or st.hurt_since is None:
-            st.hurt_sig, st.hurt_since, st.hurt_stage = sig, now, 0
+        sig = (round(me.x / 100), round(me.y / 100))
+        healed = st.hurt_hp is not None and me.hp > st.hurt_hp
+        if st.hurt_sig != sig or st.hurt_since is None or healed:
+            st.hurt_sig, st.hurt_hp, st.hurt_since, st.hurt_stage = sig, me.hp, now, 0
             return False
+        # A lower HP sample means danger is worsening, not that the character made progress.
+        st.hurt_hp = me.hp
         waited = now - st.hurt_since
         event = getattr(self, "_event", None)
         if waited >= HURT_GIVE_UP_AFTER:

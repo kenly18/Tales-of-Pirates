@@ -17,6 +17,7 @@ real ones are in the server's Lua scripts, which are not read yet.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,7 +43,7 @@ POTION_TYPES = {31}
 SCROLL_TYPES = {36}
 GENERAL_TYPES = {41}
 
-COL_TYPE, COL_TRADE, COL_PICK, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 20, 22, 24
+COL_TYPE, COL_TRADE, COL_PICK, COL_DELETE, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 19, 20, 22, 24
 # CItemRecord column order (ItemRecord.cpp): price, body types, level, jobs, title, fame,
 # equip slots (szAbleLink). Jobs "-1" means any job.
 COL_BODY, COL_JOBS, COL_SLOTS = 23, 25, 28
@@ -61,6 +62,7 @@ class LiveItem:
     bodies: tuple = ()             # character models (1-4) that can wear it
     jobs: tuple = ()               # job IDs; (-1,) is any job
     slots: tuple = ()              # equipment slots it can go in (enumEQUIP_*)
+    deletable: bool = False         # ItemInfo column 19; server permits whole-stack deletion
 
     def wearable_by(self, job: int, body: int, level: int) -> bool:
         """Mirror of CCharacter::CanEquipItem: body type, then level, then job."""
@@ -129,7 +131,8 @@ class ItemTable:
                 pickable=_int(fields, COL_PICK, 1) == 1, stack=max(1, _int(fields, COL_STACK, 1)),
                 price=_int(fields, COL_PRICE), level=_int(fields, COL_LEVEL),
                 bodies=tuple(b for b in _ints(fields, COL_BODY) if b > 0),
-                jobs=_ints(fields, COL_JOBS), slots=tuple(x for x in _ints(fields, COL_SLOTS) if x >= 0))
+                jobs=_ints(fields, COL_JOBS), slots=tuple(x for x in _ints(fields, COL_SLOTS) if x >= 0),
+                deletable=_int(fields, COL_DELETE) == 1)
         return cls(items)
 
     def get(self, item_id: int) -> LiveItem | None:
@@ -157,9 +160,44 @@ class LiveAppraiser:
     """What a careful player would do with each item, from the real table only."""
 
     def __init__(self, table: ItemTable, potion_goal: int = 10, stall_price: int = 500,
-                 has_stall: bool = True):
+                 has_stall: bool = True, resource_dir: str | Path | None = None):
         self.table, self.potion_goal = table, potion_goal
         self.stall_price, self.has_stall = stall_price, has_stall
+        self._script_refs_known = False
+        self._script_item_refs: frozenset[int] = frozenset()
+        if resource_dir is not None:
+            self._script_item_refs, self._script_refs_known = _script_item_references(
+                table, Path(resource_dir) / "script")
+
+    def safe_to_discard(self, item_id: int) -> bool:
+        """Only delete cheap, explicitly deletable general drops unused by mission scripts."""
+        item = self.table.get(int(item_id))
+        if item is None or not self._script_refs_known:
+            return False
+        if item.type not in GENERAL_TYPES or not item.deletable or not (1 <= item.price <= 50):
+            return False
+        if item.id in self._script_item_refs:
+            return False
+        protected_terms = ("gem", "voucher", "crystal", "catalyst", "stabiliz", "strengthen",
+                           "forge", "fairy", "ticket", "berry", "fruit", "cake", "book", "chest",
+                           "apparel", "fashion", "scroll", "potion", "card", "coin", "token",
+                           "medal", "statue", "event", "rare", "lucky", "mystic", "demonic",
+                           "mine", "crab", "wing", "mushroom", "heart", "wood", "ore")
+        name = item.name.casefold()
+        return not any(term in name for term in protected_terms)
+
+    def discard_candidate(self, bag_slots: dict[int, tuple[int, int]], blocked=()):
+        """Return the lowest-value safe stack first, or None."""
+        blocked_ids = set(blocked)
+        candidates = []
+        for grid, (item_id, count) in bag_slots.items():
+            item = self.table.get(item_id)
+            if count > 0 and item_id not in blocked_ids and self.safe_to_discard(item_id):
+                candidates.append((item.price, -count, int(grid), item_id, count, item.name))
+        if not candidates:
+            return None
+        _price, _count, grid, item_id, count, name = min(candidates)
+        return grid, item_id, count, name
 
     def judge(self, item_id: int, me) -> Verdict:
         item = self.table.get(item_id)
@@ -193,3 +231,56 @@ class LiveAppraiser:
         if item is not None and not item.pickable:
             return False                      # the server refuses it (enumITEMOPT_ERROR_UNPICKUP)
         return me.bag_free() > 0
+
+
+_SCRIPT_REFERENCE_CACHE: dict[str, tuple[frozenset[int], bool]] = {}
+
+
+def _script_item_references(table: ItemTable, script_dir: Path) -> tuple[frozenset[int], bool]:
+    """Fail closed unless mission scripts were read; conservatively protect referenced items."""
+    key = str(script_dir.resolve()).casefold()
+    cached = _SCRIPT_REFERENCE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    if not script_dir.is_dir():
+        result = (frozenset(), False)
+        _SCRIPT_REFERENCE_CACHE[key] = result
+        return result
+
+    item_ids = set(table.items)
+    used: set[int] = set()
+    names_to_ids: dict[str, set[int]] = {}
+    for item in table.items.values():
+        if item.type in GENERAL_TYPES and 1 <= item.price <= 50 and item.name:
+            names_to_ids.setdefault(item.name.casefold(), set()).add(item.id)
+    number_pattern = re.compile(r"(?<!\d)\d{1,6}(?!\d)")
+    string_patterns = (
+        re.compile(r'"((?:\\.|[^"\\])*)"'),
+        re.compile(r"'((?:\\.|[^'\\])*)'"),
+    )
+    mission_scripts = [
+        path for path in script_dir.rglob("*.lua")
+        if path.relative_to(script_dir).parts
+        and path.relative_to(script_dir).parts[0].casefold() == "misscript"
+    ]
+    if not mission_scripts:
+        result = (frozenset(), False)
+        _SCRIPT_REFERENCE_CACHE[key] = result
+        return result
+    files_seen = 0
+    for path in mission_scripts:
+        try:
+            script = path.read_text(encoding="cp1252", errors="replace")
+        except OSError:
+            continue
+        files_seen += 1
+        for match in number_pattern.finditer(script):
+            value = int(match.group())
+            if value in item_ids:
+                used.add(value)
+        for string_pattern in string_patterns:
+            for match in string_pattern.finditer(script):
+                used.update(names_to_ids.get(match.group(1).casefold(), ()))
+    result = (frozenset(used), files_seen == len(mission_scripts))
+    _SCRIPT_REFERENCE_CACHE[key] = result
+    return result
