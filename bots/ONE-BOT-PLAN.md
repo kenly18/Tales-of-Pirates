@@ -148,7 +148,7 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
 
 ### C3b: Parties share one goal (owner requirement, 2026-12-04)
 
-- A party has one leader. Members follow the leader and take its goal and hunting ground (the mind's `party_spot`, plus PR #9's `_do_follow`). The leader is chosen by a rule the owner picks (highest level, or whoever started the party).
+- A party has one leader. Members follow the leader and take its goal and hunting ground (the mind's `party_spot`, plus PR #9's `_do_follow`). **Leader rule (owner decision, 2026-12-04):** the highest-level member leads, but never the healer (a Herbalist or Cleric stays behind the fighters; the highest-level fighter leads instead). Ties go to whoever started the party. Leadership changes only when someone is 2 or more levels above the leader, or when the leader logs out, dies or leaves; otherwise leaders would flip every time a member levels.
 - **Low HP never removes a member.** It steps back, heals, uses food or goes to town, then walks back to the leader and stays in the party.
 - **A member leaves only for a lasting reason:**
   - the party's ground is too low a level to give it real xp;
@@ -156,7 +156,7 @@ ChatGPT builds; Claude reviews each PR; both agree before a merge (Rule 1). Each
   - it can't keep up, or it has had no progress for a long time;
   - its own goal has changed for good (class change, a quest).
   It tells the party and leaves cleanly, and may join another.
-- Tests: a member that retreats at low HP rejoins and stays on the roster; a member on a ground far below its level leaves; a leader who logs out or dies is replaced; a member outside the level gate does not follow the party into Forsaken City.
+- Tests: the highest-level fighter leads and a healer never does; ties go to the starter; a 1-level gap does not change the leader and a 2-level gap does; a member that retreats at low HP rejoins and stays on the roster; a member on a ground far below its level leaves; a leader who logs out or dies is replaced; a member outside the level gate does not follow the party into Forsaken City.
 
 ### C3c: Party roles, cakes and the healer (owner requirement, 2026-12-04)
 
