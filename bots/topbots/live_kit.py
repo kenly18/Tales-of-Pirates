@@ -166,6 +166,9 @@ class KitSettings:
     sp_reserve_pct: float = 35        # healers keep this much SP for healing
     buff_every: float = 45            # recast a buff on the same character after this long
     use_confirm: float = 1.5          # seconds to wait for the bag to show a potion was used
+    drink_tries: int = 3              # unconfirmed uses of one item in a row before it is paused
+    drink_pause: float = 20.0         # first pause; it doubles on each new strike, up to drink_pause_max
+    drink_pause_max: float = 180.0
     potion_jitter_pct: float = 6      # B3: each time a bot gets low it drinks a little early or late
 
 
@@ -174,7 +177,12 @@ class _KitState:
     buffed: dict = field(default_factory=dict)        # (skill, target) -> time
     debuffed: dict = field(default_factory=dict)      # (skill, target) -> time
     drinking: tuple | None = None                     # (item ID, count before, time)
+    drinking_hp: int = 0                              # HP when the current use was sent
     potion_ready: dict = field(default_factory=dict)  # item ID -> time
+    drink_fails: dict = field(default_factory=dict)   # item ID -> unconfirmed uses in a row
+    drink_strikes: dict = field(default_factory=dict) # item ID -> times it has been paused
+    potion_paused_until: dict = field(default_factory=dict)  # item ID -> time
+    stall_events: list = field(default_factory=list)  # (time, item ID, tries, pause) for the log
     notes: list = field(default_factory=list)
 
 
@@ -210,17 +218,38 @@ class LiveFighter:
     def is_healer(self) -> bool:
         return bool(self.my_skills("heal"))
 
+    def heal_stalled(self, now: float) -> bool:
+        """True while a restore the character owns is paused because its uses never landed."""
+        return any(now < t for t in self.state.potion_paused_until.values())
+
     # ---- potions ----
     def drink_if_needed(self, now: float) -> bool:
         c, st, me = self.conn, self.state, self.conn.me()
         if st.drinking:
             item, before, when = st.drinking
-            if me.bag_ids.get(item, 0) < before:
-                st.drinking = None                         # it went down: the potion worked
+            if me.bag_ids.get(item, 0) < before or me.hp > st.drinking_hp:
+                st.drinking = None                         # the bag went down or HP rose: it worked
+                st.drink_fails[item] = 0
+                st.drink_strikes[item] = 0
             elif now - when < self.s.use_confirm:
                 return True
             else:
-                st.drinking = None                         # ignored (the 200 ms throttle): try again
+                # Not confirmed. The server drops a use inside its 200 ms throttle without a word,
+                # so one retry is right; but a use that never lands (live run 2026-12-04: 818
+                # "Ditto Cake" tries at 6/199 HP, nothing else done for 25 minutes) must not
+                # hold the whole tick. After drink_tries misses the item is paused, with a
+                # growing pause, and the caller carries on with something else.
+                st.drinking = None
+                fails = st.drink_fails.get(item, 0) + 1
+                st.drink_fails[item] = fails
+                if fails >= self.s.drink_tries:
+                    strikes = st.drink_strikes.get(item, 0) + 1
+                    st.drink_strikes[item] = strikes
+                    pause = min(self.s.drink_pause_max, self.s.drink_pause * 2 ** (strikes - 1))
+                    st.potion_paused_until[item] = now + pause
+                    st.drink_fails[item] = 0
+                    st.stall_events.append((now, item, fails, pause))
+                    del st.stall_events[:-20]
         if me.sp <= 0:
             return False                                   # ItemMedKit refuses every potion at 0 SP
         need_hp = me.max_hp and 100 * me.hp / me.max_hp < self._trigger("hp", self.s.potion_hp_pct)
@@ -232,6 +261,8 @@ class LiveFighter:
             r = self.restores.get(item)
             if not r or qty <= 0 or now < st.potion_ready.get(item, 0):
                 continue
+            if now < st.potion_paused_until.get(item, 0):
+                continue                                   # it keeps not working: try something else
             gain = r.heals(me.max_hp) if need_hp else r.refills(me.max_sp)
             if gain <= 0:
                 continue
@@ -245,6 +276,7 @@ class LiveFighter:
         _key, item, r = best
         if c.use_item(item):
             st.drinking = (item, me.bag_ids.get(item, 0), now)
+            st.drinking_hp = me.hp
             st.potion_ready[item] = now + max(1, r.cooldown)
             self._triggers.pop("hp" if need_hp else "sp", None)   # a new trigger next time
             return True

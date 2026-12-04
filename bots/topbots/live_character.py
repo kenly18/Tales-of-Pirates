@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import random
+import statistics
 import time
 
 from .adapter_top import POSE_WAVE
@@ -46,14 +47,58 @@ FORSAKEN_CITY_ENTRY_SEARCH_RADIUS = 100_000
 FORSAKEN_CITY_ENTRY_RADIUS = 100
 
 
+ELITE_ATTACK_FACTOR = 1.35   # hits this much harder than its level peers...
+ELITE_HP_FACTOR = 1.5        # ...and has this much more HP: an elite, not an ordinary mob
+ELITE_PEER_LEVELS = 5        # peers are the map's other monsters within this many levels
+ELITE_MIN_PEERS = 2
+
+
+def elite_monster_ids(catalog, map_name: str) -> set[int]:
+    """Monsters on this map that are far tougher than others of about their level.
+
+    Live run 2026-12-04: a lone level 15 "Great King Clam" (1080 HP, hits 73-110) spawns among
+    level 9 "Bubble Clams" (129 HP, hits 23-34). Its spawn point was chosen as a hunting spot
+    and seven characters lost about 85% of their HP in one step there. Its level looks safe, so
+    the level checks never caught it; its HP against its peers does.
+    """
+    if catalog is None:
+        return set()
+    spots = catalog.spots_for_map(map_name)
+    monsters = getattr(catalog, "monsters_by_id", {}) or {}
+    seen: dict[int, tuple] = {}
+    for spot in spots:
+        monster = monsters.get(int(getattr(spot, "monster_id", -1)))
+        hp = getattr(monster, "hp", 0) if monster is not None else 0
+        attack = getattr(monster, "attack", 0) if monster is not None else 0
+        if hp > 0:
+            seen[int(spot.monster_id)] = (int(spot.monster_id), int(spot.level), int(hp), int(attack))
+    rated = list(seen.values())
+    elite: set[int] = set()
+    for monster_id, level, hp, attack in rated:
+        peers = {i: (h, a) for i, lv, h, a in rated
+                 if i != monster_id and abs(lv - level) <= ELITE_PEER_LEVELS}
+        if len(peers) < ELITE_MIN_PEERS or attack <= 0:
+            continue
+        median_hp = statistics.median(h for h, _a in peers.values())
+        median_attack = statistics.median(a for _h, a in peers.values() if a > 0) \
+            if any(a > 0 for _h, a in peers.values()) else 0
+        if median_attack > 0 and attack >= ELITE_ATTACK_FACTOR * median_attack \
+                and hp >= ELITE_HP_FACTOR * median_hp:
+            elite.add(monster_id)
+    return elite
+
+
 def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
     """Group the catalog's spawn points into areas a player would name ("the clams")."""
     if catalog is None:
         return []
     areas: list[dict] = []
+    elites = elite_monster_ids(catalog, map_name)
     for spot in catalog.spots_for_map(map_name):
         if getattr(spot, "spawn_count", 1) < 1:
             continue
+        if int(getattr(spot, "monster_id", -1)) in elites:
+            continue                                  # never walk to an elite's spawn point
         if walkable is not None:
             try:
                 if not walkable(spot.x, spot.y):

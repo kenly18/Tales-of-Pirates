@@ -1,0 +1,223 @@
+"""Fixes for the 2026-12-04 live run: a failing cake held a whole party idle for 25 minutes,
+hurt characters stood still, and a lone elite's spawn point was chosen as a hunting spot.
+
+Run with:  python3 -m unittest tests/test_stuck_fixes.py   (from the bots folder)
+These use small fakes, so they need neither the mock GateServer nor `cryptography`.
+"""
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+
+from topbots.live_character import elite_monster_ids, hunting_areas  # noqa: E402
+from topbots.live_kit import KitSettings, LiveFighter, Restore, RestoreTable  # noqa: E402
+from topbots.live_party import (HURT_GIVE_UP_AFTER, HURT_STEP_AWAY_AFTER,  # noqa: E402
+                                HURT_TO_TOWN_AFTER, PartyMember, _State)
+
+CAKE = 10000
+
+
+class FakeMe:
+    def __init__(self, hp=6, max_hp=199, cakes=3):
+        self.hp, self.max_hp, self.sp, self.max_sp = hp, max_hp, 41, 41
+        self.x, self.y = 193421.0, 298369.0
+        self.dead = False
+        self.bag_ids = {CAKE: cakes}
+        self.name = "Bot13Leader"
+
+    def hp_pct(self) -> float:
+        return 100.0 * self.hp / self.max_hp
+
+
+class FakeConn:
+    """A server that silently ignores every item use (what the 2026-12-04 logs show)."""
+
+    def __init__(self, me, map_name="garner", town=(200000.0, 250000.0), monsters=()):
+        self.me_ = me
+        self.map_name = map_name
+        self.uses = 0
+        self.moves = []
+        self.item_failures = []
+        self.monsters = list(monsters)
+        self.world_catalog = SimpleNamespace(map_starts={map_name: town})
+        self.items = SimpleNamespace(name=lambda i: "Ditto Cake" if i == CAKE else f"item#{i}")
+
+    def me(self):
+        return self.me_
+
+    def use_item(self, item):
+        self.uses += 1
+        return True                      # the packet is sent; the server does nothing
+
+    def move_to(self, x, y):
+        self.moves.append((x, y))
+        return True
+
+    def nearby(self, radius):
+        return self.monsters
+
+
+def _fighter(conn, **kit):
+    restores = RestoreTable({CAKE: Restore(CAKE, 180.0, 0.0, 0.0, 0.0, 1)})
+    return LiveFighter(conn, skills=None, restores=restores, settings=KitSettings(**kit))
+
+
+class PotionRetryIsBounded(unittest.TestCase):
+    def test_an_item_that_never_lands_is_paused_and_the_tick_is_released(self):
+        me = FakeMe()
+        conn = FakeConn(me)
+        kit = _fighter(conn)
+        t = 100.0
+        released_at = None
+        tries_sent = 0
+        for step in range(40):                 # 40 ticks, 2 s apart: far fewer than 818 tries
+            blocked = kit.drink_if_needed(t)
+            if not blocked and released_at is None:
+                released_at = t
+            t += 2.0
+        tries_sent = conn.uses
+        self.assertIsNotNone(released_at, "drink_if_needed held the tick forever")
+        self.assertLessEqual(released_at - 100.0, 12.0)
+        self.assertLessEqual(tries_sent, 3 * 3, "it kept hammering the same item")
+        self.assertTrue(kit.heal_stalled(released_at))
+        self.assertEqual(kit.state.stall_events[0][1], CAKE)
+        self.assertEqual(kit.state.stall_events[0][2], 3)
+
+    def test_pause_grows_with_each_strike_and_is_capped(self):
+        me = FakeMe()
+        kit = _fighter(FakeConn(me), drink_pause=20.0, drink_pause_max=60.0)
+        t = 0.0
+        for _ in range(400):
+            kit.drink_if_needed(t)
+            t += 1.0
+        pauses = [e[3] for e in kit.state.stall_events]
+        self.assertEqual(pauses[:3], [20.0, 40.0, 60.0])
+        self.assertTrue(all(p <= 60.0 for p in pauses))
+
+    def test_a_use_that_lands_resets_the_count(self):
+        me = FakeMe()
+        conn = FakeConn(me)
+        kit = _fighter(conn)
+        self.assertTrue(kit.drink_if_needed(0.0))
+        me.bag_ids[CAKE] = 2                   # the server took the cake
+        me.hp = 186
+        me.hp = 20                             # still low, so it needs another
+        self.assertTrue(kit.drink_if_needed(3.0))        # confirmed, then a new use goes out
+        self.assertEqual(kit.state.drink_fails.get(CAKE, 0), 0)
+        self.assertFalse(kit.heal_stalled(3.0))
+
+    def test_rising_hp_confirms_a_use_even_if_the_bag_count_lags(self):
+        me = FakeMe(hp=30, max_hp=199)
+        kit = _fighter(FakeConn(me))
+        kit.drink_if_needed(0.0)
+        me.hp = 150
+        kit.drink_if_needed(0.5)
+        self.assertEqual(kit.state.drink_fails.get(CAKE, 0), 0)
+        self.assertEqual(kit.state.stall_events, [])
+
+
+def _member(me, conn):
+    m = PartyMember.__new__(PartyMember)
+    m.conn, m.state = conn, _State()
+    m.logged = []
+    m.log = m.logged.append
+    m._event = lambda kind, **f: m.logged.append((kind, f))
+    m._nearby = lambda radius: [e for e in conn.nearby(radius)]
+    return m
+
+
+class HurtWatchdog(unittest.TestCase):
+    def test_stuck_hurt_character_steps_away_then_walks_to_town_then_says_so(self):
+        monster = SimpleNamespace(kind="monster", hp=90, x=193500.0, y=298369.0)
+        me = FakeMe(hp=6)
+        conn = FakeConn(me, monsters=[monster])
+        m = _member(me, conn)
+        self.assertFalse(m._hurt_watchdog(0.0))                       # starts the clock
+        self.assertFalse(m._hurt_watchdog(HURT_STEP_AWAY_AFTER - 1))
+        self.assertTrue(m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 1))   # stage 1
+        gx, gy = conn.moves[-1]
+        self.assertLess(gx, me.x, "should step away from a monster on its east side")
+        self.assertFalse(m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 2))  # not repeated every tick
+        self.assertTrue(m._hurt_watchdog(HURT_TO_TOWN_AFTER + 1))     # stage 2: on foot to town
+        self.assertEqual(conn.moves[-1], (200000.0, 250000.0))
+        n = len(conn.moves)
+        self.assertFalse(m._hurt_watchdog(HURT_TO_TOWN_AFTER + 3))    # a leg every 6 s, not every tick
+        self.assertTrue(m._hurt_watchdog(HURT_TO_TOWN_AFTER + 8))
+        self.assertEqual(len(conn.moves), n + 1)
+        self.assertFalse(m._hurt_watchdog(HURT_GIVE_UP_AFTER + 1))    # stage 3: only says so
+        self.assertTrue(any(isinstance(x, tuple) and x[0] == "stuck_hurt" for x in m.logged))
+
+    def test_a_change_in_hp_or_position_resets_the_clock(self):
+        me = FakeMe(hp=6)
+        conn = FakeConn(me)
+        m = _member(me, conn)
+        m._hurt_watchdog(0.0)
+        me.hp = 12                                                    # a heal landed
+        self.assertFalse(m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 5))
+        self.assertEqual(conn.moves, [])
+        self.assertFalse(m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 6))
+
+    def test_a_healthy_or_dead_character_is_left_alone(self):
+        me = FakeMe(hp=190)
+        conn = FakeConn(me)
+        m = _member(me, conn)
+        for t in (0.0, 100.0, 1000.0):
+            self.assertFalse(m._hurt_watchdog(t))
+        me.hp, me.dead = 0, True
+        for t in (2000.0, 3000.0):
+            self.assertFalse(m._hurt_watchdog(t))
+        self.assertEqual(conn.moves, [])
+
+    def test_stall_note_names_the_item_and_the_server_reason(self):
+        me = FakeMe()
+        conn = FakeConn(me)
+        conn.item_failures.append((1.0, None, "busy"))
+        m = _member(me, conn)
+        kit = _fighter(conn)
+        kit.state.stall_events.append((5.0, CAKE, 3, 20.0))
+        m._note_potion_stalls(kit, 5.0)
+        text = [x for x in m.logged if isinstance(x, str)][0]
+        self.assertIn("Ditto Cake", text)
+        self.assertIn("'busy'", text)
+        self.assertIn("pausing it for 20s", text)
+        m._note_potion_stalls(kit, 6.0)
+        self.assertEqual(len([x for x in m.logged if isinstance(x, str)]), 1)   # said once
+
+
+class EliteSpawnsAreNotHuntingSpots(unittest.TestCase):
+    def _catalog(self):
+        def mon(i, name, level, hp, attack):
+            return SimpleNamespace(id=i, name=name, level=level, hp=hp, attack=attack)
+
+        monsters = {m.id: m for m in (
+            mon(213, "Bubble Clam", 9, 129, 34), mon(214, "Oyster", 13, 300, 62),
+            mon(31, "Armored Crab", 15, 480, 73), mon(229, "Great King Clam", 15, 1080, 110),
+            mon(39, "Sea Snail", 8, 126, 32))}
+        spots = tuple(
+            SimpleNamespace(key=f"garner:{m.name}:{n}", monster_id=m.id, monster_name=m.name,
+                            level=m.level, x=1000 * m.id + n, y=2000, spawn_count=1)
+            for m in monsters.values() for n in range(2))
+        return SimpleNamespace(monsters_by_id=monsters, spots_for_map=lambda _m: spots)
+
+    def test_great_king_clam_is_an_elite_and_its_peers_are_not(self):
+        self.assertEqual(elite_monster_ids(self._catalog(), "garner"), {229})
+
+    def test_hunting_areas_never_offer_an_elite(self):
+        names = {a["monster"] for a in hunting_areas(self._catalog(), "garner")}
+        self.assertNotIn("Great King Clam", names)
+        self.assertIn("Armored Crab", names)
+        self.assertIn("Bubble Clam", names)
+
+    def test_a_map_with_too_few_peers_flags_nothing(self):
+        catalog = self._catalog()
+        two = {k: catalog.monsters_by_id[k] for k in (229, 214)}
+        spots = tuple(s for s in catalog.spots_for_map("garner") if s.monster_id in two)
+        small = SimpleNamespace(monsters_by_id=two, spots_for_map=lambda _m: spots)
+        self.assertEqual(elite_monster_ids(small, "garner"), set())
+
+
+if __name__ == "__main__":
+    unittest.main()

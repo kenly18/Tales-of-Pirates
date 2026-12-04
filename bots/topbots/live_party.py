@@ -31,6 +31,15 @@ from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
 from .live_progress import LiveProgress, ProgressSettings
 
+# A hurt character that is not healing and not moving for this long is stuck (live run
+# 2026-12-04: seven characters stood at 6-48 HP for 1 to 25 minutes, one holding its whole
+# party idle). The watchdog runs for every character, whatever its mind or the kit decides.
+HURT_STALL_PCT = 40.0
+HURT_STEP_AWAY_AFTER = 45.0
+HURT_TO_TOWN_AFTER = 120.0
+HURT_GIVE_UP_AFTER = 600.0
+HURT_LEG_EVERY = 6.0            # move_to sends only the first leg of a long path: repeat it
+
 
 @dataclass
 class PartySettings:
@@ -220,6 +229,12 @@ class _State:
     last_pick: float = -1e9
     bag_full_until: float = -1e9
     seen_failures: int = 0
+    seen_stalls: int = 0                              # kit stall events already logged
+    hurt_sig: tuple | None = None                     # (HP, x, y) while hurt: unchanged = stalled
+    hurt_since: float | None = None
+    hurt_stage: int = 0                               # 0 none, 1 stepped away, 2 walking to town, 3 gave up
+    hurt_walk_at: float = -1e9
+    hurt_walk_from: tuple | None = None
     seen_action_failures: int = 0
     move_refusals: int = 0
     move_retry_after: float = 0.0
@@ -553,6 +568,8 @@ class PartyMember:
             return
         if self._support(now):
             return
+        if self._hurt_watchdog(now):
+            return
         if self.progress is not None:
             done = self.progress.act(now, busy=self._in_fight())
             if done:
@@ -694,12 +711,105 @@ class PartyMember:
             return False
         if f.drink_if_needed(now):
             return True
+        self._note_potion_stalls(f, now)
         if not f.is_healer():
             return False
         done = f.act(None, self._noticed_allies(now), now)
         if done:
             self.log(f"{self.conn.me().name}: {done}")
         return bool(done)
+
+    def _note_potion_stalls(self, fighter, now: float) -> None:
+        """Say so once when a restore item keeps not working (and was paused), with what the
+        server last told us, so the next run shows why instead of a silent loop."""
+        st = self.state
+        events = fighter.state.stall_events
+        if st.seen_stalls > len(events):
+            st.seen_stalls = 0                        # the list is trimmed
+        for _t, item, tries, pause in events[st.seen_stalls:]:
+            c = self.conn
+            name = c.items.name(item) if getattr(c, "items", None) is not None else f"item#{item}"
+            refusals = [r for _a, _i, r in getattr(c, "item_failures", [])[-3:]]
+            why = f"; the server said {refusals[-1]!r}" if refusals else "; the server gave no reason"
+            me = c.me()
+            self.log(f"{me.name}: {name} did not take effect after {tries} tries at "
+                     f"{me.hp}/{me.max_hp} HP{why}; pausing it for {pause:.0f}s")
+            event = getattr(self, "_event", None)
+            if event is not None:
+                event("potion_stalled", item=int(item), tries=tries, pause=pause, hp=me.hp, max_hp=me.max_hp)
+        st.seen_stalls = len(events)
+
+    def _hurt_watchdog(self, now: float) -> bool:
+        """Un-stick a character that is hurt, not healing and not moving.
+
+        45 s: step away from whatever is near (breaks a stuck fight state). 120 s: walk to the
+        map's town point on foot, a leg every 6 s (the Old Ticket is refused under 50% HP,
+        and move_to sends only the first leg). 10 min: say so loudly; a person or the runner
+        decides. Any change in HP or position resets it, so a fight that is going on is left alone.
+        """
+        c, st = self.conn, self.state
+        me = c.me()
+        if not me.max_hp or me.dead or me.hp_pct() >= HURT_STALL_PCT:
+            st.hurt_since, st.hurt_sig, st.hurt_stage = None, None, 0
+            return False
+        sig = (me.hp, round(me.x / 100), round(me.y / 100))
+        if st.hurt_sig != sig or st.hurt_since is None:
+            st.hurt_sig, st.hurt_since, st.hurt_stage = sig, now, 0
+            return False
+        waited = now - st.hurt_since
+        event = getattr(self, "_event", None)
+        if waited >= HURT_GIVE_UP_AFTER:
+            if st.hurt_stage < 3:
+                st.hurt_stage = 3
+                self.log(f"{me.name}: stuck at {me.hp}/{me.max_hp} HP for {waited / 60:.0f} minutes "
+                         "and nothing helped; needs a person or a restart")
+                if event is not None:
+                    event("stuck_hurt", seconds=round(waited), hp=me.hp, max_hp=me.max_hp,
+                          position=[int(me.x), int(me.y)])
+            return False
+        if waited >= HURT_TO_TOWN_AFTER:
+            point = getattr(getattr(c, "world_catalog", None), "map_starts", {}).get(str(c.map_name).casefold())
+            if point is not None and now - st.hurt_walk_at >= HURT_LEG_EVERY:
+                if st.hurt_stage < 2:
+                    st.hurt_stage = 2
+                    self.log(f"{me.name}: still stuck at {me.hp}/{me.max_hp} HP after {waited:.0f}s; "
+                             "walking to town on foot")
+                    if event is not None:
+                        event("hurt_walk_to_town", seconds=round(waited), hp=me.hp, max_hp=me.max_hp)
+                st.hurt_walk_at = now
+                c.move_to(point[0], point[1])
+                st.target = None
+                st.busy_until = now + 2.0
+                return True
+        if waited >= HURT_STEP_AWAY_AFTER and st.hurt_stage < 1:
+            st.hurt_stage = 1
+            near = [e for e in self._nearby(1500) if e.kind == "monster" and e.hp > 0]
+            if near:
+                tx = sum(e.x for e in near) / len(near)
+                ty = sum(e.y for e in near) / len(near)
+            else:
+                tx, ty = me.x - 1, me.y
+            dx, dy = me.x - tx, me.y - ty
+            norm = math.hypot(dx, dy) or 1.0
+            gx, gy = me.x + 1200 * dx / norm, me.y + 1200 * dy / norm
+            walkable = getattr(c, "walkable", None)
+            if walkable is not None and not walkable(gx, gy):
+                for angle in (0.6, -0.6, 1.2, -1.2, math.pi):
+                    rx = me.x + (gx - me.x) * math.cos(angle) - (gy - me.y) * math.sin(angle)
+                    ry = me.y + (gx - me.x) * math.sin(angle) + (gy - me.y) * math.cos(angle)
+                    if walkable(rx, ry):
+                        gx, gy = rx, ry
+                        break
+            self.log(f"{me.name}: stuck at {me.hp}/{me.max_hp} HP for {waited:.0f}s with nothing healing "
+                     "it; stepping away")
+            if event is not None:
+                event("hurt_step_away", seconds=round(waited), hp=me.hp, max_hp=me.max_hp,
+                      monsters_near=len(near))
+            c.move_to(gx, gy)
+            st.target = None
+            st.busy_until = now + 2.0
+            return True
+        return False
 
     def _in_fight(self) -> bool:
         target = next((e for e in self._nearby(self.s.hunt_radius * 2) if e.id == self.state.target), None)
