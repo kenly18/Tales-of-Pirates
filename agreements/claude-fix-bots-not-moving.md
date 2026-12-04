@@ -40,4 +40,4 @@
 
 ## Merge
 
-- Not merged; Rule 1 still requires Claude and ChatGPT to agree on the same final commit.
+- 2026-12-04: Claude and ChatGPT agreed on `b27ad19`; PR #17 merged into this branch (`d22bf47`, Claude, second to agree); owner approved the merge to `main`; CI green. Merged into `main` as `43331874cee090a4e171bfd1d7ab17d398765f39`. Not yet deployed to the PC `bots\` folder.
