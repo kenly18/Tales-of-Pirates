@@ -1,0 +1,12 @@
+diff --git a/sources/Server/GameServer/src/Character.cpp b/sources/Server/GameServer/src/Character.cpp
+--- a/sources/Server/GameServer/src/Character.cpp
++++ b/sources/Server/GameServer/src/Character.cpp
+@@ -4862,7 +4862,7 @@
+ 		if (this == pCAtk && pCDead && !pCDead->IsPlayerCha()
+ 			&& pCDead->getAttr(ATTR_CHATYPE) == enumCHACTRL_MONS)
+ 		{
+-			const DWORD dwReward = 1000;
++			const DWORD dwReward = 1000000;
+ 			const long lGoldCap = 2000000000;	// the same ceiling CharStall.cpp uses
+ 			CCharacter *pKiller = pCAtk->GetPlyMainCha();
+ 			if (pKiller && pKiller->GetPlayer() && pKiller->getAttr(ATTR_GD) <= lGoldCap - (long)dwReward)
