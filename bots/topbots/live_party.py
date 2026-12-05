@@ -232,6 +232,7 @@ class _State:
     seen_stalls: int = 0                              # kit stall events already logged
     hurt_sig: tuple | None = None                     # (x, y) while hurt; incoming damage is not progress
     hurt_hp: int | None = None                        # HP when the clock started; recovery = above it by a margin
+    hurt_revive_sent: bool = False                   # one revive request per frozen stretch
     hurt_since: float | None = None
     hurt_stage: int = 0                               # 0 none, 1 stepped away, 2 walking to town, 3 gave up
     hurt_walk_at: float = -1e9
@@ -743,7 +744,9 @@ class PartyMember:
                      f"{me.hp}/{me.max_hp} HP{why}; pausing it for {pause:.0f}s")
             event = getattr(self, "_event", None)
             if event is not None:
-                event("potion_stalled", item=int(item), tries=tries, pause=pause, hp=me.hp, max_hp=me.max_hp)
+                event("potion_stalled", item=int(item), tries=tries, pause=pause, hp=me.hp, max_hp=me.max_hp,
+                      server=why.removeprefix("; the server said ").strip() or None,
+                      dead=bool(getattr(me, "dead", False)))
         st.seen_stalls = len(events)
 
     def _hurt_watchdog(self, now: float) -> bool:
@@ -759,6 +762,7 @@ class PartyMember:
         me = c.me()
         if not me.max_hp or me.dead or me.hp_pct() >= HURT_STALL_PCT:
             st.hurt_since, st.hurt_sig, st.hurt_hp, st.hurt_stage = None, None, None, 0
+            st.hurt_revive_sent = False
             return False
         sig = (round(me.x / 100), round(me.y / 100))
         # Recovery means HP above where the clock started, by a margin: a +1 regeneration tick
@@ -766,6 +770,7 @@ class PartyMember:
         healed = st.hurt_hp is not None and me.hp > st.hurt_hp + max(1, 0.02 * me.max_hp)
         if st.hurt_sig != sig or st.hurt_since is None or healed:
             st.hurt_sig, st.hurt_hp, st.hurt_since, st.hurt_stage = sig, me.hp, now, 0
+            st.hurt_revive_sent = False
             return False
         waited = now - st.hurt_since
         event = getattr(self, "_event", None)
@@ -778,6 +783,16 @@ class PartyMember:
                     event("stuck_hurt", seconds=round(waited), hp=me.hp, max_hp=me.max_hp,
                           position=[int(me.x), int(me.y)])
             return False
+        if waited >= HURT_TO_TOWN_AFTER and not st.hurt_revive_sent:
+            # Still at the same spot and HP after stepping away: a living character would have
+            # moved or regenerated. The likeliest cause is a death the bot did not see, so ask to
+            # revive in town (the server ignores it for a living character until it next dies).
+            st.hurt_revive_sent = True
+            if hasattr(c, "revive"):
+                c.revive()
+                self.log(f"{me.name}: frozen at {me.hp}/{me.max_hp} HP and could not move; asking to revive in town")
+                if event is not None:
+                    event("hurt_revive_attempt", seconds=round(waited), hp=me.hp, max_hp=me.max_hp)
         if waited >= HURT_TO_TOWN_AFTER:
             point = getattr(getattr(c, "world_catalog", None), "map_starts", {}).get(str(c.map_name).casefold())
             if point is not None and now - st.hurt_walk_at >= HURT_LEG_EVERY:

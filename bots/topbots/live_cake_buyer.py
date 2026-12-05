@@ -1,4 +1,9 @@
-"""Cake-only restocking for the live, per-character world runner."""
+"""Town errands at Ditto for the live world runner: sell junk when the bag is full, and buy cakes.
+
+Selling (2026-12-04 live run): with nothing sold, a full bag sent characters to town and back
+again and again, and blocked the cake purchase. Only stacks the appraiser calls "sell" go, and a
+general material only when the mission scripts were read and do not name it.
+"""
 from __future__ import annotations
 
 import math
@@ -9,6 +14,8 @@ CAKE_TOP_UP_AT = 5
 CAKE_TARGET = 20
 TALK_RADIUS = 500.0
 TRAVEL_TIMEOUT = 180.0
+ROOM_WANTED = 1          # bag free slots at or below this send the character to sell
+MAX_SALES = 12           # stacks sold per visit
 
 
 class LiveCakeBuyer:
@@ -28,6 +35,39 @@ class LiveCakeBuyer:
         self.vendor_distance = math.inf
         self.cleanup_free_before = 0
         self.cleanup_name = ""
+        self.sold = 0
+        self.selling = None          # (grid, item_id, count, name) sent, waiting for the bag
+        self.sold_names: list[str] = []
+
+    def _sellable(self, me) -> list[tuple[int, int, int, str]]:
+        """Bag stacks safe to sell to a shop, cheapest first: never cakes, quest items or kept things."""
+        c = self.conn
+        policy = getattr(c, "item_policy", None)
+        table = getattr(c, "items", None)
+        if policy is None or table is None or not hasattr(c, "bag_slots"):
+            return []
+        refs_known = getattr(policy, "_script_refs_known", False)
+        refs = getattr(policy, "_script_item_refs", frozenset())
+        out = []
+        for grid, (item_id, count) in sorted(c.bag_slots().items()):
+            item = table.get(item_id)
+            if item is None or count <= 0 or item_id == CAKE_ID or not item.tradable:
+                continue
+            if policy.judge(item_id, me).action != "sell":
+                continue
+            if item.kind not in ("weapon", "armor", "potion") and (not refs_known or item_id in refs):
+                continue                          # a material a mission might want: keep it
+            if item.kind == "potion":
+                # Only the surplus above what a fighter keeps (2 x the potion goal), counted over
+                # every stack of this potion, so one big stack is never sold down to nothing.
+                keep = 2 * int(getattr(policy, "potion_goal", 10))
+                held = sum(n for i, n in c.bag_slots().values() if i == item_id)
+                already = sum(n for _v, _g, i, n, _name in out if i == item_id)
+                count = min(int(count), held - keep - already)
+                if count <= 0:
+                    continue
+            out.append((item.price * count, int(grid), item_id, min(int(count), 255), item.name))
+        return [(g, i, n, name) for _v, g, i, n, name in sorted(out)]
 
     def _reset(self):
         self.phase = "idle"
@@ -38,6 +78,9 @@ class LiveCakeBuyer:
         self.vendor_distance = math.inf
         self.cleanup_free_before = 0
         self.cleanup_name = ""
+        self.sold = 0
+        self.selling = None
+        self.sold_names = []
 
     def _fail(self, now: float, why: str) -> bool:
         self.failed_until = now + 300.0
@@ -84,11 +127,11 @@ class LiveCakeBuyer:
         if not getattr(me, "bag_known", True):
             return False
         current = int((me.bag_ids or {}).get(CAKE_ID, 0))
-        if current >= CAKE_TOP_UP_AT and self.phase != "purchase":
-            if self.phase != "idle":
-                self._reset()
+        if now < self.failed_until:
             return False
-        if now < self.failed_until or me.gold <= 0:
+        needs_cakes = current < CAKE_TOP_UP_AT and me.gold > 0
+        needs_room = self.phase == "idle" and me.bag_free() <= ROOM_WANTED and bool(self._sellable(me))
+        if self.phase == "idle" and not (needs_cakes or needs_room):
             return False
         if self.phase == "cleanup":
             free = c.me().bag_free()
@@ -104,7 +147,7 @@ class LiveCakeBuyer:
                 return True
         if self.phase == "idle":
             record = getattr(c, "items", {}).get(CAKE_ID)
-            if record is not None and c.me().bag_free() <= 0:
+            if record is not None and c.me().bag_free() <= 0 and not self._sellable(c.me()):
                 slots = c.bag_slots() if hasattr(c, "bag_slots") else {}
                 stack_max = max(1, int(getattr(record, "stack", 1)))
                 cake_space = sum(stack_max - qty for _grid, (item, qty) in slots.items()
@@ -192,8 +235,46 @@ class LiveCakeBuyer:
             self.wait_until = now + 8
             self.next_action_at = now + 0.5
             return True
+        if self.phase == "selling":
+            grid, item_id, count, name = self.selling
+            held = c.bag_slots().get(grid) if hasattr(c, "bag_slots") else None
+            if held is None or held[0] != item_id or held[1] < count:
+                self.sold += 1
+                self.sold_names.append(name)
+                self.selling = None
+                self.phase = "trade"
+                self.next_action_at = now + 0.5
+                return True
+            if now >= self.wait_until:
+                why = "the shop did not take the sale"
+                notes = [t for at, t in getattr(c, "sysinfo", [])[-3:] if now - at <= 30] if hasattr(c, "sysinfo") else []
+                return self._fail(now, why + (f" (server: {notes[-1]!r})" if notes else ""))
+            self.next_action_at = now + 0.5
+            return True
         if self.phase == "trade":
-            stock = getattr(c, "trade_pages", {}).get(self.npc_id, {})
+            stock = getattr(c, "trade_pages", {}).get(self.npc_id)
+            if stock is not None and self.sold < MAX_SALES and hasattr(c, "sell_to_npc"):
+                junk = self._sellable(c.me())
+                if junk:
+                    grid, item_id, count, name = junk[0]
+                    if not c.sell_to_npc(self.npc_id, grid, count):
+                        return self._fail(now, f"could not send the sale of {name}")
+                    self.selling = (grid, item_id, count, name)
+                    self.phase = "selling"
+                    self.wait_until = now + 5
+                    self.next_action_at = now + 0.5
+                    return True
+            if stock is not None and self.sold:
+                self.log(f"{c.me().name}: sold {self.sold} stack(s) at Ditto ({', '.join(self.sold_names[:4])}"
+                         f"{'...' if len(self.sold_names) > 4 else ''})")
+                if self.event is not None:
+                    self.event("sold_junk", stacks=self.sold, items=self.sold_names[:12])
+                self.sold, self.sold_names = 0, []
+            current = int((c.me().bag_ids or {}).get(CAKE_ID, 0))
+            if stock is not None and (current >= CAKE_TOP_UP_AT or c.me().gold <= 0):
+                self._reset()
+                return False                      # room made, no cakes needed: back to playing
+            stock = stock or {}
             if any(CAKE_ID in item_ids for item_ids in stock.values()):
                 current = int((c.me().bag_ids or {}).get(CAKE_ID, 0))
                 item_table = getattr(c, "items", None)

@@ -136,6 +136,19 @@ class SelfCareTests(unittest.TestCase):
             care.step(float(t), busy=True)
         self.assertEqual(server.used, [])
 
+    def test_a_class_book_waits_for_a_skill_point_and_keeps_one_reserved(self):
+        """Live run 2026-12-04: books read with 0 skill points were refused every login."""
+        server = FakeServer(level=10, job=1, bag={CONCENTRATION_BOOK: 1})
+        server.points = 0
+        server.skill_points = lambda: server.points
+        care, said, _ = self.run_care(server, 10)
+        self.assertEqual(server.used, [], "read a book with no skill point")
+        self.assertEqual(server.reserved_skill_points, 1)
+        self.assertIn("skill point", care.summary()["waiting"]["Concentration"])
+        server.points = 1                                       # a level-up
+        care, said, _ = self.run_care(server, 10)
+        self.assertEqual(server.used, [CONCENTRATION_BOOK])
+
     def test_when_the_server_wont_take_it_it_stops_and_logs_a_struggle(self):
         server = FakeServer(level=5, bag={436: 1}, takes=False)
         care, said, events = self.run_care(server, 4 * CHECK_AFTER + 20)

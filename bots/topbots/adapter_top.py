@@ -94,6 +94,7 @@ CM_FUNC_ITEM = 303
 CM_REQUEST_TRADE = 308
 CM_TRADE_ITEM = 309
 
+ROLE_TRADE_SALE = 0     # NpcSdk.lua MsgProc: sale, then bag grid and count (CCharacter::SafeSale)
 ROLE_TRADE_BUY = 1
 TRADE_GOODS = 2
 
@@ -127,6 +128,7 @@ ITEM_ERRORS = {          # EItemOptRet in CompCommand.h
 ACTION_MOVE = 1
 ACTION_SKILL = 2
 ACTION_SKILL_SRC = 3
+ACTION_SKILL_TAR = 4      # someone was hit: carries the target's new HP (CFightAble::NotiSkillTarToEyeshot)
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
 ACTION_ITEM_USE = 11
@@ -1160,6 +1162,33 @@ class TopConnection:
                 self.item_failures.append((self.now(), item, ITEM_ERRORS.get(code, f"error {code}")))
                 del self.item_failures[:-50]
                 self._pending_pick = None
+            elif action == ACTION_SKILL_TAR:
+                # Damage, heals and deaths arrive here, not in MC_SYNATTR (live run 2026-12-04:
+                # characters died, the bot still saw its last HP, sat "resting" for 25 minutes and
+                # never revived). Layout: FightAble.cpp NotiSkillTarToEyeshot / client SC_NotiAction.
+                r.u8()        # fight ID
+                r.u16()       # fight state
+                r.u8()        # critical
+                r.u8()        # miss
+                if r.u8():    # beaten back to a new position
+                    r.i32()
+                    r.i32()
+                source_id = r.u32()
+                r.i32()
+                r.i32()
+                r.u32()       # skill ID
+                r.i32()
+                r.i32()
+                r.u16()       # execution time
+                self._update_attrs(actor_id, _read_attrs(r))
+                try:
+                    if r.u8():
+                        _read_skill_state(r)
+                    if r.u8():                      # the attacker's own changes (SP spent, ...)
+                        r.u16()
+                        self._update_attrs(source_id, _read_attrs(r))
+                except (ProtocolError, IndexError, struct.error):
+                    pass                            # the target's HP above is what matters
             elif action == ACTION_SKILL_SRC:
                 r.u8()  # fight ID
                 r.u16()  # angle
@@ -1575,6 +1604,23 @@ class TopConnection:
                    + bytes((ROLE_TRADE_BUY, item_type, item_index, target_grid, count)))
         self._send(CM_REQUEST_TRADE, payload)
         return True
+    def sell_to_npc(self, npc_id: int, grid: int, count: int) -> bool:
+        """Sell one bag stack to a visible NPC whose shop page the server has sent.
+
+        Layout from the client's CS_Sale and NpcSdk.lua: npc id, CMD_CM_TRADEITEM, ROLE_TRADE_SALE,
+        bag grid, count. The server checks tradability itself (CCharacter::SafeSale).
+        """
+        self.poll()
+        npc_id, grid, count = int(npc_id), int(grid), int(count)
+        npc = self._entities.get(npc_id)
+        held = self._bag.get(grid)
+        if (npc is None or npc.kind != "npc" or npc_id not in self.trade_pages or not self._bag_known
+                or held is None or not 1 <= count <= min(255, held[1]) or not 0 <= grid <= 255):
+            return False
+        payload = _u32(npc_id) + _u16(CM_TRADE_ITEM) + bytes((ROLE_TRADE_SALE, grid, count))
+        self._send(CM_REQUEST_TRADE, payload)
+        return True
+
     def return_to_spawn(self) -> bool:
         """Use the source-defined Old Ticket only when its item-table type is verified."""
         ticket = self.items.get(3141)

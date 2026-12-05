@@ -73,7 +73,7 @@ class SelfCare:
         if item in self.k.books:
             book = self.k.books[item]
             ok, _ = self.k.book_usable(item, job, level, known)
-            if not ok:
+            if not ok or not self._has_skill_point():
                 return None
             return self._use("book", item, book.name, bag[item], book.skill_id, now)
         return None
@@ -111,16 +111,37 @@ class SelfCare:
                 if ok:
                     return self._use("chest", item, self.k.chests[item].name, bag[item], None, now)
                 self.waiting[item] = why
+        wanted = 0
         for item in sorted(bag):
             if item in self.gave_up or bag[item] <= 0 or item not in self.k.books:
                 continue
             book = self.k.books[item]
             ok, why = self.k.book_usable(item, job, level, known)
+            if ok and not self._has_skill_point():
+                # A book costs one skill point (skillinfo "Skill Points Consumption" = 1). Live run
+                # 2026-12-04: 13 characters read books with no points left and were refused each
+                # login. Wait for a level-up point, and ask the point-spender to keep one for it.
+                wanted += 1
+                self.waiting[item] = "needs a free skill point"
+                continue
             if ok:
+                self._reserve(wanted + 1)
                 return self._use("book", item, book.name, bag[item], book.skill_id, now)
             if not why.startswith("already know"):
                 self.waiting[item] = why
+        self._reserve(wanted)
         return None
+
+    def _has_skill_point(self) -> bool:
+        points = getattr(self.conn, "skill_points", None)
+        return points is None or int(points()) >= 1
+
+    def _reserve(self, books: int) -> None:
+        """Tell the skill-point spender how many points to keep for books waiting in the bag."""
+        try:
+            self.conn.reserved_skill_points = max(0, int(books))
+        except AttributeError:
+            pass
 
     # ------------------------------------------------------------------
     def _use(self, kind: str, item: int, name: str, count: int, skill: int | None, now: float) -> str | None:

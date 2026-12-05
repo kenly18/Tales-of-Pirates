@@ -287,5 +287,138 @@ class LogAnalyzer(unittest.TestCase):
         self.assertIn("Hurt and frozen", a.format_text(r))
 
 
+class WeaponGuard(unittest.TestCase):
+    """Live run 2026-12-04: Bot3Leader held a weapon with no basic attack and never hit anything."""
+
+    def _progress(self, default, bag, worn, items):
+        from topbots.live_progress import LiveProgress, ProgressSettings
+        me = SimpleNamespace(name="Bot3Leader", bag_ids=dict(bag), level=15)
+        conn = SimpleNamespace(me=lambda: me, items=items, equipped=lambda: dict(worn),
+                               can_wear=lambda i: True, default_skill=lambda: state["default"])
+        state = {"default": default, "equipped": []}
+
+        def equip(item_id):
+            state["equipped"].append(item_id)
+            state["default"] = 25 if item_id == 1 else 0           # item 1 is a sword it can use
+            return True
+        conn.equip = equip
+        p = LiveProgress(conn, ProgressSettings(enabled=True))
+        return p, state
+
+    def _items(self):
+        from topbots.live_items import ItemTable, LiveItem
+        def w(i, name, lv, t=1):
+            return LiveItem(id=i, name=name, type=t, tradable=True, pickable=True, stack=1, price=10, level=lv,
+                            deletable=True, slots=(9,))
+        return ItemTable({1: w(1, "Short Sword", 5), 2: w(2, "Pickaxe", 10, t=19)})     # 19: pickaxes
+
+    def test_a_weapon_that_removes_the_basic_attack_is_taken_off_again(self):
+        p, state = self._progress(25, {2: 1, 1: 1}, {9: 1}, self._items())
+        p.state.weapon_check = (4.0, 1, 2, "Pickaxe")
+        state["default"] = 0                                        # the Pickaxe went on
+        self.assertIn("took off Pickaxe", p._weapon_guard(5.0))
+        self.assertEqual(state["equipped"], [1])
+        self.assertIn(2, p.state.bad_weapons)
+
+    def test_a_character_logging_in_without_a_basic_attack_tries_its_other_weapons(self):
+        p, state = self._progress(0, {1: 1}, {9: 2}, self._items())
+        self.assertIsNone(p._weapon_guard(0.0))
+        self.assertIsNone(p._weapon_guard(5.0))                     # waits 10 s for the skill bag
+        self.assertIn("switching to Short Sword", p._weapon_guard(11.0))
+        self.assertIsNone(p._weapon_guard(16.0))                    # the check passes: it can attack
+        self.assertEqual(state["default"], 25)
+
+    def test_pickaxes_are_tools_not_armor(self):
+        self.assertEqual(self._items().get(2).kind, "tool")
+
+    def test_a_higher_level_tool_is_never_chosen_over_the_sword_it_fights_with(self):
+        p, state = self._progress(25, {2: 1}, {9: 1}, self._items())
+        p.state.gear_due = 0.0
+        p.state.seen_bag = frozenset({2})
+        self.assertIsNone(p._gear(1.0))
+        self.assertEqual(state["equipped"], [])
+
+    def test_nothing_happens_while_the_basic_attack_is_there(self):
+        p, state = self._progress(25, {1: 1, 2: 1}, {9: 1}, self._items())
+        for t in range(0, 60, 5):
+            self.assertIsNone(p._weapon_guard(float(t)))
+        self.assertEqual(state["equipped"], [])
+
+
+class UnseenDeath(unittest.TestCase):
+    """Live run 2026-12-04: deaths came only in skill-hit packets, which were ignored, so dead
+    characters 'rested' at their last HP for 25 minutes and never revived."""
+
+    def test_a_skill_hit_packet_updates_my_hp_and_a_lethal_one_marks_me_dead(self):
+        try:
+            from topbots.adapter_top import (ACTION_SKILL_TAR, ATTR_HP, MC_NOTIACTION, TopConnection,
+                                             _Message)
+        except ImportError:
+            self.skipTest("adapter needs cryptography")
+        import struct
+        conn = TopConnection.__new__(TopConnection)
+        conn._me = SimpleNamespace(id=7)
+        conn._attrs, conn._self_actor, conn._entities = {ATTR_HP: 400}, None, {}
+        conn.sysinfo = []
+
+        def hit(hp, attacker_part=True):
+            body = struct.pack(">II", 7, 1) + bytes((ACTION_SKILL_TAR, 0)) + struct.pack(">H", 0) + bytes((0, 0, 0))
+            body += struct.pack(">Iii", 99, 1, 2) + struct.pack(">Iii", 25, 3, 4) + struct.pack(">H", 300)
+            body += bytes((2,)) + struct.pack(">H", 1) + bytes((ATTR_HP,)) + struct.pack(">i", hp)
+            body += bytes((0,))                                         # no skill states
+            body += (bytes((1,)) + struct.pack(">H", 0) + bytes((2,)) + struct.pack(">H", 0)) if attacker_part else bytes((0,))
+            return _Message(MC_NOTIACTION, body)
+
+        conn._handle_packet(hit(120))
+        self.assertEqual(conn._attrs[ATTR_HP], 120)
+        conn._handle_packet(hit(0, attacker_part=False))
+        self.assertEqual(conn._attrs[ATTR_HP], 0)
+
+    def test_a_frozen_hurt_character_asks_to_revive_once_then_walks_to_town(self):
+        me = FakeMe(hp=6)
+        conn = FakeConn(me)
+        conn.revives = 0
+        conn.revive = lambda: setattr(conn, "revives", conn.revives + 1)
+        m = _member(me, conn)
+        m._hurt_watchdog(0.0)
+        m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 1)
+        me.x, me.y = conn.moves[-1]                                   # it did step away...
+        m._hurt_watchdog(HURT_STEP_AWAY_AFTER + 2)                    # ...which restarts the clock
+        for t in range(int(HURT_STEP_AWAY_AFTER) + 3, int(HURT_STEP_AWAY_AFTER + HURT_TO_TOWN_AFTER) + 30, 3):
+            m._hurt_watchdog(float(t))
+        self.assertEqual(conn.revives, 1)
+        self.assertTrue(any(isinstance(x, tuple) and x[0] == "hurt_revive_attempt" for x in m.logged))
+
+
+class TownPoints(unittest.TestCase):
+    def test_every_map_with_npcs_has_a_town_point_on_an_npc(self):
+        from topbots.live_catalog import LiveWorldCatalog
+        cat = LiveWorldCatalog.__new__(LiveWorldCatalog)
+        town = [SimpleNamespace(x=1000 + i, y=1000, name=f"n{i}") for i in range(5)]
+        far = [SimpleNamespace(x=90000, y=90000, name="hermit")]
+        cat.npcs_by_map = {"Garner": tuple(town + far)}
+        self.assertIn(cat.map_starts["garner"], {(n.x, n.y) for n in town})
+
+
+class SkillPointsAreKeptForBooks(unittest.TestCase):
+    def test_points_reserved_for_a_waiting_book_are_not_spent_on_raising_skills(self):
+        from topbots.live_progress import LiveProgress, ProgressSettings
+        raised = []
+        conn = SimpleNamespace(me=lambda: SimpleNamespace(name="BotCleric", bag_ids={}, level=12),
+                               skill_levels=lambda: {25: 1, 97: 1}, default_skill=lambda: 25,
+                               skill_points=lambda: 1, upgrade_skill=lambda s: raised.append(s) or True,
+                               reserved_skill_points=1)
+        p = LiveProgress(conn, ProgressSettings(enabled=True))
+        for t in range(0, 60, 2):
+            p._skills(float(t))
+        self.assertEqual(raised, [], "spent the point a book needs")
+        conn.reserved_skill_points = 0
+        for t in range(60, 2000, 2):
+            p._skills(float(t))
+            if raised:
+                break
+        self.assertEqual(raised, [97])
+
+
 if __name__ == "__main__":
     unittest.main()

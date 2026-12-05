@@ -32,7 +32,8 @@ JOB_NAMES = {
 
 TYPE_BOAT = 43
 WEAPON_TYPES = set(range(1, 11))                 # sword, greatsword, bow, gun, blade, fist, dagger, moneybag, staff, hammer
-ARMOR_TYPES = {11, 19, 22, 23, 24}               # shield, headpiece, clothing, gloves, boots
+ARMOR_TYPES = {11, 22, 23, 24}                   # shield, clothing, gloves, boots
+TOOL_TYPES = {19}                                # pickaxes (all 5 type-19 items; right hand, no attack)
 ACCESSORY_TYPES = {25, 26, 27}                   # necklace, ring, tattoo
 AMMO_TYPES = {12, 13}                            # arrows, ammunition
 KEEP_TYPES = {42: "quest item", 43: "ship deed", 44: "wings", 45: "trade certificate",
@@ -77,6 +78,8 @@ class LiveItem:
         t = self.type
         if t in WEAPON_TYPES:
             return "weapon"
+        if t in TOOL_TYPES:
+            return "tool"             # never worn as gear: holding one leaves no basic attack
         if t in ARMOR_TYPES or t in ACCESSORY_TYPES:
             return "armor"
         if t in POTION_TYPES:

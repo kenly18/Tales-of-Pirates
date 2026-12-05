@@ -344,6 +344,28 @@ class LiveWorldCatalog:
         key = next((name for name in self.spots_by_map if name.casefold() == map_name.casefold()), None)
         return self.spots_by_map.get(key, ()) if key is not None else ()
 
+    @property
+    def map_starts(self) -> dict[str, tuple[int, int]]:
+        """A town point per map: the NPC with the most other NPCs within 3000 (the town square).
+
+        The hurt watchdog's walk to town and the emergency return read this. It did not exist
+        before 2026-12-04, so both silently did nothing (live run: no character ever walked to town).
+        An NPC stands on walkable ground, so its own position is used, not a centroid.
+        """
+        cached = getattr(self, "_map_starts", None)
+        if cached is not None:
+            return cached
+        out: dict[str, tuple[int, int]] = {}
+        for name in {str(key).casefold() for key in self.npcs_by_map}:
+            npcs = self.npcs_for_map(name)
+            if not npcs:
+                continue
+            best = max(npcs, key=lambda a: (sum(1 for b in npcs if math.hypot(a.x - b.x, a.y - b.y) <= 3000),
+                                            -a.x, -a.y))
+            out[name] = (int(best.x), int(best.y))
+        self._map_starts = out
+        return out
+
     def npcs_for_map(self, map_name: str) -> tuple[LiveNpc, ...]:
         key = next((name for name in self.npcs_by_map if name.casefold() == map_name.casefold()), None)
         return self.npcs_by_map.get(key, ()) if key is not None else ()
