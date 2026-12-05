@@ -400,5 +400,25 @@ class TownPoints(unittest.TestCase):
         self.assertIn(cat.map_starts["garner"], {(n.x, n.y) for n in town})
 
 
+class SkillPointsAreKeptForBooks(unittest.TestCase):
+    def test_points_reserved_for_a_waiting_book_are_not_spent_on_raising_skills(self):
+        from topbots.live_progress import LiveProgress, ProgressSettings
+        raised = []
+        conn = SimpleNamespace(me=lambda: SimpleNamespace(name="BotCleric", bag_ids={}, level=12),
+                               skill_levels=lambda: {25: 1, 97: 1}, default_skill=lambda: 25,
+                               skill_points=lambda: 1, upgrade_skill=lambda s: raised.append(s) or True,
+                               reserved_skill_points=1)
+        p = LiveProgress(conn, ProgressSettings(enabled=True))
+        for t in range(0, 60, 2):
+            p._skills(float(t))
+        self.assertEqual(raised, [], "spent the point a book needs")
+        conn.reserved_skill_points = 0
+        for t in range(60, 2000, 2):
+            p._skills(float(t))
+            if raised:
+                break
+        self.assertEqual(raised, [97])
+
+
 if __name__ == "__main__":
     unittest.main()

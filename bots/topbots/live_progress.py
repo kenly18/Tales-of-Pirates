@@ -194,7 +194,8 @@ class LiveProgress:
                 st.tried_skill = None
             else:
                 return None
-        if c.skill_points() <= 0:
+        # Keep the points that unread class books in the bag will need (selfcare sets this).
+        if c.skill_points() <= int(getattr(c, "reserved_skill_points", 0) or 0):
             st.skill_due = None
             return None
         if st.skill_due is None:
