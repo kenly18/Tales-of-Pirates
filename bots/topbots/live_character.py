@@ -700,9 +700,14 @@ class LiveCharacter(PartyMember):
         return self._choose_target(free, me) if free else None
 
     def _fight(self, target, now: float) -> None:
-        if self.conn.me().hp_pct() < self._hp_floor(now):
-            self.next_think = now              # don't stand there: let the mind decide now
-            return
+        me = self.conn.me()
+        if me.hp_pct() < self._hp_floor(now):
+            # The same rule as the mind: with food and one monster, eat (the kit does) and keep
+            # hitting instead of standing still under the floor.
+            sit = self.situation(now)
+            if self.mind.should_flee(sit):
+                self.next_think = now          # don't stand there: let the mind decide now
+                return
         self._attack(target, now)
 
     def _hp_floor(self, now: float) -> float:

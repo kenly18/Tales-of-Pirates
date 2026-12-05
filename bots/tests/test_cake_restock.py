@@ -378,6 +378,13 @@ class SellingJunk(unittest.TestCase):
         self.assertNotIn(0, [g for g, _n in conn.sales], "sold the sword it needs")
         self.assertIn(1, [g for g, _n in conn.sales])
 
+    def test_a_chest_that_needs_room_starts_a_selling_visit_before_the_bag_is_full(self):
+        conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (20, 1)}, free=4)
+        self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=10)))
+        conn.wanted_free_slots = 9                                 # a Winged Chest is waiting
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertEqual(sorted(g for g, _n in conn.sales), [0, 1])
+
     def test_sells_first_then_buys_cakes_in_the_same_visit(self):
         conn = self._conn(cakes=0, bag={0: (4396, 9), 1: (20, 1)})
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=150)

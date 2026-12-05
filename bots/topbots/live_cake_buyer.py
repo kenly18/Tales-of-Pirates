@@ -143,7 +143,8 @@ class LiveCakeBuyer:
         if now < self.failed_until:
             return False
         needs_cakes = current < CAKE_TOP_UP_AT and me.gold > 0
-        needs_room = self.phase == "idle" and me.bag_free() <= ROOM_WANTED and bool(self._sellable(me))
+        wanted = max(ROOM_WANTED + 1, int(getattr(c, "wanted_free_slots", 0) or 0))
+        needs_room = self.phase == "idle" and me.bag_free() < wanted and bool(self._sellable(me))
         if self.phase == "idle" and not (needs_cakes or needs_room):
             return False
         if self.phase == "cleanup":

@@ -32,6 +32,7 @@ AI_PLAN_SOURCES = {"character_ai", "ollama", "llama", "chatgpt", "claude", "code
 # "resting until 88% (now 55%)" on SP, which regenerates far more slowly than HP.
 SP_REST_BELOW = 15.0
 SP_RESTED_AT = 40.0
+FLEE_EVEN_WITH_FOOD = 12.0   # % HP: below this, run even with food and a single monster
 REST_GIVE_UP = 180.0     # seconds: still resting with HP fine after this, get up and play
 
 @dataclass
@@ -444,7 +445,7 @@ class Mind:
         low = self.recovery_low(sit)
 
         # 1. Survival overrides everything (and can't be vetoed by an intent).
-        if sit.hp_pct < self.retreat_line(sit) and (sit.threats or sit.fighting):
+        if sit.hp_pct < self.retreat_line(sit) and (sit.threats or sit.fighting) and self.should_flee(sit):
             return self._set(sit, Decision("retreat", f"HP {sit.hp_pct:.0f}% under {self.retreat_line(sit):.0f}%, getting out"))
         if (sit.level >= sit.level_phase and not self._is_forsaken_city_map(sit.map_name)
                 and (sit.threats or sit.fighting)):
@@ -619,6 +620,17 @@ class Mind:
         return False, "rather solo right now"
 
     # ---- bookkeeping ----
+    def should_flee(self, sit: Situation) -> bool:
+        """Run only when eating and fighting on would lose.
+
+        Live run 2026-12-05: bots turned and walked away at 25-35% HP with cakes in the bag and
+        no Old Ticket, kept being hit from behind and died about ten seconds later. A player eats
+        and finishes one monster; they run from two or more, or with nothing left to eat.
+        """
+        if sit.potions <= 0 or sit.threats >= 2:
+            return True
+        return sit.hp_pct < FLEE_EVEN_WITH_FOOD
+
     def recovery_low(self, sit: Situation) -> float:
         """The lower of HP and SP, where SP counts only when it is nearly empty."""
         sp = sit.sp_pct if sit.sp_pct > 0 else 100.0

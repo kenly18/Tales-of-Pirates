@@ -155,6 +155,19 @@ class RestingDoesNotIdle(unittest.TestCase):
         self.assertNotEqual(m.decide(sit(hp_pct=72, sp_pct=6, now=100.0 + 181)).activity, "rest")
 
 
+class FightOnWithFood(unittest.TestCase):
+    """Live run 2026-12-05: bots walked away at 25-35% HP with cakes and died from behind."""
+
+    def test_one_monster_and_food_means_fight_on(self):
+        d = mind(caution=0.5).decide(sit(hp_pct=20, potions=5, threats=1, fighting=True))
+        self.assertNotEqual(d.activity, "retreat", d)
+
+    def test_no_food_or_two_monsters_or_almost_dead_means_run(self):
+        for kw in ({"potions": 0, "threats": 1}, {"potions": 5, "threats": 2}, {"potions": 5, "threats": 1, "hp_pct": 8}):
+            args = dict(hp_pct=20, fighting=True); args.update(kw)
+            self.assertEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
+
+
 if __name__ == "__main__":
     unittest.main()
 
