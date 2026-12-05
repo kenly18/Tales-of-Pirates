@@ -26,6 +26,14 @@ AI_PLAN_SOURCES = {"character_ai", "ollama", "llama", "chatgpt", "claude", "code
 
 
 # ---------------------------------------------------------------- who the bot is
+
+# SP matters only when nearly empty, and a rested character needs only some of it: a basic attack
+# costs none. Live run 2026-12-05: 10 of 20 characters stood in town at 100% HP for 5+ minutes
+# "resting until 88% (now 55%)" on SP, which regenerates far more slowly than HP.
+SP_REST_BELOW = 15.0
+SP_RESTED_AT = 40.0
+REST_GIVE_UP = 180.0     # seconds: still resting with HP fine after this, get up and play
+
 @dataclass
 class Profile:
     """Stable per bot. Motivations follow Yee's three nearly independent drives; style
@@ -61,6 +69,7 @@ class Profile:
     @property
     def rested_at(self) -> float:       # get up again at this
         return 80 + 15 * self.caution
+
 
     @property
     def spot_patience(self) -> float:   # seconds a quiet or dull spot is tolerated
@@ -430,7 +439,7 @@ class Mind:
     def decide(self, sit: Situation) -> Decision:
         p = self.p
         cur = self.current.activity if self.current else None
-        low = min(sit.hp_pct, sit.sp_pct if sit.sp_pct > 0 else 100)
+        low = self.recovery_low(sit)
 
         # 1. Survival overrides everything (and can't be vetoed by an intent).
         if sit.hp_pct < self.retreat_line(sit) and (sit.threats or sit.fighting):
@@ -450,7 +459,12 @@ class Mind:
 
         # 2. Recovering.
         if not sit.threats:
-            if cur == "rest" and low < p.rested_at:
+            rested_long = cur == "rest" and sit.now - self.since >= REST_GIVE_UP and sit.hp_pct >= p.rest_below
+            if rested_long:
+                # SP is not coming back fast enough; play on HP for a while (basic attacks cost none).
+                self.sp_rest_off_until = sit.now + 300.0
+                low = self.recovery_low(sit)
+            if cur == "rest" and not self.rested(sit) and not rested_long:
                 scores["rest"], reasons["rest"] = 2.0, f"resting until {p.rested_at:.0f}% (now {low:.0f}%)"
             elif low < p.rest_below:
                 scores["rest"] = 1.0 + (p.rest_below - low) / 40
@@ -590,8 +604,8 @@ class Mind:
         if self.current and self.current.activity in ("town", "retreat"):
             return False, f"busy ({self.current.activity})"
         if self.current and self.current.activity == "rest":
-            low = min(sit.hp_pct, sit.sp_pct if sit.sp_pct > 0 else 100)
-            if sit.threats or low < self.p.rested_at:
+            low = self.recovery_low(sit)
+            if sit.threats or not self.rested(sit):
                 return False, f"recovering ({low:.0f}%); not ready to group yet"
         if inviter_level is not None and abs(inviter_level - sit.level) > 6:
             return False, "levels too far apart"
@@ -603,6 +617,17 @@ class Mind:
         return False, "rather solo right now"
 
     # ---- bookkeeping ----
+    def recovery_low(self, sit: Situation) -> float:
+        """The lower of HP and SP, where SP counts only when it is nearly empty."""
+        sp = sit.sp_pct if sit.sp_pct > 0 else 100.0
+        if sit.now < getattr(self, "sp_rest_off_until", 0.0):
+            sp = 100.0
+        return min(sit.hp_pct, sp if sp < SP_REST_BELOW else 100.0)
+
+    def rested(self, sit: Situation) -> bool:
+        sp = sit.sp_pct if sit.sp_pct > 0 else 100.0
+        return sit.hp_pct >= self.p.rested_at and sp >= min(self.p.rested_at, SP_RESTED_AT)
+
     def _set(self, sit: Situation, d: Decision) -> Decision:
         self.current, self.since = d, sit.now
         return d

@@ -130,6 +130,31 @@ class MindTests(unittest.TestCase):
         self.assertIn("recovering", why)
 
 
+class RestingDoesNotIdle(unittest.TestCase):
+    """Live run 2026-12-05: 10 of 20 characters stood in town at 100% HP waiting on SP."""
+
+    def test_full_hp_and_half_sp_goes_hunting_not_resting(self):
+        m = mind(caution=0.5)
+        m._set(sit(), Decision("rest", "x"))
+        d = m.decide(sit(hp_pct=100, sp_pct=55, now=200.0))
+        self.assertNotEqual(d.activity, "rest", d)
+
+    def test_nearly_empty_sp_still_rests(self):
+        d = mind(caution=0.5).decide(sit(hp_pct=100, sp_pct=5))
+        self.assertEqual(d.activity, "rest", d)
+
+    def test_low_hp_still_rests(self):
+        d = mind(caution=0.5).decide(sit(hp_pct=30, sp_pct=100))
+        self.assertEqual(d.activity, "rest", d)
+
+    def test_a_rest_that_drags_on_with_hp_fine_ends(self):
+        m = mind(caution=0.5)
+        s0 = sit(hp_pct=70, sp_pct=5, now=100.0)
+        self.assertEqual(m.decide(s0).activity, "rest")
+        self.assertEqual(m.decide(sit(hp_pct=72, sp_pct=6, now=200.0)).activity, "rest")
+        self.assertNotEqual(m.decide(sit(hp_pct=72, sp_pct=6, now=100.0 + 181)).activity, "rest")
+
+
 if __name__ == "__main__":
     unittest.main()
 
