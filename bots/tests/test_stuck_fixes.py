@@ -328,6 +328,11 @@ class WeaponGuard(unittest.TestCase):
         self.assertIsNone(p._weapon_guard(16.0))                    # the check passes: it can attack
         self.assertEqual(state["default"], 25)
 
+    def test_a_character_holding_a_pickaxe_swaps_it_for_any_weapon(self):
+        p, state = self._progress(25, {1: 1}, {9: 2}, self._items())
+        self.assertIsNone(p._weapon_guard(0.0))
+        self.assertIn("switching to Short Sword", p._weapon_guard(11.0))
+
     def test_pickaxes_are_tools_not_armor(self):
         self.assertEqual(self._items().get(2).kind, "tool")
 
@@ -418,6 +423,38 @@ class SkillPointsAreKeptForBooks(unittest.TestCase):
             if raised:
                 break
         self.assertEqual(raised, [97])
+
+
+class HuntDoesNotShuttle(unittest.TestCase):
+    """Live run 2026-12-05: bots walked back to the spot centre between kills with monsters beside them."""
+
+    def _char(self, me, target, spot):
+        from topbots import live_character as lc
+        ch = lc.LiveCharacter.__new__(lc.LiveCharacter)
+        ch.conn = SimpleNamespace(me=lambda: me)
+        ch.decision = SimpleNamespace(point=spot, spot="garner:bubbleclam:5")
+        ch.calls = []
+        ch._threats = lambda me: []
+        ch._loot = lambda now: False
+        ch._in_fight = lambda: False
+        ch._pick_target = lambda me, now: target
+        ch._travel = lambda point, now, label: ch.calls.append("travel") or True
+        ch._give_up_if_stuck = lambda now, spot: None
+        ch._fight = lambda t, now: ch.calls.append(("fight", t.id))
+        ch.area_quiet_since = None
+        return ch
+
+    def test_a_monster_in_reach_is_fought_instead_of_walking_back(self):
+        me = SimpleNamespace(x=1000.0, y=1000.0)
+        ch = self._char(me, SimpleNamespace(id=5), (2500.0, 1000.0))      # 1500 from the spot centre
+        ch._do_hunt(1.0)
+        self.assertEqual(ch.calls, [("fight", 5)])
+
+    def test_far_from_the_spot_it_goes_back_first(self):
+        me = SimpleNamespace(x=1000.0, y=1000.0)
+        ch = self._char(me, SimpleNamespace(id=5), (9000.0, 1000.0))
+        ch._do_hunt(1.0)
+        self.assertEqual(ch.calls, ["travel"])
 
 
 if __name__ == "__main__":

@@ -369,6 +369,15 @@ class SellingJunk(unittest.TestCase):
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
         self.assertEqual([g for g, _n in conn.sales], [2])
 
+    def test_a_spare_weapon_is_kept_while_holding_no_weapon(self):
+        conn = self._conn(cakes=20, bag={0: (20, 1), 1: (4396, 9)})
+        conn.equipped = lambda: {9: 2}                            # a pickaxe in hand
+        conn.items.items[2] = _item(2, "Pickaxe", price=10, type_=19)
+        conn.can_wear = lambda i: True
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertNotIn(0, [g for g, _n in conn.sales], "sold the sword it needs")
+        self.assertIn(1, [g for g, _n in conn.sales])
+
     def test_sells_first_then_buys_cakes_in_the_same_visit(self):
         conn = self._conn(cakes=0, bag={0: (4396, 9), 1: (20, 1)})
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=150)

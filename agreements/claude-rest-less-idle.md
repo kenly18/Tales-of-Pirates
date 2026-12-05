@@ -7,7 +7,13 @@
 - **Tests:** `test_mind.RestingDoesNotIdle` (full HP + 55% SP hunts; 5% SP rests; low HP rests; a dragging rest ends). Every module passes.
 - **Risks:** a caster at low SP hunts with basic attacks only until SP returns. HP rules are unchanged.
 
-## Review checklist (filled in by the reviewer)
+### Added while watching the owner's screen (2026-12-05 03:25Z)
+
+- **Shuttling back and forth.** `_do_hunt` walked to the spot centre whenever it was more than 420 from it and not in a fight, before looking for a target, and `_travel` stands still up to `travel_retry` (15 s) between orders. Between kills, bots walked back to the centre while monsters stood beside them. Now a monster in reach is fought first; the bot walks to the spot only when nothing is in reach or it is more than 5000 from it (`HUNT_LEASH`).
+- **Monsters just out of reach.** `hunt_radius` 900 -> 2000 (default and examples; the owner's `world.toml` changes on deployment). With nothing in reach, the bot looks around after 5 s instead of 20 (`QUIET_BEFORE_WANDER`), every 3 s, heading for the nearest visible monster within 2.5 x the radius before walking at random.
+- **Pickaxes still held.** PR #21's "same weapon type only" rule stopped a character holding a pickaxe from switching to a sword, and the sell step sold the spare Newbie Swords. A held pickaxe now counts as no weapon: any wearable weapon replaces it, the weapon guard switches even when a basic attack exists, and the sell step keeps a wearable weapon while none is worn.
+- Tests: fight in reach instead of walking back; far from the spot go back first; a pickaxe is swapped for any weapon; a spare weapon is kept while none is worn.
+ (filled in by the reviewer)
 
 - [ ] Reviewer read every changed line.
 - [ ] Reviewer ran the tests.

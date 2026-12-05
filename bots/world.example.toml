@@ -32,7 +32,7 @@ planner_workers = 4          # used only with character_ai_provider = "ollama"
 timeout = 45                 # used only with character_ai_provider = "ollama"
 
 [settings]
-hunt_radius = 900
+hunt_radius = 2000
 max_level_gap = 3
 
 # One [[bot]] per character. Personality comes from the name (and is then remembered);

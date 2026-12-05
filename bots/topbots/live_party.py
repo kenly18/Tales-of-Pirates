@@ -44,7 +44,7 @@ HURT_LEG_EVERY = 6.0            # move_to sends only the first leg of a long pat
 @dataclass
 class PartySettings:
     follow_distance: float = 350      # world units; 100 units is about one map tile
-    hunt_radius: float = 900
+    hunt_radius: float = 2000         # live run 2026-12-05: at 900 bots stood among monsters just out of reach
     # Optional same-map waypoint used to get a freshly-created party out of town.
     # The leader hunts around this point; followers use it to reach the leader when
     # their initial spawn positions are too far apart for them to see one another.

@@ -55,6 +55,8 @@ class LiveCakeBuyer:
                 continue
             if policy.judge(item_id, me).action != "sell":
                 continue
+            if item.kind == "weapon" and self._needs_a_weapon(item_id):
+                continue                          # holding a pickaxe or nothing: keep a weapon to wear
             if item.kind not in ("weapon", "armor", "potion") and (not refs_known or item_id in refs):
                 continue                          # a material a mission might want: keep it
             if item.kind == "potion":
@@ -68,6 +70,17 @@ class LiveCakeBuyer:
                     continue
             out.append((item.price * count, int(grid), item_id, min(int(count), 255), item.name))
         return [(g, i, n, name) for _v, g, i, n, name in sorted(out)]
+
+    def _needs_a_weapon(self, item_id: int) -> bool:
+        c = self.conn
+        table = getattr(c, "items", None)
+        if table is None or not hasattr(c, "equipped"):
+            return False
+        worn = [table.get(i) for i in c.equipped().values()]
+        if any(rec is not None and rec.kind == "weapon" for rec in worn):
+            return False
+        can_wear = getattr(c, "can_wear", None)
+        return can_wear is None or bool(can_wear(item_id))
 
     def _reset(self):
         self.phase = "idle"

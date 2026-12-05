@@ -55,7 +55,7 @@ character = "BotScout"
 # Optional tuning (world units: 100 is about one map tile)
 [settings]
 follow_distance = 350
-hunt_radius = 900
+hunt_radius = 2000
 max_level_gap = 5
 hp_floor_pct = 35
 # Optional same-map starting point. The leader builds a route through nearby,
