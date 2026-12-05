@@ -10,8 +10,11 @@ import math
 
 CAKE_ID = 10000
 CAKE_VENDOR_SCRIPT = "r_talk03"
-CAKE_TOP_UP_AT = 5
-CAKE_TARGET = 20
+# One full stack of Ditto Cakes (they stack to 99), topped up when under 30. Live run 2026-12-05:
+# a local PC change set both to 999, so every character bought about 980 cakes in ten bag slots,
+# filled its bag, and then shuttled to town and back with nothing to sell.
+CAKE_TOP_UP_AT = 30
+CAKE_TARGET = 99
 TALK_RADIUS = 500.0
 TRAVEL_TIMEOUT = 180.0
 ROOM_WANTED = 1          # bag free slots at or below this send the character to sell
@@ -51,7 +54,15 @@ class LiveCakeBuyer:
         out = []
         for grid, (item_id, count) in sorted(c.bag_slots().items()):
             item = table.get(item_id)
-            if item is None or count <= 0 or item_id == CAKE_ID or not item.tradable:
+            if item_id == CAKE_ID and item is not None and item.tradable:
+                # Cakes above one full stack are surplus: sell only the extra.
+                held = sum(n for i, n in c.bag_slots().values() if i == CAKE_ID)
+                already = sum(n for _v, _g, i, n, _name in out if i == CAKE_ID)
+                extra = min(int(count), held - CAKE_TARGET - already)
+                if extra > 0:
+                    out.append((0, int(grid), item_id, min(extra, 255), item.name))
+                continue
+            if item is None or count <= 0 or not item.tradable:
                 continue
             if policy.judge(item_id, me).action != "sell":
                 continue
@@ -295,7 +306,7 @@ class LiveCakeBuyer:
                 record = item_table.get(CAKE_ID) if item_table is not None else None
                 if record is None:
                     return self._fail(now, "cake is missing from the item table")
-                count = max(0, CAKE_TARGET - current)
+                count = min(255, max(0, CAKE_TARGET - current))   # the trade packet's count is one byte
                 price = max(0, int(record.price))
                 if price:
                     count = min(count, c.me().gold // price)
