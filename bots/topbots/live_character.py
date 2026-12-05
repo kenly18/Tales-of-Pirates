@@ -48,6 +48,8 @@ FORSAKEN_CITY_ENTRY_SEARCH_RADIUS = 100_000
 FORSAKEN_CITY_ENTRY_RADIUS = 100
 
 
+HUNT_LEASH = 5000          # beyond this from my spot, go back before taking more monsters
+QUIET_BEFORE_WANDER = 5.0    # seconds with nothing to fight before looking around (was 20: bots stood still)
 ELITE_ATTACK_FACTOR = 1.35   # hits this much harder than its level peers...
 ELITE_HP_FACTOR = 1.5        # ...and has this much more HP: an elite, not an ordinary mob
 ELITE_PEER_LEVELS = 5        # peers are the map's other monsters within this many levels
@@ -640,14 +642,20 @@ class LiveCharacter(PartyMember):
             return
         if self._loot(now):
             return
-        if d.point is not None and not self._in_fight() and self._travel(d.point, now, f"hunt {d.spot}"):
+        # Fight what is in reach first; walk to the spot only when nothing is, or when I have
+        # drifted far from it. Live run 2026-12-05: walking back to the spot centre between kills
+        # (and standing up to 15 s between travel orders) made bots shuttle back and forth while
+        # monsters stood next to them.
+        target = self._pick_target(me, now)
+        far = d.point is not None and math.hypot(me.x - d.point[0], me.y - d.point[1]) > HUNT_LEASH
+        if ((target is None or far) and d.point is not None and not self._in_fight()
+                and self._travel(d.point, now, f"hunt {d.spot}")):
             self._give_up_if_stuck(now, d.spot)
             return
-        target = self._pick_target(me, now)
         if target is None:
             if self.area_quiet_since is None:
                 self.area_quiet_since = now
-            if self.area_key and now - self.area_quiet_since > 20 and d.point is not None:
+            if self.area_key and now - self.area_quiet_since > QUIET_BEFORE_WANDER and d.point is not None:
                 self._wander(d.point, now)
             else:
                 self._maybe_idle_emote(now)
@@ -670,8 +678,14 @@ class LiveCharacter(PartyMember):
         mate_targets = {m.target_id for m in mates if m.target_id}
         helping = [e for e in visible if e.id in mate_targets]
         healer = self.fighter is not None and self.fighter.is_healer() and bool(mates)
-        if helping and (healer or random.random() < 0.35 + 0.45 * self.profile.social):
-            return min(helping, key=lambda e: _dist(me, e))
+        # Help a mate when it matters (the mate is hurt, or nothing else is free); otherwise take
+        # my own monster. Live video 2026-12-05: three or four bots on one Bubble Clam while
+        # others stood untouched beside them.
+        hurt_mates = {m.target_id for m in mates if m.target_id and getattr(m, "max_hp", 0)
+                      and m.hp < 0.6 * m.max_hp}
+        urgent = [e for e in helping if e.id in hurt_mates]
+        if urgent or (helping and (healer or random.random() < 0.10 + 0.15 * self.profile.social)):
+            return min(urgent or helping, key=lambda e: _dist(me, e))
         if healer and mates:
             return None                              # healers keep watch instead of pulling
         # Don't take a monster another (non-party) player is already fighting (F7 etiquette):
@@ -686,9 +700,14 @@ class LiveCharacter(PartyMember):
         return self._choose_target(free, me) if free else None
 
     def _fight(self, target, now: float) -> None:
-        if self.conn.me().hp_pct() < self._hp_floor(now):
-            self.next_think = now              # don't stand there: let the mind decide now
-            return
+        me = self.conn.me()
+        if me.hp_pct() < self._hp_floor(now):
+            # The same rule as the mind: with food and one monster, eat (the kit does) and keep
+            # hitting instead of standing still under the floor.
+            sit = self.situation(now)
+            if self.mind.should_flee(sit):
+                self.next_think = now          # don't stand there: let the mind decide now
+                return
         self._attack(target, now)
 
     def _hp_floor(self, now: float) -> float:
@@ -701,7 +720,18 @@ class LiveCharacter(PartyMember):
 
     def _wander(self, around, now: float) -> None:
         """Look around the area for something to hunt, like a person would."""
-        if not self._timer_due(now, self.state.last_move, 6.0, "wander"):
+        if not self._timer_due(now, self.state.last_move, 3.0, "wander"):
+            return
+        me = self.conn.me()
+        # Head for the nearest monster I can see beyond my reach before walking at random.
+        seen = [e for e in self._nearby(self.s.hunt_radius * 2.5) if e.kind == "monster" and e.hp > 0
+                and e.level <= me.level + self.s.max_level_gap
+                and now - self.state.gone.get(e.id, -1e9) > 30]
+        if seen:
+            e = min(seen, key=lambda e: _dist(me, e))
+            self.conn.move_to(e.x, e.y)
+            self.state.last_move = now
+            self.state.timer_intervals.pop("wander", None)
             return
         r = 400 + 500 * random.random()
         a = random.uniform(0, 2 * math.pi)

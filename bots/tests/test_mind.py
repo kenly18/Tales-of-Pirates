@@ -32,7 +32,8 @@ def mind(name="Brin", **traits) -> Mind:
 
 class MindTests(unittest.TestCase):
     def test_low_hp_under_attack_means_retreat_not_standing_still(self):
-        d = mind(caution=0.5).decide(sit(hp_pct=20, threats=2, fighting=True))
+        # With no food left (owner 2026-12-05: with food they keep eating and fighting).
+        d = mind(caution=0.5).decide(sit(hp_pct=20, threats=2, fighting=True, potions=0))
         self.assertEqual(d.activity, "retreat")
         self.assertIn("HP 20%", d.reason)
 
@@ -76,7 +77,7 @@ class MindTests(unittest.TestCase):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "quest drop", "llama", expires=1e9))
         self.assertEqual(m.decide(sit()).spot, "garner:snail")
-        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True)).activity, "retreat")
+        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
 
     def test_expired_intents_are_dropped(self):
         m = mind()
@@ -128,6 +129,45 @@ class MindTests(unittest.TestCase):
         ok, why = resting.accept_invite(sit(hp_pct=60, sp_pct=60), "Ayla", 12)
         self.assertFalse(ok)
         self.assertIn("recovering", why)
+
+
+class RestingDoesNotIdle(unittest.TestCase):
+    """Live run 2026-12-05: 10 of 20 characters stood in town at 100% HP waiting on SP."""
+
+    def test_full_hp_and_half_sp_goes_hunting_not_resting(self):
+        m = mind(caution=0.5)
+        m._set(sit(), Decision("rest", "x"))
+        d = m.decide(sit(hp_pct=100, sp_pct=55, now=200.0))
+        self.assertNotEqual(d.activity, "rest", d)
+
+    def test_nearly_empty_sp_still_rests(self):
+        d = mind(caution=0.5).decide(sit(hp_pct=100, sp_pct=5))
+        self.assertEqual(d.activity, "rest", d)
+
+    def test_low_hp_still_rests(self):
+        d = mind(caution=0.5).decide(sit(hp_pct=30, sp_pct=100))
+        self.assertEqual(d.activity, "rest", d)
+
+    def test_a_rest_that_drags_on_with_hp_fine_ends(self):
+        m = mind(caution=0.5)
+        s0 = sit(hp_pct=70, sp_pct=5, now=100.0)
+        self.assertEqual(m.decide(s0).activity, "rest")
+        self.assertEqual(m.decide(sit(hp_pct=72, sp_pct=6, now=200.0)).activity, "rest")
+        self.assertNotEqual(m.decide(sit(hp_pct=72, sp_pct=6, now=100.0 + 181)).activity, "rest")
+
+
+class FightOnWithFood(unittest.TestCase):
+    """Live run 2026-12-05: bots walked away at 25-35% HP with cakes and died from behind."""
+
+    def test_with_food_it_never_runs_it_keeps_eating(self):
+        for kw in ({"threats": 1}, {"threats": 2}, {"threats": 1, "hp_pct": 8}):
+            args = dict(hp_pct=20, potions=5, fighting=True); args.update(kw)
+            self.assertNotEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
+
+    def test_no_food_or_zero_sp_means_run(self):
+        for kw in ({"potions": 0}, {"potions": 5, "sp_pct": 0}):
+            args = dict(hp_pct=20, threats=1, fighting=True); args.update(kw)
+            self.assertEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
 
 
 if __name__ == "__main__":

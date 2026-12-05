@@ -33,6 +33,11 @@ FUNCTION = re.compile(r"^\s*function\s+([A-Za-z_]\w*)\s*\(", re.M)
 TARGET_SELF, TARGET_TEAM, TARGET_ENEMY, TARGET_ANYONE = 1, 2, 4, 5
 
 
+# ItemMedKit (ItemEffect.lua) refuses every food and potion while SP is 0. Live run 2026-12-05:
+# characters spent their SP on skills down to 0, then every cake failed and they died. No skill
+# is cast at or below this SP, so food always works.
+FOOD_SP_FLOOR = 10.0
+
 @dataclass(frozen=True)
 class Restore:
     item_id: int
@@ -160,7 +165,7 @@ class SkillTable:
 # ---------------------------------------------------------------------------------------------
 @dataclass
 class KitSettings:
-    potion_hp_pct: float = 45         # drink below this
+    potion_hp_pct: float = 60         # eat/drink below this (owner 2026-12-05: cakes keep them alive)
     potion_sp_pct: float = 15
     heal_pct: float = 60              # heal a party member below this
     sp_reserve_pct: float = 35        # healers keep this much SP for healing
@@ -290,6 +295,8 @@ class LiveFighter:
         c, me, st = self.conn, self.conn.me(), self.state
         sp_pct = 100 * me.sp / me.max_sp if me.max_sp else 0
         healer = self.is_healer()
+        if me.max_sp and sp_pct <= FOOD_SP_FLOOR:
+            return None        # keep the SP that lets food work; the basic attack costs none
         friends = [me] + [a for a in allies if a.hp > 0]
         # 1. heal the most hurt friend in reach
         hurt = [a for a in friends if a.max_hp and 100 * a.hp / a.max_hp < self.s.heal_pct]
@@ -303,7 +310,7 @@ class LiveFighter:
                     return f"heal {a.name} with {skill.name}"
         if enemy is None:
             return None
-        reserve = self.s.sp_reserve_pct if healer else 0
+        reserve = max(self.s.sp_reserve_pct if healer else 0.0, FOOD_SP_FLOOR)
         # 2. buffs, in a fight, on me or a friend, not too often
         for skill in self.my_skills("buff"):
             targets = [me] if skill.target == TARGET_SELF else friends

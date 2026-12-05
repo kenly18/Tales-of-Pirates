@@ -25,6 +25,8 @@ from .live_character import hunting_areas
 
 MAX_PARTY = 5
 LEVEL_GAP = 5
+PLAN_MIN_STAY = 300.0     # seconds a party keeps its spot unless it is quiet
+PLAN_MARGIN = 2.0         # per member: how much better a rival spot must vote
 
 
 @dataclass
@@ -124,7 +126,12 @@ class Society:
             quiet = any(ch.area_key == plan.spot and ch.area_quiet_since is not None
                         and now - ch.area_quiet_since > 45 for ch in members)
             stale = plan.spot is not None and now - plan.since > self.rng.uniform(900, 1500)
-            clearly_better = plan.spot is None or totals[best] > totals.get(plan.spot, -1e9) + len(members)
+            # Live run 2026-12-05: 167 party plan changes in 28 minutes (one a minute per party),
+            # each a walk to a new spot. A party now stays at least PLAN_MIN_STAY seconds unless
+            # the spot is quiet, and a rival must win by a clear margin.
+            settled = plan.spot is not None and now - plan.since < PLAN_MIN_STAY
+            clearly_better = plan.spot is None or (
+                not settled and totals[best] > totals.get(plan.spot, -1e9) + PLAN_MARGIN * len(members))
             if best != plan.spot and (clearly_better or quiet or stale):
                 old = plan.spot
                 plan.spot, plan.since, plan.votes = best, now, {k: round(v, 2) for k, v in totals.items()}

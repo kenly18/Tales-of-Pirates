@@ -235,7 +235,9 @@ class LiveProgress:
                 if previous and bag.get(previous, 0) > 0 and c.equip(previous):
                     return f"took off {new_name}: I can't attack with it"
             return None
-        if c.default_skill() != 0:
+        holding_tool = any(getattr(items.get(i), "kind", "") == "tool" for i in c.equipped().values()) \
+            if items is not None else False
+        if c.default_skill() != 0 and not holding_tool:
             st.no_attack_since = None
             return None
         if st.no_attack_since is None:
@@ -281,8 +283,10 @@ class LiveProgress:
                 continue
             current = items.get(worn.get(rec.slots[0], 0))
             current_level = current.level if current is not None else -1
-            if rec.kind == "weapon" and current is not None and current.type != rec.type:
-                continue          # keep to the weapon kind it fights with: a pickaxe is not a better sword
+            if rec.kind == "weapon" and current is not None and current.kind == "tool":
+                current_level = -1  # holding a pickaxe: any weapon it can wear is better
+            elif rec.kind == "weapon" and current is not None and current.type != rec.type:
+                continue          # keep to the weapon kind it fights with
             if rec.level > current_level and (best is None or rec.level > best.level):
                 best = rec
         if best is None:

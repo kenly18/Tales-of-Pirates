@@ -290,6 +290,7 @@ class WorldTests(unittest.TestCase):
 
     def test_a_badly_hurt_character_retreats_instead_of_freezing(self):
         ch = self.character("lead", caution=0.5, social=0.0)
+        ch._potions = lambda me: 0                  # nothing to eat: fleeing is the only way out
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
         self.gate.hurt("Ayla", 15)                  # 15 of 200 HP, mid-fight
@@ -301,6 +302,24 @@ class WorldTests(unittest.TestCase):
         self.assertGreater(len(self.gate.move_requests), moves_before)   # it moved away
         self.assertIn("getting out", ch.decision.reason)
         self.assertTrue(self.events_of("Ayla", "decision")[-1]["activity"] == "retreat")
+
+    def test_with_food_and_one_monster_a_hurt_character_keeps_fighting(self):
+        ch = self.character("lead", caution=0.5, social=0.0)
+        ch._potions = lambda me: 10
+        self.run_world(10, until=lambda: ch.state.target is not None)
+        self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
+        self.gate.hurt("Ayla", 50)                  # 25%: under the retreat line, but food in the bag
+        hp_before = self.gate.monster.hp
+        attacks_before = sum(1 for a in self.gate.actions if a[0] == "Ayla" and a[1] == "attack")
+
+        def fought_on():
+            attacks = sum(1 for a in self.gate.actions if a[0] == "Ayla" and a[1] == "attack")
+            return attacks > attacks_before or self.gate.monster.hp < hp_before
+        # The swing already running is not re-sent, so "fighting on" is a new attack request or
+        # the monster losing HP, within a generous window.
+        self.run_world(10, until=fought_on)
+        self.assertNotEqual(ch.decision.activity, "retreat", ch.decision)
+        self.assertTrue(fought_on(), "stood still under the floor instead of fighting on")
 
     def test_emergency_town_route_is_not_overwritten_by_retreat_movement(self):
         ch = self.character("lead", caution=0.5, social=0.0)

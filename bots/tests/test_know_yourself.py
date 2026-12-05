@@ -123,6 +123,23 @@ class SelfCareTests(unittest.TestCase):
         self.assertIn(437, server.bag)                     # the next chest, waiting for level 10
         self.assertIn("level 10", care.summary()["waiting"]["Winged Chest"])
 
+    def test_a_chest_short_of_bag_room_asks_for_room(self):
+        """Live run 2026-12-05: a Winged Chest waited all evening for 9 free slots."""
+        bag = {437: 1}
+        bag.update({50000 + i: 1 for i in range(20)})              # 21 of 24 slots used
+        server = FakeServer(level=10, job=1, bag=bag)
+        care, said, _ = self.run_care(server, 5)
+        self.assertEqual(server.used, [])
+        self.assertEqual(server.wanted_free_slots, 9)
+        self.assertIn("9 free bag slots", care.summary()["waiting"]["Winged Chest"])
+
+    def test_a_chest_waiting_for_level_does_not_ask_for_room(self):
+        bag = {437: 1}
+        bag.update({50000 + i: 1 for i in range(20)})
+        server = FakeServer(level=9, job=1, bag=bag)
+        self.run_care(server, 5)
+        self.assertEqual(getattr(server, "wanted_free_slots", 0), 0)
+
     def test_a_level_3_waits_for_the_chest(self):
         server = FakeServer(level=3, bag={436: 1})
         care, said, _ = self.run_care(server, 10)

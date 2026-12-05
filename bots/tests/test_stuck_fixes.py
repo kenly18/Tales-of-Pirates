@@ -328,6 +328,11 @@ class WeaponGuard(unittest.TestCase):
         self.assertIsNone(p._weapon_guard(16.0))                    # the check passes: it can attack
         self.assertEqual(state["default"], 25)
 
+    def test_a_character_holding_a_pickaxe_swaps_it_for_any_weapon(self):
+        p, state = self._progress(25, {1: 1}, {9: 2}, self._items())
+        self.assertIsNone(p._weapon_guard(0.0))
+        self.assertIn("switching to Short Sword", p._weapon_guard(11.0))
+
     def test_pickaxes_are_tools_not_armor(self):
         self.assertEqual(self._items().get(2).kind, "tool")
 
@@ -418,6 +423,122 @@ class SkillPointsAreKeptForBooks(unittest.TestCase):
             if raised:
                 break
         self.assertEqual(raised, [97])
+
+
+class HuntDoesNotShuttle(unittest.TestCase):
+    """Live run 2026-12-05: bots walked back to the spot centre between kills with monsters beside them."""
+
+    def _char(self, me, target, spot):
+        from topbots import live_character as lc
+        ch = lc.LiveCharacter.__new__(lc.LiveCharacter)
+        ch.conn = SimpleNamespace(me=lambda: me)
+        ch.decision = SimpleNamespace(point=spot, spot="garner:bubbleclam:5")
+        ch.calls = []
+        ch._threats = lambda me: []
+        ch._loot = lambda now: False
+        ch._in_fight = lambda: False
+        ch._pick_target = lambda me, now: target
+        ch._travel = lambda point, now, label: ch.calls.append("travel") or True
+        ch._give_up_if_stuck = lambda now, spot: None
+        ch._fight = lambda t, now: ch.calls.append(("fight", t.id))
+        ch.area_quiet_since = None
+        return ch
+
+    def test_a_monster_in_reach_is_fought_instead_of_walking_back(self):
+        me = SimpleNamespace(x=1000.0, y=1000.0)
+        ch = self._char(me, SimpleNamespace(id=5), (2500.0, 1000.0))      # 1500 from the spot centre
+        ch._do_hunt(1.0)
+        self.assertEqual(ch.calls, [("fight", 5)])
+
+    def test_far_from_the_spot_it_goes_back_first(self):
+        me = SimpleNamespace(x=1000.0, y=1000.0)
+        ch = self._char(me, SimpleNamespace(id=5), (9000.0, 1000.0))
+        ch._do_hunt(1.0)
+        self.assertEqual(ch.calls, ["travel"])
+
+
+class SmarterHunting(unittest.TestCase):
+    """Live run 2026-12-05: 167 party plan changes in 28 minutes, long walks, mobbing one monster."""
+
+    def test_a_far_spot_costs_much_more_than_a_near_one(self):
+        from topbots.mind import Mind, Profile, Situation, SpotView
+        m = Mind(Profile.for_name("Brin"))
+        sit = Situation(now=100.0, wall=1_000_000.0, name="Brin", level=13, job="Swordsman", map_name="garner",
+                        hp_pct=90, sp_pct=90, potions=5, bag_free=20, spots=[])
+        near = SpotView("garner:oyster:1", "Oyster", 13, 0, 0, distance=1000)
+        far = SpotView("garner:oyster:2", "Oyster", 13, 0, 0, distance=51000)
+        self.assertGreater(m.score_spot(near, sit)[0] - m.score_spot(far, sit)[0], 2.0)
+
+    def _society(self, votes_by_time):
+        from topbots.live_society import PartyPlan, Society
+        soc = Society.__new__(Society)
+        soc.plans, soc.events, soc.log = {}, None, lambda *a: None
+        import random as _r
+        soc.rng = _r.Random(1)
+        key = frozenset({"a", "b"})
+        state = {"votes": votes_by_time[0]}
+        def member(name):
+            ch = SimpleNamespace(name=name, area_key=None, area_quiet_since=None, next_think=0.0,
+                                 profile=SimpleNamespace(chattiness=0.5), areas=lambda: [], _line=lambda *a, **k: None)
+            ch.conn = SimpleNamespace(party_roster=lambda: ["a", "b"])
+            ch.situation = lambda now: SimpleNamespace(party_spot=None)
+            ch.mind = SimpleNamespace(vote=lambda sit: dict(state["votes"]))
+            return ch
+        return soc, key, state, [member("a"), member("b")]
+
+    def test_a_party_keeps_its_spot_for_five_minutes_unless_it_goes_quiet(self):
+        soc, key, state, members = self._society([{"s1": 1.0, "s2": 0.0}])
+        soc._plan_parties(0.0, members)
+        self.assertEqual(soc.plans[key].spot, "s1")
+        state["votes"] = {"s1": 0.0, "s2": 10.0}                 # s2 suddenly looks far better
+        soc._plan_parties(60.0, members)
+        self.assertEqual(soc.plans[key].spot, "s1", "switched inside five minutes")
+        soc._plan_parties(400.0, members)
+        self.assertEqual(soc.plans[key].spot, "s2")
+
+    def test_a_quiet_spot_is_left_at_once(self):
+        soc, key, state, members = self._society([{"s1": 1.0, "s2": 0.0}])
+        soc._plan_parties(0.0, members)
+        state["votes"] = {"s1": 0.0, "s2": 0.5}
+        members[0].area_key, members[0].area_quiet_since = "s1", 0.0
+        soc._plan_parties(60.0, members)
+        self.assertEqual(soc.plans[key].spot, "s2")
+
+
+class FoodAlwaysWorks(unittest.TestCase):
+    """ItemMedKit refuses all food at 0 SP; live run 2026-12-05: SP spent on skills, cakes failed, death."""
+
+    def _kit(self, sp):
+        from topbots.live_kit import FOOD_SP_FLOOR
+        me = FakeMe()
+        me.sp, me.max_sp, me.hp, me.max_hp = sp, 100, 150, 200
+        conn = FakeConn(me)
+        conn.casts = []
+        conn.cast = lambda skill_id, target: conn.casts.append(skill_id) or True
+        conn.skill_ready = lambda skill_id: True
+        kit = _fighter(conn)
+        strike = SimpleNamespace(id=25, name="Newbie Strike", reach=200, target=1)
+        kit.my_skills = lambda kind: [strike] if kind == "damage" else []
+        kit.is_healer = lambda: False
+        return kit, conn, FOOD_SP_FLOOR
+
+    def test_no_skill_is_cast_at_or_under_the_food_floor(self):
+        kit, conn, floor = self._kit(int(floor_value()))
+        self.assertIsNone(kit.act(SimpleNamespace(id=9, name="Clam"), [], 1.0))
+        self.assertEqual(conn.casts, [])
+
+    def test_skills_are_cast_above_the_floor(self):
+        kit, conn, floor = self._kit(50)
+        self.assertIn("Newbie Strike", kit.act(SimpleNamespace(id=9, name="Clam"), [], 1.0))
+
+    def test_cakes_are_eaten_from_60_percent(self):
+        from topbots.live_kit import KitSettings
+        self.assertEqual(KitSettings().potion_hp_pct, 60)
+
+
+def floor_value():
+    from topbots.live_kit import FOOD_SP_FLOOR
+    return FOOD_SP_FLOOR
 
 
 if __name__ == "__main__":

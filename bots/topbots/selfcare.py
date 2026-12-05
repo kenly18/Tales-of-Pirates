@@ -103,14 +103,22 @@ class SelfCare:
         known = dict(c.skill_levels())
         free = max(0, int(getattr(me, "bag_size", 0)) - int(me.slots_used()))
         self.waiting = {}
+        room = 0
         for item in sorted(bag):
             if item in self.gave_up or bag[item] <= 0:
                 continue
             if item in self.k.chests:
                 ok, why = self.k.chest_openable(item, job, level, free)
                 if ok:
+                    self._want_room(0)
                     return self._use("chest", item, self.k.chests[item].name, bag[item], None, now)
                 self.waiting[item] = why
+                chest = self.k.chests[item]
+                if free < chest.free_slots and level >= chest.min_level and not (chest.needs_class and job == 0):
+                    room = max(room, int(chest.free_slots))   # only bag space is missing
+        # Live run 2026-12-05: a Winged Chest waited all evening for 9 free slots while the bag
+        # stayed full. Ask the Ditto errand to sell junk until there is room.
+        self._want_room(room)
         wanted = 0
         for item in sorted(bag):
             if item in self.gave_up or bag[item] <= 0 or item not in self.k.books:
@@ -131,6 +139,12 @@ class SelfCare:
                 self.waiting[item] = why
         self._reserve(wanted)
         return None
+
+    def _want_room(self, slots: int) -> None:
+        try:
+            self.conn.wanted_free_slots = max(0, int(slots))
+        except AttributeError:
+            pass
 
     def _has_skill_point(self) -> bool:
         points = getattr(self.conn, "skill_points", None)
