@@ -129,7 +129,7 @@ class CakeBuyer(unittest.TestCase):
         self.assertTrue(any(results), "must hold the tick while shopping")
 
     def test_a_character_with_enough_cakes_is_never_touched(self):
-        conn = FakeShopConn(FakeMe(cakes=5))
+        conn = FakeShopConn(FakeMe(cakes=30))
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=30)))
         self.assertEqual((conn.moves, conn.sent), ([], []))
 
@@ -332,8 +332,8 @@ class SellingJunk(unittest.TestCase):
         return conn
 
     def test_a_full_bag_sells_junk_and_keeps_valuables_then_goes_back_to_playing(self):
-        bag = {0: (4396, 9), 1: (20, 1), 2: (3844, 1), 3: (CAKE_ID, 20)}
-        conn = self._conn(cakes=20, bag=bag)
+        bag = {0: (4396, 9), 1: (20, 1), 2: (3844, 1), 3: (CAKE_ID, 40)}
+        conn = self._conn(cakes=40, bag=bag)
         events = []
         buyer = LiveCakeBuyer(conn, log=lambda *_: None, event=lambda k, **f: events.append((k, f)))
         results = _run(buyer, seconds=120)
@@ -347,7 +347,7 @@ class SellingJunk(unittest.TestCase):
 
     def test_one_big_potion_stack_is_sold_only_down_to_the_fighting_reserve(self):
         """ChatGPT review of PR #21: 25 potions in one stack, goal 8, full bag: never sell them all."""
-        conn = self._conn(cakes=20, bag={0: (1847, 25)})
+        conn = self._conn(cakes=40, bag={0: (1847, 25)})
         for _g, (i, n) in conn.slots.items():                    # the live bag counts every stack
             conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
         conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
@@ -359,7 +359,7 @@ class SellingJunk(unittest.TestCase):
         self.assertEqual(conn.slots[0], (1847, 16))
 
     def test_potions_at_or_under_the_reserve_are_never_sold(self):
-        conn = self._conn(cakes=20, bag={0: (1847, 10), 1: (1847, 6), 2: (20, 1)})
+        conn = self._conn(cakes=40, bag={0: (1847, 10), 1: (1847, 6), 2: (20, 1)})
         for _g, (i, n) in conn.slots.items():                    # the live bag counts every stack
             conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
         conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
@@ -370,7 +370,7 @@ class SellingJunk(unittest.TestCase):
         self.assertEqual([g for g, _n in conn.sales], [2])
 
     def test_a_spare_weapon_is_kept_while_holding_no_weapon(self):
-        conn = self._conn(cakes=20, bag={0: (20, 1), 1: (4396, 9)})
+        conn = self._conn(cakes=40, bag={0: (20, 1), 1: (4396, 9)})
         conn.equipped = lambda: {9: 2}                            # a pickaxe in hand
         conn.items.items[2] = _item(2, "Pickaxe", price=10, type_=19)
         conn.can_wear = lambda i: True
@@ -379,11 +379,30 @@ class SellingJunk(unittest.TestCase):
         self.assertIn(1, [g for g, _n in conn.sales])
 
     def test_a_chest_that_needs_room_starts_a_selling_visit_before_the_bag_is_full(self):
-        conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (20, 1)}, free=4)
+        conn = self._conn(cakes=40, bag={0: (4396, 9), 1: (20, 1)}, free=4)
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=10)))
         conn.wanted_free_slots = 9                                 # a Winged Chest is waiting
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
         self.assertEqual(sorted(g for g, _n in conn.sales), [0, 1])
+
+    def test_a_bag_full_of_surplus_cakes_sells_down_to_one_stack(self):
+        """Live run 2026-12-05: about 980 cakes each in ten slots, bags full, bots stuck in town trips."""
+        from topbots.live_cake_buyer import CAKE_TARGET
+        bag = {g: (CAKE_ID, 99) for g in range(9)}
+        bag[9] = (CAKE_ID, 89)
+        conn = self._conn(cakes=980, bag=bag)
+        conn.items.items[CAKE_ID] = _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=99)
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=200)
+        left = sum(n for i, n in conn.slots.values() if i == CAKE_ID)
+        self.assertEqual(left, CAKE_TARGET)
+        self.assertNotIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+
+    def test_the_target_is_one_stack_and_a_purchase_fits_one_byte(self):
+        from topbots import live_cake_buyer as b
+        self.assertEqual((b.CAKE_TOP_UP_AT, b.CAKE_TARGET), (30, 99))
+        conn = FakeShopConn(FakeMe(cakes=0, gold=10**9))
+        _run(LiveCakeBuyer(conn, log=lambda *_: None))
+        self.assertIn(("buy", CAKE_ID, 99), conn.sent)
 
     def test_sells_first_then_buys_cakes_in_the_same_visit(self):
         conn = self._conn(cakes=0, bag={0: (4396, 9), 1: (20, 1)})
@@ -393,7 +412,7 @@ class SellingJunk(unittest.TestCase):
 
     def test_materials_a_mission_names_or_unknown_scripts_are_not_sold(self):
         for refs_known, refs in ((True, (4396,)), (False, ())):
-            conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (4422, 2)}, refs_known=refs_known, refs=refs)
+            conn = self._conn(cakes=40, bag={0: (4396, 9), 1: (4422, 2)}, refs_known=refs_known, refs=refs)
             buyer = LiveCakeBuyer(conn, log=lambda *_: None)
             _run(buyer, seconds=120)
             self.assertNotIn(0, [g for g, _n in conn.sales])
@@ -401,12 +420,12 @@ class SellingJunk(unittest.TestCase):
                 self.assertEqual(conn.sales, [], "without the mission scripts no material is sold")
 
     def test_a_bag_with_room_and_enough_cakes_never_visits(self):
-        conn = self._conn(cakes=20, bag={0: (4396, 9)}, free=5)
+        conn = self._conn(cakes=40, bag={0: (4396, 9)}, free=5)
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=20)))
         self.assertEqual((conn.moves, conn.sales), ([], []))
 
     def test_a_refused_sale_fails_closed(self):
-        conn = self._conn(cakes=20, bag={0: (20, 1)})
+        conn = self._conn(cakes=40, bag={0: (20, 1)})
         conn.sell_to_npc = lambda npc, grid, count: True          # sent, but the bag never changes
         buyer = LiveCakeBuyer(conn, log=lambda *_: None)
         results = _run(buyer, seconds=120)
