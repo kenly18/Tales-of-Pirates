@@ -678,8 +678,14 @@ class LiveCharacter(PartyMember):
         mate_targets = {m.target_id for m in mates if m.target_id}
         helping = [e for e in visible if e.id in mate_targets]
         healer = self.fighter is not None and self.fighter.is_healer() and bool(mates)
-        if helping and (healer or random.random() < 0.35 + 0.45 * self.profile.social):
-            return min(helping, key=lambda e: _dist(me, e))
+        # Help a mate when it matters (the mate is hurt, or nothing else is free); otherwise take
+        # my own monster. Live video 2026-12-05: three or four bots on one Bubble Clam while
+        # others stood untouched beside them.
+        hurt_mates = {m.target_id for m in mates if m.target_id and getattr(m, "max_hp", 0)
+                      and m.hp < 0.6 * m.max_hp}
+        urgent = [e for e in helping if e.id in hurt_mates]
+        if urgent or (helping and (healer or random.random() < 0.10 + 0.15 * self.profile.social)):
+            return min(urgent or helping, key=lambda e: _dist(me, e))
         if healer and mates:
             return None                              # healers keep watch instead of pulling
         # Don't take a monster another (non-party) player is already fighting (F7 etiquette):

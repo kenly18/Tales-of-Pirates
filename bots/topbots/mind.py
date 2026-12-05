@@ -379,7 +379,9 @@ class Mind:
             bits.append("new to me")
         # Walking is time not spent hunting: a spot across the map has to be much better.
         # (The old cap of 0.4 let a +-0.35 taste send a bot 145,000 units away.)
-        score -= min(2.5, spot.distance / 30000 * (0.5 - 0.25 * p.immersion))
+        # Live run 2026-12-05: parties still crossed 51,000 units for a spot that was barely
+        # better, and some died on the way. About 0.5 per 10,000 units now, capped at 4.
+        score -= min(4.0, spot.distance / 10000 * (0.6 - 0.2 * p.immersion))
         if spot.others_there:
             score -= 0.3 * spot.others_there * (1.3 - p.social)
             bits.append(f"{spot.others_there} others")

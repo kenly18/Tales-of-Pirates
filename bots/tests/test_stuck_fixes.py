@@ -457,5 +457,53 @@ class HuntDoesNotShuttle(unittest.TestCase):
         self.assertEqual(ch.calls, ["travel"])
 
 
+class SmarterHunting(unittest.TestCase):
+    """Live run 2026-12-05: 167 party plan changes in 28 minutes, long walks, mobbing one monster."""
+
+    def test_a_far_spot_costs_much_more_than_a_near_one(self):
+        from topbots.mind import Mind, Profile, Situation, SpotView
+        m = Mind(Profile.for_name("Brin"))
+        sit = Situation(now=100.0, wall=1_000_000.0, name="Brin", level=13, job="Swordsman", map_name="garner",
+                        hp_pct=90, sp_pct=90, potions=5, bag_free=20, spots=[])
+        near = SpotView("garner:oyster:1", "Oyster", 13, 0, 0, distance=1000)
+        far = SpotView("garner:oyster:2", "Oyster", 13, 0, 0, distance=51000)
+        self.assertGreater(m.score_spot(near, sit)[0] - m.score_spot(far, sit)[0], 2.0)
+
+    def _society(self, votes_by_time):
+        from topbots.live_society import PartyPlan, Society
+        soc = Society.__new__(Society)
+        soc.plans, soc.events, soc.log = {}, None, lambda *a: None
+        import random as _r
+        soc.rng = _r.Random(1)
+        key = frozenset({"a", "b"})
+        state = {"votes": votes_by_time[0]}
+        def member(name):
+            ch = SimpleNamespace(name=name, area_key=None, area_quiet_since=None, next_think=0.0,
+                                 profile=SimpleNamespace(chattiness=0.5), areas=lambda: [], _line=lambda *a, **k: None)
+            ch.conn = SimpleNamespace(party_roster=lambda: ["a", "b"])
+            ch.situation = lambda now: SimpleNamespace(party_spot=None)
+            ch.mind = SimpleNamespace(vote=lambda sit: dict(state["votes"]))
+            return ch
+        return soc, key, state, [member("a"), member("b")]
+
+    def test_a_party_keeps_its_spot_for_five_minutes_unless_it_goes_quiet(self):
+        soc, key, state, members = self._society([{"s1": 1.0, "s2": 0.0}])
+        soc._plan_parties(0.0, members)
+        self.assertEqual(soc.plans[key].spot, "s1")
+        state["votes"] = {"s1": 0.0, "s2": 10.0}                 # s2 suddenly looks far better
+        soc._plan_parties(60.0, members)
+        self.assertEqual(soc.plans[key].spot, "s1", "switched inside five minutes")
+        soc._plan_parties(400.0, members)
+        self.assertEqual(soc.plans[key].spot, "s2")
+
+    def test_a_quiet_spot_is_left_at_once(self):
+        soc, key, state, members = self._society([{"s1": 1.0, "s2": 0.0}])
+        soc._plan_parties(0.0, members)
+        state["votes"] = {"s1": 0.0, "s2": 0.5}
+        members[0].area_key, members[0].area_quiet_since = "s1", 0.0
+        soc._plan_parties(60.0, members)
+        self.assertEqual(soc.plans[key].spot, "s2")
+
+
 if __name__ == "__main__":
     unittest.main()
