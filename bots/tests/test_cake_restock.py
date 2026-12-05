@@ -345,6 +345,30 @@ class SellingJunk(unittest.TestCase):
         self.assertFalse(results[-1])
         self.assertEqual(conn.deleted, [], "selling, not deleting")
 
+    def test_one_big_potion_stack_is_sold_only_down_to_the_fighting_reserve(self):
+        """ChatGPT review of PR #21: 25 potions in one stack, goal 8, full bag: never sell them all."""
+        conn = self._conn(cakes=20, bag={0: (1847, 25)})
+        for _g, (i, n) in conn.slots.items():                    # the live bag counts every stack
+            conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
+        conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
+        conn.item_policy = LiveAppraiser(conn.items, potion_goal=8)
+        conn.item_policy._script_refs_known = True
+        conn.item_policy._script_item_refs = frozenset()
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertEqual(conn.sales, [(0, 25 - 16)])
+        self.assertEqual(conn.slots[0], (1847, 16))
+
+    def test_potions_at_or_under_the_reserve_are_never_sold(self):
+        conn = self._conn(cakes=20, bag={0: (1847, 10), 1: (1847, 6), 2: (20, 1)})
+        for _g, (i, n) in conn.slots.items():                    # the live bag counts every stack
+            conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
+        conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
+        conn.item_policy = LiveAppraiser(conn.items, potion_goal=8)
+        conn.item_policy._script_refs_known = True
+        conn.item_policy._script_item_refs = frozenset()
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertEqual([g for g, _n in conn.sales], [2])
+
     def test_sells_first_then_buys_cakes_in_the_same_visit(self):
         conn = self._conn(cakes=0, bag={0: (4396, 9), 1: (20, 1)})
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=150)

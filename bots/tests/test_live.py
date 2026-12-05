@@ -577,7 +577,13 @@ class LiveAdapterTests(unittest.TestCase):
         self.gate.drop_loot(next(s for s in self.gate.players() if s.actor.name == "Ayla"),
                             extra=[(5100, 1)])
         self.assertTrue(_until(lambda: len([e for e in zed.nearby(3000) if e.kind == "item"]) == 3))
-        _until(lambda: False, seconds=2.0, also=stranger.tick)
+        # Zed reacts like a person (walk, reaction delay): its first pick-up request came 0.9-1.7 s
+        # after the drop on a quiet machine, and the refusal under 0.1 s later. The old fixed 2 s
+        # window ran out first on a busy CI runner (Python 3.13 job, PR #21). Wait for the refusal
+        # to be handled, then keep ticking a while to prove Zed does not ask again.
+        self.assertTrue(_until(lambda: bool(stranger.state.loot_skip), seconds=10.0, also=stranger.tick),
+                        (stranger.state.loot_tries, getattr(zed, "item_failures", None), lines[-6:]))
+        _until(lambda: False, seconds=1.0, also=stranger.tick)
         tries = stranger.state.loot_tries
         self.assertEqual(self.gate.picks, [])                    # Ayla's drops are protected
         self.assertTrue(stranger.state.loot_skip)                # ...so Zed gave up on them

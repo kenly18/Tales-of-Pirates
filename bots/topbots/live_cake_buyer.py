@@ -57,6 +57,15 @@ class LiveCakeBuyer:
                 continue
             if item.kind not in ("weapon", "armor", "potion") and (not refs_known or item_id in refs):
                 continue                          # a material a mission might want: keep it
+            if item.kind == "potion":
+                # Only the surplus above what a fighter keeps (2 x the potion goal), counted over
+                # every stack of this potion, so one big stack is never sold down to nothing.
+                keep = 2 * int(getattr(policy, "potion_goal", 10))
+                held = sum(n for i, n in c.bag_slots().values() if i == item_id)
+                already = sum(n for _v, _g, i, n, _name in out if i == item_id)
+                count = min(int(count), held - keep - already)
+                if count <= 0:
+                    continue
             out.append((item.price * count, int(grid), item_id, min(int(count), 255), item.name))
         return [(g, i, n, name) for _v, g, i, n, name in sorted(out)]
 
