@@ -32,7 +32,6 @@ AI_PLAN_SOURCES = {"character_ai", "ollama", "llama", "chatgpt", "claude", "code
 # "resting until 88% (now 55%)" on SP, which regenerates far more slowly than HP.
 SP_REST_BELOW = 15.0
 SP_RESTED_AT = 40.0
-FLEE_EVEN_WITH_FOOD = 12.0   # % HP: below this, run even with food and a single monster
 REST_GIVE_UP = 180.0     # seconds: still resting with HP fine after this, get up and play
 
 @dataclass
@@ -624,12 +623,11 @@ class Mind:
         """Run only when eating and fighting on would lose.
 
         Live run 2026-12-05: bots turned and walked away at 25-35% HP with cakes in the bag and
-        no Old Ticket, kept being hit from behind and died about ten seconds later. A player eats
-        and finishes one monster; they run from two or more, or with nothing left to eat.
+        no Old Ticket, kept being hit from behind and died about ten seconds later.
         """
-        if sit.potions <= 0 or sit.threats >= 2:
-            return True
-        return sit.hp_pct < FLEE_EVEN_WITH_FOOD
+        # Owner 2026-12-05: with cakes they must not run, they must keep eating. The only time
+        # food cannot help is when there is none, or SP is 0 (ItemMedKit refuses all food then).
+        return sit.potions <= 0 or sit.sp_pct <= 0
 
     def recovery_low(self, sit: Situation) -> float:
         """The lower of HP and SP, where SP counts only when it is nearly empty."""

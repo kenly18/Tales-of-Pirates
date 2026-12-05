@@ -309,12 +309,17 @@ class WorldTests(unittest.TestCase):
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
         self.gate.hurt("Ayla", 50)                  # 25%: under the retreat line, but food in the bag
+        hp_before = self.gate.monster.hp
         attacks_before = sum(1 for a in self.gate.actions if a[0] == "Ayla" and a[1] == "attack")
-        self.run_world(6, until=lambda: sum(1 for a in self.gate.actions
-                                            if a[0] == "Ayla" and a[1] == "attack") > attacks_before)
+
+        def fought_on():
+            attacks = sum(1 for a in self.gate.actions if a[0] == "Ayla" and a[1] == "attack")
+            return attacks > attacks_before or self.gate.monster.hp < hp_before
+        # The swing already running is not re-sent, so "fighting on" is a new attack request or
+        # the monster losing HP, within a generous window.
+        self.run_world(10, until=fought_on)
         self.assertNotEqual(ch.decision.activity, "retreat", ch.decision)
-        self.assertGreater(sum(1 for a in self.gate.actions if a[0] == "Ayla" and a[1] == "attack"),
-                           attacks_before, "stood still under the floor instead of fighting on")
+        self.assertTrue(fought_on(), "stood still under the floor instead of fighting on")
 
     def test_emergency_town_route_is_not_overwritten_by_retreat_movement(self):
         ch = self.character("lead", caution=0.5, social=0.0)

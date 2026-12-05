@@ -32,7 +32,8 @@ def mind(name="Brin", **traits) -> Mind:
 
 class MindTests(unittest.TestCase):
     def test_low_hp_under_attack_means_retreat_not_standing_still(self):
-        d = mind(caution=0.5).decide(sit(hp_pct=20, threats=2, fighting=True))
+        # With no food left (owner 2026-12-05: with food they keep eating and fighting).
+        d = mind(caution=0.5).decide(sit(hp_pct=20, threats=2, fighting=True, potions=0))
         self.assertEqual(d.activity, "retreat")
         self.assertIn("HP 20%", d.reason)
 
@@ -76,7 +77,7 @@ class MindTests(unittest.TestCase):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "quest drop", "llama", expires=1e9))
         self.assertEqual(m.decide(sit()).spot, "garner:snail")
-        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True)).activity, "retreat")
+        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
 
     def test_expired_intents_are_dropped(self):
         m = mind()
@@ -158,13 +159,14 @@ class RestingDoesNotIdle(unittest.TestCase):
 class FightOnWithFood(unittest.TestCase):
     """Live run 2026-12-05: bots walked away at 25-35% HP with cakes and died from behind."""
 
-    def test_one_monster_and_food_means_fight_on(self):
-        d = mind(caution=0.5).decide(sit(hp_pct=20, potions=5, threats=1, fighting=True))
-        self.assertNotEqual(d.activity, "retreat", d)
+    def test_with_food_it_never_runs_it_keeps_eating(self):
+        for kw in ({"threats": 1}, {"threats": 2}, {"threats": 1, "hp_pct": 8}):
+            args = dict(hp_pct=20, potions=5, fighting=True); args.update(kw)
+            self.assertNotEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
 
-    def test_no_food_or_two_monsters_or_almost_dead_means_run(self):
-        for kw in ({"potions": 0, "threats": 1}, {"potions": 5, "threats": 2}, {"potions": 5, "threats": 1, "hp_pct": 8}):
-            args = dict(hp_pct=20, fighting=True); args.update(kw)
+    def test_no_food_or_zero_sp_means_run(self):
+        for kw in ({"potions": 0}, {"potions": 5, "sp_pct": 0}):
+            args = dict(hp_pct=20, threats=1, fighting=True); args.update(kw)
             self.assertEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
 
 

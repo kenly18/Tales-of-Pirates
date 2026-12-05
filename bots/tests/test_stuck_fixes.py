@@ -505,5 +505,41 @@ class SmarterHunting(unittest.TestCase):
         self.assertEqual(soc.plans[key].spot, "s2")
 
 
+class FoodAlwaysWorks(unittest.TestCase):
+    """ItemMedKit refuses all food at 0 SP; live run 2026-12-05: SP spent on skills, cakes failed, death."""
+
+    def _kit(self, sp):
+        from topbots.live_kit import FOOD_SP_FLOOR
+        me = FakeMe()
+        me.sp, me.max_sp, me.hp, me.max_hp = sp, 100, 150, 200
+        conn = FakeConn(me)
+        conn.casts = []
+        conn.cast = lambda skill_id, target: conn.casts.append(skill_id) or True
+        conn.skill_ready = lambda skill_id: True
+        kit = _fighter(conn)
+        strike = SimpleNamespace(id=25, name="Newbie Strike", reach=200, target=1)
+        kit.my_skills = lambda kind: [strike] if kind == "damage" else []
+        kit.is_healer = lambda: False
+        return kit, conn, FOOD_SP_FLOOR
+
+    def test_no_skill_is_cast_at_or_under_the_food_floor(self):
+        kit, conn, floor = self._kit(int(floor_value()))
+        self.assertIsNone(kit.act(SimpleNamespace(id=9, name="Clam"), [], 1.0))
+        self.assertEqual(conn.casts, [])
+
+    def test_skills_are_cast_above_the_floor(self):
+        kit, conn, floor = self._kit(50)
+        self.assertIn("Newbie Strike", kit.act(SimpleNamespace(id=9, name="Clam"), [], 1.0))
+
+    def test_cakes_are_eaten_from_60_percent(self):
+        from topbots.live_kit import KitSettings
+        self.assertEqual(KitSettings().potion_hp_pct, 60)
+
+
+def floor_value():
+    from topbots.live_kit import FOOD_SP_FLOOR
+    return FOOD_SP_FLOOR
+
+
 if __name__ == "__main__":
     unittest.main()
