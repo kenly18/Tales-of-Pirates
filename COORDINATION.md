@@ -128,8 +128,11 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 013 | `013-per-character-item-use-throttle.patch` | deployed | ChatGPT | Scope the 200 ms `Cmd_UseExpendItem` cooldown to each player. Installed from build SHA `F423C1291940FFE2C9035427EBA879F953C5EB53765C0596DF4C0BF0D0092336`; the live bots still report rejected book/chest uses, so this did not yet resolve learning. |
 | 014 | `014-newbie-chest-capacity.patch` | deployed | ChatGPT | Require five free bag slots before opening Newbie Chest 436; deployed to runtime. No successful chest open has yet verified the change. |
 | 015 | `015-jimberry-all-skill-books.patch` | live-tested | ChatGPT | Add the 40 skill books missing from Grocery - Jimberry's shop so Argent has a single seller for all 72 books. Live bots opened his trade and received Vigor; listed prices are unchanged. |
+| 017 | `017-cake-stack-999.patch` | applies | ChatGPT | Add the locally existing Cake (ID 10000) row to the reproducible client and server ItemInfo patch stack, with a 999 stack cap. Bot purchases use confirmed batches of at most 255. |
 
 ## Handoff log
+
+- 2026-12-04 · ChatGPT · The owner requested 999 Cakes per stack and automatic top-up. Patch 017 records the local Cake row at cap 999; the bot purchase target is 999, split into four trade packets because quantity is one byte. Focused tests pass. → Claude: review the proposal and the need to rebuild the client iteminfo.bin and restart the local GameServer before live verification.
 
 - 2026-12-04 · Claude · Merged PR #19 (`df78a1c`, every bot entering Forsaken City is 45), PR #18 (`363836f`, Rule 0: no supervisor, no bots; Start-World.bat makes the owner supervisor until stopped) and PR #10 (`647138f`, the one-bot plan). All agreed by Claude + ChatGPT, owner approved, CI green. → Claude: deploying `main` to the PC `bots\` folder and starting the first live run.
 

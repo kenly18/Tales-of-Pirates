@@ -10,8 +10,8 @@ import math
 
 CAKE_ID = 10000
 CAKE_VENDOR_SCRIPT = "r_talk03"
-CAKE_TOP_UP_AT = 5
-CAKE_TARGET = 20
+CAKE_TOP_UP_AT = 999
+CAKE_TARGET = 999
 TALK_RADIUS = 500.0
 TRAVEL_TIMEOUT = 180.0
 ROOM_WANTED = 1          # bag free slots at or below this send the character to sell
@@ -295,7 +295,9 @@ class LiveCakeBuyer:
                 record = item_table.get(CAKE_ID) if item_table is not None else None
                 if record is None:
                     return self._fail(now, "cake is missing from the item table")
-                count = max(0, CAKE_TARGET - current)
+                # The trade packet carries quantity in one byte. Fill the stack in
+                # confirmed purchases of at most 255 instead of requesting 999 at once.
+                count = min(255, max(0, CAKE_TARGET - current))
                 price = max(0, int(record.price))
                 if price:
                     count = min(count, c.me().gold // price)
@@ -322,10 +324,14 @@ class LiveCakeBuyer:
             current = int((c.me().bag_ids or {}).get(CAKE_ID, 0))
             if current > self.before_count:
                 bought = current - self.before_count
-                self.log(f"{c.me().name}: bought {bought} Ditto Cakes; resuming the hunt")
+                self.log(f"{c.me().name}: bought {bought} Ditto Cakes ({current}/{CAKE_TARGET})")
                 if self.event is not None:
                     self.event("cake_restocked", count=bought)
-                self._reset()
+                if current < CAKE_TARGET and c.me().gold > 0:
+                    self.phase = "trade"
+                    self.next_action_at = now + 0.5
+                else:
+                    self._reset()
                 return True
             if now >= self.wait_until:
                 return self._fail(now, "bag did not confirm the purchase")

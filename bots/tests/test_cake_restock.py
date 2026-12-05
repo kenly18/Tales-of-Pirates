@@ -29,7 +29,7 @@ def _item(item_id, name, price=2, type_=41, deletable=True, stack=10):
 
 
 class FakeMe:
-    def __init__(self, cakes=0, gold=500, free=5, x=190000.0, y=290000.0):
+    def __init__(self, cakes=0, gold=2000, free=5, x=190000.0, y=290000.0):
         self.bag_ids = {CAKE_ID: cakes} if cakes else {}
         self.gold, self.free, self.x, self.y = gold, free, x, y
         self.name, self.bag_known, self.level = "Bot9Blade", True, 12
@@ -49,7 +49,7 @@ class FakeShopConn:
                  cleanup_immediate=False):
         self.me_, self.map_name = me, GARNER
         self.world_catalog = SimpleNamespace(npcs_for_map=lambda m: (VENDOR,) if m == GARNER else ())
-        self.items = ItemTable({CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=50)})
+        self.items = ItemTable({CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=999)})
         self.dialogues, self.trade_pages = [], {}
         self.moves, self.sent, self.deleted = [], [], []
         self.junk = junk                       # (grid, item_id, count, name) the policy would offer
@@ -102,9 +102,12 @@ class FakeShopConn:
             self.trade_pages[npc_id] = {2: (CAKE_ID,)}
 
     def buy_from_npc(self, npc_id, item_id, count):
+        if not 1 <= count <= 255:
+            return False
         self.sent.append(("buy", item_id, count))
         if self.buy_works:
             self.me_.bag_ids[CAKE_ID] = self.me_.bag_ids.get(CAKE_ID, 0) + count
+            self.me_.gold -= count
         return True
 
 
@@ -122,14 +125,14 @@ class CakeBuyer(unittest.TestCase):
         events = []
         buyer = LiveCakeBuyer(conn, log=lambda *_: None, event=lambda k, **f: events.append((k, f)))
         results = _run(buyer)
-        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+        self.assertEqual([e[2] for e in conn.sent if e[0] == "buy"], [255, 255, 255, 234])
         self.assertEqual(conn.me_.bag_ids[CAKE_ID], CAKE_TARGET)
         self.assertEqual(events[-1][0], "cake_restocked")
         self.assertFalse(results[-1], "must hand the character back to its normal mind")
         self.assertTrue(any(results), "must hold the tick while shopping")
 
     def test_a_character_with_enough_cakes_is_never_touched(self):
-        conn = FakeShopConn(FakeMe(cakes=5))
+        conn = FakeShopConn(FakeMe(cakes=999))
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=30)))
         self.assertEqual((conn.moves, conn.sent), ([], []))
 
@@ -160,14 +163,14 @@ class CakeBuyer(unittest.TestCase):
         conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=(3, 4396, 9, "Frozen Root"))
         _run(LiveCakeBuyer(conn, log=lambda *_: None))
         self.assertEqual(conn.deleted, [3])
-        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+        self.assertEqual(conn.me_.bag_ids[CAKE_ID], CAKE_TARGET)
 
     def test_it_does_not_miss_a_slot_when_delete_is_confirmed_immediately(self):
         conn = FakeShopConn(FakeMe(cakes=0, free=0), junk=(3, 4396, 9, "Frozen Root"),
                             cleanup_immediate=True)
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=200)
         self.assertEqual(conn.deleted, [3])
-        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+        self.assertEqual(conn.me_.bag_ids[CAKE_ID], CAKE_TARGET)
 
     def test_a_vendor_that_never_appears_or_never_lists_cakes_fails_closed(self):
         for kw in ({"vendor_visible": False}, {"offers_cakes": False}, {"buy_works": False}):
@@ -307,7 +310,7 @@ class SellingJunk(unittest.TestCase):
 
     def _conn(self, cakes, bag, free=0, refs_known=True, refs=()):
         conn = FakeShopConn(FakeMe(cakes=cakes, free=free))
-        items = {CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=50),
+        items = {CAKE_ID: _item(CAKE_ID, "Ditto Cake", price=1, type_=31, stack=999),
                  4396: _item(4396, "Frozen Root", price=2),
                  20: _item(20, "Newbie Sword", price=30, type_=1),
                  4422: _item(4422, "Tough Deer Skin", price=33),
@@ -333,21 +336,21 @@ class SellingJunk(unittest.TestCase):
 
     def test_a_full_bag_sells_junk_and_keeps_valuables_then_goes_back_to_playing(self):
         bag = {0: (4396, 9), 1: (20, 1), 2: (3844, 1), 3: (CAKE_ID, 20)}
-        conn = self._conn(cakes=20, bag=bag)
+        conn = self._conn(cakes=999, bag=bag)
         events = []
         buyer = LiveCakeBuyer(conn, log=lambda *_: None, event=lambda k, **f: events.append((k, f)))
         results = _run(buyer, seconds=120)
         self.assertEqual(sorted(g for g, _n in conn.sales), [0, 1])
         self.assertIn(2, conn.slots, "a valuable item was sold")
         self.assertIn(3, conn.slots, "cakes were sold")
-        self.assertNotIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent, "enough cakes: nothing bought")
+        self.assertFalse(any(e[0] == "buy" for e in conn.sent), "enough cakes: nothing bought")
         self.assertTrue(any(k == "sold_junk" for k, _f in events))
         self.assertFalse(results[-1])
         self.assertEqual(conn.deleted, [], "selling, not deleting")
 
     def test_one_big_potion_stack_is_sold_only_down_to_the_fighting_reserve(self):
         """ChatGPT review of PR #21: 25 potions in one stack, goal 8, full bag: never sell them all."""
-        conn = self._conn(cakes=20, bag={0: (1847, 25)})
+        conn = self._conn(cakes=999, bag={0: (1847, 25)})
         for _g, (i, n) in conn.slots.items():                    # the live bag counts every stack
             conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
         conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
@@ -359,7 +362,7 @@ class SellingJunk(unittest.TestCase):
         self.assertEqual(conn.slots[0], (1847, 16))
 
     def test_potions_at_or_under_the_reserve_are_never_sold(self):
-        conn = self._conn(cakes=20, bag={0: (1847, 10), 1: (1847, 6), 2: (20, 1)})
+        conn = self._conn(cakes=999, bag={0: (1847, 10), 1: (1847, 6), 2: (20, 1)})
         for _g, (i, n) in conn.slots.items():                    # the live bag counts every stack
             conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
         conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
@@ -379,7 +382,7 @@ class SellingJunk(unittest.TestCase):
         self.assertIn(1, [g for g, _n in conn.sales])
 
     def test_a_chest_that_needs_room_starts_a_selling_visit_before_the_bag_is_full(self):
-        conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (20, 1)}, free=4)
+        conn = self._conn(cakes=999, bag={0: (4396, 9), 1: (20, 1)}, free=4)
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=10)))
         conn.wanted_free_slots = 9                                 # a Winged Chest is waiting
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
@@ -389,11 +392,11 @@ class SellingJunk(unittest.TestCase):
         conn = self._conn(cakes=0, bag={0: (4396, 9), 1: (20, 1)})
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=150)
         self.assertEqual(len(conn.sales), 2)
-        self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
+        self.assertEqual(conn.me_.bag_ids[CAKE_ID], CAKE_TARGET)
 
     def test_materials_a_mission_names_or_unknown_scripts_are_not_sold(self):
         for refs_known, refs in ((True, (4396,)), (False, ())):
-            conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (4422, 2)}, refs_known=refs_known, refs=refs)
+            conn = self._conn(cakes=999, bag={0: (4396, 9), 1: (4422, 2)}, refs_known=refs_known, refs=refs)
             buyer = LiveCakeBuyer(conn, log=lambda *_: None)
             _run(buyer, seconds=120)
             self.assertNotIn(0, [g for g, _n in conn.sales])
@@ -401,12 +404,12 @@ class SellingJunk(unittest.TestCase):
                 self.assertEqual(conn.sales, [], "without the mission scripts no material is sold")
 
     def test_a_bag_with_room_and_enough_cakes_never_visits(self):
-        conn = self._conn(cakes=20, bag={0: (4396, 9)}, free=5)
+        conn = self._conn(cakes=999, bag={0: (4396, 9)}, free=5)
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=20)))
         self.assertEqual((conn.moves, conn.sales), ([], []))
 
     def test_a_refused_sale_fails_closed(self):
-        conn = self._conn(cakes=20, bag={0: (20, 1)})
+        conn = self._conn(cakes=999, bag={0: (20, 1)})
         conn.sell_to_npc = lambda npc, grid, count: True          # sent, but the bag never changes
         buyer = LiveCakeBuyer(conn, log=lambda *_: None)
         results = _run(buyer, seconds=120)
