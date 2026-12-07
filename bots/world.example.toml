@@ -27,9 +27,17 @@ character_ai_provider = "none"
 ollama_url = ""
 model = "llama3.2:3b"
 require_character_ai = false
-plan_seconds = 60            # used only with character_ai_provider = "ollama"
-planner_workers = 4          # used only with character_ai_provider = "ollama"
-timeout = 45                 # used only with character_ai_provider = "ollama"
+# With "ollama" (ONE-BOT-PLAN.md C8, owner decision D-S6):
+#   ai_mode = "plays"   the AI picks what each character does from a short menu of safe options;
+#                       the rule-based mind plays whenever the AI misses (late, error, out of date)
+#   ai_mode = "advises" the older planner: suggestions the mind weighs, about once a minute
+ai_mode = "plays"
+ai_answer_within = 5         # seconds; later answers are dropped (raise it only to test on a CPU)
+ai_rethink_seconds = 60      # a fresh look even when nothing has changed
+ai_api_key_file = ""         # a local file holding a gateway token; never commit that file
+plan_seconds = 60            # ai_mode = "advises" only
+planner_workers = 4          # questions in flight at once (the server's parallel slots)
+timeout = 45                 # HTTP timeout for the model server
 
 [settings]
 hunt_radius = 2000

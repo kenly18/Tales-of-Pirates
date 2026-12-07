@@ -262,6 +262,19 @@ class Decision:
         return f"{self.activity}{where}: {self.reason}"
 
 
+# What the character AI picked from the mind's menu (owner decision D-S6, 2026-12-06: the AI
+# plays the character). The mind keeps it while it stays valid; survival always comes first.
+AI_CHOICE_ACTIVITIES = ("hunt", "explore", "town", "rest", "socialize")
+
+
+@dataclass
+class AIChoice:
+    activity: str
+    reason: str
+    expires: float                 # monotonic
+    spot: str | None = None
+
+
 # ---------------------------------------------------------------- deciding
 class Mind:
     def __init__(self, profile: Profile, memory: Memory | None = None, rng: random.Random | None = None):
@@ -278,6 +291,8 @@ class Mind:
         self.crowded: dict[str, float] = {}
         self.unreachable: dict[str, float] = {}     # spots I couldn't walk to, until when
         self.bored: dict[str, float] = {}           # spots I've had enough of for now
+        self.ai_choice: AIChoice | None = None       # the character AI's pick, while valid
+        self.ai_dropped: str = ""                    # why the last AI pick ended (for the planner)
 
     # ---- intents (already validated by manager.IntentBox) ----
     def add_intent(self, intent: Intent) -> None:
@@ -456,6 +471,12 @@ class Mind:
         if cur == "retreat" and sit.threats:
             return self._keep(sit, "still being chased")
 
+        # 1b. The character AI's pick, while it is still valid (D-S6). Otherwise this mind
+        # chooses, as it always has: it is the fallback when the AI is off, slow or wrong.
+        picked = self._ai_pick(sit)
+        if picked is not None:
+            return picked
+
         scores: dict[str, float] = {}
         reasons: dict[str, str] = {}
 
@@ -567,6 +588,72 @@ class Mind:
         leave, why_leave = self.wants_to_leave(sit)
         d.leave_party, d.leave_reason = leave, why_leave
         if choice == cur and self.current and self.current.spot == d.spot:
+            self.current = d                 # same thing; keep the start time
+            return d
+        return self._set(sit, d)
+
+    # ---- the character AI's pick (D-S6) ----
+    def set_ai_choice(self, activity: str, reason: str, expires: float, spot: str | None = None) -> None:
+        if activity not in AI_CHOICE_ACTIVITIES:
+            raise ValueError(f"the AI can't choose {activity!r}")
+        self.ai_choice = AIChoice(activity, reason, expires, spot)
+        self.ai_dropped = ""
+
+    def _drop_ai_choice(self, why: str) -> None:
+        self.ai_choice = None
+        self.ai_dropped = why
+
+    def _ai_choice_problem(self, c: AIChoice, sit: Situation) -> str:
+        """Why the AI's pick can't continue now, or "" while it still can."""
+        if sit.now >= c.expires:
+            return "time to choose again"
+        spot = next((s for s in sit.spots if s.key == c.spot), None) if c.spot else None
+        if c.activity in ("hunt", "explore"):
+            if spot is None:
+                return "that ground isn't on this map"
+            if self.score_spot(spot, sit)[0] <= -1e9:
+                return "that ground isn't allowed now"
+            if self.unreachable.get(spot.key, 0.0) > sit.now:
+                return "couldn't find a way there"
+            if c.activity == "explore" and sit.current_spot == spot.key:
+                return "arrived"
+        if c.activity in ("hunt", "explore") and sit.potions <= 0 \
+                and self.recovery_low(sit) < 0.5 * self.p.rest_below:
+            return "too hurt to go on without food"
+        if c.activity == "hunt":
+            if sit.party and sit.party_spot and sit.party_spot != c.spot:
+                return "my party hunts somewhere else"
+            # Standing at the chosen ground with everything taken: say so and choose again
+            # (the same rule the mind uses for its own picks).
+            if sit.current_spot == c.spot and sit.spot_quiet_seconds > min(45.0, self.p.spot_patience * 0.4):
+                self.crowded[c.spot] = sit.now + 240 + 300 * self.p.patience
+                return "nothing free to hunt there"
+        if c.activity == "rest":
+            if sit.threats:
+                return "under attack"
+            if self.rested(sit) and sit.now - self.since > 5:
+                return "rested"
+        if c.activity == "town" and sit.in_town and self.current is not None \
+                and self.current.activity == "town" and sit.now - self.since >= 90:
+            return "done in town"
+        if c.activity == "socialize" and sit.party:
+            return "in a party now"
+        return ""
+
+    def _ai_pick(self, sit: Situation) -> Decision | None:
+        c = self.ai_choice
+        if c is None:
+            return None
+        problem = self._ai_choice_problem(c, sit)
+        if problem:
+            self._drop_ai_choice(problem)
+            return None
+        spot = next((s for s in sit.spots if s.key == c.spot), None) if c.spot else None
+        d = Decision(c.activity, f"AI: {c.reason}", spot=spot.key if spot else None,
+                     point=(spot.x, spot.y) if spot else None, scores={"ai": 1.0})
+        d.wants_party, _ = self.wants_party(sit)
+        d.leave_party, d.leave_reason = self.wants_to_leave(sit)
+        if self.current and (self.current.activity, self.current.spot) == (d.activity, d.spot):
             self.current = d                 # same thing; keep the start time
             return d
         return self._set(sit, d)

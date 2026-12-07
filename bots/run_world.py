@@ -39,11 +39,38 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
+from topbots.ai_player import AIPlayer
 from topbots.manager import (HEARTBEAT_EVERY, EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter,
                              beat_supervisor_lease, read_lease, release_supervisor_lease,
                              write_supervisor_lease)
 
 SAVE_EVERY = 300
+AI_MODES = ("plays", "advises")
+
+
+def ai_mode(mgr: dict) -> str:
+    """D-S6 (2026-12-06): "plays" = the AI picks from each character's menu; "advises" = the
+    older planner, whose suggestions the mind weighs."""
+    mode = str(mgr.get("ai_mode", "plays")).strip().casefold()
+    if mode not in AI_MODES:
+        raise ValueError(f"manager.ai_mode must be one of {', '.join(AI_MODES)}, not {mode!r}")
+    return mode
+
+
+def ai_api_key(mgr: dict, world_file: Path) -> str:
+    """The gateway token, read from a local file named in the world file (never the token
+    itself, so the world file can be shared). Empty when no file is named."""
+    name = str(mgr.get("ai_api_key_file", "") or "").strip()
+    if not name:
+        return ""
+    path = Path(name) if Path(name).is_absolute() else Path(world_file).parent / name
+    try:
+        key = path.read_text(encoding="utf-8").strip().splitlines()[0].strip()
+    except (OSError, IndexError) as exc:
+        raise ValueError(f"manager.ai_api_key_file {name!r} can't be read or is empty") from exc
+    if not key:
+        raise ValueError(f"manager.ai_api_key_file {name!r} is empty")
+    return key
 
 
 def load_world(path: Path) -> dict:
@@ -111,10 +138,12 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
             print("  ok  no AI suggestions configured; rule-based minds play independently")
     else:
         try:
+            mode = ai_mode(mgr)
             names = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
-                           timeout=float(mgr.get("timeout", 45))).require_model()
+                           timeout=float(mgr.get("timeout", 45)),
+                           api_key=ai_api_key(mgr, world_file)).require_model()
             print(f"  ok  character AI model {mgr.get('model', 'llama3.2:3b')} is ready "
-                  f"({len(names)} local model(s) available)")
+                  f"({len(names)} local model(s) available); mode: {mode}")
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"  FAIL character AI model is not ready: {exc}")
             if ai_required:
@@ -209,19 +238,37 @@ def main() -> int:
             raise SystemExit("per-character AI is required; set [manager] ollama_url and install the configured model")
         print("No AI suggestions configured; rule-based minds play independently.")
     else:
+        try:
+            mode = ai_mode(mgr)
+            key = ai_api_key(mgr, args.world_file)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
         ollama = Ollama(ai_url, mgr.get("model", "llama3.2:3b"),
-                        timeout=float(mgr.get("timeout", 45)))
+                        timeout=float(mgr.get("timeout", 45)), api_key=key)
         if ai_required:
             try:
                 ollama.require_model()
             except (OSError, ValueError, RuntimeError) as exc:
                 raise SystemExit(f"per-character AI is required but not ready: {exc}") from exc
-        plan_seconds = float(mgr.get("plan_seconds", float(mgr.get("plan_minutes", 1)) * 60))
-        planner = LlamaPlanner(ollama, every_seconds=plan_seconds,
-                               max_workers=int(mgr.get("planner_workers", 4)), events=events,
-                               character_names=[b["character"] for b in cfg["bot"]])
-        print(f"Character AI: {ollama.model}, each character plans about every {plan_seconds:.0f}s; "
-              f"fast mind/society review every {think_every:.0f}/{society_every:.0f}s.")
+        if mode == "plays":
+            within = float(mgr.get("ai_answer_within", 5))
+            rethink = float(mgr.get("ai_rethink_seconds", 60))
+            try:
+                planner = AIPlayer(ollama, answer_within=within, rethink_seconds=rethink,
+                                   max_workers=int(mgr.get("planner_workers", 4)), events=events,
+                                   character_names=[b["character"] for b in cfg["bot"]])
+            except ValueError as exc:
+                raise SystemExit(str(exc)) from exc
+            print(f"Character AI plays: {ollama.model} picks from each character's menu "
+                  f"(answers count within {within:g}s, a fresh look about every {rethink:.0f}s); "
+                  f"the rule-based mind plays whenever the AI misses.")
+        else:
+            plan_seconds = float(mgr.get("plan_seconds", float(mgr.get("plan_minutes", 1)) * 60))
+            planner = LlamaPlanner(ollama, every_seconds=plan_seconds,
+                                   max_workers=int(mgr.get("planner_workers", 4)), events=events,
+                                   character_names=[b["character"] for b in cfg["bot"]])
+            print(f"Character AI advises: {ollama.model}, each character plans about every {plan_seconds:.0f}s; "
+                  f"fast mind/society review every {think_every:.0f}/{society_every:.0f}s.")
     sched_cfg = cfg.get("schedule", {})
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
@@ -456,6 +503,11 @@ def main() -> int:
         credentials.clear()
         if planner is not None:
             planner.close()
+            share = planner.share() if hasattr(planner, "share") else None
+            if share is not None:
+                c = planner.counts
+                print(f"Character AI decided {share:.0%} of its decision points ({c['picks']} picks; "
+                      f"{c['late']} late, {c['error']} errors, {c['stale']} out of date).")
     return 0
 
 

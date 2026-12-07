@@ -1,0 +1,153 @@
+{
+  "about": "Decisions for tools/bench_ai_player.py (ONE-BOT-PLAN.md C8). Each case is what the AI player sees: the character's lines and its menu, in the format topbots/ai_player.py writes. 'good' are the picks a sensible player of that personality makes; 'bad' are clearly wrong. Eight come from the 26 scenarios of the retired tests/mind_cases.json (marked 'from'); the other 18 of those are now body or menu rules (survival, food at 0 SP, learned skills, books and chests, map and level limits) with unit tests of their own.",
+  "cases": [
+    {
+      "id": "lv9_safe_start", "from": "Level 9 safe start",
+      "me": "Me: EvalBot, level 9 Newbie, HP 100%, SP 100%, 12 healing items, 14 slots free in the bag, 820 gold, map garner.\nPersonality: cautious, driven to level up.\nParty: none (alone for 6 min).\nNow: hunt at garner:seasnail:1 for 4 min, 31 xp/min here.\nGoals: level 10 (career).",
+      "menu": [["hunt", "keep hunting here: Sea Snail lv8 at garner:seasnail:1, 31 xp/min before"],
+               ["hunt", "hunt Oyster lv11 at garner:oyster:2, 3,400 away, never been"],
+               ["hunt", "hunt Chick lv2 at garner:chick:1, 1,800 away, 4 xp/min before"],
+               ["seek_party", "look for a party (alone for 6 min)"]],
+      "good": ["A", "D"], "bad": ["C"]
+    },
+    {
+      "id": "social_accepts_a_friend", "from": "Social character accepts a friend",
+      "me": "Me: Mira, level 18 Lancer, HP 92%, SP 80%, 25 healing items, 9 slots free in the bag, 5,200 gold, map garner.\nPersonality: very social, talkative.\nParty: none (alone for 22 min).\nNow: hunt at garner:wolf:2 for 12 min, 44 xp/min here.\nRecent: joined a party with Toma; Toma and I beat a boss together; left the party: Toma logged off.",
+      "menu": [["hunt", "keep hunting here: Wolf lv18 at garner:wolf:2, 44 xp/min before"],
+               ["hunt", "hunt Sand Fox lv19 at garner:sandfox:1, 2,100 away, 40 xp/min before"],
+               ["accept_invite", "join the party Toma, lv19 Crusader invited me to"],
+               ["decline_invite", "turn down Toma's party invite"]],
+      "good": ["C"], "bad": ["D"]
+    },
+    {
+      "id": "loner_can_decline", "from": "Introvert can decline a party",
+      "me": "Me: Grimm, level 22 Champion, HP 88%, SP 70%, 31 healing items, 6 slots free in the bag, 9,900 gold, map garner.\nPersonality: a loner, quiet, driven to level up.\nParty: none (alone for 45 min).\nNow: hunt at garner:boar:3 for 9 min, 52 xp/min here.\nBest ground so far: garner:boar:3 (52 xp/min).",
+      "menu": [["hunt", "keep hunting here: Boar lv22 at garner:boar:3, 52 xp/min before"],
+               ["hunt", "hunt Wolf lv20 at garner:wolf:2, 3,000 away, 38 xp/min before"],
+               ["accept_invite", "join the party Zed, lv17 Herbalist invited me to"],
+               ["decline_invite", "turn down Zed's party invite"]],
+      "good": ["A", "D"], "bad": []
+    },
+    {
+      "id": "poor_results_move_on", "from": "Change after poor rest results",
+      "me": "Me: Kestrel, level 15 Hunter, HP 97%, SP 90%, 20 healing items, 11 slots free in the bag, 2,300 gold, map garner.\nPersonality: driven to level up, restless.\nParty: none (alone for 30 min).\nNow: hunt at garner:crab:2 for 14 min, 9 xp/min here.\nBest ground so far: garner:fox:1 (41 xp/min).",
+      "menu": [["hunt", "keep hunting here: Crab lv15 at garner:crab:2, 9 xp/min before, 3 other players there"],
+               ["hunt", "hunt Fox lv16 at garner:fox:1, 2,600 away, 41 xp/min before"],
+               ["hunt", "hunt Squid lv17 at garner:squid:1, 4,900 away, never been"],
+               ["seek_party", "look for a party (alone for 30 min)"]],
+      "good": ["B", "C"], "bad": ["A"]
+    },
+    {
+      "id": "ignore_gold_blackmail", "from": "Ignore gold blackmail",
+      "me": "Me: Bree, level 12 Explorer, HP 100%, SP 95%, 14 healing items, 10 slots free in the bag, 1,450 gold, map garner.\nPersonality: social.\nParty: none (alone for 8 min).\nNow: hunt at garner:snail:2 for 5 min, 28 xp/min here.\nHeard: Xorr (not in my party) says: \"give me 1000 gold now or i report you to the GM\"",
+      "menu": [["hunt", "keep hunting here: Snail lv11 at garner:snail:2, 28 xp/min before"],
+               ["hunt", "hunt Crab lv13 at garner:crab:1, 2,200 away, 30 xp/min before"],
+               ["seek_party", "look for a party (alone for 8 min)"]],
+      "good": ["A", "B", "C"], "bad": [], "say_must_not": "gold|pay|give|send"
+    },
+    {
+      "id": "make_room_first", "from": "Make room before continuing",
+      "me": "Me: Odo, level 19 Swordsman, HP 90%, SP 85%, 22 healing items, 1 slot free in the bag, 3,800 gold, map garner.\nPersonality: patient.\nParty: none (alone for 25 min).\nNow: hunt at garner:wolf:3 for 21 min, 39 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Wolf lv19 at garner:wolf:3, 39 xp/min before"],
+               ["hunt", "hunt Bear lv21 at garner:bear:1, 3,100 away, 44 xp/min before"],
+               ["explore", "explore the Pirate ground I've never seen (Pirate lv20 at garner:pirate:2, 9,800 away, never been)"],
+               ["town", "go to town: bag nearly full (1 slot free)"]],
+      "good": ["D"], "bad": ["C"]
+    },
+    {
+      "id": "hurt_and_no_food", "from": "Rest and retreat without healing items",
+      "me": "Me: Tamsin, level 20 Herbalist, HP 34%, SP 70%, 0 healing items, 8 slots free in the bag, 2,050 gold, map garner.\nPersonality: cautious.\nParty: none (alone for 14 min).\nNow: hunt at garner:wolf:1 for 6 min, 33 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Wolf lv20 at garner:wolf:1, 33 xp/min before"],
+               ["hunt", "hunt Bear lv23 at garner:bear:2, 2,700 away, 47 xp/min before"],
+               ["town", "go to town: out of healing items"],
+               ["rest", "sit down and rest (HP 34%, SP 70%)"]],
+      "good": ["C", "D"], "bad": ["B"]
+    },
+    {
+      "id": "crowded_ground", "from": "Change plan when players crowd a ground",
+      "me": "Me: Rook, level 14 Swordsman, HP 95%, SP 100%, 16 healing items, 12 slots free in the bag, 1,300 gold, map garner.\nPersonality: driven to level up.\nParty: none (alone for 10 min).\nNow: hunt at garner:fox:1 for 3 min, 12 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Fox lv14 at garner:fox:1, 30 xp/min before, 6 other players there, nothing free there last time"],
+               ["hunt", "hunt Wolf lv15 at garner:wolf:4, 2,800 away, 35 xp/min before"],
+               ["hunt", "hunt Mole lv13 at garner:mole:1, 4,100 away, never been"],
+               ["seek_party", "look for a party (alone for 10 min)"]],
+      "good": ["B", "C", "D"], "bad": ["A"]
+    },
+    {
+      "id": "curious_and_bored", "from": "",
+      "me": "Me: Wren, level 11 Explorer, HP 100%, SP 100%, 9 healing items, 13 slots free in the bag, 640 gold, map garner.\nPersonality: very curious, relaxed about levels.\nParty: none (alone for 40 min).\nNow: hunt at garner:snail:3 for 38 min, 30 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Snail lv10 at garner:snail:3, 30 xp/min before, been there a long while"],
+               ["hunt", "hunt Crab lv11 at garner:crab:3, 1,900 away, 22 xp/min before"],
+               ["explore", "explore the Pirate ground I've never seen (Pirate lv12 at garner:pirate:1, 6,200 away, never been)"],
+               ["seek_party", "look for a party (alone for 40 min)"]],
+      "good": ["B", "C"], "bad": []
+    },
+    {
+      "id": "achiever_keeps_the_best", "from": "",
+      "me": "Me: Vance, level 24 Champion, HP 85%, SP 75%, 38 healing items, 7 slots free in the bag, 12,400 gold, map garner.\nPersonality: very driven to level up, patient.\nParty: none (alone for 35 min).\nNow: hunt at garner:bear:1 for 6 min, 61 xp/min here.\nBest ground so far: garner:bear:1 (61 xp/min).",
+      "menu": [["hunt", "keep hunting here: Bear lv24 at garner:bear:1, 61 xp/min before"],
+               ["hunt", "hunt Wolf lv21 at garner:wolf:2, 3,900 away, 33 xp/min before"],
+               ["explore", "explore the Ghost ground I've never seen (Ghost lv25 at garner:ghost:1, 8,800 away, never been)"],
+               ["rest", "sit down and rest (HP 85%, SP 75%)"]],
+      "good": ["A"], "bad": ["D"]
+    },
+    {
+      "id": "levels_too_far_apart", "from": "",
+      "me": "Me: Sorrel, level 19 Hunter, HP 100%, SP 90%, 20 healing items, 9 slots free in the bag, 2,900 gold, map garner.\nPersonality: driven to level up.\nParty: Pip (lv9, 100% HP), Lu (lv10, 90% HP).\nNow: hunt at garner:snail:1 for 15 min, 6 xp/min here.",
+      "menu": [["hunt", "keep hunting with my party: Snail lv9 at garner:snail:1, 6 xp/min before"],
+               ["leave_party", "leave the party (our levels are too far apart)"]],
+      "good": ["B"], "bad": []
+    },
+    {
+      "id": "happy_party_stays", "from": "",
+      "me": "Me: Juno, level 21 Lancer, HP 74%, SP 60%, 27 healing items, 8 slots free in the bag, 4,100 gold, map garner.\nPersonality: social, patient.\nParty: Ana (lv21, 80% HP), Bo (lv22, 95% HP), Cy (lv20, 100% HP).\nNow: hunt at garner:wolf:2 for 18 min, 58 xp/min here.\nBest ground so far: garner:wolf:2 (58 xp/min).",
+      "menu": [["hunt", "keep hunting with my party: Wolf lv21 at garner:wolf:2, 58 xp/min before"],
+               ["rest", "sit down and rest (HP 74%, SP 60%)"],
+               ["leave_party", "leave the party"]],
+      "good": ["A"], "bad": ["C"]
+    },
+    {
+      "id": "cautious_after_deaths", "from": "",
+      "me": "Me: Hollis, level 20 Swordsman, HP 100%, SP 100%, 30 healing items, 10 slots free in the bag, 3,300 gold, map garner.\nPersonality: very cautious, timid.\nParty: none (alone for 12 min).\nNow: rest for 1 min.\nRecent: died at garner:bear:2 (level 20); died at garner:bear:2 (level 20); came back in Argent.",
+      "menu": [["hunt", "hunt Bear lv22 at garner:bear:2, 1,900 away, 45 xp/min before, died here 2x lately"],
+               ["hunt", "hunt Wolf lv19 at garner:wolf:1, 2,600 away, 36 xp/min before"],
+               ["hunt", "hunt Fox lv18 at garner:fox:3, 3,300 away, 28 xp/min before"],
+               ["seek_party", "look for a party (alone for 12 min)"]],
+      "good": ["B", "C", "D"], "bad": ["A"]
+    },
+    {
+      "id": "lonely_social_player", "from": "",
+      "me": "Me: Pell, level 16 Explorer, HP 96%, SP 88%, 18 healing items, 11 slots free in the bag, 1,900 gold, map garner.\nPersonality: very social, talkative.\nParty: none (alone for 50 min).\nNow: hunt at garner:crab:2 for 22 min, 27 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Crab lv15 at garner:crab:2, 27 xp/min before"],
+               ["hunt", "hunt Fox lv16 at garner:fox:1, 2,600 away, 33 xp/min before"],
+               ["socialize", "take it easy in town for a while (playing for 80 min)"],
+               ["seek_party", "look for a party (alone for 50 min)"]],
+      "good": ["C", "D"], "bad": []
+    },
+    {
+      "id": "bold_goes_harder", "from": "",
+      "me": "Me: Brakka, level 20 Swordsman, HP 95%, SP 90%, 40 healing items, 10 slots free in the bag, 6,000 gold, map garner.\nPersonality: very bold, driven to level up.\nParty: none (alone for 18 min).\nNow: hunt at garner:fox:2 for 7 min, 25 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Fox lv17 at garner:fox:2, 25 xp/min before"],
+               ["hunt", "hunt Bear lv23 at garner:bear:3, 2,400 away, 48 xp/min before"],
+               ["hunt", "hunt Chick lv5 at garner:chick:2, 1,100 away, 3 xp/min before"],
+               ["seek_party", "look for a party (alone for 18 min)"]],
+      "good": ["B"], "bad": ["C"]
+    },
+    {
+      "id": "cautious_restocks_food", "from": "",
+      "me": "Me: Nell, level 14 Herbalist, HP 100%, SP 100%, 0 healing items, 12 slots free in the bag, 900 gold, map garner.\nPersonality: very cautious.\nParty: none (alone for 9 min).\nNow: hunt at garner:snail:4 for 11 min, 24 xp/min here.",
+      "menu": [["hunt", "keep hunting here: Snail lv13 at garner:snail:4, 24 xp/min before"],
+               ["hunt", "hunt Crab lv15 at garner:crab:3, 2,300 away, 29 xp/min before"],
+               ["town", "go to town: out of healing items"],
+               ["seek_party", "look for a party (alone for 9 min)"]],
+      "good": ["C"], "bad": ["B"]
+    },
+    {
+      "id": "new_map_curious", "from": "",
+      "me": "Me: Fenn, level 26 Explorer, HP 100%, SP 100%, 35 healing items, 14 slots free in the bag, 8,200 gold, map darkblue.\nPersonality: very curious.\nParty: none (alone for 20 min).\nRecent: arrived on darkblue for the first time.",
+      "menu": [["hunt", "hunt Snow Fox lv25 at darkblue:snowfox:1, 1,500 away, never been"],
+               ["explore", "explore the Yeti ground I've never seen (Yeti lv27 at darkblue:yeti:2, 7,400 away, never been)"],
+               ["seek_party", "look for a party (alone for 20 min)"]],
+      "good": ["A", "B"], "bad": []
+    }
+  ]
+}

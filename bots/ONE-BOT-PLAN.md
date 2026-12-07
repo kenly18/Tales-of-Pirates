@@ -13,7 +13,7 @@ The owner decided on 2026-12-01:
 So the bot works like this:
 
 - **The bot's own mind always plays.** This is the rule-based mind on `main`: personality, memory, game knowledge, careers and parties. It is free and answers at once.
-- **An AI is optional.** When one is switched on, it only improves things: its suggestions get weighed by the mind, and it can phrase chat replies. If the AI is off, slow or down, the bot doesn't wait for it; it plays on its own choices.
+- **An AI is optional.** When one is switched on, it plays the character: it picks what to do from the mind's menu of safe options (owner decision D-S6, 2026-12-06; package C8). If the AI is off, slow or down, the bot doesn't wait for it; it plays on its own choices. (Until D-S6 the AI only made suggestions the mind weighed; that is still available as `ai_mode = "advises"`.)
 - **Everything else is shared.** The body, safety, walking, parties, memory and game knowledge are the same with or without an AI.
 
 This replaces:
@@ -69,7 +69,8 @@ The base is `main`. On 2026-12-01 its bot code parses and all 144 tests pass.
 
 ## 3. How an AI fits in, when one is switched on
 
-- **Decisions.** The AI writes intents through `IntentBox`: `prefer_spot`, `avoid_spot`, `seek_party`, `leave_party`, `go_to_town`, `take_break`, `choose_class`, `use_item`, `accept_invite`, `set_goal`, `retreat` and `say`.
+- **Since D-S6 (2026-12-06): the AI plays.** With `[manager] ai_mode = "plays"` (the default when an AI provider is on), the mind lists what the character can do right now, every option safe and possible; the AI picks one; the body carries it out. The mind's own choice runs whenever the AI misses. Survival is never the AI's. See C8.
+- **Before D-S6, and still available as `ai_mode = "advises"`:** the AI writes intents through `IntentBox`: `prefer_spot`, `avoid_spot`, `seek_party`, `leave_party`, `go_to_town`, `take_break`, `choose_class`, `use_item`, `accept_invite`, `set_goal`, `retreat` and `say`.
   - The mind adds them to its own scores; the AI weights already exist in `mind.py` (`AI_PLAN_SOURCES`).
   - Survival can't be overruled.
   - With no intent, the mind's own choice stands.
@@ -89,6 +90,7 @@ The base is `main`. On 2026-12-01 its bot code parses and all 144 tests pass.
 | C3 grounds and spawn search | To do: mixed hunting grounds and the spawn-point search from PR #5 are not ported. |
 | C3b parties share one goal | To do. |
 | C3c party roles, cakes, healer | Cakes in Argent done: PR #15 restocks per character at Ditto (cake-only, one bag stack freed only if it is junk and unused by any mission). Restock for a character already inside Forsaken City is not done (no return/re-entry route yet); until it is, the pre-entry supply rule in C3c applies. Leader/healer rules to do. |
+| C8 the AI plays (D-S6) | Step 1 proposed 2026-12-06 (`claude/ai-plays-the-character`): the menu, the AI player, the mind keeping the AI's pick, the runner setting, the decision bench and its tests. The AI stays off by default. Not yet run against a real model. |
 | C7 live acceptance | Not started. Needs the server running; patch 013 (per-character item throttle) is not confirmed on the running GameServer. First run: one character, watched live, then 50 (D-S5). The level 1 to 45 journey (C7) is the capstone and stays incomplete until it passes live. |
 
 Every step above that says "to do" is one small PR with its own record, as before.
@@ -277,7 +279,7 @@ Do this after C1-C5 are merged, as one commit. Git history keeps everything.
 - `run_ai_world.py`, `mind_service.py`, `mind_model.py`, `brief.py`, `runtime.py`, `world_character.py`, `knowledge_pack.py`, `mind_memory.py`;
 - the launchers `Start-AI-Test.bat`, `Stop-AI-Test.bat`, `Start-Play-With-Me.bat`, `Stop-Play-With-Me.bat`, `Start-Bots.bat` and `Stop-Party-Bots.bat`;
 - the examples `world.ollama-smoke.example.toml`, `world.ai.example.toml` and `world.play-with-me.example.toml`;
-- the AI-only docs: `OLLAMA-*`, `MIND-BENCHMARK.md` and `AI-BOT-IMPLEMENTATION.md`. List them under "History" in `INDEX.md`.
+- the AI-only docs: `OLLAMA-*`, `MIND-BENCHMARK.md` and `AI-BOT-IMPLEMENTATION.md`. List them under "History" in `INDEX.md`. (D-S6: `tools/bench_ai_player.py` and `tests/ai_player_cases.json` stay; they replace `bench_mind.py` and `mind_cases.json`.)
 
 **Keep:**
 - `run_sim.py`, the offline test bench: it never connects to the server;
@@ -325,6 +327,83 @@ Run 1 character for 1 hour, then 5 characters for 2 hours, then 50 for an evenin
 
 Record each run in `LIVE-TEST-LOG.md`.
 
+### C8: The AI plays the character (owner decision D-S6, 2026-12-06)
+
+The owner wants the AI to play the character, "not just influencing or 50/50". With the AI on, it makes the choices a player makes and the rule-based parts are its hands. **Target:** at least 90% of decision points decided by the AI, at the planned number of characters. The reason PR #4's AI-only bot was replaced (no fallback) still holds, so the mind stays the fallback.
+
+**Who does what**
+
+| Part | Job | Waits for the AI? |
+|---|---|---|
+| Body: `live_character.py`, `live_party.py`, `live_kit.py`, `live_cake_buyer.py`, self-care | Walking, fighting, cakes and potions, revive, selling and cake errands, books and chests | Never |
+| Survival: `Mind.decide` step 1, `should_flee` | Retreat only when food can't help; the level-cap disengage | Never, and the AI can't overrule it |
+| Mind: `mind.py` | Builds the menu; plays its own choice whenever the AI misses | No |
+| AI: `topbots/ai_player.py` (`AIPlayer`) | Picks one option, gives a few words of reason, may add one chat line | - |
+
+**The menu** (`build_menu`, at most 10 options, letters A-J). Every option passes the checks the mind uses for itself: the level phase, Forsaken City entry, the weakest member's level + 3 (`IntentBox`'s rule) and grounds it couldn't reach.
+- Solo: keep hunting where it is (or keep going there), the 3 best other grounds, and one ground it has never seen.
+- In a party with a plan: only the party's ground, and leaving the party.
+- Town when there is an errand (bag nearly full, no healing items); rest when not under attack and HP < 90% or SP < 40%; time in town after 45 minutes alone.
+- Up to two party invites (join / turn down); looking for a party when alone with none.
+- Each line carries facts: monster and level, distance, xp/min before, recent deaths there, other players, "nothing free there last time", "been there a long while".
+
+**What the AI sees** (`describe` + `render`): typically about 300 tokens including the shared system text (the bench cases: 100-150 tokens of character and menu plus about 180 of system text), and under 800 on a busy map with a full party, invites and long memories (unit-tested). Who it is (level, class, HP, SP, healing items, bag, gold, map), its personality in words, its party, what it is doing and how it is going, its goals, its best ground and its last three memories, then the menu. The system text is the same for every character, so the server can reuse it. The old planner sent up to 24,000 characters (about 6,000 tokens) every minute; that alone would take about 5 s per decision even on a GPU.
+
+**The answer:** JSON with a schema the server enforces: `{"pick": letter, "why": up to 60 characters, "say": up to 80 characters or ""}`, at most 60 tokens, reasoning ("thinking") off. A line to say goes through `IntentBox`'s `say` rules (once a minute, 80 characters) and is dropped if it mentions gold, accounts, passwords or links.
+
+**When it asks** (per character, never while dead or getting away, at least 6 s apart):
+- it has no current pick: at the start, or a pick ended or became impossible;
+- something changed: map, level, party, invites, bag nearly full;
+- a fresh look every `ai_rethink_seconds` (60 s), even when nothing changed. The AI may keep its pick.
+
+**Using an answer.** It is used only if it arrives within `ai_answer_within` (5 s) and its option is still on a fresh menu. Otherwise the mind's choice stands, the miss is logged as `ai_fallback` (`late`, `error` or `stale`), and the AI is asked again after 30 s. Nothing is retried and no action is sent twice. Invites never wait on a missing AI: the mind answers them as before. An invite the AI saw and didn't take is turned down.
+
+**How a pick holds.** `Mind.ai_choice` wins every decision after survival until it ends: hunt 10 min, explore 5, town 3, rest 4, socialize 10. It also ends early when it becomes impossible: the ground is no longer allowed or reachable, the party hunts elsewhere, nothing is free there, it is too hurt with no food, or it is resting under attack. Then the AI is asked again. A hunting pick is also a `prefer_spot` intent from `character_ai`, so the party's shared plan counts it. A party pick (join, leave, look) keeps the current activity until the next question.
+
+**Settings** (`[manager]`, documented in `world.example.toml`):
+- `ai_mode = "plays"` or `"advises"`
+- `ai_answer_within` and `ai_rethink_seconds`
+- `planner_workers`: questions in flight, matching the server's parallel slots
+- `ai_api_key_file`: a local file holding a gateway token. It is never committed (`bots/*.key` is git-ignored), never logged and never named in errors.
+- The default provider stays `"none"` (D-S3).
+
+**Measuring.** Each pick logs `ai_pick` with:
+- the option, the reason and the trigger;
+- the latency in ms;
+- prompt and answer tokens, with the server's own timings.
+
+Misses log `ai_fallback`, and the runner prints the AI's share of decisions when it stops. Still to do (next small PR): `analyze_party_logs.py` reports the share and the p50/p95 latency per run.
+
+**Test before hardware** (`tools/bench_ai_player.py`, `tests/ai_player_cases.json`). It uses the same system text, menu format and schema as live play, and never connects to the game.
+- **Cases:** 17 decisions. 8 come from the retired 26-case `mind_cases.json`. The other 18 old scenarios are now body or menu rules with unit tests: survival, food at 0 SP, learned skills, books, chests, and map and level limits.
+- **Load:** `--load N` sends N characters' decisions at once.
+- **Servers:** `--api openai` speaks to vLLM or any OpenAI-compatible server.
+- **Gates:**
+  - valid ≥ 99%, good ≥ 80% and bad ≤ 5%;
+  - no unsafe chat line;
+  - p95 ≤ 2 s with the planned number of characters asking at once.
+
+**Hardware (owner, 2026-12-06).** One 16 GB NVIDIA GPU in the owner's always-on lab server is the AI for every character. The gaming PC's card may help only while nobody games on it, so capacity is planned on the server alone. There is no pooled two-GPU build: pooling gives a bigger model, not more decisions per second. Ollama comes first. vLLM is measured with the same bench, because it is built to serve many requests at once. Network access to the lab server is the owner's HomeLab plan, not this repo.
+
+**Phases and gates**
+1. This package. Code, bench and tests, with the AI off by default. Done when ChatGPT and Claude agree.
+2. **Bench.** Run it on the owner's PC now. On the CPU it only checks the pipeline; its numbers are not a gate. Then run it on the GPU machine: 4B, 8B and 14B models, Ollama and vLLM, `--load` at 10, 20 and 50. Pick the smallest model that passes the gates.
+3. **One character live,** watched, for 1 hour with the AI on:
+   - the AI's share is at least 90%;
+   - nobody stands idle beyond C1's 60 s rule;
+   - no death from an AI pick.
+4. **10, then 20, then 50 characters** (D-S5):
+   - share at least 90%;
+   - p95 at most 2 s;
+   - misses at most 10%;
+   - deaths per hour, idle time and xp per hour no worse than rules-only (the C7 numbers).
+
+**Later packages:**
+- class choice and item use on the menu (today career and self-care decide);
+- heard chat lines in what the AI sees (with C4);
+- the AI's own reasons kept as memories;
+- the analyzer report.
+
 ### Run logs and secrets (rule for every package and every upload)
 
 - Raw run logs, `bot-data*/` and anything with a bot account name, a login or secondary-password setup line stay on the owner's PC. They are never committed, pushed or pasted into a PR. GitHub's automatic review is right to block them.
@@ -355,6 +434,7 @@ Record each run in `LIVE-TEST-LOG.md`.
 - **D-S2, level phase: decided 2026-12-04.** Phase 45, and Forsaken City only at level 45 (not from 30), because characters die too fast at 30. PR #11 gates the character at 45; PR #19 requires every entering party member to be 45. `PROGRESSION-PLAN.md` notes that the 30–45 range is for players.
 - **D-S4, one runner: decided 2026-12-04.** Keep `run_world.py` (PR #11). PR #13's scripted fleet is not the direction; useful pieces of #12/#13 come later as small PRs onto `run_world.py`. Running 50 or 100 characters is done through `run_world.py` too (D-S5).
 - **D-S3, the AI stays off for now (owner, 2026-12-04).** Ollama on the owner's PC is still slow, so the bots play on their own rule-based mind only (`character_ai_provider = "none"`). The order is: make that bot as good as it can be (the packages above), then revisit an AI manager when a faster option exists; turning it on is a setting, checked against the C7 numbers before and after, not a rebuild. "Scripted" here means the one rule-based mind in `run_world.py`, not PR #13's scripted fleet.
+- **D-S6, the AI plays the character (owner, 2026-12-06).** When the AI is on, it should play the character, not just influence it ("not just influencing or 50/50"). The design is C8: the mind lists safe options and plays whenever the AI misses, the AI picks, and the body carries it out; survival is never the AI's. D-S3 still decides the default: the AI stays off until a GPU is in place. Hardware direction: one 16 GB NVIDIA GPU on the owner's always-on lab server for all characters, the gaming PC helping only when idle, and no pooled two-GPU build. The C6 cleanup keeps `tools/bench_ai_player.py`; the old `ai_mode = "advises"` planner retires once C8 passes live.
 - **D-S5, how many bots (owner, 2026-12-04).** One bot type; the count is only a setting. Use 50 on the owner's PC to keep it fast and up to 100 when a big log sample is wanted. Every character runs the same rules, so a bigger run just gives more evidence. `run_world.py` runs all of them in one process; its login time and CPU use at 50 and 100 have not been measured and are part of C7.
 
 ## 7. Rule 1
