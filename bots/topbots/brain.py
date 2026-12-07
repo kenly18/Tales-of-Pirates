@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -63,18 +64,28 @@ If the facts don't cover the question, say you don't know. Plain text only."""
 class Ollama:
     """Ollama's chat API. On ai01 that's http://127.0.0.1:11434."""
 
-    def __init__(self, url="http://127.0.0.1:11434", model="llama3.2:3b", timeout=90.0):
+    def __init__(self, url="http://127.0.0.1:11434", model="llama3.2:3b", timeout=90.0, api_key=""):
         self.url, self.model, self.timeout = url.rstrip("/"), model, timeout
+        # A token for an authenticating gateway in front of Ollama. It comes from a local file
+        # named in the world file (never the file itself in the repo) and is never logged.
+        self.api_key = str(api_key or "").strip()
+        self.send_think = True          # cleared if this server doesn't know the "think" field
+
+    def _headers(self) -> dict:
+        h = {"Content-Type": "application/json"}
+        if self.api_key:
+            h["Authorization"] = "Bearer " + self.api_key
+        return h
 
     def _post(self, path, payload):
         req = urllib.request.Request(self.url + path, data=json.dumps(payload).encode(),
-                                     headers={"Content-Type": "application/json"})
+                                     headers=self._headers())
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             return json.loads(r.read())
 
     def require_model(self) -> list[str]:
         """Return installed model names, or raise when this agent cannot use its model."""
-        req = urllib.request.Request(self.url + "/api/tags")
+        req = urllib.request.Request(self.url + "/api/tags", headers=self._headers())
         with urllib.request.urlopen(req, timeout=min(self.timeout, 8.0)) as r:
             payload = json.loads(r.read())
         names = sorted({str(m.get("name") or m.get("model") or "")
@@ -91,6 +102,41 @@ class Ollama:
         if schema is not None:
             payload["format"] = schema
         return self._post("/api/chat", payload)["message"]["content"]
+
+    def chat_full(self, system, user, schema=None, max_tokens=60, temperature=0.4,
+                  think=False) -> tuple[str, dict]:
+        """One answer plus the server's own timings, for the AI player and the bench.
+
+        `think=False` asks a reasoning model (Qwen3 and the like) to answer straight away:
+        hidden reasoning would cost hundreds of tokens per decision. Servers or models that
+        don't know the field get the request again without it, once, and then never.
+        """
+        payload = {"model": self.model, "stream": False, "keep_alive": "30m",
+                   "options": {"temperature": temperature, "num_predict": max_tokens},
+                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if schema is not None:
+            payload["format"] = schema
+        if think is not None and self.send_think:
+            payload["think"] = bool(think)
+        try:
+            raw = self._post("/api/chat", payload)
+        except urllib.error.HTTPError as exc:
+            if "think" not in payload or exc.code != 400:
+                raise
+            self.send_think = False
+            payload.pop("think")
+            raw = self._post("/api/chat", payload)
+        return raw["message"]["content"], ollama_stats(raw)
+
+
+def ollama_stats(raw: dict) -> dict:
+    """Ollama's timing fields (nanoseconds) as milliseconds and token counts."""
+    ms = lambda key: round((raw.get(key) or 0) / 1e6, 1)  # noqa: E731
+    out = {"total_ms": ms("total_duration"), "load_ms": ms("load_duration"),
+           "prompt_tokens": int(raw.get("prompt_eval_count") or 0), "prompt_ms": ms("prompt_eval_duration"),
+           "answer_tokens": int(raw.get("eval_count") or 0), "answer_ms": ms("eval_duration")}
+    out["answer_tok_s"] = round(1000 * out["answer_tokens"] / out["answer_ms"], 1) if out["answer_ms"] else None
+    return out
 
 
 class Advisor:
