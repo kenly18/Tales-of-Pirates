@@ -1,0 +1,6 @@
+# Optional offline training. Use a dedicated Python 3.11 environment.
+# Install a CPU or CUDA PyTorch build suited to the machine first.
+gymnasium==1.4.0
+pettingzoo==1.28.0
+stable-baselines3==2.9.2
+tensorboard==2.22.0

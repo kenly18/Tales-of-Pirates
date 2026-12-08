@@ -12,6 +12,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 - [AGENCY-PLAN.md](AGENCY-PLAN.md) — per-character local AI, one-second mind, Society, supervisor, and current deployment gap.
 - [ENHANCEMENTS.md](ENHANCEMENTS.md) — researched backlog; claim work by ID in the coordination register.
 - [knowledge/GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) — cited class, map, leveling, and progression notes sent to each character's planner.
+- [rl/README.md](rl/README.md) — optional offline Gymnasium/PettingZoo training and read-only live policy comparison; trained actions are not live bot actions.
 
 ## Operate the managed world
 
@@ -33,6 +34,7 @@ Do not use the retired `run_party.py` or direct `run_live.py` as live bot runner
 | GateServer connection | `topbots/adapter_top.py`; packet/logout details in [LIVE-ADAPTER-STATUS.md](LIVE-ADAPTER-STATUS.md) |
 | Live world data and movement | `topbots/live_catalog.py`, `live_items.py`, `live_kit.py`, `live_progress.py`, `terrain.py` |
 | Character AI and guide knowledge | `topbots/manager.py`, `topbots/game_knowledge.py`, `topbots/knowledge.py` and [GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) |
+| Experimental gameplay training | `rl/bridge.py`, `rl/env.py`, `rl/multi_env.py`, `rl/train.py`, `rl/shadow.py`; [training guide](rl/README.md) |
 | Test support | `tests/mock_gate.py`; offline tests under `tests/test_*.py` |
 
 ## Checks

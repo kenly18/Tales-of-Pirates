@@ -185,6 +185,13 @@ def main() -> int:
     kit = KitSettings(**cfg.get("kit", {}))
     progress = ProgressSettings(**cfg.get("progress", {}))
     mgr = cfg.get("manager", {})
+    shadow = None
+    shadow_path = str(mgr.get("rl_shadow_model", "")).strip()
+    if shadow_path:
+        from rl.shadow import ShadowPolicy
+        shadow = ShadowPolicy(shadow_path, knowledge,
+                              every_seconds=float(mgr.get("rl_shadow_seconds", 30)))
+        print("Offline RL policy is observing live state only; it cannot send actions.")
     planner = None
     ai_url = mgr.get("ollama_url", "").strip()
     ai_required = bool(mgr.get("require_character_ai", False))
@@ -412,6 +419,11 @@ def main() -> int:
                                             if active else "waiting for character action"),
                         }
                     ch.tick()
+                    if shadow is not None:
+                        try:
+                            shadow.observe(name, ch.conn, now, events)
+                        except (AttributeError, ValueError, RuntimeError) as exc:
+                            events.log(name, "rl_shadow_error", error=str(exc))
                 except (ConnectionError, OSError) as exc:
                     go_offline(name, f"connection lost: {exc}")
                     due[name] = now + _reconnect_delay(attempts.get(name, 0) + 1)

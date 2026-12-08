@@ -1,0 +1,80 @@
+"""The training bridge must agree with the bot connection and remain offline."""
+import importlib.util
+import unittest
+
+if all(importlib.util.find_spec(n) for n in ("gymnasium", "pettingzoo", "numpy", "stable_baselines3")):
+    import numpy as np
+    from gymnasium.utils.env_checker import check_env
+    from rl.bridge import ACTIONS, FEATURES, observe, progress_flags
+    from rl.env import TalesCombatEnv
+    from rl.multi_env import TalesPartyEnv
+    from rl.shadow import ShadowPolicy
+    from topbots.knowledge import GameKnowledge
+else:
+    np = None
+
+
+@unittest.skipIf(np is None, "optional training dependencies not installed")
+class TrainingBridgeTests(unittest.TestCase):
+    def test_gymnasium_contract_and_reproducible_reset(self):
+        env = TalesCombatEnv(max_steps=10)
+        check_env(env, skip_render_check=True)
+        first, info = env.reset(seed=7)
+        again, _ = env.reset(seed=7)
+        np.testing.assert_array_equal(first, again)
+        self.assertEqual(len(first), len(FEATURES))
+        self.assertEqual(info["source"], "approximate_simulator")
+        self.assertEqual(len(ACTIONS), env.action_space.n)
+
+    def test_attacks_use_connection_state_and_reject_overlevel_targets(self):
+        env = TalesCombatEnv()
+        env.reset(seed=2)
+        conn = env.conn
+        conn.c.level = 1
+        for monster in env.world.monsters.values():
+            monster.level = 20
+        state, target, _ = observe(conn)
+        self.assertIsNone(target)
+        self.assertEqual(float(state[9]), 0.0)
+        _, _, _, _, info = env.step(1)
+        self.assertFalse(info["valid_action"])
+
+    def test_source_backed_progression_flags_are_loaded(self):
+        from pathlib import Path
+        root = Path(__file__).parent / "fixtures" / "knowledge"
+        knowledge = GameKnowledge.load(root)
+        env = TalesCombatEnv(knowledge=knowledge)
+        env.reset(seed=1)
+        self.assertEqual(len(progress_flags(env.conn, knowledge)), 3)
+        self.assertGreater(len(knowledge.books), 0)
+
+    def test_party_shares_one_world_and_steps_all_characters(self):
+        env = TalesPartyEnv(count=3, max_steps=3)
+        obs, _ = env.reset(seed=1)
+        self.assertEqual(set(obs), set(env.possible_agents))
+        old = env.world.t
+        obs, rewards, terms, truncs, infos = env.step({a: 1 for a in env.agents})
+        self.assertEqual(env.world.t, old + 1)
+        self.assertEqual(set(rewards), set(env.possible_agents))
+        self.assertTrue(all(env.observation_space(a).contains(v) for a, v in obs.items()))
+
+    def test_live_shadow_reads_without_sending_game_actions(self):
+        env = TalesCombatEnv()
+        env.reset(seed=3)
+        conn = env.conn
+        calls = []
+        conn.attack = lambda *_: calls.append("attack")
+        conn.move_to = lambda *_: calls.append("move")
+        shadow = ShadowPolicy.__new__(ShadowPolicy)
+        shadow.model = type("Model", (), {"predict": lambda self, obs, deterministic: (1, None)})()
+        shadow.knowledge, shadow.every_seconds, shadow.last = None, 30, {}
+        events = type("Events", (), {"log": lambda self, *a, **kw: calls.append((a, kw))})()
+        shadow.observe("TrainingLance", conn, 10, events)
+        shadow.observe("TrainingLance", conn, 11, events)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0][1], "rl_shadow")
+        self.assertEqual(calls[0][1]["action"], "attack")
+
+
+if __name__ == "__main__":
+    unittest.main()

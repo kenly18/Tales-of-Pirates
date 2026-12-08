@@ -30,6 +30,10 @@ require_character_ai = false
 plan_seconds = 60            # used only with character_ai_provider = "ollama"
 planner_workers = 4          # used only with character_ai_provider = "ollama"
 timeout = 45                 # used only with character_ai_provider = "ollama"
+# Optional read-only comparison with an offline-trained combat model. This never sends
+# actions; run with the training Python environment if enabled.
+rl_shadow_model = ""
+rl_shadow_seconds = 30
 
 [settings]
 hunt_radius = 2000
