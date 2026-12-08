@@ -86,7 +86,7 @@ def live_view():
     search = st.text_input("Filter overview by name, activity, or reason", key="control_room_filter")
     shown = [r for r in rows if not search or search.casefold() in " ".join(str(v) for v in r.values()).casefold()]
     shown.sort(key=lambda r: (not bool(r["Alert"]), r["HP %"] if isinstance(r["HP %"], (int, float)) else 999, r["Character"]))
-    st.dataframe(shown, hide_index=True, use_container_width=True, height=420)
+    st.dataframe(shown, hide_index=True, width="stretch", height=420)
     with st.expander("One-hour fleet review"):
         if st.button("Generate report from character logs"):
             st.session_state["fleet_report"] = world_report(data / "logs", hours=1)
@@ -99,7 +99,7 @@ def live_view():
                            "Deaths/h": r.get("deaths_per_hour", 0),
                            "Stuck": r.get("stuck", 0), "Spots": r.get("spots", 0),
                            "Levels": r.get("levels", "?")}
-                          for n, r in report.items()], hide_index=True, use_container_width=True)
+                          for n, r in report.items()], hide_index=True, width="stretch")
             st.download_button("Download report JSON", json.dumps(report, indent=2),
                                file_name="bot-fleet-report.json", mime="application/json")
     name = st.selectbox("Inspect character", names, key="control_room_character")
@@ -132,11 +132,11 @@ def live_view():
         st.dataframe([{"Time": e.get("ts"), "Event": e.get("type"),
                        "Activity": e.get("activity"), "Reason": e.get("reason") or e.get("why"),
                        "Detail": str(e.get("to") or e.get("spot") or e.get("status") or "")}
-                      for e in reversed(events[-40:])], hide_index=True, use_container_width=True)
+                      for e in reversed(events[-40:])], hide_index=True, width="stretch")
     with st.expander("Career and command acknowledgments"):
         career = ch.get("career") or {}
         st.write(f"Focus: {career.get('focus', 'not recorded')}")
-        st.dataframe(career.get("steps") or [], hide_index=True, use_container_width=True)
+        st.dataframe(career.get("steps") or [], hide_index=True, width="stretch")
         st.json(read_json(data / "intents" / f"{name}.ack.json"))
     with st.expander("Character, stats, skills, equipment, and bag", expanded=True):
         st.write(f"**Personality:** {ch.get('profile', '?')}")
@@ -145,11 +145,11 @@ def live_view():
         st.write(f"**Skill points:** {ch.get('skill_points', '?')} free, {ch.get('reserved_skill_points', '?')} reserved")
         st.write(f"**Default attack skill:** {ch.get('default_skill', '?')}")
         x, y, z = st.columns(3)
-        x.dataframe(ch.get("skills") or [], hide_index=True, use_container_width=True)
-        y.dataframe(ch.get("equipment") or [], hide_index=True, use_container_width=True)
-        z.dataframe(ch.get("bag_items") or [], hide_index=True, use_container_width=True, height=320)
+        x.dataframe(ch.get("skills") or [], hide_index=True, width="stretch")
+        y.dataframe(ch.get("equipment") or [], hide_index=True, width="stretch")
+        z.dataframe(ch.get("bag_items") or [], hide_index=True, width="stretch", height=320)
         st.write("**Best grounds**")
-        st.dataframe(ch.get("best_spots") or [], hide_index=True, use_container_width=True)
+        st.dataframe(ch.get("best_spots") or [], hide_index=True, width="stretch")
         st.write("**Recent memories**")
         st.json(ch.get("recent") or [])
 
@@ -173,7 +173,7 @@ def live_view():
         with st.expander(f"Saved owner observations ({len(saved_feedback)} recent)"):
             st.dataframe([{"Time": r.get("ts"), "Type": r.get("label"), "Status": r.get("status"),
                            "Observation": r.get("note"), "Event": (r.get("anchor_event") or {}).get("type")}
-                          for r in reversed(saved_feedback)], hide_index=True, use_container_width=True)
+                          for r in reversed(saved_feedback)], hide_index=True, width="stretch")
 
     st.subheader("Guide this character")
     can_steer = live and manager in OWNER_LEASES
