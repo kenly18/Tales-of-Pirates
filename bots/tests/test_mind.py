@@ -79,6 +79,71 @@ class MindTests(unittest.TestCase):
         self.assertEqual(m.decide(sit()).spot, "garner:snail")
         self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
 
+    def test_an_owner_order_beats_the_character_ai_and_the_mind(self):
+        # Review of PR #28: an owner prefer_spot (+2) lost to the AI's own plan (+8).
+        m = mind()
+        m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:clam"}, "AI plan", "character_ai", expires=1e9))
+        m.add_intent(Intent(2, "prefer_spot", {"spot": "garner:oyster"}, "hunt there", "Kenly", expires=1e9))
+        d = m.decide(sit(level=14))
+        self.assertEqual((d.activity, d.spot), ("hunt", "garner:oyster"))
+        self.assertIn("Kenly's order", d.reason)
+
+    def test_an_owner_order_to_hunt_wins_over_wanting_to_socialize_or_explore(self):
+        m = mind(social=1.0, immersion=1.0, achievement=0.0)
+        m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "level up", "Owner", expires=1e9))
+        self.assertEqual(m.decide(sit()).activity, "hunt")
+
+    def test_owner_avoid_makes_a_spot_impossible(self):
+        m = mind()
+        m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "AI plan", "character_ai", expires=1e9))
+        m.add_intent(Intent(2, "avoid_spot", {"spot": "garner:snail"}, "players there", "owner", expires=1e9))
+        score, why = m.score_spot(SPOTS[0], sit())
+        self.assertLessEqual(score, -1e9)
+        self.assertIn("stay away", why)
+        self.assertNotEqual(m.decide(sit()).spot, "garner:snail")
+
+    def test_an_ai_avoid_only_lowers_a_spot(self):
+        m = mind()
+        m.add_intent(Intent(1, "avoid_spot", {"spot": "garner:snail"}, "meh", "character_ai", expires=1e9))
+        self.assertGreater(m.score_spot(SPOTS[0], sit())[0], -1e9)
+
+    def test_owner_orders_never_override_survival_or_the_level_phase(self):
+        m = mind()
+        m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "go", "Kenly", expires=1e9))
+        m.add_intent(Intent(2, "go_to_town", {}, "sell", "Kenly", expires=1e9))
+        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
+        high = SpotView("garner:lv46", "High Monster", 46, 0, 0)
+        m.add_intent(Intent(3, "prefer_spot", {"spot": high.key}, "go", "Kenly", expires=1e9))
+        self.assertLessEqual(m.score_spot(high, sit(level=45, job="Swordsman"))[0], -1e9)
+
+    def test_owner_town_order_goes_to_town_and_ends_after_arriving(self):
+        m = mind()
+        m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "AI", "character_ai", expires=1e9))
+        m.add_intent(Intent(2, "go_to_town", {}, "sell the bag", "Kenly", expires=1e9))
+        self.assertEqual(m.decide(sit()).activity, "town")
+        self.assertEqual(m.decide(sit(now=150, in_town=True)).activity, "town")
+        d = m.decide(sit(now=400, in_town=True))
+        self.assertEqual(m.active_intents(400, "go_to_town"), [])
+        self.assertNotEqual(d.reason, "Kenly: sell the bag")
+
+    def test_an_owner_order_leads_a_party_member(self):
+        # ChatGPT's repro on PR #29: the party plan used to bypass the owner's order.
+        m = mind()
+        m.add_intent(Intent(2, "prefer_spot", {"spot": "garner:oyster"}, "hunt there", "Kenly", expires=1e9))
+        d = m.decide(sit(level=14, party=[Mate("Ally", 14, 90, 100)], party_spot="garner:clam"))
+        self.assertEqual((d.activity, d.spot), ("hunt", "garner:oyster"))
+        self.assertIn("Kenly's order", d.reason)
+
+    def test_an_owner_order_too_strong_for_the_party_is_refused_with_the_reason(self):
+        m = mind(aggression=0.2, caution=0.8)
+        m.add_intent(Intent(2, "prefer_spot", {"spot": "garner:boss"}, "go", "Kenly", expires=1e9))
+        party = sit(level=14, party=[Mate("Low", 6, 90, 100)], party_spot="garner:snail")
+        self.assertIsNone(m.owner_spot(party)[0])
+        self.assertIn("too strong for Low (lv6)", m.owner_spot(party)[1])
+        d = m.decide(party)
+        self.assertEqual(d.spot, "garner:snail")
+        self.assertIn("Kenly's order refused", d.reason)
+
     def test_expired_intents_are_dropped(self):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "x", "owner", expires=50))
