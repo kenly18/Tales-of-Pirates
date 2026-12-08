@@ -30,6 +30,14 @@ require_character_ai = false
 plan_seconds = 60            # used only with character_ai_provider = "ollama"
 planner_workers = 4          # used only with character_ai_provider = "ollama"
 timeout = 45                 # used only with character_ai_provider = "ollama"
+# Optional read-only comparison with an offline-trained combat model. This never sends
+# actions; run with the training Python environment if enabled.
+rl_shadow_model = ""
+rl_shadow_seconds = 30
+# Collect a one-second record of actual live state and outcomes during supervised
+# play. Traces stay in bot-data/rl-traces and are not uploaded automatically.
+rl_trace = false
+rl_trace_seconds = 1
 
 [settings]
 hunt_radius = 2000
