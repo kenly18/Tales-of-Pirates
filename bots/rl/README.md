@@ -55,8 +55,11 @@ run had 0 kills. This demonstrates an offline learning loop, **not live readines
 Set `[manager] rl_shadow_model` to an absolute `.zip` model path and run the normal
 supervised `run_world.py` using the training Python. It writes `rl_shadow` events
 every 30 seconds per online character. The trained action is never executed.
-Keep `rl_shadow_model = ""` for normal operation. No live shadow session was run in
-this proposal. No unreviewed code should be copied into the PC's live `bots/` folder.
+Keep `rl_shadow_model = ""` for normal operation. A supervised 20-character shadow
+session on 2026-12-07 is recorded in `bots/reviews/2026-12-07-gymnasium-live-20.md`.
+Its offline policy chose attack for all 707 suggestions, including 237 with no target.
+The stress batch in `bots/reviews/2026-12-07-gymnasium-stress-batch.md` confirms that
+this policy is not suitable for live control.
 
 To collect real-server evidence, set `[manager] rl_trace = true` for a supervised
 one-character session. Each second writes a local `bot-data/rl-traces/<Name>.jsonl`

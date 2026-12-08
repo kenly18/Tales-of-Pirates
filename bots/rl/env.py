@@ -13,6 +13,33 @@ from topbots.sim import SimConnection, World
 from .bridge import ACTIONS, FEATURES, apply_action, observe
 
 
+SCENARIOS = ("beginner", "no_target", "distant_target", "low_health", "no_potions", "full_bag", "overlevel")
+
+
+def configure_scenario(world, char, scenario):
+    """Deterministic stress cases drawn from failures in the live 20-character trace."""
+    if scenario not in SCENARIOS:
+        raise ValueError(f"unknown scenario {scenario!r}")
+    if scenario == "no_target":
+        world.monsters.clear()
+    elif scenario == "distant_target":
+        for index, monster in enumerate(world.monsters.values()):
+            monster.x, monster.y = char.x + 35 + index * 3, char.y
+    elif scenario == "low_health":
+        char.hp = max(1, char.max_hp // 5)
+    elif scenario == "no_potions":
+        char.bag.clear()
+    elif scenario == "full_bag":
+        # One of each item occupies exactly 24 slots; retain the starting potion.
+        char.bag = {name: 1 for name in list(catalog.ITEMS)[:24]}
+        char.bag.setdefault("Health Potion", 1)
+        if char.slots_used() > catalog.BAG_SIZE:
+            char.bag.pop(next(name for name in char.bag if name != "Health Potion"))
+    elif scenario == "overlevel":
+        for monster in world.monsters.values():
+            monster.level = char.level + 10
+
+
 class TalesCombatEnv(gym.Env):
     metadata = {"render_modes": []}
 
@@ -40,10 +67,12 @@ class TalesCombatEnv(gym.Env):
             monster.max_hp = monster.hp = 45
             monster.atk = 7
             monster.x, monster.y = char.x + 4 + index * 3, char.y
+        scenario = (options or {}).get("scenario", "beginner")
+        configure_scenario(self.world, char, scenario)
         self.conn = SimConnection(self.world, char)
         self.steps = 0
         state, _, _ = observe(self.conn, self.knowledge)
-        return state, {"source": "approximate_simulator", "features": FEATURES}
+        return state, {"source": "approximate_simulator", "features": FEATURES, "scenario": scenario}
 
     def step(self, action):
         if self.conn is None:

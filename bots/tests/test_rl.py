@@ -10,7 +10,7 @@ if all(importlib.util.find_spec(n) for n in ("gymnasium", "pettingzoo", "numpy",
     import numpy as np
     from gymnasium.utils.env_checker import check_env
     from rl.bridge import ACTIONS, FEATURES, observe, progress_flags
-    from rl.env import TalesCombatEnv
+    from rl.env import SCENARIOS, TalesCombatEnv
     from rl.multi_env import TalesPartyEnv
     from rl.shadow import ShadowPolicy
     from rl.trace import LiveTrace
@@ -43,6 +43,24 @@ class TrainingBridgeTests(unittest.TestCase):
         self.assertEqual(float(state[9]), 0.0)
         _, _, _, _, info = env.step(1)
         self.assertFalse(info["valid_action"])
+
+    def test_stress_scenarios_expose_missing_live_conditions(self):
+        for scenario in SCENARIOS:
+            env = TalesCombatEnv(max_steps=3)
+            state, info = env.reset(seed=7, options={"scenario": scenario})
+            self.assertEqual(info["scenario"], scenario)
+            self.assertTrue(env.observation_space.contains(state))
+            if scenario == "no_target":
+                self.assertEqual(float(state[9]), 0.0)
+                _, _, _, _, result = env.step(1)
+                self.assertFalse(result["valid_action"])
+            if scenario == "low_health":
+                self.assertLess(float(state[0]), 0.25)
+            if scenario == "full_bag":
+                self.assertEqual(env.conn.me().bag_free(), 0)
+            if scenario == "overlevel":
+                self.assertEqual(float(state[9]), 0.0)
+            env.close()
 
     def test_source_backed_progression_flags_are_loaded(self):
         from pathlib import Path
