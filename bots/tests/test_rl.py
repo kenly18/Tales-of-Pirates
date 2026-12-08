@@ -41,12 +41,24 @@ class TrainingBridgeTests(unittest.TestCase):
 
     def test_source_backed_progression_flags_are_loaded(self):
         from pathlib import Path
+        from topbots.game import Entity, Me
         root = Path(__file__).parent / "fixtures" / "knowledge"
         knowledge = GameKnowledge.load(root)
         env = TalesCombatEnv(knowledge=knowledge)
         env.reset(seed=1)
         self.assertEqual(len(progress_flags(env.conn, knowledge)), 3)
         self.assertGreater(len(knowledge.books), 0)
+        me = Me(id=1, kind="player", name="Lance", x=0, y=0, level=5,
+                hp=100, max_hp=100, model="Lance", job="Newbie", sp=40,
+                max_sp=40, bag_size=24)
+        me.bag_ids = {436: 1}
+        monster = Entity(2, "monster", "Piglet", 2, 0, 5, 30, 30)
+        conn = type("LiveShape", (), {"me": lambda self: me,
+                                     "nearby": lambda self, radius: [monster],
+                                     "skill_levels": lambda self: {}})()
+        features, target, _ = observe(conn, knowledge, radius=100)
+        self.assertEqual(target.id, 2)
+        self.assertEqual(float(features[13]), 1.0, "level-5 Newbie Chest was not recognized")
 
     def test_party_shares_one_world_and_steps_all_characters(self):
         env = TalesPartyEnv(count=3, max_steps=3)
