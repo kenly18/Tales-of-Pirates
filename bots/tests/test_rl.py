@@ -128,6 +128,7 @@ class TrainingBridgeTests(unittest.TestCase):
         self.assertIsNone(rows[0]["outcome_since_previous"])
         self.assertEqual(rows[1]["outcome_since_previous"]["hp_delta"], -7)
         self.assertEqual(rows[1]["outcome_since_previous"]["gold_delta"], 1000)
+        self.assertEqual(rows[1]["state"]["x"], float(conn.me().x))
         self.assertEqual(rows[1]["outcome_since_previous"]["preceding_intent_activity"], "hunt")
         self.assertEqual(rows[1]["intent_activity"], "hunt")
 

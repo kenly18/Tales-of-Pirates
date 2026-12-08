@@ -31,6 +31,7 @@ class LiveTrace:
         me = conn.me()
         features, target, drop = observe(conn, self.knowledge, radius=2000.0)
         current = {"level": int(me.level), "xp": int(me.xp), "hp": int(me.hp),
+                   "x": float(me.x), "y": float(me.y),
                    "gold": int(me.gold), "dead": bool(me.dead),
                    "map": str(getattr(conn, "map_name", ""))}
         prior_sample = self.previous.get(name)
