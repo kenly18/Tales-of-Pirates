@@ -132,6 +132,29 @@ class TrainingBridgeTests(unittest.TestCase):
         self.assertEqual(rows[1]["outcome_since_previous"]["preceding_intent_activity"], "hunt")
         self.assertEqual(rows[1]["intent_activity"], "hunt")
 
+    def test_live_trace_rotates_daily_and_caps_per_character_history(self):
+        import os
+        import time
+        from datetime import datetime
+
+        with tempfile.TemporaryDirectory() as folder:
+            trace = LiveTrace(folder, max_bytes=40, max_archives=2)
+            active = Path(folder) / "TrainingLance.jsonl"
+            trace._append("TrainingLance", '{"seq":1}\n')
+            yesterday = time.time() - 86400
+            os.utime(active, (yesterday, yesterday))
+            trace._append("TrainingLance", '{"seq":2}\n')
+            old_day = datetime.fromtimestamp(yesterday).strftime("%Y%m%d")
+            self.assertEqual(len(list(Path(folder).glob(f"TrainingLance-{old_day}-*.jsonl"))), 1)
+
+            for number in range(3, 14):
+                trace._append("TrainingLance", json.dumps({"seq": number}) + "\n")
+            files = list(Path(folder).glob("TrainingLance*.jsonl"))
+            self.assertLessEqual(len(files), 3)  # active and at most two archives
+            self.assertTrue(all(p.stat().st_size <= 40 for p in files))
+            rows = [json.loads(line) for p in files for line in p.read_text().splitlines()]
+            self.assertEqual(max(row["seq"] for row in rows), 13)
+
 
 if __name__ == "__main__":
     unittest.main()

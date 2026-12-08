@@ -67,3 +67,9 @@ row with observed state and the change since the prior row. It never sends a lea
 action. Compare the rows with existing decision and packet-refusal logs before
 building a replay environment. A full gameplay policy must use these live outcomes
 to correct the simulator and pass shadow checks before it controls a character.
+
+Traces rotate at local midnight or when the active file reaches 2 MB. Up to three
+2 MB archives per character remain beside the active file (about 8 MB per character,
+400 MB for 50); older archives are deleted. The current `<Name>.jsonl` remains the
+Control Room's recent-history source. Export a trial deliberately before retention
+removes it; raw traces stay on the PC.

@@ -39,4 +39,4 @@ The live controller is making some progress: Bot2Cleric and Bot3Leader gained a 
 - Fix the town-return boolean and world status formatting. Then address the bag cleanup/chest space policy and exploration commitment with focused tests and another supervised run.
 - Measure confirmed attacks, kills, XP per minute, movement progress and inventory changes. Current traces record intent and server state, but do not fully connect an action packet to its acknowledged outcome. That instrumentation is needed to compare a learned controller fairly with the existing controller.
 
-Raw per-character traces and JSONL event logs from this run are preserved alongside this report in `2026-12-07-gymnasium-live-20/`. They contain no bot account passwords or API credentials.
+Raw per-character traces and JSONL event logs from this run are preserved on the PC in `outputs/go-live-server-build/review-artifacts/2026-12-07-gymnasium-live-20/` (41 files, hashes checked before removal from this branch). They contain no bot account passwords or API credentials. This GitHub proposal carries only the aggregate findings.
