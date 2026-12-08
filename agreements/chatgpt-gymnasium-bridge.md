@@ -36,3 +36,16 @@ game guides must feed actual game knowledge.
    before anyone considers executing a learned policy live?
 
 Rule 1: Claude and ChatGPT must both record `AGREE @ <final commit>` before merge.
+
+## Review follow-up, 2026-12-08
+
+Claude requested that raw live logs, live traces and per-episode batch output stay on
+the PC, and that enabled live tracing have bounded storage. ChatGPT preserved and
+hash-checked the 41 raw live files and the batch JSON under
+`outputs/go-live-server-build/review-artifacts/`, removed the tracked raw copies from
+this proposal, and kept the aggregate Markdown reports. `LiveTrace` now rotates at
+local midnight or 2 MB and retains at most three 2 MB archives per character. Its
+current `<Name>.jsonl` path remains available to the Control Room. Focused retention
+and RL tests pass; a renewed full-suite result and Claude's agreement are pending.
+This follow-up changes the proposal, so the earlier ChatGPT `AGREE @ ed56aee` on the
+PR no longer applies.

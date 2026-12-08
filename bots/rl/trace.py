@@ -8,21 +8,59 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 
 from .bridge import FEATURES, observe
 
 
 class LiveTrace:
-    def __init__(self, root, knowledge=None, every_seconds=1):
+    def __init__(self, root, knowledge=None, every_seconds=1, max_bytes=2_000_000,
+                 max_archives=3):
         if every_seconds < 1:
             raise ValueError("trace interval must be at least one second")
+        if max_bytes < 1 or max_archives < 0:
+            raise ValueError("trace retention limits must be positive")
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.knowledge = knowledge
         self.every_seconds = float(every_seconds)
+        self.max_bytes = int(max_bytes)
+        self.max_archives = int(max_archives)
         self.last = {}
         self.previous = {}
+
+    def _append(self, safe: str, line: str) -> None:
+        """Keep the current file readable by the Control Room and bound retained history.
+
+        Rotate at local midnight or before the current file exceeds max_bytes. Old
+        files are kept as complete JSONL rows; at most max_archives are retained.
+        """
+        path = self.root / f"{safe}.jsonl"
+        today = datetime.fromtimestamp(time.time()).strftime("%Y%m%d")
+        encoded = line.encode("utf-8")
+        if path.exists() and path.stat().st_size:
+            stat = path.stat()
+            day = datetime.fromtimestamp(stat.st_mtime).strftime("%Y%m%d")
+            if day != today or stat.st_size + len(encoded) > self.max_bytes:
+                # Earlier versions could leave an unbounded active trace. Preserve
+                # only its last complete rows before archiving it.
+                if stat.st_size > self.max_bytes:
+                    with path.open("rb") as handle:
+                        handle.seek(-self.max_bytes, 2)
+                        chunk = handle.read()
+                        tail = chunk.split(b"\n", 1)[1] if b"\n" in chunk else b""
+                    path.write_bytes(tail)
+                if self.max_archives:
+                    archive = self.root / f"{safe}-{day}-{time.time_ns()}.jsonl"
+                    path.replace(archive)
+                else:
+                    path.unlink()
+                archives = sorted(self.root.glob(f"{safe}-????????-*.jsonl"))
+                for old in archives[:-self.max_archives] if self.max_archives else archives:
+                    old.unlink()
+        with path.open("ab") as handle:
+            handle.write(encoded)
 
     def record(self, name, character, now):
         if now - self.last.get(name, float("-inf")) < self.every_seconds:
@@ -54,7 +92,6 @@ class LiveTrace:
                "target_id": target.id if target else None,
                "loot_id": drop.id if drop else None, "outcome_since_previous": outcome}
         safe = re.sub(r"[^A-Za-z0-9_-]", "_", name)[:64] or "character"
-        with (self.root / f"{safe}.jsonl").open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+        self._append(safe, json.dumps(row, ensure_ascii=False) + "\n")
         self.last[name] = now
         self.previous[name] = (current, activity)

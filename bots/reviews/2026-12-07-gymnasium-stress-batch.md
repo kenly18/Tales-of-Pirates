@@ -16,4 +16,4 @@ The legacy simulator `Player` is **not the current live `LiveCharacter` controll
 
 The batch successfully exposes model failure but cannot certify the full progression plan. The next implementation must connect the live controller's observations/actions and the server-backed class, item, NPC, route and survival knowledge to a richer environment; define action availability and confirmed outcomes; then rerun matched seeds. The live model should remain read-only until those checks pass.
 
-The machine-readable per-episode results are in `2026-12-07-gymnasium-stress-batch.json`.
+The machine-readable per-episode results remain on the PC in `outputs/go-live-server-build/review-artifacts/2026-12-07-gymnasium-stress-batch.json`; the aggregate comparison above is in this GitHub proposal.
