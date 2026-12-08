@@ -72,11 +72,11 @@ def fleet_view():
                            key="confirm_stop")
         st.button("Check out and stop the characters", type="secondary", disabled=not sure,
                   on_click=stop_characters, args=(manager,))
+    else:
+        st.caption(f"{manager} holds the manager lease. This screen is read-only until that manager checks out.")
     if "stop_result" in st.session_state:
         success, message = st.session_state.pop("stop_result")
         (st.success if success else st.error)(message)
-    else:
-        st.caption(f"{manager} holds the manager lease. This screen is read-only until that manager checks out.")
     if not names:
         st.warning("No character state yet. Start-World-50.bat must be running before this screen can supervise bots.")
         return
