@@ -49,3 +49,12 @@ current `<Name>.jsonl` path remains available to the Control Room. Focused reten
 and RL tests pass; a renewed full-suite result and Claude's agreement are pending.
 This follow-up changes the proposal, so the earlier ChatGPT `AGREE @ ed56aee` on the
 PR no longer applies.
+
+## Owner-directed completion, 2026-12-08
+
+Kenly explicitly instructed ChatGPT to complete the fixes and merge without further
+Claude usage. PR #26 merged as `a8343d83cab2fafded2c44ebb68cfbf05d94984b`.
+This is an owner override of the dual-AGREE process, not a Claude agreement. The
+learned policy remains read-only. Eight focused RL tests and the repository check
+passed. The full local suite had one intermittent world-test failure; all 15 world
+tests passed on immediate rerun.

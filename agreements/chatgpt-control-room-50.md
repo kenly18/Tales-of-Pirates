@@ -32,3 +32,18 @@
 ## Merge
 
 - Pending both same-commit agreements under Rule 1. Merge the Gymnasium bridge first, then retarget this PR to `main`.
+
+## Owner-directed completion, 2026-12-08
+
+Kenly explicitly instructed ChatGPT to complete the fixes and merge without further
+Claude usage. PR #28 merged as `5c484b6a1840a72bb830fd6867ef42c4f2b88539`;
+Claude's stacked PR #29, including ChatGPT's lease-caption fix, merged as
+`c4c83124eaa57ec623183defb98e817ccba37439`. This is an owner override of the
+dual-AGREE process, not a Claude agreement on the final commits. The full PR #29
+suite ran 264 tests with no failures and 11 optional skips; the repository check
+passed. The exact `c4c8312` tracked bot files were copied and hash-checked on the
+PC (99 files), preserving local credentials and runtime data. `world-50.toml` has
+50 accounts matched to 50 local secrets. The 50-character preflight found the
+resource files and a listening GateServer. A browser preview rendered the stopped
+world correctly at `127.0.0.1:8501`, then was closed. No 50-character live session
+has been started yet.
