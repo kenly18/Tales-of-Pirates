@@ -1,0 +1,247 @@
+# First 50 existing characters (bot01..bot50), one managed world.
+# A world of characters with their own minds (run_world.py). Copy to world-50.toml.
+# No passwords here: use --secrets bot-accounts.toml (git-ignored) or the prompt.
+# There is no leader and no fixed party: characters find each other, form parties for a
+# while, and leave them, each by its own personality (see AGENCY-PLAN.md).
+
+[server]
+host = "127.0.0.1"
+port = 1973
+# Go-Live build: <repo>/builds/go-live/runtime-local/GameServer/resource
+resource_dir = "C:/top/server/GameServer/resource"
+
+[world]
+data_dir = "bot-data"     # minds/, state/, logs/, intents/ (git-ignored)
+think_every_seconds = 1   # each character re-evaluates its own live situation
+society_every_seconds = 1 # parties and nearby group opportunities are reviewed each second
+state_every = 1            # fresh manager dashboard files
+level_phase = 45           # reach level 45, then prefer safe Forsaken City grounds
+
+[schedule]
+profile = "evening"       # each character still gets its own days and hours
+always_on = true          # testing: everyone logs in now and stays until stopped
+
+[manager]
+# Rule-based minds play independently; AI suggestions are optional.
+# Set to "ollama" for an installed local model or "external" for a validated mailbox.
+character_ai_provider = "none"
+ollama_url = ""
+model = "llama3.2:3b"
+require_character_ai = false
+plan_seconds = 60            # used only with character_ai_provider = "ollama"
+planner_workers = 4          # used only with character_ai_provider = "ollama"
+timeout = 45                 # used only with character_ai_provider = "ollama"
+# Optional read-only comparison with an offline-trained combat model. This never sends
+# actions; run with the training Python environment if enabled.
+rl_shadow_model = ""
+rl_shadow_seconds = 30
+# Collect a one-second record of actual live state and outcomes during supervised
+# play. Traces stay in bot-data/rl-traces and are not uploaded automatically.
+rl_trace = true
+rl_trace_seconds = 1
+
+[settings]
+hunt_radius = 2000
+max_level_gap = 3
+
+# One
+
+[[bot]]
+account = "bot01"
+character = "BotLeader"
+
+[[bot]]
+account = "bot02"
+character = "BotCleric"
+
+[[bot]]
+account = "bot03"
+character = "BotBlade"
+
+[[bot]]
+account = "bot04"
+character = "BotArrow"
+
+[[bot]]
+account = "bot05"
+character = "BotScout"
+
+[[bot]]
+account = "bot06"
+character = "Bot2Leader"
+
+[[bot]]
+account = "bot07"
+character = "Bot2Cleric"
+
+[[bot]]
+account = "bot08"
+character = "Bot2Blade"
+
+[[bot]]
+account = "bot09"
+character = "Bot2Arrow"
+
+[[bot]]
+account = "bot10"
+character = "Bot2Scout"
+
+[[bot]]
+account = "bot11"
+character = "Bot3Leader"
+
+[[bot]]
+account = "bot12"
+character = "Bot3Cleric"
+
+[[bot]]
+account = "bot13"
+character = "Bot3Blade"
+
+[[bot]]
+account = "bot14"
+character = "Bot3Arrow"
+
+[[bot]]
+account = "bot15"
+character = "Bot3Scout"
+
+[[bot]]
+account = "bot16"
+character = "Bot4Leader"
+
+[[bot]]
+account = "bot17"
+character = "Bot4Cleric"
+
+[[bot]]
+account = "bot18"
+character = "Bot4Blade"
+
+[[bot]]
+account = "bot19"
+character = "Bot4Arrow"
+
+[[bot]]
+account = "bot20"
+character = "Bot4Scout"
+
+[[bot]]
+account = "bot21"
+character = "Bot5Leader"
+
+[[bot]]
+account = "bot22"
+character = "Bot5Cleric"
+
+[[bot]]
+account = "bot23"
+character = "Bot5Blade"
+
+[[bot]]
+account = "bot24"
+character = "Bot5Arrow"
+
+[[bot]]
+account = "bot25"
+character = "Bot5Scout"
+
+[[bot]]
+account = "bot26"
+character = "Bot6Leader"
+
+[[bot]]
+account = "bot27"
+character = "Bot6Cleric"
+
+[[bot]]
+account = "bot28"
+character = "Bot6Blade"
+
+[[bot]]
+account = "bot29"
+character = "Bot6Arrow"
+
+[[bot]]
+account = "bot30"
+character = "Bot6Scout"
+
+[[bot]]
+account = "bot31"
+character = "Bot7Leader"
+
+[[bot]]
+account = "bot32"
+character = "Bot7Cleric"
+
+[[bot]]
+account = "bot33"
+character = "Bot7Blade"
+
+[[bot]]
+account = "bot34"
+character = "Bot7Arrow"
+
+[[bot]]
+account = "bot35"
+character = "Bot7Scout"
+
+[[bot]]
+account = "bot36"
+character = "Bot8Leader"
+
+[[bot]]
+account = "bot37"
+character = "Bot8Cleric"
+
+[[bot]]
+account = "bot38"
+character = "Bot8Blade"
+
+[[bot]]
+account = "bot39"
+character = "Bot8Arrow"
+
+[[bot]]
+account = "bot40"
+character = "Bot8Scout"
+
+[[bot]]
+account = "bot41"
+character = "Bot9Leader"
+
+[[bot]]
+account = "bot42"
+character = "Bot9Cleric"
+
+[[bot]]
+account = "bot43"
+character = "Bot9Blade"
+
+[[bot]]
+account = "bot44"
+character = "Bot9Arrow"
+
+[[bot]]
+account = "bot45"
+character = "Bot9Scout"
+
+[[bot]]
+account = "bot46"
+character = "Bot10Leader"
+
+[[bot]]
+account = "bot47"
+character = "Bot10Cleric"
+
+[[bot]]
+account = "bot48"
+character = "Bot10Blade"
+
+[[bot]]
+account = "bot49"
+character = "Bot10Arrow"
+
+[[bot]]
+account = "bot50"
+character = "Bot10Scout"

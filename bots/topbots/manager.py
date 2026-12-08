@@ -347,6 +347,7 @@ class IntentBox:
 
 def character_state(ch, now: float) -> dict:
     me = ch.conn.me()
+    conn = ch.conn
     d = ch.decision
     mem = ch.mind.memory
     invitations = []
@@ -360,11 +361,40 @@ def character_state(ch, now: float) -> dict:
     best = sorted(((k, v.xp_per_min(), v.visits, len(v.deaths)) for k, v in mem.spots.items()),
                   key=lambda r: -r[1])[:5]
     friends = sorted(((n, round(p.liking(), 2)) for n, p in mem.people.items()), key=lambda r: -r[1])[:5]
+    knowledge = getattr(ch, "knowledge", None)
+    item_table = getattr(conn, "items", None)
+    item_policy = getattr(conn, "item_policy", None)
+    slots = conn.bag_slots() if callable(getattr(conn, "bag_slots", None)) else {}
+    bag_items = []
+    for grid, (item_id, count) in sorted(slots.items()):
+        tag = ("chest" if knowledge is not None and item_id in knowledge.chests else
+               "book" if knowledge is not None and item_id in knowledge.books else
+               "safe junk" if item_policy is not None and item_policy.safe_to_discard(item_id) else "other")
+        bag_items.append({"slot": grid, "id": item_id, "name": item_table.name(item_id) if item_table else str(item_id),
+                          "count": count, "tag": tag})
+    levels = conn.skill_levels() if callable(getattr(conn, "skill_levels", None)) else {}
+    skill_table = getattr(conn, "skills", None)
+    skills = []
+    for skill_id, level in sorted(levels.items()):
+        info = skill_table.get(skill_id) if skill_table else None
+        skills.append({"id": skill_id, "name": info.name if info else str(skill_id), "level": level})
+    equipped = conn.equipped() if callable(getattr(conn, "equipped", None)) else {}
+    equipment = [{"slot": slot, "id": item_id,
+                  "name": item_table.name(item_id) if item_table else str(item_id)}
+                 for slot, item_id in sorted(equipped.items()) if item_id]
     return {
         "bot": ch.name, "profile": ch.profile.summary(), "traits": ch._traits(),
         "level": me.level, "job": me.job, "map": str(ch.conn.map_name),
         "position": [int(me.x), int(me.y)], "hp_pct": round(me.hp_pct()),
         "sp_pct": round(100 * me.sp / me.max_sp) if me.max_sp else None, "gold": me.gold,
+        "xp": me.xp, "xp_next": me.xp_next,
+        "stats": dict(getattr(me, "stats", {}) or {}),
+        "stat_points": conn.stat_points() if callable(getattr(conn, "stat_points", None)) else None,
+        "skill_points": conn.skill_points() if callable(getattr(conn, "skill_points", None)) else None,
+        "reserved_skill_points": getattr(conn, "reserved_skill_points", 0),
+        "skills": skills, "equipment": equipment, "bag_items": bag_items,
+        "cake_count": sum(row["count"] for row in bag_items if "cake" in row["name"].casefold()),
+        "default_skill": conn.default_skill() if callable(getattr(conn, "default_skill", None)) else None,
         "bag": f"{me.slots_used()}/{me.bag_size}" if getattr(me, "bag_known", False) else "unknown",
         "dead": me.dead, "party": ch.conn.party_roster(),
         "pending_party_invites": invitations,
