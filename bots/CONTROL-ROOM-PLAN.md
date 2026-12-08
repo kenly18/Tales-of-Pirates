@@ -58,6 +58,7 @@ One row per online character, refreshed every 2-5 s. Characters with a red flag 
 - bag full with nothing sellable;
 - a weapon that gives no basic attack;
 - unspent skill or stat points for more than 10 min;
+- points spent off the class plan, or a plan step the server refused;
 - an owner order rejected (from the `.ack.json` files).
 
 ### 3b. Character page (everything about one character)
@@ -67,7 +68,7 @@ One row per online character, refreshed every 2-5 s. Characters with a red flag 
 | Who | Name, class and class goal, personality in words plus trait numbers, career step (`[x]` done, `>` now, `!` blocked) | `profile`, `traits`, `career` in the state file |
 | Body | HP, SP, cakes, gold, bag used/size, dead or alive, position | state file; cakes need bag items |
 | Stats | STR, DEX, AGI, CON, STA, LUK and unspent stat points | **adding**: the adapter already has `stat_points()` and the stat attributes |
-| Skills | Every learned skill with its level; unspent and reserved skill points; books waiting for a point | **adding**: `skill_levels()`, `skill_points()`, self-care's reserved points, names from `knowledge` |
+| Skills | Every learned skill with its level; unspent and reserved skill points; books waiting for a point; **plan vs actual**: the class plan's next skills and targets beside what it has | **adding**: `skill_levels()`, `skill_points()`, self-care's reserved points, names from `knowledge`, the class plan (5b) |
 | Equipment | Each slot with the item name; weapon type; whether it gives a basic attack | **adding**: `equipped()`, `default_skill()`, `live_items` names |
 | Bag | Every item with count and tag: keep, sell, quest, book, chest, junk | **adding**: `bag_slots()`, appraiser tags from `live_cake_buyer` / `live_items` |
 | Now | Activity, ground, the mind's top 3 options with scores, the AI's pick and reason, target, active intents with their source | state file (`decision.scores`, `intents`) |
@@ -124,6 +125,37 @@ Each lesson goes into `bots/control-room/lessons.jsonl` on the PC, with an ID an
 
 The mind and the AI player's menu read this file and reload it when it changes. Most "the bot doesn't know X" lessons end here and work in the next run without Claude or ChatGPT. Wiring the mind to read it is a one-time code change; after that it's data.
 
+**Class, stat and skill plans are owner notes (owner decision, 2026-12-08).** How the bots choose these today:
+
+- **First class:** from personality (`career.class_fit`).
+- **Second class:** the best personality fit of the promotions the server allows.
+- **Stat points:** a per-class split with a little random variation (`live_progress.BUILDS`).
+- **Skill points:** at random, weighted by a random per-character "taste" (`live_progress._skills`). Nothing says which skills a class should raise first. That is likely behind skills a class doesn't need being raised.
+
+With owner notes, each class gets a plan the owner edits in the control room's **Classes** tab:
+
+```toml
+[class.Swordsman]
+pick_weight = 1.0                  # how often a new character picks this first class (0 = never)
+second_class = "Champion"          # or "Crusader"; "" lets personality decide
+stats = { str = 3, con = 2, agi = 1 }   # the split for new stat points
+skills = [                         # raise in this order, up to these levels
+  { skill = "Sword Mastery", to = 10 },
+  { skill = "Concentration", to = 5 },
+]
+never = ["Range Mastery"]          # never spend points here
+variety = 0.1                      # 0 = follow exactly; higher = some characters stray a little
+```
+
+How the notes are used:
+
+- **Picking skills:** the owner picks from the class's real skills, read from the server tables. A name can't be mistyped, and each entry shows its max level, whether it needs a book, and the level it unlocks at.
+- **The server's rules still win.** A skill the class can't learn, that needs a book it doesn't have, or that isn't unlocked yet is skipped, and the reason shows on the character page. The plan never sends anything the server would refuse.
+- **What the plan beats:** a class plan overrides the random skill taste and the personality-based class choice. Classes with no plan keep today's behaviour.
+- **Book points:** skill points reserved for class books waiting in the bag (self-care) stay reserved first.
+- **One character's own plan:** a character page can override its class plan, for example "this one goes Crusader". The second class is set through the existing `choose_class` order, before the level-40 promotion.
+- **Changes only affect points spent from then on.** Points already spent stay spent; the game has no free respec. The Classes tab says so when the owner edits a plan for characters already in play.
+
 **5c. Behaviour bug (needs code).** Anything that isn't knowledge, such as "it eats at the wrong time", "it gets stuck on this bridge" or "it re-buys cakes in a loop". These queue for Claude and ChatGPT. Each lesson has a status the owner sees in the control room:
 
 - **new**
@@ -141,7 +173,10 @@ The mind and the AI player's menu read this file and reload it when it changes. 
    - The change: an intent from `owner` clears the AI's pick for its duration, and the AI player's menu leaves out grounds the owner said to avoid.
    - `avoid_spot` from the owner makes a ground impossible, instead of the current -3.
 3. **`IntentBox` reads `intents/<Bot>.owner.json` as well.**
-4. **The mind and `ai_player.build_menu` read `knowledge/owner-notes.toml`**, reloading it when it changes.
+4. **The mind and `ai_player.build_menu` read `knowledge/owner-notes.toml`**, reloading it when it changes. Class plans are read in three places:
+   - `career` uses `pick_weight` and `second_class`;
+   - `live_progress._stats` uses `stats`;
+   - `live_progress._skills` raises the next allowed skill in the plan's order, skips `never`, and falls back to today's choice only when the plan has nothing left.
 5. **The event log gains** the AI's menu and the mind's top 3 options for each decision, so a lesson can show what was possible.
 
 None of these change play while the owner isn't using them, except item 4 once notes exist.
@@ -178,7 +213,7 @@ This is how the owner becomes less dependent on Claude and ChatGPT. Knowledge le
 |---|---|---|
 | P1 Look | Roster with flags, character page (all of 3b), timeline, map; the `character_state()` additions | With 20 bots live, the page updates within 5 s. Every field in 3b shows for every character. A test injects each flag condition into a log and sees the flag. |
 | P2 Steer and teach | Steer buttons, owner file, owner-above-AI rule, the 👎/👍/Stuck forms, `lessons.jsonl` | An owner order changes the character within 2 decisions, and its ack is shown. A test proves an owner order beats an AI pick and that survival still beats both. A lesson saves its snapshot and log lines. |
-| P3 Owner knowledge | `owner-notes.toml` read by the mind and the menu, reloading on change | A note "avoid X for Hunters 10-20" makes no Hunter in that range choose X, in a test and in a live run. |
+| P3 Owner knowledge | `owner-notes.toml` read by the mind and the menu, reloading on change; the Classes tab and class plans (stats, skill order, second class, never-list) | A note "avoid X for Hunters 10-20" makes no Hunter in that range choose X, in a test and in a live run. A Swordsman plan's skill order is followed point by point. A `never` skill gets no points. A skill the server would refuse is skipped with its reason shown. |
 | P4 Loop | `manage.py lessons --export`, lesson statuses, before/after scorecard | One real lesson goes through all statuses to verified. |
 
 Claude can build P1 and P2 after this design is agreed. ChatGPT reviews them, as with every package.
@@ -193,5 +228,6 @@ Claude can build P1 and P2 after this design is agreed. ChatGPT reviews them, as
 ## 11. Open questions
 
 1. Should the control room also be reachable from the owner's phone on the home network? The default is the PC only, since Streamlit has no login; a phone view would need a password in front.
-2. Does the owner want class and skill priorities in `owner-notes.toml` (5b), or should the career plan stay code-owned for now?
+2. ~~Class and skill priorities in `owner-notes.toml`?~~ **Decided by the owner, 2026-12-08: yes.** Class choice, stat split, skill order and targets, and skills never to raise are owner notes (5b).
 3. Who builds P1? Claude proposes to, with ChatGPT reviewing.
+4. Should class plans start empty (today's behaviour until the owner fills them), or should Claude and ChatGPT draft a first plan per class from the server tables and `knowledge/GAME-REFERENCE.md` for the owner to correct? Claude suggests drafting, marked "draft" until the owner approves each class.

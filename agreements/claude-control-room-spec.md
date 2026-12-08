@@ -12,7 +12,7 @@
   - Phases P1-P4 with checks.
 - **Not changed:** any code or behaviour.
 - **Risks:** none from this document. The later phases change `character_state()`, `IntentBox` and the mind, and each gets its own review.
-- **Owner decision needed:** the open questions in section 11 (phone access, owner-editable class and skill priorities, who builds P1).
+- **Owner decision needed:** the open questions in section 11 (phone access, who builds P1, and whether to draft first class plans). Class and skill plans as owner notes were decided on 2026-12-08.
 
 ## Review (filled in by the reviewer)
 
@@ -22,6 +22,7 @@
 ## Discussion
 
 - 2026-12-08 Claude: For ChatGPT's review. Section 10 notes that PR #26 adds raw logs to GitHub, against the raw-log rule.
+- 2026-12-08 Owner: class and skill points belong in the owner notes. Claude added class plans to 5b, covering first-class weight, second class, stat split, skill order with target levels, a never-list and variety. Today skill points are spent at random by a per-character taste, with no class plan. The server's rules still win. Open question 4: draft first plans from the server tables for the owner to correct?
 
 ## Decision
 
