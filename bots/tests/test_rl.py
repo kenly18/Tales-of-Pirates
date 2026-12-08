@@ -1,6 +1,10 @@
 """The training bridge must agree with the bot connection and remain offline."""
 import importlib.util
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 if all(importlib.util.find_spec(n) for n in ("gymnasium", "pettingzoo", "numpy", "stable_baselines3")):
     import numpy as np
@@ -9,6 +13,7 @@ if all(importlib.util.find_spec(n) for n in ("gymnasium", "pettingzoo", "numpy",
     from rl.env import TalesCombatEnv
     from rl.multi_env import TalesPartyEnv
     from rl.shadow import ShadowPolicy
+    from rl.trace import LiveTrace
     from topbots.knowledge import GameKnowledge
 else:
     np = None
@@ -86,6 +91,27 @@ class TrainingBridgeTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][0][1], "rl_shadow")
         self.assertEqual(calls[0][1]["action"], "attack")
+
+    def test_live_trace_records_server_outcome_without_sending_actions(self):
+        env = TalesCombatEnv()
+        env.reset(seed=3)
+        conn = env.conn
+        conn.map_name = "garner"
+        conn.attack = lambda *_: self.fail("trace sent an attack")
+        character = SimpleNamespace(conn=conn, decision=SimpleNamespace(activity="hunt"))
+        with tempfile.TemporaryDirectory() as folder:
+            trace = LiveTrace(folder, every_seconds=1)
+            trace.record("TrainingLance", character, 1)
+            conn.c.hp -= 7
+            conn.c.gold += 1000
+            trace.record("TrainingLance", character, 2)
+            rows = [json.loads(line) for line in (Path(folder) / "TrainingLance.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 2)
+        self.assertIsNone(rows[0]["outcome_since_previous"])
+        self.assertEqual(rows[1]["outcome_since_previous"]["hp_delta"], -7)
+        self.assertEqual(rows[1]["outcome_since_previous"]["gold_delta"], 1000)
+        self.assertEqual(rows[1]["outcome_since_previous"]["preceding_intent_activity"], "hunt")
+        self.assertEqual(rows[1]["intent_activity"], "hunt")
 
 
 if __name__ == "__main__":

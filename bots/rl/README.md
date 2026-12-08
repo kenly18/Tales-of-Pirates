@@ -26,6 +26,9 @@ replay evidence before training outcomes can be trusted.
 - `train.py`: Stable-Baselines3 PPO training, TensorBoard logging, model save, evaluation.
 - `shadow.py`: optional read-only comparison inside the supervised live runner. It logs
   what the offline policy *would* choose; it never sends a gameplay action.
+- `trace.py`: optional one-second live observation and outcome records during normal
+  supervised play. Records HP, XP, gold, death, map and nearby target state, but no
+  credentials. `intent_activity` is a goal label, not a confirmed attack packet.
 - Existing `topbots/manager.py`/`run_world.py`: still own live choices and Rule 0.
   Existing optional Ollama planning is separate and unchanged.
 
@@ -54,3 +57,10 @@ supervised `run_world.py` using the training Python. It writes `rl_shadow` event
 every 30 seconds per online character. The trained action is never executed.
 Keep `rl_shadow_model = ""` for normal operation. No live shadow session was run in
 this proposal. No unreviewed code should be copied into the PC's live `bots/` folder.
+
+To collect real-server evidence, set `[manager] rl_trace = true` for a supervised
+one-character session. Each second writes a local `bot-data/rl-traces/<Name>.jsonl`
+row with observed state and the change since the prior row. It never sends a learned
+action. Compare the rows with existing decision and packet-refusal logs before
+building a replay environment. A full gameplay policy must use these live outcomes
+to correct the simulator and pass shadow checks before it controls a character.

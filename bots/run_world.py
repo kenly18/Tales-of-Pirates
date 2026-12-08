@@ -192,6 +192,12 @@ def main() -> int:
         shadow = ShadowPolicy(shadow_path, knowledge,
                               every_seconds=float(mgr.get("rl_shadow_seconds", 30)))
         print("Offline RL policy is observing live state only; it cannot send actions.")
+    trace = None
+    if bool(mgr.get("rl_trace", False)):
+        from rl.trace import LiveTrace
+        trace = LiveTrace(data_dir / "rl-traces", knowledge,
+                          every_seconds=float(mgr.get("rl_trace_seconds", 1)))
+        print("Live observations and outcomes will be recorded locally; no learned actions are sent.")
     planner = None
     ai_url = mgr.get("ollama_url", "").strip()
     ai_required = bool(mgr.get("require_character_ai", False))
@@ -419,6 +425,11 @@ def main() -> int:
                                             if active else "waiting for character action"),
                         }
                     ch.tick()
+                    if trace is not None:
+                        try:
+                            trace.record(name, ch, now)
+                        except (AttributeError, ValueError, RuntimeError, OSError) as exc:
+                            events.log(name, "rl_trace_error", error=str(exc))
                     if shadow is not None:
                         try:
                             shadow.observe(name, ch.conn, now, events)
