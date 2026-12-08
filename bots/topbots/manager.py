@@ -36,6 +36,7 @@ from .brain import clean_line
 from .game_knowledge import planning_guide_context
 from .mind import Intent
 
+CAKE_ID = 10000   # same as live_cake_buyer.CAKE_ID; kept here so this module stays import-light
 VERBS = ("set_goal", "prefer_spot", "avoid_spot", "seek_party", "leave_party", "go_to_town",
          "retreat", "say", "take_break", "choose_class", "use_item", "accept_invite")
 CHARACTER_AI_ACTIONS = ("prefer_spot", "seek_party", "leave_party", "go_to_town",
@@ -393,7 +394,9 @@ def character_state(ch, now: float) -> dict:
         "skill_points": conn.skill_points() if callable(getattr(conn, "skill_points", None)) else None,
         "reserved_skill_points": getattr(conn, "reserved_skill_points", 0),
         "skills": skills, "equipment": equipment, "bag_items": bag_items,
-        "cake_count": sum(row["count"] for row in bag_items if "cake" in row["name"].casefold()),
+        # Count by item id: the cake the bots eat is id 10000 (live_cake_buyer.CAKE_ID), and
+        # other items with "cake" in the name must not count.
+        "cake_count": sum(row["count"] for row in bag_items if row["id"] == CAKE_ID),
         "default_skill": conn.default_skill() if callable(getattr(conn, "default_skill", None)) else None,
         "bag": f"{me.slots_used()}/{me.bag_size}" if getattr(me, "bag_known", False) else "unknown",
         "dead": me.dead, "party": ch.conn.party_roster(),

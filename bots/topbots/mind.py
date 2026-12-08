@@ -23,6 +23,15 @@ from pathlib import Path
 
 ACTIVITIES = ("hunt", "rest", "retreat", "town", "explore", "socialize")
 AI_PLAN_SOURCES = {"character_ai", "ollama", "llama", "chatgpt", "claude", "codex", "external_ai"}
+# The owner's orders (Control Room / `manage.py tell --by Owner|Kenly`) outrank the AI and this
+# mind; only survival (step 1 of decide) and the server's own limits come first. Before this,
+# an owner prefer_spot added +2 against the AI's +8 and was often ignored (review of PR #28).
+OWNER_SOURCES = {"owner", "kenly"}
+OWNER_WEIGHT = 100.0
+
+
+def is_owner(source: str) -> bool:
+    return str(source or "").casefold() in OWNER_SOURCES
 
 
 # ---------------------------------------------------------------- who the bot is
@@ -394,15 +403,21 @@ class Mind:
         if self.crowded.get(spot.key, 0.0) > sit.now:
             score -= 1.2
             bits.append("nothing free there last time")
-        for i in self.active_intents(sit.now, "prefer_spot"):
-            if i.args.get("spot") == spot.key:
-                # The character AI made this its plan. Its choice leads over this mind's
-                # background scoring; immediate retreat and server safety still take priority.
-                score += 8.0 if i.source.casefold() in AI_PLAN_SOURCES else 2.0
-                bits.append(f"{i.source} suggests it")
         for i in self.active_intents(sit.now, "avoid_spot"):
             if i.args.get("spot") == spot.key:
+                if is_owner(i.source):
+                    return -1e9, f"{i.source} said to stay away from it"
                 score -= 3.0
+        for i in self.active_intents(sit.now, "prefer_spot"):
+            if i.args.get("spot") == spot.key:
+                # The owner's order wins; the character AI's plan leads over this mind's
+                # background scoring; immediate retreat and server safety still take priority.
+                if is_owner(i.source):
+                    score += OWNER_WEIGHT
+                    bits.append(f"{i.source}'s order")
+                else:
+                    score += 8.0 if i.source.casefold() in AI_PLAN_SOURCES else 2.0
+                    bits.append(f"{i.source} suggests it")
         for g in self.goals(sit.now):
             if g.get("kind") == "level" and diff >= 0 and diff <= danger:
                 score += 0.3          # a level goal favours spots that give real xp
@@ -485,7 +500,10 @@ class Mind:
             town += 0.4 + 0.6 * p.caution
             why_town.append("out of potions")
         for i in self.active_intents(sit.now, "go_to_town"):
-            town += 5.0 if i.source.casefold() in AI_PLAN_SOURCES else 1.5
+            if is_owner(i.source) and cur == "town" and sit.in_town and sit.now - self.since >= 90:
+                self.intents = [x for x in self.intents if x is not i]   # done: it went to town
+                continue
+            town += OWNER_WEIGHT if is_owner(i.source) else 5.0 if i.source.casefold() in AI_PLAN_SOURCES else 1.5
             why_town.append(f"{i.source}: {i.reason}")
         if cur == "town" and sit.in_town and sit.now - self.since < 90:
             town = max(town, 1.0)
@@ -531,6 +549,10 @@ class Mind:
         if hunt_spot is not None:
             scores["hunt"] = 0.6 + 0.5 * p.achievement + 0.2 * max(-1, min(1, hunt_score))
             reasons["hunt"] = hunt_why
+            # "Hunt here" from the owner is an order to hunt, not only a choice of ground.
+            if any(is_owner(i.source) and i.args.get("spot") == hunt_spot.key
+                   for i in self.active_intents(sit.now, "prefer_spot")):
+                scores["hunt"] += OWNER_WEIGHT
 
         # 5. Exploring: curiosity and boredom.
         unseen = [s for s in sit.spots if s.key not in self.memory.spots

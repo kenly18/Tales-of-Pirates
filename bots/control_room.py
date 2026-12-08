@@ -6,12 +6,15 @@ import json
 import os
 import subprocess
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
 
-from control_room_data import (character_state, read_json, recent_events,
-                               recent_feedback, recent_trace, record_feedback, world_state)
+from control_room_data import (alerts, character_state, event_key, event_label, read_json,
+                               recent_events, recent_feedback, recent_trace, record_feedback,
+                               world_state)
 from manage import data_dir
 from topbots.manager import read_lease
 from topbots.report import world_report
@@ -38,7 +41,10 @@ st.caption("Local live supervision. Commands go through manage.py and the charac
 
 
 @st.fragment(run_every=None if os.environ.get("CONTROL_ROOM_TEST") else "3s")
-def live_view():
+def fleet_view():
+    """The part that refreshes by itself: world status, lease and the roster with red flags.
+    The character page below is a snapshot, so forms and choices there never shift while the
+    owner is reading or typing (review of PR #28, problem 1)."""
     world, age = world_state(data)
     ok, manager, until, why = read_lease(data / "manager.json")
     live = age < 10 and ok
@@ -53,8 +59,12 @@ def live_view():
         if manager == OWNER and st.button("Renew Kenly manager check-in for 2 hours"):
             success, message = manager_command("checkin", "--by", OWNER, "--hours", "2", "--note", "owner control room")
             (st.success if success else st.error)(message)
-        if st.button("Check out and stop the characters", type="secondary"):
+        # Stopping every character takes two deliberate steps (review of PR #28, problem 3).
+        sure = st.checkbox(f"Yes, stop all {len(world.get('online', []))} characters now",
+                           key="confirm_stop")
+        if st.button("Check out and stop the characters", type="secondary", disabled=not sure):
             success, message = manager_command("checkout", "--by", manager)
+            st.session_state["confirm_stop"] = False
             (st.success if success else st.error)(message)
     else:
         st.caption(f"{manager} holds the manager lease. This screen is read-only until that manager checks out.")
@@ -63,6 +73,8 @@ def live_view():
         return
 
     rows = []
+    watch = st.session_state.setdefault("alert_watch", {})
+    now = time.time()
     for b in world.get("online", []):
         name = b.get("bot")
         if not name:
@@ -70,15 +82,13 @@ def live_view():
         ch = character_state(data, name)
         d = ch.get("decision") or {}
         hp = b.get("hp_pct")
-        bag = ch.get("bag") or ""
-        full = False
-        if "/" in bag:
-            used, capacity = bag.split("/", 1)
-            full = used.isdigit() and capacity.isdigit() and int(used) >= int(capacity)
-        alert = "DEAD" if ch.get("dead") else "LOW HP" if isinstance(hp, (int, float)) and hp < 30 else "FULL BAG" if full else ""
-        rows.append({"Alert": alert, "Character": name, "Lv": b.get("level"), "HP %": hp,
+        # Red flags (review of PR #28, problem 4): idle, back and forth, HP not recovering,
+        # repeated deaths or stuck, no attack, unspent points, rejected orders.
+        flags = alerts(name, ch, recent_events(data, name, 300, tail_bytes=65536),
+                       read_json(data / "intents" / f"{name}.ack.json"), watch, now)
+        rows.append({"Alert": " · ".join(flags), "Character": name, "Lv": b.get("level"), "HP %": hp,
                      "Activity": b.get("activity"), "Position": str(ch.get("position")),
-                     "Bag": bag, "Goal / spot": d.get("spot"), "Reason": d.get("reason")})
+                     "Bag": ch.get("bag") or "", "Goal / spot": d.get("spot"), "Reason": d.get("reason")})
     a, b, c = st.columns(3)
     a.metric("Characters in last snapshot", len(rows))
     b.metric("Needs attention", sum(bool(r["Alert"]) for r in rows))
@@ -102,10 +112,23 @@ def live_view():
                           for n, r in report.items()], hide_index=True, width="stretch")
             st.download_button("Download report JSON", json.dumps(report, indent=2),
                                file_name="bot-fleet-report.json", mime="application/json")
+
+
+fleet_view()
+
+# ---------------------------------------------------------------- one character (a snapshot)
+world, _age = world_state(data)
+names = sorted({b.get("bot") for b in world.get("online", []) if b.get("bot")})
+if names:
     name = st.selectbox("Inspect character", names, key="control_room_character")
-    ch = character_state(data, name)
-    events = recent_events(data, name, 80)
-    trace = recent_trace(data, name, 300)
+    snaps = st.session_state.setdefault("snapshots", {})
+    if st.button("Refresh this character") or name not in snaps:
+        snaps[name] = {"at": time.time(), "state": character_state(data, name),
+                       "events": recent_events(data, name, 80), "trace": recent_trace(data, name, 300)}
+    snap = snaps[name]
+    ch, events, trace = snap["state"], snap["events"], snap["trace"]
+    st.caption(f"Showing {name} as of {datetime.fromtimestamp(snap['at']).strftime('%H:%M:%S')}. "
+               "The roster above keeps updating; press Refresh for this character's latest.")
     decision = ch.get("decision") or {}
     a, b, c, d = st.columns(4)
     a.metric("Level", ch.get("level", "?"))
@@ -155,16 +178,19 @@ def live_view():
 
     st.subheader("Your correction")
     with st.form(f"feedback_{name}"):
-        choices = list(reversed(events[-30:]))
-        chosen = st.selectbox("Attach a specific event", range(len(choices)),
-                              format_func=lambda i: f"{choices[i].get('ts', '')} · {choices[i].get('type', '')} · {choices[i].get('reason') or choices[i].get('why') or ''}") if choices else None
+        # Events are named by a stable key from this snapshot, so the one picked is the one
+        # saved, whatever the log does meanwhile (review of PR #28, problem 1).
+        by_key = {event_key(e): e for e in reversed(events[-30:])}
+        chosen = st.selectbox("Attach a specific event", list(by_key),
+                              format_func=lambda k: event_label(by_key[k]),
+                              key=f"anchor_{name}_{int(snap['at'])}") if by_key else None
         label = st.selectbox("What did you see?", ["stuck", "wrong_target", "unsafe_route", "inventory", "good_decision", "other"])
         note = st.text_area("What should the character have done?", max_chars=1000)
         submitted = st.form_submit_button("Save observation")
     if submitted:
         if note.strip():
             record_feedback(data, name, label, note, ch, events,
-                            anchor_event=choices[chosen] if chosen is not None else None)
+                            anchor_event=by_key.get(chosen) if chosen is not None else None)
             st.success("Saved with this character's state and recent events.")
         else:
             st.error("Describe what the character should have done before saving.")
@@ -176,7 +202,8 @@ def live_view():
                           for r in reversed(saved_feedback)], hide_index=True, width="stretch")
 
     st.subheader("Guide this character")
-    can_steer = live and manager in OWNER_LEASES
+    ok, manager, _until, _why = read_lease(data / "manager.json")
+    can_steer = ok and _age < 10 and manager in OWNER_LEASES
     area_keys = [a.get("key") for a in world.get("areas", {}).get(ch.get("map"), []) if a.get("key")]
     with st.form(f"guide_{name}"):
         verb = st.selectbox("Action", ["prefer_spot", "avoid_spot", "go_to_town", "retreat", "seek_party", "leave_party"])
@@ -193,7 +220,6 @@ def live_view():
         if success:
             record_feedback(data, name, "other", reason, ch, events, {"verb": verb, "spot": spot if verb.endswith("spot") else None})
         (st.success if success else st.error)(message)
-        st.caption("The character may refuse an unsafe action; see acknowledgments above on the next refresh.")
+        st.caption("Your orders come before the AI and the character's own choice; only survival and the "
+                   "server's limits come first. A character refuses an unsafe order; the roster flags it.")
 
-
-live_view()
