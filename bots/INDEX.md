@@ -5,6 +5,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 ## Current checkpoint
 
 - [ONE-BOT-PLAN.md](ONE-BOT-PLAN.md) — **the plan (2026-12-01)**: one bot type that plays on its own mind, with an optional AI that only improves it; how the existing parts combine, in work packages C0-C7.
+- [CONTROL-ROOM-PLAN.md](CONTROL-ROOM-PLAN.md) — **proposed (2026-12-08)**: a local Streamlit page beside the game showing everything about each live character, with one-tap ways for the owner to steer and teach them.
 - [README.md](README.md) — simulator guide and Rule 0 live-world runbook.
 - [MANAGING.md](MANAGING.md) — **the manager's job**: start, check in, what to watch (`status`, `report`, `career`), when to step in, how to record a run.
 - [LIVE-TEST-LOG.md](LIVE-TEST-LOG.md) — dated live runs and observed failures. The newest entry records the 20-character logout/relogin check.
