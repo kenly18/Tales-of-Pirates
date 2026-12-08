@@ -142,5 +142,57 @@ class AlertTests(unittest.TestCase):
         self.assertEqual(flags({"skill_points": 2, "reserved_skill_points": 2, "target": 9}, watch=reserved, now=NOW + 900), [])
 
 
+try:
+    from streamlit.testing.v1 import AppTest
+except ImportError:                       # streamlit is only installed on the PC that runs the page
+    AppTest = None
+
+
+@unittest.skipIf(AppTest is None, "streamlit is not installed")
+class ControlRoomPageTests(unittest.TestCase):
+    """Runs the real page with Streamlit's test harness (review of PR #29)."""
+
+    def _world(self, root: Path, online: bool = True):
+        import os
+        from topbots.manager import write_lease
+        data = root / "bot-data"
+        for name in ("state", "logs", "intents"):
+            (data / name).mkdir(parents=True, exist_ok=True)
+        (root / "world.toml").write_text('[world]\ndata_dir = "bot-data"\n')
+        bots = [{"bot": "Bot01", "level": 12, "hp_pct": 90, "activity": "hunt"}] if online else []
+        (data / "state" / "world.json").write_text(json.dumps({"online": bots, "areas": {"garner": []}}))
+        (data / "state" / "Bot01.json").write_text(json.dumps({"bot": "Bot01", "map": "garner",
+                                                                "position": [1, 2]}))
+        write_lease(data / "manager.json", "Kenly", 1, "test")
+        os.environ["CONTROL_ROOM_WORLD"] = str(root / "world.toml")
+        os.environ["CONTROL_ROOM_TEST"] = "1"
+        return data
+
+    def _page(self):
+        return AppTest.from_file(str(Path(__file__).resolve().parent.parent / "control_room.py"),
+                                 default_timeout=30).run()
+
+    def test_a_confirmed_stop_checks_out_without_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = self._world(Path(folder))
+            page = self._page()
+            stop = next(b for b in page.button if b.label.startswith("Check out and stop"))
+            self.assertTrue(stop.disabled)                               # needs the confirm tick
+            page.checkbox(key="confirm_stop").check().run()
+            stop = next(b for b in page.button if b.label.startswith("Check out and stop"))
+            self.assertFalse(stop.disabled)
+            stop.click().run()
+            self.assertEqual(len(page.exception), 0, [e.value for e in page.exception])
+            self.assertFalse(page.checkbox(key="confirm_stop").value)    # reset for next time
+            self.assertFalse((data / "manager.json").exists())          # really checked out
+
+    def test_actions_without_an_area_can_be_sent_when_the_map_has_no_areas(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self._world(Path(folder))
+            page = self._page()
+            send = next(b for b in page.button if b.label == "Send validated action")
+            self.assertFalse(send.disabled)
+
+
 if __name__ == "__main__":
     unittest.main()

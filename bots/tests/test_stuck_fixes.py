@@ -496,6 +496,14 @@ class SmarterHunting(unittest.TestCase):
         soc._plan_parties(400.0, members)
         self.assertEqual(soc.plans[key].spot, "s2")
 
+    def test_an_owner_order_moves_the_party_at_once(self):
+        # Review of PR #29: the party plan held its spot and the owner's order never reached it.
+        soc, key, state, members = self._society([{"s1": 1.0, "s2": 0.0}])
+        soc._plan_parties(0.0, members)
+        members[1].mind.owner_spot = lambda sit: (SimpleNamespace(key="s2"), "")
+        soc._plan_parties(30.0, members)                       # inside the five-minute hold
+        self.assertEqual(soc.plans[key].spot, "s2")
+
     def test_a_quiet_spot_is_left_at_once(self):
         soc, key, state, members = self._society([{"s1": 1.0, "s2": 0.0}])
         soc._plan_parties(0.0, members)

@@ -115,14 +115,20 @@ class Society:
             if plan is None:
                 plan = self.plans[key] = PartyPlan(members=key, formed_at=now)
             totals: dict[str, float] = {}
+            ordered = None                            # the owner's order for one of the members
             for ch in members:
                 sit = ch.situation(now)
                 sit.party_spot = None                 # vote freely, not for the current plan
                 for spot, score in ch.mind.vote(sit).items():
                     totals[spot] = totals.get(spot, 0.0) + score
+                owner_spot = ch.mind.owner_spot(sit)[0] if hasattr(ch.mind, "owner_spot") else None
+                if owner_spot is not None and ordered is None:
+                    ordered = owner_spot.key
             if not totals:
                 continue
             best = max(totals, key=totals.get)
+            if ordered is not None:
+                best = ordered                        # the owner's order beats the vote
             quiet = any(ch.area_key == plan.spot and ch.area_quiet_since is not None
                         and now - ch.area_quiet_since > 45 for ch in members)
             stale = plan.spot is not None and now - plan.since > self.rng.uniform(900, 1500)
@@ -132,7 +138,7 @@ class Society:
             settled = plan.spot is not None and now - plan.since < PLAN_MIN_STAY
             clearly_better = plan.spot is None or (
                 not settled and totals[best] > totals.get(plan.spot, -1e9) + PLAN_MARGIN * len(members))
-            if best != plan.spot and (clearly_better or quiet or stale):
+            if best != plan.spot and (clearly_better or quiet or stale or ordered is not None):
                 old = plan.spot
                 plan.spot, plan.since, plan.votes = best, now, {k: round(v, 2) for k, v in totals.items()}
                 speaker = max(members, key=lambda c: c.profile.chattiness + self.rng.random() * 0.5)
@@ -140,8 +146,8 @@ class Society:
                 if old is not None:
                     speaker._line(now, f"lets try the {monster.lower()}s", f"{monster.lower()}s?",
                                   "this spot is dead, moving", every=30)
-                why = "first plan" if old is None else "area quiet" if quiet else "been here a while" if stale \
-                    else "the party prefers it"
+                why = "the owner's order" if ordered is not None else "first plan" if old is None \
+                    else "area quiet" if quiet else "been here a while" if stale else "the party prefers it"
                 self.log(f"party {', '.join(sorted(key))}: hunting {best} ({why})")
                 if self.events is not None:
                     for ch in members:

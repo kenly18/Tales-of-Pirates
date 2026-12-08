@@ -126,6 +126,24 @@ class MindTests(unittest.TestCase):
         self.assertEqual(m.active_intents(400, "go_to_town"), [])
         self.assertNotEqual(d.reason, "Kenly: sell the bag")
 
+    def test_an_owner_order_leads_a_party_member(self):
+        # ChatGPT's repro on PR #29: the party plan used to bypass the owner's order.
+        m = mind()
+        m.add_intent(Intent(2, "prefer_spot", {"spot": "garner:oyster"}, "hunt there", "Kenly", expires=1e9))
+        d = m.decide(sit(level=14, party=[Mate("Ally", 14, 90, 100)], party_spot="garner:clam"))
+        self.assertEqual((d.activity, d.spot), ("hunt", "garner:oyster"))
+        self.assertIn("Kenly's order", d.reason)
+
+    def test_an_owner_order_too_strong_for_the_party_is_refused_with_the_reason(self):
+        m = mind(aggression=0.2, caution=0.8)
+        m.add_intent(Intent(2, "prefer_spot", {"spot": "garner:boss"}, "go", "Kenly", expires=1e9))
+        party = sit(level=14, party=[Mate("Low", 6, 90, 100)], party_spot="garner:snail")
+        self.assertIsNone(m.owner_spot(party)[0])
+        self.assertIn("too strong for Low (lv6)", m.owner_spot(party)[1])
+        d = m.decide(party)
+        self.assertEqual(d.spot, "garner:snail")
+        self.assertIn("Kenly's order refused", d.reason)
+
     def test_expired_intents_are_dropped(self):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "x", "owner", expires=50))

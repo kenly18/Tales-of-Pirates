@@ -444,6 +444,28 @@ class Mind:
                 best, best_s, why = spot, s, w
         return best, best_s, why
 
+    def owner_spot(self, sit: Situation) -> tuple[SpotView | None, str]:
+        """The ground the owner ordered, if it is allowed: (spot, "") or (None, why it was refused).
+
+        Server and phase limits always refuse it. In a party the order also has to be safe for
+        the weakest member, since the whole party follows it (review of PR #29).
+        """
+        for i in reversed(self.active_intents(sit.now, "prefer_spot")):
+            if not is_owner(i.source):
+                continue
+            spot = next((s for s in sit.spots if s.key == i.args.get("spot")), None)
+            if spot is None:
+                return None, f"{i.source}'s order: {i.args.get('spot')} is not on this map"
+            score, why = self.score_spot(spot, sit)
+            if score <= -1e9:
+                return None, f"{i.source}'s order refused: {why}"
+            if sit.party and "too strong" in why:
+                weakest = min(sit.party, key=lambda m: m.level)
+                return None, (f"{i.source}'s order refused: lv{spot.level} {spot.monster} is too strong "
+                              f"for {weakest.name} (lv{weakest.level})")
+            return spot, ""
+        return None, ""
+
     def vote(self, sit: Situation) -> dict[str, float]:
         """This member's opinion of every spot, for the party's shared plan."""
         return {spot.key: self.score_spot(spot, sit)[0] for spot in sit.spots}
@@ -512,13 +534,19 @@ class Mind:
             scores["town"], reasons["town"] = town, ", ".join(why_town)
 
         # 4. Hunting: where would I like to be? (in a party, the party plan decides)
-        if sit.party and sit.party_spot:
+        owner_target, owner_refused = self.owner_spot(sit) if sit.party else (None, "")
+        if owner_target is not None:
+            # The owner's order leads the party too (the party plan follows it on its next pass).
+            hunt_spot, hunt_score, hunt_why = owner_target, 1.0, self.score_spot(owner_target, sit)[1]
+        elif sit.party and sit.party_spot:
             target = next((s for s in sit.spots if s.key == sit.party_spot), None)
             target_score, target_why = self.score_spot(target, sit) if target is not None else (-1e9, "")
             if target is not None and target_score > -1e9:
                 hunt_spot, hunt_score, hunt_why = target, 1.0, "with my party"
             else:
                 hunt_spot, hunt_score, hunt_why = self.best_spot(sit)
+            if owner_refused:
+                hunt_why = f"{hunt_why}; {owner_refused}"
         else:
             heading = self.current.spot if cur == "hunt" and self.current else None
             # The spot I set out for wins over one I'm only passing through (live run:
