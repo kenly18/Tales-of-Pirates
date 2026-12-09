@@ -21,6 +21,11 @@ from .live_kit import RestoreTable, SkillTable
 MONSTER_LOGIC_TYPE = 5
 NEVER_DROPS = {453}
 DEFAULT_CLUSTER_DISTANCE = 5_000
+# A map's regular monster fields come from <map>/<map>ChaSpn.txt (CChaSpawn: id, start "x,y",
+# end "x,y", direction, monster IDs, counts, refresh %, refresh seconds, ..., region name).
+# Big rectangles are cut into cells about this wide so characters spread over a field.
+REGION_CELL = 6_000
+MIN_CELL_MONSTERS = 1.0          # a cell with fewer expected monsters than this is not a hunting area
 SPAWN = re.compile(
     r"\bCreateCha\s*\(\s*(\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*-?\d+\s*,\s*(-?\d+)\s*\)"
 )
@@ -235,7 +240,29 @@ class LiveWorldCatalog:
                 monster_id, x, y = map(int, match.group(1, 2, 3))
                 counts[monster_id] += 1
                 spawn_points[(map_key, monster_id)].append((x, y))
-            spawned[map_key] = counts
+            spawned.setdefault(map_key, Counter()).update(counts)
+
+        # Live run 2026-12-09: only monster_conf.lua (the scripted one-off spawns) was read, so the
+        # bots knew 623 of the ~10,400 monsters on garner: no Piglets, Lambs, Bear Cubs, Pandas,
+        # Shrooms, Bees or Owlies at all. Five characters shared each one-monster point and stood
+        # idle while fields of monsters stood nearby. The spawn regions are the real map.
+        region_spawns: list[tuple[str, int, int, int, int, int, int, str]] = []
+        for path in sorted(root.glob("*/*ChaSpn.txt")):
+            map_key = map_keys.get(path.parent.name.casefold(), path.parent.name)
+            counts = spawned.setdefault(map_key, Counter())
+            for fields in _read_rows(path):
+                if len(fields) < 6:
+                    continue
+                start, end = _coordinate(fields[1]), _coordinate(fields[2])
+                ids, numbers = _integer_list(fields[4]), _integer_list(fields[5])
+                if start is None or end is None or not ids or len(ids) != len(numbers):
+                    warnings.append(f"{path.name}: spawn region {fields[0].strip()} is malformed")
+                    continue
+                region = (fields[10].strip() if len(fields) > 10 else "") or f"region {fields[0].strip()}"
+                for monster_id, number in zip(ids, numbers):
+                    if monster_id > 0 and number > 0:
+                        counts[monster_id] += number
+                        region_spawns.append((map_key, monster_id, *start, *end, number, region))
 
         spawned_ids = {monster_id for counts in spawned.values() for monster_id in counts}
         monster_labels: dict[int, str] = {}
@@ -306,6 +333,42 @@ class LiveWorldCatalog:
                 spots[key] = spot
                 map_spots[map_key].append(spot)
                 areas[key] = (float(x), float(y), radius, (monster.catalog_type.name,))
+
+        for map_key, monster_id, x1, y1, x2, y2, number, region in region_spawns:
+            monster = monsters_by_id.get(monster_id)
+            if monster is None or monster.level <= 0:
+                continue
+            map_name = maps.get(map_key, map_key)
+            left, right = sorted((x1, x2))
+            top, bottom = sorted((y1, y2))
+            columns = max(1, math.ceil((right - left) / REGION_CELL))
+            rows = max(1, math.ceil((bottom - top) / REGION_CELL))
+            per_cell = number / (columns * rows)
+            if per_cell < MIN_CELL_MONSTERS:
+                continue                              # a thin scatter over a huge area: not a field
+            for column in range(columns):
+                for row in range(rows):
+                    cx0 = left + (right - left) * column / columns
+                    cx1 = left + (right - left) * (column + 1) / columns
+                    cy0 = top + (bottom - top) * row / rows
+                    cy1 = top + (bottom - top) * (row + 1) / rows
+                    x, y = int((cx0 + cx1) / 2), int((cy0 + cy1) / 2)
+                    # The middle first, then a 3x3 grid: hunting_areas stands on the first
+                    # walkable one (a field's centre can be a rock or a pond).
+                    grid = [(int(cx0 + (cx1 - cx0) * (a + 0.5) / 3), int(cy0 + (cy1 - cy0) * (b + 0.5) / 3))
+                            for a in range(3) for b in range(3)]
+                    points = tuple(dict.fromkeys([(x, y)] + grid))
+                    cell = f" {column + 1}.{row + 1}" if columns * rows > 1 else ""
+                    key = f"{map_name} - {monster.catalog_type.name} @{region}{cell}"
+                    spot = HuntingSpot(
+                        key=key, map_key=map_key, map_name=map_name, monster_id=monster_id,
+                        monster_name=monster.catalog_type.name, level=monster.level, x=x, y=y,
+                        radius=math.hypot(cx1 - cx0, cy1 - cy0) / 2,
+                        spawn_count=max(1, round(per_cell)), spawn_points=points,
+                    )
+                    spots[key] = spot
+                    map_spots[map_key].append(spot)
+                    areas[key] = (float(x), float(y), spot.radius, (monster.catalog_type.name,))
 
         npcs_by_map: dict[str, tuple[LiveNpc, ...]] = {}
         for path in sorted(root.glob("*/*npc.txt")):

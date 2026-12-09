@@ -1,12 +1,19 @@
 """Town errands at Ditto for the live world runner: sell junk when the bag is full, and buy cakes.
 
 Selling (2026-12-04 live run): with nothing sold, a full bag sent characters to town and back
-again and again, and blocked the cake purchase. Only stacks the appraiser calls "sell" go, and a
-general material only when the mission scripts were read and do not name it.
+again and again, and blocked the cake purchase. Only stacks the appraiser calls "sell" go.
+
+Live run 2026-12-09: a general material was sold only when no mission script contained its item
+ID as any number, which kept almost every monster drop, so 27 of 50 bags stayed full for the
+whole two hours. Monster junk now sells like a player sells it (live_items.sellable_material);
+each character keeps only what its own class quest needs (conn.keep_items). When Ditto is far
+away, a Ticket to Argent takes the character there first (server TicketSys, item 4602).
 """
 from __future__ import annotations
 
 import math
+
+from .live_items import sellable_material
 
 CAKE_ID = 10000
 CAKE_VENDOR_SCRIPT = "r_talk03"
@@ -14,8 +21,9 @@ CAKE_TOP_UP_AT = 5
 CAKE_TARGET = 20
 TALK_RADIUS = 500.0
 TRAVEL_TIMEOUT = 180.0
-ROOM_WANTED = 1          # bag free slots at or below this send the character to sell
-MAX_SALES = 12           # stacks sold per visit
+ROOM_WANTED = 2          # bag free slots at or below this send the character to sell
+MAX_SALES = 24           # stacks sold per visit (a whole bag of junk in one trip)
+TICKET_FROM = 8_000.0    # farther than this from Ditto: use a Ticket to Argent instead of walking
 
 
 class LiveCakeBuyer:
@@ -38,6 +46,7 @@ class LiveCakeBuyer:
         self.sold = 0
         self.selling = None          # (grid, item_id, count, name) sent, waiting for the bag
         self.sold_names: list[str] = []
+        self.ticket_tried = False    # one ticket per trip; walking takes over if it didn't work
 
     def _sellable(self, me) -> list[tuple[int, int, int, str]]:
         """Bag stacks safe to sell to a shop, cheapest first: never cakes, quest items or kept things."""
@@ -46,8 +55,7 @@ class LiveCakeBuyer:
         table = getattr(c, "items", None)
         if policy is None or table is None or not hasattr(c, "bag_slots"):
             return []
-        refs_known = getattr(policy, "_script_refs_known", False)
-        refs = getattr(policy, "_script_item_refs", frozenset())
+        keep = dict(getattr(c, "keep_items", None) or {})     # item ID -> how many to keep
         out = []
         for grid, (item_id, count) in sorted(c.bag_slots().items()):
             item = table.get(item_id)
@@ -57,8 +65,16 @@ class LiveCakeBuyer:
                 continue
             if item.kind == "weapon" and self._needs_a_weapon(item_id):
                 continue                          # holding a pickaxe or nothing: keep a weapon to wear
-            if item.kind not in ("weapon", "armor", "potion") and (not refs_known or item_id in refs):
-                continue                          # a material a mission might want: keep it
+            if item.kind not in ("weapon", "armor", "potion"):
+                if not sellable_material(item):
+                    continue                      # a key, token, manual or the like: keep it
+                want = int(keep.get(item_id, 0))
+                if want:                          # my class quest needs some: sell only the surplus
+                    held = sum(n for i, n in c.bag_slots().values() if i == item_id)
+                    already = sum(n for _v, _g, i, n, _name in out if i == item_id)
+                    count = min(int(count), held - want - already)
+                    if count <= 0:
+                        continue
             if item.kind == "potion":
                 # Only the surplus above what a fighter keeps (2 x the potion goal), counted over
                 # every stack of this potion, so one big stack is never sold down to nothing.
@@ -94,6 +110,7 @@ class LiveCakeBuyer:
         self.sold = 0
         self.selling = None
         self.sold_names = []
+        self.ticket_tried = False
 
     def _fail(self, now: float, why: str) -> bool:
         self.failed_until = now + 300.0
@@ -195,6 +212,20 @@ class LiveCakeBuyer:
         if self.phase == "approach":
             me = c.me()
             distance = math.hypot(me.x - vendor.x, me.y - vendor.y)
+            # Far from Ditto: ride a Ticket to Argent like a player instead of a long walk
+            # through monster grounds (each character starts with ten).
+            if distance > TICKET_FROM and not self.ticket_tried:
+                self.ticket_tried = True
+                go = getattr(c, "go_to_town", None)
+                if callable(go) and go():
+                    self.log(f"{me.name}: Ticket to Argent to sell and restock at Ditto")
+                    if self.event is not None:
+                        self.event("town_ticket", distance=int(distance))
+                    self.vendor_distance = math.inf
+                    self.move_attempts = 0
+                    self.wait_until = now + TRAVEL_TIMEOUT
+                    self.next_action_at = now + 4      # the teleport lands a moment later
+                    return True
             npc = self._visible_npc(vendor)
             npc_distance = math.hypot(npc.x - me.x, npc.y - me.y) if npc is not None else math.inf
             if distance > TALK_RADIUS or (npc is not None and npc_distance > TALK_RADIUS):

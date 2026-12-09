@@ -74,7 +74,11 @@ class PartySettings:
     reaction_sigma: float = 0.05
     reaction_tau: float = 0.15
     busy_reaction_multiplier: float = 1.5
-    perception_radius: float = 1200
+    # About what the game client shows around a character (B2: react only to what a player
+    # could see). It was 1200, under half the screen, and it capped hunting too: the 2000 hunt
+    # radius and the 5000 look-around never applied, so bots stood still with monsters in view
+    # (owner's screenshots; live run 2026-12-09).
+    perception_radius: float = 3000
     drop_notice_min: float = 0.5
     drop_notice_max: float = 2.0
     second_target_chance: float = 0.03

@@ -513,6 +513,47 @@ class SmarterHunting(unittest.TestCase):
         self.assertEqual(soc.plans[key].spot, "s2")
 
 
+    def test_a_quiet_spot_is_left_even_when_it_still_wins_the_vote(self):
+        # Live run 2026-12-09: the vote picked the emptied spot again, so five bots stood at
+        # one spawn with no monster in sight 30-72% of the time.
+        soc, key, state, members = self._society([{"s1": 5.0, "s2": 1.0, "s3": 0.5}])
+        for ch in members:
+            ch.mind.crowded = {}
+        soc._plan_parties(0.0, members)
+        self.assertEqual(soc.plans[key].spot, "s1")
+        members[0].area_key, members[0].area_quiet_since = "s1", 10.0
+        soc._plan_parties(30.0, members)
+        self.assertEqual(soc.plans[key].spot, "s1", "quiet for 20 s only: not yet")
+        soc._plan_parties(45.0, members)
+        self.assertEqual(soc.plans[key].spot, "s2", "quiet for 35 s: move on, even though s1 votes best")
+        self.assertTrue(all(ch.mind.crowded["s1"] > 45.0 for ch in members), "the empty spot is left alone")
+
+    def test_parties_only_take_members_within_five_levels_of_everyone(self):
+        from topbots.live_society import LEVEL_GAP, Society
+        soc = Society.__new__(Society)
+        soc.plans, soc.events, soc.log, soc.invited_at = {}, None, lambda *a: None, {}
+        import random as _r
+        soc.rng = _r.Random(3)
+        invited = []
+
+        def ch(name, level, roster=(), leader=None, social=0.5):
+            c = SimpleNamespace(name=name, profile=SimpleNamespace(social=social, chattiness=0.5),
+                                decision=SimpleNamespace(wants_party=not roster, activity="hunt"),
+                                offline=False, _line=lambda *a, **k: None)
+            c.conn = SimpleNamespace(party_roster=lambda: list(roster), party_leader=lambda: leader,
+                                     me=lambda: SimpleNamespace(level=level),
+                                     invite_name=lambda guest: invited.append((name, guest)) or True)
+            c.mind = SimpleNamespace(memory=SimpleNamespace(person=lambda n: SimpleNamespace(liking=lambda: 0.0)))
+            return c
+        host = ch("host", 9, roster=("host", "mate"), leader="host")
+        mate = ch("mate", 13, roster=("host", "mate"), leader="host")
+        soc.plans[frozenset({"host", "mate"})] = SimpleNamespace(spot="s1")
+        looking = [ch("lv17", 17), ch("lv12", 12)]
+        soc._match(0.0, [host, mate] + looking)
+        self.assertIn(("host", "lv12"), invited)
+        self.assertNotIn(("host", "lv17"), invited, f"a level 17 joined a level 9-13 party (gap {LEVEL_GAP})")
+
+
 class FoodAlwaysWorks(unittest.TestCase):
     """ItemMedKit refuses all food at 0 SP; live run 2026-12-05: SP spent on skills, cakes failed, death."""
 

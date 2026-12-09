@@ -30,6 +30,16 @@ OWNER_SOURCES = {"owner", "kenly"}
 OWNER_WEIGHT = 100.0
 
 
+def xp_divisor(player_level: int, monster_level: int) -> float:
+    """How much the server divides a kill's XP by for this level gap (exp_and_level.lua)."""
+    gap = int(player_level) - int(monster_level)
+    if gap >= 4:
+        return min(10.0, 1 + abs(gap - 4) * 0.4)
+    if gap <= -10:
+        return min(4.0, 1 + abs(gap - 10) * 0.1)
+    return 1.0
+
+
 def is_owner(source: str) -> bool:
     return str(source or "").casefold() in OWNER_SOURCES
 
@@ -204,6 +214,7 @@ class SpotView:
     y: float
     distance: float = 0.0
     others_there: int = 0          # players not in my party near it
+    spawns: int = 1                # monsters that live there (the server's spawn regions)
 
 
 @dataclass
@@ -300,6 +311,12 @@ class Mind:
         return [dict(i.args, source=i.source) for i in self.active_intents(now, "set_goal")]
 
     # ---- spots ----
+    @staticmethod
+    def spot_kind(key: str) -> str:
+        """The kind of ground a spot key names: "garner:littlesquirt:2" -> "garner:littlesquirt"."""
+        parts = str(key).split(":")
+        return ":".join(parts[:2]) if len(parts) >= 3 else str(key)
+
     def taste(self, key: str) -> float:
         """A stable personal liking for a spot (people have favourites for no reason)."""
         if key not in self._spot_taste:
@@ -364,8 +381,11 @@ class Mind:
         diff = spot.level - ref
         score = 1.0 - abs(diff - aim) / 6.0
         bits = [f"lv{spot.level} {spot.monster}"]
-        # Never "too strong" at or one above my own level (a lv3 shied from lv3 Squirts).
-        danger = max(1.0, 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak)
+        # Never "too strong" at or one above my own level (a lv3 shied from lv3 Squirts); under
+        # level 10, two above (live run 2026-12-09: level-1s walked 500+ tiles past the level-3
+        # Squirts every new player starts on, for level-1 Shrubs).
+        floor = 2.0 if sit.level < 10 else 1.0
+        danger = max(floor, 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak)
         if forsaken_city and not self._safe_forsaken_city_spot(spot, sit):
             return -1e9, "no sustainable Forsaken City ground is safe for this party"
         if sit.level >= sit.level_phase and not forsaken_city:
@@ -376,6 +396,13 @@ class Mind:
         elif diff < -8:
             score -= 0.6
             bits.append("too easy")
+        # The server's own XP rule (exp_and_level.lua): 4+ levels above the monster, each
+        # member's XP is divided by 1 + 0.4 per level beyond 3 (at most 10x). Live run
+        # 2026-12-09: level 16-19 characters farmed level-9 Clams for under half the XP.
+        divisor = xp_divisor(sit.level, spot.level)
+        if divisor > 1.0:
+            score -= 1.5 * (1 - 1 / divisor) * (0.5 + p.achievement)
+            bits.append(f"XP /{divisor:.1f}")
         if mem and mem.seconds > 60:
             best = max((m.xp_per_min() for m in self.memory.spots.values()), default=0) or 1
             score += 0.5 * p.achievement * mem.xp_per_min() / best
@@ -386,13 +413,18 @@ class Mind:
         if not mem or mem.visits == 0:
             score += 0.6 * p.immersion
             bits.append("new to me")
+        if spot.spawns > 1:
+            # Players go where monsters are thick: a field of 8 beats a lone spawn point.
+            score += 0.1 * min(5.0, spot.spawns - 1) * (0.5 + p.achievement)
+            bits.append(f"{spot.spawns} monsters")
         # Walking is time not spent hunting: a spot across the map has to be much better.
         # (The old cap of 0.4 let a +-0.35 taste send a bot 145,000 units away.)
         # Live run 2026-12-05: parties still crossed 51,000 units for a spot that was barely
         # better, and some died on the way. About 0.5 per 10,000 units now, capped at 4.
         score -= min(4.0, spot.distance / 10000 * (0.6 - 0.2 * p.immersion))
         if spot.others_there:
-            score -= 0.3 * spot.others_there * (1.3 - p.social)
+            # A field of 8 monsters holds more hunters than a single spawn point does.
+            score -= 0.3 * spot.others_there * (1.3 - p.social) / max(1.0, spot.spawns / 4)
             bits.append(f"{spot.others_there} others")
         if self.unreachable.get(spot.key, 0.0) > sit.now:
             score -= 2.5
@@ -582,17 +614,25 @@ class Mind:
                    for i in self.active_intents(sit.now, "prefer_spot")):
                 scores["hunt"] += OWNER_WEIGHT
 
-        # 5. Exploring: curiosity and boredom.
-        unseen = [s for s in sit.spots if s.key not in self.memory.spots
-                  and self.score_spot(s, sit)[0] > -1e9]
-        if unseen and not sit.party:
+        # 5. Exploring: curiosity about a kind of monster I have never hunted.
+        # Live run 2026-12-09: every one of the 44 Little Squirt spots counted as a new place
+        # and the farthest was picked, so three level-1 explorers walked from spot to spot for
+        # two hours without a kill, crossed level-15 Crab ground and died 7-8 times each.
+        # Now a kind of monster is new once, the nearest one is visited, and never one that
+        # is too strong for me.
+        explore_spot = None
+        if not sit.party:
+            seen = {self.spot_kind(k) for k in self.memory.spots}
+            for s in sorted((s for s in sit.spots if self.spot_kind(s.key) not in seen),
+                            key=lambda s: s.distance):
+                explore_score, explore_why = self.score_spot(s, sit)
+                if explore_score > -1e9 and "too strong" not in explore_why:
+                    explore_spot = s                  # the nearest new kind I can handle
+                    break
+        if explore_spot is not None:
             boredom = min(1.0, sit.spot_seconds / (4 * p.spot_patience))
             scores["explore"] = 0.15 + 0.55 * p.immersion + 0.3 * boredom
-            far = max(unseen, key=lambda s: s.distance * (0.5 + self.rng.random()))
-            reasons["explore"] = f"never been to the {far.monster} spot"
-            explore_spot = far
-        else:
-            explore_spot = None
+            reasons["explore"] = f"never hunted {explore_spot.monster}s here; going to have a look"
 
         # 6. Socializing: hang around town after a long session.
         if sit.session_minutes > 60 and not sit.party:
@@ -644,10 +684,13 @@ class Mind:
             return False, ""
         for i in self.active_intents(sit.now, "leave_party"):
             return True, f"{i.source}: {i.reason}"
-        strongest = max(m.level for m in sit.party)
-        weakest = min(m.level for m in sit.party)
-        if max(abs(strongest - sit.level), abs(sit.level - weakest)) > 8:
-            return True, "our levels are too far apart"
+        # Only the odd one out leaves: the member farthest from the party's middle level, when
+        # the spread is over 6 (a level 9-17 party hunted level-9 Clams; live run 2026-12-09).
+        levels = sorted([sit.level] + [m.level for m in sit.party])
+        if levels[-1] - levels[0] > 6:
+            middle = levels[len(levels) // 2]
+            if abs(sit.level - middle) >= max(abs(lv - middle) for lv in levels):
+                return True, "our levels are too far apart"
         return False, ""
 
     def accept_invite(self, sit: Situation, inviter: str, inviter_level: int | None) -> tuple[bool, str]:
@@ -659,7 +702,7 @@ class Mind:
             low = self.recovery_low(sit)
             if sit.threats or not self.rested(sit):
                 return False, f"recovering ({low:.0f}%); not ready to group yet"
-        if inviter_level is not None and abs(inviter_level - sit.level) > 6:
+        if inviter_level is not None and abs(inviter_level - sit.level) > 5:
             return False, "levels too far apart"
         liking = self.memory.person(inviter).liking()
         want, _ = self.wants_party(sit)

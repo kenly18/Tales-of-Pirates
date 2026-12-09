@@ -30,12 +30,15 @@ from .career import LEVEL_GOAL, load_career, save_career
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 from .live_cake_buyer import LiveCakeBuyer
+from .live_items import CLASS_QUEST_ITEMS
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
 EMERGENCY_RETURN_RETRY = 60.0
 EMERGENCY_RETURN_MAX_ATTEMPTS = 2
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
+SPOT_LEVELS_BELOW = 12    # ground this far under my (or my weakest mate's) level is not considered
+SPOT_LEVELS_ABOVE = 10    # nor ground this far above mine
 ARRIVED = 700             # "at the area" radius
 STUCK_AFTER = 40.0        # seconds without getting closer before a trip is given up
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
@@ -102,23 +105,32 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
             continue
         if int(getattr(spot, "monster_id", -1)) in elites:
             continue                                  # never walk to an elite's spawn point
+        x, y = spot.x, spot.y
         if walkable is not None:
-            try:
-                if not walkable(spot.x, spot.y):
+            # Stand on the first walkable point: the spot itself, then its spawn points (a spawn
+            # field's centre can be a rock or a pond; a field entirely in the sea drops out).
+            x = y = None
+            for px, py in ((spot.x, spot.y), *tuple(getattr(spot, "spawn_points", ()) or ())):
+                try:
+                    if walkable(px, py):
+                        x, y = px, py
+                        break
+                except (TypeError, ValueError):
                     continue
-            except (TypeError, ValueError):
+            if x is None:
                 continue
+        weight = max(1, int(getattr(spot, "spawn_count", 1) or 1))
         home = next((a for a in areas if a["monster"] == spot.monster_name
-                     and math.hypot(a["x"] - spot.x, a["y"] - spot.y) <= AREA_JOIN), None)
+                     and math.hypot(a["x"] - x, a["y"] - y) <= AREA_JOIN), None)
         if home is None:
-            areas.append({"monster": spot.monster_name, "level": spot.level, "x": float(spot.x),
-                          "y": float(spot.y), "n": 1, "points": [(spot.x, spot.y)]})
+            areas.append({"monster": spot.monster_name, "level": spot.level, "x": float(x),
+                          "y": float(y), "n": weight, "points": [(x, y)]})
         else:
-            n = home["n"] + 1
-            home["x"] += (spot.x - home["x"]) / n
-            home["y"] += (spot.y - home["y"]) / n
+            n = home["n"] + weight
+            home["x"] += (x - home["x"]) * weight / n
+            home["y"] += (y - home["y"]) * weight / n
             home["n"] = n
-            home["points"].append((spot.x, spot.y))
+            home["points"].append((x, y))
     out = []
     counts: dict[str, int] = {}
     for a in sorted(areas, key=lambda a: (a["monster"], a["x"], a["y"])):
@@ -247,6 +259,8 @@ class LiveCharacter(PartyMember):
         self.next_career = now + CAREER_EVERY
         c, me = self.conn, self.conn.me()
         job = c.job_id() if hasattr(c, "job_id") else 0
+        # Keep what my own class quest asks for (and only that); the shop sells the rest.
+        c.keep_items = dict(CLASS_QUEST_ITEMS.get(self.career.first_class, {})) if not job else {}
         changes = self.career.update(self.knowledge, level=me.level, job=job,
                                      bag=dict(getattr(me, "bag_ids", None) or {}),
                                      skills=dict(c.skill_levels()), selfcare=self.selfcare)
@@ -322,15 +336,25 @@ class LiveCharacter(PartyMember):
         others = [e for e in self._nearby(self.s.perception_radius) if e.kind == "player"
                   and e.name.casefold() not in seen and e.name.casefold() != me.name.casefold()]
         spots = []
+        # With the server's spawn regions there are ~2,000 areas on Ascaron; a character only
+        # weighs ground near its own level (and anything it has been told to go to).
+        low = min([me.level] + [m.level for m in party]) - SPOT_LEVELS_BELOW
+        high = me.level + SPOT_LEVELS_ABOVE
+        named = {str(i.args.get("spot")) for i in self.mind.active_intents(now) if i.args.get("spot")}
         for a in self.areas():
+            if not low <= a["level"] <= high and a["key"] not in named:
+                continue
             d = math.hypot(me.x - a["x"], me.y - a["y"])
             crowd = sum(1 for o in others if math.hypot(o.x - a["x"], o.y - a["y"]) < 1200)
-            spots.append(SpotView(a["key"], a["monster"], a["level"], a["x"], a["y"], d, crowd))
+            spots.append(SpotView(a["key"], a["monster"], a["level"], a["x"], a["y"], d, crowd,
+                                  spawns=int(a.get("spawns", 1) or 1)))
         plan = self.society.plan_for(self) if self.society is not None and roster else None
-        bag_free = me.bag_free() if getattr(me, "bag_known", False) else None
-        if bag_free is not None and bag_free <= 1 and (self.bag_full_town_done
-                                                       or self.state.bag_full_since is not None):
-            bag_free = None          # selling isn't wired yet: one town trip per full bag, then carry on
+        # A full bag is the shop errand's job (LiveCakeBuyer: ticket to Argent, sell the junk at
+        # Ditto, buy cakes), which runs before this mind every tick. A town trip that doesn't
+        # sell anything changes nothing (live run 2026-12-09: it teleported, stood in town for
+        # 90 s and then carried the full bag for the rest of the session), so the mind is not
+        # told about the bag at all.
+        bag_free = None
         threats = self._threats(me)
         return Situation(
             now=now, wall=time.time(), name=me.name, level=me.level, job=me.job,

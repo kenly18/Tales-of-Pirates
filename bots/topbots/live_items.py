@@ -44,6 +44,35 @@ POTION_TYPES = {31}
 SCROLL_TYPES = {36}
 GENERAL_TYPES = {41}
 
+# What each first-class quest asks the character to bring (Go-Live MissionScript01.lua):
+# Swordsman (job 1) 3 Cashmere from Cuddly Lambs, Hunter (2) 3 Bottles from Snowy Piglets,
+# Explorer (4) 2 Poisoned Fruits from Marsh Spirits, Herbalist (5) 3 Medicated Grass from
+# Hopping Lizards. A character keeps this many of its own class's item and sells the rest.
+CLASS_QUEST_ITEMS: dict[int, dict[int, int]] = {1: {1678: 3}, 2: {1779: 3}, 4: {1595: 2}, 5: {3129: 3}}
+
+# General materials whose names say they are more than monster junk: keys, exchange tokens,
+# promotion manuals and the like. They are kept even though the table calls them materials.
+KEEP_NAME_WORDS = frozenset({
+    "manual", "ticket", "certificate", "letter", "compass", "blueprint", "recipe", "gem", "crystal",
+    "voucher", "token", "coin", "medal", "card", "fairy", "book", "chest", "scroll", "core",
+    "runestone", "rune", "map", "heart", "pass", "license", "badge", "seal", "sealed", "key"})
+
+
+def sellable_material(item) -> bool:
+    """Monster junk a player sells to any shop: a cheap, tradable general material.
+
+    Live run 2026-12-09: every drop whose item ID appeared anywhere in a mission script (as any
+    number: coordinates, NPC and mission IDs) was kept, so Octopus Ink, Animal Sweat, Squidy
+    Caps and Conches were never sold and 27 of 50 bags were full. The quest items a character
+    actually needs are kept by CLASS_QUEST_ITEMS instead.
+    """
+    if item is None or item.type not in GENERAL_TYPES or not item.tradable:
+        return False
+    if not 1 <= item.price < 500:
+        return False
+    words = set(re.findall(r"[a-z]+", item.name.casefold()))
+    return not words & KEEP_NAME_WORDS
+
 COL_TYPE, COL_TRADE, COL_PICK, COL_DELETE, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 19, 20, 22, 24
 # CItemRecord column order (ItemRecord.cpp): price, body types, level, jobs, title, fame,
 # equip slots (szAbleLink). Jobs "-1" means any job.

@@ -27,6 +27,8 @@ MAX_PARTY = 5
 LEVEL_GAP = 5
 PLAN_MIN_STAY = 300.0     # seconds a party keeps its spot unless it is quiet
 PLAN_MARGIN = 2.0         # per member: how much better a rival spot must vote
+QUIET_PARTY_SPOT = 30.0   # seconds with nothing to hit before a party moves on
+EMPTY_SPOT_AVOID = 300.0  # how long an emptied spot is left alone afterwards
 
 
 @dataclass
@@ -126,11 +128,22 @@ class Society:
                     ordered = owner_spot.key
             if not totals:
                 continue
+            quiet = any(ch.area_key == plan.spot and ch.area_quiet_since is not None
+                        and now - ch.area_quiet_since > QUIET_PARTY_SPOT for ch in members)
+            if quiet and plan.spot is not None:
+                # Live run 2026-12-09: when a party's spot went quiet the vote picked the same
+                # spot again, so five bots stood at an empty spawn waiting (idle 30-72% of the
+                # time, never with a monster in sight). The emptied spot is left for a while.
+                for ch in members:
+                    crowded = getattr(ch.mind, "crowded", None)
+                    if crowded is not None:
+                        crowded[plan.spot] = now + EMPTY_SPOT_AVOID
+                totals.pop(plan.spot, None)
+                if not totals:
+                    continue
             best = max(totals, key=totals.get)
             if ordered is not None:
                 best = ordered                        # the owner's order beats the vote
-            quiet = any(ch.area_key == plan.spot and ch.area_quiet_since is not None
-                        and now - ch.area_quiet_since > 45 for ch in members)
             stale = plan.spot is not None and now - plan.since > self.rng.uniform(900, 1500)
             # Live run 2026-12-05: 167 party plan changes in 28 minutes (one a minute per party),
             # each a walk to a new spot. A party now stays at least PLAN_MIN_STAY seconds unless
@@ -186,7 +199,10 @@ class Society:
             if host is None:
                 continue
             levels = [c.conn.me().level for c in members]
-            fit = [c for c in looking if min(levels) - LEVEL_GAP <= c.conn.me().level <= max(levels) + LEVEL_GAP]
+            # Within LEVEL_GAP of everyone already in it, so the party's spread never grows past
+            # it (live run 2026-12-09: chained invites made a level 9-17 party that hunted
+            # level-9 Clams for its weakest member while the 17s got almost nothing).
+            fit = [c for c in looking if max(levels) - LEVEL_GAP <= c.conn.me().level <= min(levels) + LEVEL_GAP]
             if not fit:
                 continue
             pick = max(fit, key=lambda c: host.mind.memory.person(c.name).liking() + self.rng.random() * 0.3)
@@ -203,8 +219,13 @@ class Society:
             if not others:
                 looking.remove(starter)
                 continue
+            group = [lv]
             for other in others[:self.rng.choice((1, 2))]:
+                olv = other.conn.me().level
+                if max(group + [olv]) - min(group + [olv]) > LEVEL_GAP:
+                    continue
                 self._invite(starter, other, now)
+                group.append(olv)
                 looking.remove(other)
             looking.remove(starter)
 
