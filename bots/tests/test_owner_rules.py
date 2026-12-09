@@ -12,7 +12,8 @@ sys.path.insert(0, str(HERE / "tests"))
 from control_room_data import read_item_rules, set_item_rule  # noqa: E402
 from topbots.live_items import ItemTable, LiveAppraiser  # noqa: E402
 from topbots.owner_rules import OwnerRules  # noqa: E402
-from test_cake_restock import SellingJunk, _item, _run  # noqa: E402
+import test_cake_restock as shop  # noqa: E402
+from test_cake_restock import _item, _run  # noqa: E402
 from topbots.live_cake_buyer import LiveCakeBuyer  # noqa: E402
 
 
@@ -70,7 +71,7 @@ class FixedRules:
 
 class SellingFollowsTheOwner(unittest.TestCase):
     """The shop of the selling tests; only the owner's rules differ."""
-    _conn = SellingJunk._conn
+    _conn = shop.SellingJunk._conn
 
     def test_junk_sells_even_a_name_that_is_normally_kept_and_keep_blocks_a_sale(self):
         conn = self._conn(cakes=20, bag={0: (444, 1), 1: (4396, 9), 2: (4422, 2)})

@@ -22,6 +22,7 @@ CAKE_TARGET = 20
 TALK_RADIUS = 500.0
 TRAVEL_TIMEOUT = 180.0
 ROOM_WANTED = 2          # bag free slots at or below this send the character to sell
+MIN_TRIP_STACKS = 4      # a trip for less than this is not worth a ticket
 MAX_SALES = 24           # stacks sold per visit (a whole bag of junk in one trip)
 TICKET_FROM = 8_000.0    # farther than this from Ditto: use a Ticket to Argent instead of walking
 
@@ -168,7 +169,16 @@ class LiveCakeBuyer:
             return False
         needs_cakes = current < CAKE_TOP_UP_AT and me.gold > 0
         wanted = max(ROOM_WANTED + 1, int(getattr(c, "wanted_free_slots", 0) or 0))
-        needs_room = self.phase == "idle" and me.bag_free() < wanted and bool(self._sellable(me))
+        # Go only when the trip is worth it (live run 2026-12-09: one character rode a ticket to
+        # Ditto three times in five minutes to sell one to four stacks): the bag is nearly full
+        # with at least MIN_TRIP_STACKS to sell, or selling would make the room a chest needs.
+        needs_room = False
+        if self.phase == "idle" and me.bag_free() < wanted:
+            stacks = len(self._sellable(me))
+            if me.bag_free() <= ROOM_WANTED:
+                needs_room = stacks >= MIN_TRIP_STACKS or (stacks > 0 and me.bag_free() == 0)
+            else:
+                needs_room = stacks > 0 and me.bag_free() + stacks >= wanted
         if self.phase == "idle" and not (needs_cakes or needs_room):
             return False
         if self.phase == "cleanup":

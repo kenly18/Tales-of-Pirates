@@ -381,7 +381,7 @@ class SellingJunk(unittest.TestCase):
     def test_a_chest_that_needs_room_starts_a_selling_visit_before_the_bag_is_full(self):
         conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (20, 1)}, free=4)
         self.assertFalse(any(_run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=10)))
-        conn.wanted_free_slots = 9                                 # a Winged Chest is waiting
+        conn.wanted_free_slots = 6                     # a Flowery Chest: 4 free + 2 sold = 6
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
         self.assertEqual(sorted(g for g, _n in conn.sales), [0, 1])
 
@@ -442,6 +442,17 @@ class SellingJunk(unittest.TestCase):
         near.me_.x, near.me_.y = VENDOR.x + 2_000, VENDOR.y
         near.go_to_town = lambda: self.fail("a ticket was used right next to Ditto")
         _run(LiveCakeBuyer(near, log=lambda *_: None), seconds=120)
+
+    def test_a_trip_is_only_made_when_it_is_worth_it(self):
+        # Live run 2026-12-09: three ticket rides in five minutes to sell one to four stacks.
+        small = self._conn(cakes=20, bag={0: (4396, 9)}, free=2)
+        self.assertFalse(any(_run(LiveCakeBuyer(small, log=lambda *_: None), seconds=20)))
+        full = self._conn(cakes=20, bag={0: (4396, 9)}, free=0)
+        _run(LiveCakeBuyer(full, log=lambda *_: None), seconds=120)
+        self.assertEqual(len(full.sales), 1, "a completely full bag still sells what it can")
+        chest = self._conn(cakes=20, bag={0: (4396, 9), 1: (4422, 2)}, free=4)
+        chest.wanted_free_slots = 9                     # 4 free + 2 to sell can't reach 9
+        self.assertFalse(any(_run(LiveCakeBuyer(chest, log=lambda *_: None), seconds=20)))
 
     def test_a_bag_with_room_and_enough_cakes_never_visits(self):
         conn = self._conn(cakes=20, bag={0: (4396, 9)}, free=5)
