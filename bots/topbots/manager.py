@@ -376,9 +376,15 @@ def character_state(ch, now: float) -> dict:
     levels = conn.skill_levels() if callable(getattr(conn, "skill_levels", None)) else {}
     skill_table = getattr(conn, "skills", None)
     skills = []
+    job_id = conn.job_id() if callable(getattr(conn, "job_id", None)) else None
     for skill_id, level in sorted(levels.items()):
         info = skill_table.get(skill_id) if skill_table else None
-        skills.append({"id": skill_id, "name": info.name if info else str(skill_id), "level": level})
+        # The highest level this class can raise it to, for the control room. The game-knowledge
+        # tables hold it (SkillInfo.jobs: (job, max) pairs); the live skill table does not.
+        known = getattr(knowledge, "skills", {}).get(skill_id) if knowledge is not None else None
+        top = next((t for j, t in getattr(known, "jobs", ()) if j in (-1, job_id)), None)
+        skills.append({"id": skill_id, "name": info.name if info else str(skill_id), "level": level,
+                       "max": top})
     equipped = conn.equipped() if callable(getattr(conn, "equipped", None)) else {}
     equipment = [{"slot": slot, "id": item_id,
                   "name": item_table.name(item_id) if item_table else str(item_id)}

@@ -6,8 +6,10 @@ from pathlib import Path
 
 from datetime import datetime
 
-from control_room_data import (alerts, character_state, event_key, recent_events, recent_feedback,
-                               recent_trace, record_feedback, world_state)
+from control_room_data import (alerts, bag_rows, character_state, character_today, describe_event,
+                               equipment_rows, event_group, event_key, map_points, personality_words,
+                               raw_log_lines, recent_events, recent_feedback, recent_trace,
+                               record_feedback, skill_rows, timeline, world_state)
 
 NOW = datetime(2026, 12, 8, 12, 0, 0).timestamp()
 
@@ -142,6 +144,102 @@ class AlertTests(unittest.TestCase):
         self.assertEqual(flags({"skill_points": 2, "reserved_skill_points": 2, "target": 9}, watch=reserved, now=NOW + 900), [])
 
 
+class FullViewTests(unittest.TestCase):
+    """The character tabs: plain words, tables, the timeline, the raw log, today and the map."""
+
+    def _logs(self, root: Path) -> Path:
+        logs = root / "logs"
+        logs.mkdir(parents=True)
+        rows = [
+            {"ts": "2026-12-09T01:00:00+00:00", "bot": "Bot01", "type": "login"},
+            {"ts": "2026-12-09T01:00:05+00:00", "bot": "Bot01", "type": "decision", "activity": "hunt",
+             "spot": "garner:snail:1", "reason": "good xp", "level": 10},
+            {"ts": "2026-12-09T01:10:00+00:00", "bot": "Bot01", "type": "death", "area": "garner:snail:1", "level": 10},
+            {"ts": "2026-12-09T01:11:00+00:00", "bot": "Bot01", "type": "party_plan", "schema": 1,
+             "spot": "garner:clam:2", "reason": "first plan", "votes": {"a": 1}},
+            {"ts": "2026-12-09T01:12:00+00:00", "bot": "Bot01", "type": "cake_restocked", "count": 40},
+            {"ts": "2026-12-09T01:13:00+00:00", "bot": "Bot01", "type": "sold_junk", "stacks": 3, "items": ["Ink"]},
+            {"ts": "2026-12-09T01:14:00+00:00", "bot": "Bot01", "type": "intent", "seq": 4, "status": "rejected",
+             "why": "too strong"},
+            {"ts": "2026-12-09T01:20:00+00:00", "bot": "Bot01", "type": "decision", "activity": "rest",
+             "reason": "low HP", "level": 11},
+        ]
+        (logs / "Bot01-20261209.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        (logs / "Bot02-20261209.jsonl").write_text(json.dumps({"ts": rows[0]["ts"], "bot": "Bot02", "type": "login"}) + "\n")
+        return root
+
+    def test_personality_is_described_in_words(self):
+        words = personality_words({"caution": 0.85, "social": 0.5, "aggression": 0.3, "chattiness": None})
+        self.assertEqual(words[0], "Strongly: plays it safe and backs off early (0.85)")
+        self.assertIn("prefers easy monsters (0.30)", words)
+        self.assertEqual(len(words), 2)                       # middling and missing traits say nothing
+
+    def test_skills_equipment_and_bag_tables(self):
+        state = {"skills": [{"id": 1, "name": "Sword Mastery", "level": 7, "max": 10},
+                            {"id": 2, "name": "Bow", "level": 3, "max": None}],
+                 "equipment": [{"slot": 9, "id": 9, "name": "Newbie Sword"}, {"slot": 13, "id": 5, "name": "X"}],
+                 "bag_items": [{"slot": 0, "id": 10000, "name": "Cake", "count": 90, "tag": "other"},
+                               {"slot": 1, "id": 7, "name": "Ink", "count": 3, "tag": "safe junk"}]}
+        self.assertEqual(skill_rows(state)[0]["Level"], "7 / 10")
+        self.assertEqual(skill_rows(state)[1]["Level"], 3)
+        self.assertEqual([e["Slot"] for e in equipment_rows(state)], ["Right hand", "Slot 13"])
+        self.assertEqual([b["What it is"] for b in bag_rows(state)], ["cake (food)", "junk (sells)"])
+
+    def test_events_are_grouped_and_described(self):
+        self.assertEqual(event_group("death"), "Fights and danger")
+        self.assertEqual(event_group("hurt_anything_new"), "Fights and danger")
+        self.assertEqual(event_group("something_unknown"), "Other")
+        line = describe_event({"type": "party_plan", "schema": 1, "spot": "s2", "previous": "s1",
+                               "reason": "area quiet", "votes": {"s1": 1}})
+        self.assertEqual(line, "party will hunt s2 (was s1): area quiet")
+        self.assertNotIn("schema", describe_event({"type": "new_kind", "schema": 1, "x": 2}))
+
+    def test_timeline_is_newest_first_in_local_time_and_only_this_character(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._logs(Path(folder))
+            rows = timeline(root, "Bot01")
+            self.assertEqual(len(rows), 8)
+            self.assertEqual(rows[0]["Event"], "decision")
+            self.assertEqual(rows[-1]["Event"], "login")
+            local = datetime.fromisoformat("2026-12-09T01:20:00+00:00").astimezone().strftime("%H:%M:%S")
+            self.assertEqual(rows[0]["Time"], local)
+
+    def test_raw_log_keeps_the_last_lines_of_this_character_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._logs(Path(folder))
+            lines = raw_log_lines(root, "Bot01", 3)
+            self.assertEqual(len(lines), 3)
+            self.assertIn('"low HP"', lines[-1])
+            self.assertFalse(any("Bot02" in line for line in raw_log_lines(root, "Bot01")))
+
+    def test_today_counts_what_the_character_did(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._logs(Path(folder))
+            today = character_today(root, "Bot01")
+            self.assertEqual(today["day"], "2026-12-09")
+            self.assertEqual(today["deaths"], 1)
+            self.assertEqual(today["cakes_bought"], 40)
+            self.assertEqual(today["stacks_sold"], 3)
+            self.assertEqual(today["orders"]["rejected"], 1)
+            self.assertEqual(today["levels"], "10 -> 11")
+            self.assertEqual(today["top_spots"], [("garner:snail:1", 1)])
+            self.assertEqual(character_today(root, "Nobody"), {})
+
+    def test_map_shows_grounds_and_characters_on_that_map(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "state").mkdir()
+            world = {"online": [{"bot": "Bot01", "map": "garner", "level": 10, "activity": "hunt"},
+                                {"bot": "Bot02", "map": "magicsea", "level": 5}],
+                     "areas": {"garner": [{"key": "garner:snail:1", "monster": "Snail", "level": 8,
+                                           "x": 100.0, "y": 200.0, "spawns": 3}]}}
+            (root / "state" / "Bot01.json").write_text(json.dumps(
+                {"position": [110, 205], "decision": {"spot": "garner:snail:1"}}))
+            grounds, people = map_points(root, world, "garner")
+            self.assertEqual(grounds[0]["label"], "Snail lv8")
+            self.assertEqual([(p["label"], p["spot"]) for p in people], [("Bot01", "garner:snail:1")])
+
+
 try:
     from streamlit.testing.v1 import AppTest
 except ImportError:                       # streamlit is only installed on the PC that runs the page
@@ -185,6 +283,19 @@ class ControlRoomPageTests(unittest.TestCase):
             self.assertEqual(len(page.exception), 0, [e.value for e in page.exception])
             self.assertFalse(page.checkbox(key="confirm_stop").value)    # reset for next time
             self.assertFalse((data / "manager.json").exists())          # really checked out
+
+    def test_every_character_tab_and_the_map_draw_without_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = self._world(Path(folder))
+            (data / "logs" / "Bot01-20261209.jsonl").write_text(json.dumps(
+                {"ts": "2026-12-09T01:00:00+00:00", "bot": "Bot01", "type": "decision",
+                 "activity": "hunt", "reason": "x", "level": 3}) + "\n")
+            page = self._page()
+            self.assertEqual(len(page.exception), 0, [e.value for e in page.exception])
+            labels = [t.label for t in page.tabs]
+            for tab in ("Character", "Map", "Who", "Stats & skills", "Equipment & bag", "Today",
+                        "Timeline", "Raw log", "Teach & guide"):
+                self.assertIn(tab, labels)
 
     def test_actions_without_an_area_can_be_sent_when_the_map_has_no_areas(self):
         with tempfile.TemporaryDirectory() as folder:

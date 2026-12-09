@@ -12,9 +12,10 @@ from pathlib import Path
 
 import streamlit as st
 
-from control_room_data import (alerts, character_state, event_key, event_label, read_json,
-                               recent_events, recent_feedback, recent_trace, record_feedback,
-                               world_state)
+from control_room_data import (EVENT_GROUPS, alerts, bag_rows, character_state, character_today,
+                               equipment_rows, event_key, event_label, map_points, personality_words,
+                               raw_log_lines, read_json, recent_events, recent_feedback, recent_trace,
+                               record_feedback, skill_rows, timeline, world_state)
 from manage import data_dir
 from topbots.manager import read_lease
 from topbots.report import world_report
@@ -136,64 +137,155 @@ st.session_state["page_has_characters"] = bool(names)
 fleet_view()
 
 # ---------------------------------------------------------------- one character (a snapshot)
-if names:
-    name = st.selectbox("Inspect character", names, key="control_room_character")
-    snaps = st.session_state.setdefault("snapshots", {})
-    if st.button("Refresh this character") or name not in snaps:
-        snaps[name] = {"at": time.time(), "state": character_state(data, name),
-                       "events": recent_events(data, name, 80), "trace": recent_trace(data, name, 300)}
-    snap = snaps[name]
-    ch, events, trace = snap["state"], snap["events"], snap["trace"]
-    st.caption(f"Showing {name} as of {datetime.fromtimestamp(snap['at']).strftime('%H:%M:%S')}. "
-               "The roster above keeps updating; press Refresh for this character's latest.")
-    decision = ch.get("decision") or {}
-    a, b, c, d = st.columns(4)
-    a.metric("Level", ch.get("level", "?"))
-    b.metric("HP", f"{ch.get('hp_pct', '?')}%")
-    c.metric("Bag", ch.get("bag", "?"))
-    d.metric("Position", str(ch.get("position", "?")))
-    st.write(f"**{decision.get('activity', 'Unknown')}** — {decision.get('reason', 'No reason recorded')}")
-    st.caption(f"Map: {ch.get('map', '?')} · Job: {ch.get('job', '?')} · Target: {ch.get('target', '?')} · Party: {', '.join(ch.get('party') or []) or 'solo'}")
-    st.caption(f"XP: {ch.get('xp', '?')} / {ch.get('xp_next', '?')} · SP: {ch.get('sp_pct', '?')}% · Gold: {ch.get('gold', '?')} · Cakes: {ch.get('cake_count', '?')}")
-    if trace:
-        hp = [row.get("features", {}).get("hp_fraction", 0) * 100 for row in trace]
-        xp = [row.get("state", {}).get("xp", 0) for row in trace]
-        left, right = st.columns(2)
-        left.line_chart({"HP %": hp}, height=170)
-        right.line_chart({"XP counter": xp}, height=170)
-        positions = [(r.get("state", {}).get("x"), r.get("state", {}).get("y")) for r in trace]
-        positions = [(x, y) for x, y in positions if x is not None and y is not None]
-        if positions:
-            st.scatter_chart({"x": [x for x, _ in positions], "y": [y for _, y in positions]}, x="x", y="y", height=220)
+CAREER_MARKS = {"done": "✅", "now": "▶️", "blocked": "⛔", "next": "·"}
+
+
+def table(rows, **kw):
+    if rows:
+        st.dataframe(rows, hide_index=True, width="stretch", **kw)
     else:
-        st.caption("Position and XP history appear when [manager] rl_trace = true in world.toml.")
+        st.caption("Nothing recorded yet.")
 
-    with st.expander("Recent decisions and server events", expanded=True):
-        st.dataframe([{"Time": e.get("ts"), "Event": e.get("type"),
-                       "Activity": e.get("activity"), "Reason": e.get("reason") or e.get("why"),
-                       "Detail": str(e.get("to") or e.get("spot") or e.get("status") or "")}
-                      for e in reversed(events[-40:])], hide_index=True, width="stretch")
-    with st.expander("Career and command acknowledgments"):
+
+def who_tab(name: str, ch: dict) -> None:
+    left, right = st.columns([3, 2])
+    with left:
+        st.markdown(f"**{name}** is a **{ch.get('profile', '?')}** player.")
+        for line in personality_words(ch.get("traits")) or ["An all-rounder: no trait stands out."]:
+            st.markdown(f"- {line}")
         career = ch.get("career") or {}
-        st.write(f"Focus: {career.get('focus', 'not recorded')}")
-        st.dataframe(career.get("steps") or [], hide_index=True, width="stretch")
-        st.json(read_json(data / "intents" / f"{name}.ack.json"))
-    with st.expander("Character, stats, skills, equipment, and bag", expanded=True):
-        st.write(f"**Personality:** {ch.get('profile', '?')}")
-        st.json(ch.get("traits") or {})
-        st.write(f"**Stats:** {ch.get('stats') or {}} · Unspent stat points: {ch.get('stat_points', '?')}")
-        st.write(f"**Skill points:** {ch.get('skill_points', '?')} free, {ch.get('reserved_skill_points', '?')} reserved")
-        st.write(f"**Default attack skill:** {ch.get('default_skill', '?')}")
-        x, y, z = st.columns(3)
-        x.dataframe(ch.get("skills") or [], hide_index=True, width="stretch")
-        y.dataframe(ch.get("equipment") or [], hide_index=True, width="stretch")
-        z.dataframe(ch.get("bag_items") or [], hide_index=True, width="stretch", height=320)
-        st.write("**Best grounds**")
-        st.dataframe(ch.get("best_spots") or [], hide_index=True, width="stretch")
-        st.write("**Recent memories**")
-        st.json(ch.get("recent") or [])
+        if career.get("class"):
+            then = f", then **{career['then']}**" if career.get("then") else ""
+            st.markdown(f"**Class plan:** **{career['class']}**{then}"
+                        + (f" — {career['why']}" if career.get("why") else "")
+                        + (f" (chosen by {career['chosen_by']})" if career.get("chosen_by") else ""))
+        st.markdown(f"**Career focus:** {career.get('focus') or 'not recorded'}")
+        table([{"": CAREER_MARKS.get(str(s.get("status")), "·"), "Step": s.get("step"), "Level": s.get("level"),
+                "Status": s.get("status"), "Why": s.get("why")} for s in career.get("steps") or []])
+        goals = ch.get("goals") or []
+        if goals:
+            st.markdown("**Goals right now**")
+            table([{k: v for k, v in g.items()} for g in goals])
+    with right:
+        st.markdown("**Best grounds (from its memory)**")
+        table([{"Ground": s.get("spot"), "XP/min": s.get("xp_per_min"), "Visits": s.get("visits"),
+                "Deaths": s.get("deaths")} for s in ch.get("best_spots") or []])
+        st.markdown("**Friends**")
+        table([{"Name": f.get("name"), "Liking": f.get("liking")} for f in ch.get("friends") or []])
+        ai = ch.get("character_ai") or {}
+        st.markdown(f"**Character AI:** {'on (' + str(ai.get('model')) + ')' if ai.get('enabled') else 'off'}")
+        if ai.get("last_plan"):
+            st.caption(f"Last AI plan: {ai.get('last_plan')}")
+    st.markdown("**Recent memories**")
+    recent = ch.get("recent") or []
+    table([{"When": datetime.fromtimestamp(m["t"]).strftime("%m-%d %H:%M") if isinstance(m.get("t"), (int, float)) else "",
+            "Kind": m.get("kind"), "Memory": m.get("text")} if isinstance(m, dict) else {"Memory": m}
+           for m in reversed(recent)])
+    with st.expander("Personality numbers (0 = low, 1 = high)"):
+        table([{"Trait": k, "Value": v} for k, v in (ch.get("traits") or {}).items()])
 
-    st.subheader("Your correction")
+
+def stats_tab(ch: dict) -> None:
+    stats = ch.get("stats") or {}
+    cols = st.columns(max(1, min(6, len(stats))) if stats else 1)
+    for col, (k, v) in zip(cols, stats.items()):
+        col.metric(str(k).upper(), v)
+    if not stats:
+        st.caption("Stats appear once this character's runner reports them.")
+    a, b, c = st.columns(3)
+    a.metric("Unspent stat points", ch.get("stat_points", "?"))
+    free, reserved = ch.get("skill_points"), ch.get("reserved_skill_points") or 0
+    b.metric("Free skill points", free if free is not None else "?")
+    c.metric("Reserved for books", reserved)
+    st.markdown("**Skills learned**")
+    table(skill_rows(ch))
+    skill = ch.get("default_skill")
+    if skill == 0:
+        st.error("No basic attack: the weapon it holds gives no attack skill (e.g. a tool, not a weapon).")
+    else:
+        st.caption(f"Basic attack skill: {skill if skill is not None else 'not reported'}")
+
+
+def gear_tab(ch: dict) -> None:
+    left, right = st.columns([2, 3])
+    with left:
+        st.markdown("**Equipment**")
+        table(equipment_rows(ch))
+        if ch.get("default_skill") == 0:
+            st.error("The weapon gives no basic attack.")
+    with right:
+        rows = bag_rows(ch)
+        st.markdown(f"**Bag** · {ch.get('bag', '?')} slots used · {ch.get('cake_count', 0)} cakes · "
+                    f"{ch.get('gold', '?')} gold")
+        kinds = sorted({r["What it is"] for r in rows})
+        pick = st.multiselect("Show", kinds, default=kinds, key=f"bag_kinds_{ch.get('bot')}") if kinds else []
+        table([r for r in rows if r["What it is"] in pick], height=420)
+
+
+def today_tab(name: str, today: dict, trace: list) -> None:
+    if not today:
+        st.caption("No log for this character yet.")
+        return
+    st.caption(f"From its log for {today.get('day')} (log days run on UTC, so a day starts at 7 PM New York "
+               "time in winter). Same numbers as `manage.py report`.")
+    a, b, c, d, e, f = st.columns(6)
+    a.metric("Online", f"{today.get('online_minutes', 0)} min")
+    b.metric("Levels", today.get("levels", "?"))
+    c.metric("Hunting", f"{(today.get('share') or {}).get('hunt', 0)}%")
+    d.metric("Standing around", f"{today.get('standing_around_pct', 0)}%")
+    e.metric("Deaths", today.get("deaths", 0))
+    f.metric("Stuck", today.get("stuck", 0))
+    g, h, i, j = st.columns(4)
+    g.metric("Grounds hunted", today.get("spots", 0))
+    h.metric("In a party", f"{today.get('party_pct', 0)}%")
+    i.metric("Cakes bought", today.get("cakes_bought", 0))
+    j.metric("Junk stacks sold", today.get("stacks_sold", 0))
+    left, right = st.columns(2)
+    with left:
+        share = today.get("share") or {}
+        if share:
+            st.markdown("**Where the time went (%)**")
+            st.bar_chart({"%": share}, height=220)
+        st.markdown("**Grounds it hunted most (decisions)**")
+        table([{"Ground": k, "Times chosen": n} for k, n in today.get("top_spots") or []])
+    with right:
+        for title, key in (("Skills learned", "learned"), ("Chests opened", "opened"),
+                           ("Career steps done", "career_done"), ("What held it back", "struggles")):
+            items = [x for x in today.get(key) or [] if x]
+            st.markdown(f"**{title}:** " + (", ".join(map(str, items)) if items else "none"))
+        stalls = today.get("stalls") or {}
+        st.markdown("**HP stalls:** " + (", ".join(f"{k} ×{v}" for k, v in stalls.items()) or "none"))
+        orders = dict(today.get("orders") or {})
+        st.markdown("**Your orders:** " + (", ".join(f"{k} {v}" for k, v in orders.items()) or "none"))
+    if trace:
+        st.markdown("**HP and XP over the last few minutes**")
+        x, y = st.columns(2)
+        x.line_chart({"HP %": [r.get("features", {}).get("hp_fraction", 0) * 100 for r in trace]}, height=170)
+        y.line_chart({"XP": [r.get("state", {}).get("xp", 0) for r in trace]}, height=170)
+
+
+def timeline_tab(name: str, rows: list[dict]) -> None:
+    groups = list(EVENT_GROUPS) + ["Other"]
+    a, b = st.columns([3, 2])
+    pick = a.multiselect("Kinds", groups, default=[g for g in groups if g != "Session"], key=f"tl_kinds_{name}")
+    text = b.text_input("Search", key=f"tl_search_{name}", placeholder="e.g. snail, died, town")
+    shown = [r for r in rows if r["Kind"] in pick
+             and (not text or text.casefold() in (r["Event"] + " " + r["What happened"]).casefold())]
+    st.caption(f"{len(shown)} of {len(rows)} events, newest first.")
+    table([{k: v for k, v in r.items() if k != "_key"} for r in shown], height=520,
+          column_config={"What happened": st.column_config.TextColumn(width="large")})
+
+
+def raw_tab(name: str) -> None:
+    n = st.select_slider("Lines", [50, 100, 200, 500], value=200, key=f"raw_n_{name}")
+    lines = raw_log_lines(data, name, n)
+    st.caption(f"The last {len(lines)} lines of {name}'s log, exactly as written (newest at the bottom).")
+    st.code("\n".join(lines) or "(empty)", language="json", line_numbers=True)
+    st.download_button("Download these lines", "\n".join(lines), file_name=f"{name}-log-tail.jsonl")
+
+
+def teach_tab(name: str, ch: dict, events: list, snap: dict) -> None:
+    st.markdown("**Your correction**")
     with st.form(f"feedback_{name}"):
         # Events are named by a stable key from this snapshot, so the one picked is the one
         # saved, whatever the log does meanwhile (review of PR #28, problem 1).
@@ -214,11 +306,11 @@ if names:
     saved_feedback = recent_feedback(data, name)
     if saved_feedback:
         with st.expander(f"Saved owner observations ({len(saved_feedback)} recent)"):
-            st.dataframe([{"Time": r.get("ts"), "Type": r.get("label"), "Status": r.get("status"),
-                           "Observation": r.get("note"), "Event": (r.get("anchor_event") or {}).get("type")}
-                          for r in reversed(saved_feedback)], hide_index=True, width="stretch")
+            table([{"Time": r.get("ts"), "Type": r.get("label"), "Status": r.get("status"),
+                    "Observation": r.get("note"), "Event": (r.get("anchor_event") or {}).get("type")}
+                   for r in reversed(saved_feedback)])
 
-    st.subheader("Guide this character")
+    st.markdown("**Guide this character**")
     ok, manager, _until, _why = read_lease(data / "manager.json")
     can_steer = ok and _age < 10 and manager in OWNER_LEASES
     area_keys = [a.get("key") for a in world.get("areas", {}).get(ch.get("map"), []) if a.get("key")]
@@ -240,4 +332,97 @@ if names:
         (st.success if success else st.error)(message)
         st.caption("Your orders come before the AI and the character's own choice; only survival and the "
                    "server's limits come first. A character refuses an unsafe order; the roster flags it.")
+    acks = read_json(data / "intents" / f"{name}.ack.json")
+    st.markdown("**Answers to your orders**")
+    table([{"Order": k, "Answer": v.get("status"), "Why": v.get("why"), "At": v.get("at")}
+           for k, v in sorted(acks.items(), key=lambda kv: str(kv[1].get("at", "")), reverse=True)
+           if isinstance(v, dict)])
 
+
+def character_view() -> None:
+    name = st.selectbox("Inspect character", names, key="control_room_character")
+    snaps = st.session_state.setdefault("snapshots", {})
+    if st.button("Refresh this character") or name not in snaps:
+        snaps[name] = {"at": time.time(), "state": character_state(data, name),
+                       "events": recent_events(data, name, 80), "trace": recent_trace(data, name, 300),
+                       "timeline": timeline(data, name), "today": character_today(data, name)}
+    snap = snaps[name]
+    ch, events = snap["state"], snap["events"]
+    st.caption(f"Showing {name} as of {datetime.fromtimestamp(snap['at']).strftime('%H:%M:%S')}. "
+               "The roster above keeps updating; press Refresh for this character's latest.")
+    decision = ch.get("decision") or {}
+    cols = st.columns(8)
+    for col, (label, value) in zip(cols, (
+            ("Level", ch.get("level", "?")), ("Class", ch.get("job", "?")),
+            ("HP", f"{ch.get('hp_pct', '?')}%"), ("SP", f"{ch.get('sp_pct', '?')}%"),
+            ("Cakes", ch.get("cake_count", "?")), ("Gold", ch.get("gold", "?")),
+            ("Bag", ch.get("bag", "?")), ("Map", ch.get("map", "?")))):
+        col.metric(label, value)
+    xp, xp_next = ch.get("xp"), ch.get("xp_next")
+    if isinstance(xp, (int, float)) and isinstance(xp_next, (int, float)) and xp_next > 0:
+        st.progress(min(1.0, xp / xp_next), text=f"XP {xp:,} / {xp_next:,}")
+    flags = alerts(name, ch, events, read_json(data / "intents" / f"{name}.ack.json"),
+                   st.session_state.setdefault("alert_watch", {}), time.time())
+    if flags:
+        st.error(" · ".join(flags))
+    st.markdown(f"**Now:** {decision.get('activity', 'unknown')}"
+                + (f" at **{decision['spot']}**" if decision.get("spot") else "")
+                + f" — {decision.get('reason', 'no reason recorded')}")
+    orders = ch.get("intents") or []
+    st.caption(f"Target: {ch.get('target') or 'none'} · Party: {', '.join(ch.get('party') or []) or 'solo'}"
+               + (" · Active orders: " + "; ".join(f"{i.get('source')}: {i.get('verb')} {i.get('args') or ''}"
+                                                    for i in orders) if orders else ""))
+    tabs = st.tabs(["Who", "Stats & skills", "Equipment & bag", "Today", "Timeline", "Raw log", "Teach & guide"])
+    with tabs[0]:
+        who_tab(name, ch)
+    with tabs[1]:
+        stats_tab(ch)
+    with tabs[2]:
+        gear_tab(ch)
+    with tabs[3]:
+        today_tab(name, snap["today"], snap["trace"])
+    with tabs[4]:
+        timeline_tab(name, snap["timeline"])
+    with tabs[5]:
+        raw_tab(name)
+    with tabs[6]:
+        teach_tab(name, ch, events, snap)
+
+
+def map_view() -> None:
+    import altair as alt
+    maps = sorted({b.get("map") for b in world.get("online", []) if b.get("map")}
+                  | set((world.get("areas") or {}).keys()))
+    if not maps:
+        st.caption("No maps reported yet.")
+        return
+    chosen = st.selectbox("Map", maps, key="map_choice")
+    grounds, people = map_points(data, world, chosen)
+    layers = []
+    if grounds:
+        layers.append(alt.Chart(alt.Data(values=grounds)).mark_square(size=160, opacity=0.35, color="#888").encode(
+            x=alt.X("x:Q", title=None), y=alt.Y("y:Q", title=None, scale=alt.Scale(reverse=True)),
+            tooltip=["label:N", "key:N", "spawns:Q"]))
+        layers.append(alt.Chart(alt.Data(values=grounds)).mark_text(dy=-12, fontSize=10, color="#666").encode(
+            x="x:Q", y=alt.Y("y:Q", scale=alt.Scale(reverse=True)), text="label:N"))
+    if people:
+        layers.append(alt.Chart(alt.Data(values=people)).mark_circle(size=90).encode(
+            x="x:Q", y=alt.Y("y:Q", scale=alt.Scale(reverse=True)), color=alt.Color("activity:N"),
+            tooltip=["label:N", "level:Q", "activity:N", "spot:N"]))
+    if layers:
+        st.altair_chart(alt.layer(*layers).properties(height=560).interactive(), use_container_width=True)
+    st.caption("Grey squares are hunting grounds, dots are characters (colour = what they are doing). "
+               "Scroll to zoom, drag to pan, hover for details. Positions are as of the last page refresh.")
+    here = {}
+    for p in people:
+        here.setdefault(p.get("spot"), []).append(p["label"])
+    table([{"Ground": g["label"], "Key": g["key"], "Characters there": ", ".join(here.get(g["key"], []))}
+           for g in sorted(grounds, key=lambda g: g.get("level") or 0)])
+
+
+if names:
+    character_tab, map_tab = st.tabs(["Character", "Map"])
+    with character_tab:
+        character_view()
+    with map_tab:
+        map_view()
