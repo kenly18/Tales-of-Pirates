@@ -31,6 +31,7 @@ from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, 
 from .selfcare import SelfCare
 from .live_cake_buyer import LiveCakeBuyer
 from .live_items import CLASS_QUEST_ITEMS
+from .owner_rules import OwnerRules
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
 EMERGENCY_RETURN_RETRY = 60.0
@@ -166,6 +167,11 @@ class LiveCharacter(PartyMember):
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
         self.cake_buyer = LiveCakeBuyer(conn, log=log, event=self._event)
+        # The owner's item rules from the Control Room (owner-rules/items.json, re-read live).
+        self.owner_rules = OwnerRules(data_dir)
+        conn.owner_rules = self.owner_rules
+        if getattr(conn, "item_policy", None) is not None:
+            conn.item_policy.owner_rules = self.owner_rules
         self.career = load_career(data_dir, self.name)
         self.level_phase = level_phase
         if self.knowledge is not None:

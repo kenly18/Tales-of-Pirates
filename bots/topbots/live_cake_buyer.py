@@ -56,11 +56,18 @@ class LiveCakeBuyer:
         if policy is None or table is None or not hasattr(c, "bag_slots"):
             return []
         keep = dict(getattr(c, "keep_items", None) or {})     # item ID -> how many to keep
+        rules = getattr(c, "owner_rules", None)                 # the owner's Junk / Always keep
         out = []
         for grid, (item_id, count) in sorted(c.bag_slots().items()):
             item = table.get(item_id)
             if item is None or count <= 0 or item_id == CAKE_ID or not item.tradable:
                 continue
+            rule = rules.item_rule(item_id) if rules is not None else None
+            if rule == "keep":
+                continue                          # the owner said always keep it
+            if rule == "junk":
+                out.append((item.price * count, int(grid), item_id, min(int(count), 255), item.name))
+                continue                          # the owner said it is junk: sell it all
             if policy.judge(item_id, me).action != "sell":
                 continue
             if item.kind == "weapon" and self._needs_a_weapon(item_id):

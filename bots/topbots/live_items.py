@@ -202,9 +202,16 @@ class LiveAppraiser:
                 table, Path(resource_dir) / "script")
 
     def safe_to_discard(self, item_id: int) -> bool:
-        """Only delete cheap, explicitly deletable general drops unused by mission scripts."""
+        """Only delete cheap, explicitly deletable general drops unused by mission scripts,
+        or anything deletable the owner marked as junk (never what the owner said to keep)."""
         item = self.table.get(int(item_id))
-        if item is None or not self._script_refs_known:
+        rules = getattr(self, "owner_rules", None)
+        rule = rules.item_rule(item_id) if rules is not None else None
+        if item is None or rule == "keep":
+            return False
+        if rule == "junk":
+            return bool(item.deletable)
+        if not self._script_refs_known:
             return False
         if item.type not in GENERAL_TYPES or not item.deletable or not (1 <= item.price <= 50):
             return False
