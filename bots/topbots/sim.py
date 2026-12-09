@@ -482,6 +482,7 @@ class SimConnection:
     def go_to_town(self):
         _, tx, ty, _ = K.TOWN
         self.move_to(tx + self.w.rng.uniform(-4, 4), ty + self.w.rng.uniform(-4, 4))
+        return True
 
     def revive(self):
         c, w = self.c, self.w

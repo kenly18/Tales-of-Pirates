@@ -391,14 +391,57 @@ class SellingJunk(unittest.TestCase):
         self.assertEqual(len(conn.sales), 2)
         self.assertIn(("buy", CAKE_ID, CAKE_TARGET), conn.sent)
 
-    def test_materials_a_mission_names_or_unknown_scripts_are_not_sold(self):
-        for refs_known, refs in ((True, (4396,)), (False, ())):
+    def test_monster_junk_sells_even_when_a_mission_script_contains_its_id(self):
+        # Live run 2026-12-09: any material whose ID appeared in a mission script as any number
+        # was kept, so nothing sold and 27 of 50 bags stayed full for two hours.
+        for refs_known, refs in ((True, (4396, 4422)), (False, ())):
             conn = self._conn(cakes=20, bag={0: (4396, 9), 1: (4422, 2)}, refs_known=refs_known, refs=refs)
-            buyer = LiveCakeBuyer(conn, log=lambda *_: None)
-            _run(buyer, seconds=120)
-            self.assertNotIn(0, [g for g, _n in conn.sales])
-            if not refs_known:
-                self.assertEqual(conn.sales, [], "without the mission scripts no material is sold")
+            _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+            self.assertEqual(sorted(g for g, _n in conn.sales), [0, 1])
+
+    def test_my_class_quest_item_is_kept_and_only_the_surplus_sells(self):
+        conn = self._conn(cakes=20, bag={0: (1678, 5), 1: (4396, 9)})
+        conn.items.items[1678] = _item(1678, "Cashmere", price=12)
+        conn.keep_items = {1678: 3}                                  # a future Swordsman
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertIn((0, 2), conn.sales, "only the 2 Cashmere above the quest's 3 are sold")
+        self.assertEqual(conn.slots.get(0), (1678, 3))
+
+    def test_keys_tokens_and_manuals_are_never_sold(self):
+        conn = self._conn(cakes=20, bag={0: (444, 1), 1: (445, 1), 2: (4396, 9)})
+        conn.items.items[444] = _item(444, "Tier 1 Promotion Manual", price=320)
+        conn.items.items[445] = _item(445, "Ticket Manual", price=320)
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertEqual([g for g, _n in conn.sales], [2])
+
+    def test_far_from_ditto_a_ticket_to_argent_is_used_once_then_the_rest_is_walked(self):
+        # Live run 2026-12-09: town trips looked only for the Old Ticket while every character
+        # carried ten Tickets to Argent, and they all "failed".
+        conn = self._conn(cakes=20, bag={0: (4396, 9)})
+        conn.me_.x, conn.me_.y = VENDOR.x - 60_000, VENDOR.y + 30_000
+        rides = []
+
+        def go_to_town():
+            rides.append(1)
+            conn.me_.x, conn.me_.y = VENDOR.x + 1_500, VENDOR.y + 900     # Argent's landing spot
+            return True
+        conn.go_to_town = go_to_town
+        events = []
+        _run(LiveCakeBuyer(conn, log=lambda *_: None, event=lambda k, **f: events.append(k)), seconds=120)
+        self.assertEqual(len(rides), 1)
+        self.assertIn("town_ticket", events)
+        self.assertEqual([g for g, _n in conn.sales], [0])
+
+    def test_without_a_ticket_or_close_by_it_simply_walks(self):
+        conn = self._conn(cakes=20, bag={0: (4396, 9)})
+        conn.me_.x, conn.me_.y = VENDOR.x - 60_000, VENDOR.y
+        conn.go_to_town = lambda: False                              # no ticket, or HP under half
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertEqual([g for g, _n in conn.sales], [0])
+        near = self._conn(cakes=20, bag={0: (4396, 9)})
+        near.me_.x, near.me_.y = VENDOR.x + 2_000, VENDOR.y
+        near.go_to_town = lambda: self.fail("a ticket was used right next to Ditto")
+        _run(LiveCakeBuyer(near, log=lambda *_: None), seconds=120)
 
     def test_a_bag_with_room_and_enough_cakes_never_visits(self):
         conn = self._conn(cakes=20, bag={0: (4396, 9)}, free=5)

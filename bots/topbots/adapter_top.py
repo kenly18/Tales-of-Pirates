@@ -1649,8 +1649,32 @@ class TopConnection:
             raise ValueError("only the universal poses 18-22 are verified for every character")
         self._begin_action(ACTION_FACE, struct.pack(">hh", self._facing, pose))
 
-    def go_to_town(self) -> None:
-        self.return_to_spawn()
+    # Town tickets the server's Ticket System accepts (variable.lua TicketSys.Ticket):
+    # 4602 Ticket to Argent -> MoveCity("Argent City"); 3141 Old Ticket -> the last spawn point.
+    TOWN_TICKETS = (4602, 3141)
+
+    def go_to_town(self) -> bool:
+        """Teleport to Argent with a ticket; True when one was used.
+
+        Live run 2026-12-09: this returned nothing, so every town trip was logged as failed,
+        and it only looked for the Old Ticket while each character carried ten Tickets to
+        Argent. The server refuses any ticket below half HP or SP, in a boat, or in Chaos
+        Argent and Prison Island (ItemEffect.lua Ticket()), so those are not even tried.
+        """
+        me = self.me()
+        if me.max_hp and me.hp < 0.5 * me.max_hp:
+            return False
+        if me.max_sp and me.sp < 0.5 * me.max_sp:
+            return False
+        if str(self.map_name).casefold() in ("garner2", "prisonisland"):
+            return False
+        for ticket_id in self.TOWN_TICKETS:
+            record = self.items.get(ticket_id) if len(self.items) else None
+            if record is None or record.type != 36:
+                continue
+            if self.use_item(ticket_id):
+                return True
+        return False
 
     def revive(self) -> None:
         self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY

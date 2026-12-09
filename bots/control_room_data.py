@@ -293,12 +293,14 @@ BAG_TAG_WORDS = {"chest": "chest (to open)", "book": "skill book", "safe junk": 
                  "cake": "cake (food)", "other": "keep"}
 
 
-def bag_rows(state: dict, cake_id: int = 10000) -> list[dict]:
+def bag_rows(state: dict, cake_id: int = 10000, rules: dict | None = None) -> list[dict]:
     rows = []
     for b in state.get("bag_items") or []:
         tag = "cake" if b.get("id") == cake_id else b.get("tag", "other")
+        rule = (rules or {}).get(b.get("id"), {}).get("rule")
         rows.append({"Slot": b.get("slot"), "Item": b.get("name"), "Count": b.get("count"),
-                     "What it is": BAG_TAG_WORDS.get(tag, tag), "ID": b.get("id")})
+                     "What it is": BAG_TAG_WORDS.get(tag, tag),
+                     "Your rule": {"junk": "Junk", "keep": "Keep"}.get(rule, ""), "ID": b.get("id")})
     return rows
 
 
@@ -461,3 +463,49 @@ def map_points(data_dir: Path, world: dict, map_name: str) -> tuple[list[dict], 
             people.append({"x": pos[0], "y": pos[1], "label": b["bot"], "level": b.get("level"),
                            "activity": b.get("activity"), "spot": (st.get("decision") or {}).get("spot")})
     return grounds, people
+
+
+# ================================================================ owner item rules
+# The owner marks an item Junk or Always keep for every character (topbots/owner_rules.py reads
+# the same file while the bots play, so a rule takes effect within a minute, no restart).
+ITEM_RULE_WORDS = {"junk": "Junk: sell it (or drop it if it can't be sold)",
+                   "keep": "Always keep", None: "No rule (the bots decide)"}
+
+
+def item_rules_path(data_dir: Path) -> Path:
+    return data_dir / "owner-rules" / "items.json"
+
+
+def read_item_rules(data_dir: Path) -> dict[int, dict]:
+    data = read_json(item_rules_path(data_dir))
+    out = {}
+    for key, entry in (data.get("items") or {}).items():
+        if str(key).isdigit() and isinstance(entry, dict) and entry.get("rule") in ("junk", "keep"):
+            out[int(key)] = entry
+    return out
+
+
+def set_item_rule(data_dir: Path, item_id: int, item_name: str, rule: str | None,
+                  why: str, by: str) -> dict:
+    """Save (or with rule None, remove) the owner's rule for one item, and log it as a lesson."""
+    if rule not in ("junk", "keep", None):
+        raise ValueError("an item rule is junk, keep or none")
+    path = item_rules_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = read_json(path)
+    items = dict(data.get("items") or {})
+    entry = {"rule": rule, "name": str(item_name)[:80], "why": str(why).strip()[:300],
+             "by": str(by)[:40], "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    if rule is None:
+        items.pop(str(int(item_id)), None)
+    else:
+        items[str(int(item_id))] = entry
+    tmp = path.with_suffix(f".{uuid.uuid4().hex[:8]}.tmp")
+    tmp.write_text(json.dumps({"items": items}, indent=1, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)                                     # the bots never read a half-written file
+    lessons = data_dir / "owner-feedback"
+    lessons.mkdir(parents=True, exist_ok=True)
+    with (lessons / "_item_rules.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"id": uuid.uuid4().hex[:12], "status": "new", "label": "inventory",
+                                 "item": int(item_id), **entry}, ensure_ascii=False) + "\n")
+    return entry

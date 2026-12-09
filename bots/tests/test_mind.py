@@ -144,6 +144,44 @@ class MindTests(unittest.TestCase):
         self.assertEqual(d.spot, "garner:snail")
         self.assertIn("Kenly's order refused", d.reason)
 
+    def test_a_kind_of_monster_is_new_only_once_and_the_nearest_is_visited(self):
+        # Live run 2026-12-09: each of 44 Little Squirt spots was a "new place" and the farthest
+        # was picked; three level-1 explorers never hunted in two hours and died 7-8 times each.
+        squirts = [SpotView(f"garner:littlesquirt:{i}", "Little Squirt", 3, 1000 * i, 0,
+                            distance=1000.0 * i) for i in range(1, 8)]
+        m = mind(immersion=0.95, achievement=0.3, caution=0.6)
+        m.memory.spot("garner:littlesquirt:1").visits = 1          # hunted one Squirt spot
+        d = m.decide(sit(level=4, spots=squirts))
+        self.assertEqual(d.activity, "hunt", "every Squirt spot is the same kind: nothing new")
+        snail = SpotView("garner:seasnail:3", "Sea Snail", 5, 0, 9000, distance=9000)
+        far_snail = SpotView("garner:seasnail:9", "Sea Snail", 5, 0, 90000, distance=90000)
+        m2 = mind(immersion=0.95, achievement=0.2, caution=0.6)
+        m2.memory.spot("garner:littlesquirt:1").visits = 1
+        for seed in range(10):                       # long at one spot: bored, so curious
+            m2.rng = random.Random(seed)
+            d = m2.decide(sit(level=4, spots=squirts + [far_snail, snail], spot_seconds=10_000))
+            self.assertEqual((d.activity, d.spot), ("explore", "garner:seasnail:3"),
+                             "the nearest new kind, not the farthest")
+            m2.current = None
+
+    def test_explorers_never_explore_ground_that_is_too_strong(self):
+        crab = SpotView("garner:armoredcrab:8", "Armored Crab", 15, 0, 5000, distance=5000)
+        squirt = SpotView("garner:littlesquirt:1", "Little Squirt", 3, 0, 1000, distance=1000)
+        m = mind(immersion=1.0, achievement=0.1, caution=0.6)
+        m.memory.spot(squirt.key).visits = 1
+        for _ in range(20):
+            d = m.decide(sit(level=1, spots=[squirt, crab]))
+            self.assertNotEqual(d.spot, crab.key, "a level-1 went exploring level-15 Crab ground")
+
+    def test_only_the_odd_one_out_leaves_a_party_whose_levels_spread_too_far(self):
+        def leaves(level, others):
+            party = [Mate(f"m{i}", lv, 90, 500) for i, lv in enumerate(others)]
+            return mind().wants_to_leave(sit(level=level, party=party))[0]
+        self.assertTrue(leaves(9, [14, 15, 17, 17]), "the level 9 is the odd one out")
+        self.assertFalse(leaves(17, [9, 14, 15, 17]), "the 17s stay with the 14 and 15")
+        self.assertFalse(leaves(15, [9, 14, 17, 17]))
+        self.assertFalse(leaves(12, [14, 15, 16, 17]), "a spread of 5 is a normal party")
+
     def test_expired_intents_are_dropped(self):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "x", "owner", expires=50))

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from control_room_data import (EVENT_GROUPS, alerts, bag_rows, character_state, character_today,
+from control_room_data import (EVENT_GROUPS, ITEM_RULE_WORDS, alerts, bag_rows, read_item_rules, set_item_rule, character_state, character_today,
                                equipment_rows, event_key, event_label, map_points, personality_words,
                                raw_log_lines, read_json, recent_events, recent_feedback, recent_trace,
                                record_feedback, skill_rows, timeline, world_state)
@@ -214,12 +214,48 @@ def gear_tab(ch: dict) -> None:
         if ch.get("default_skill") == 0:
             st.error("The weapon gives no basic attack.")
     with right:
-        rows = bag_rows(ch)
+        rules = read_item_rules(data)
+        rows = bag_rows(ch, rules=rules)
         st.markdown(f"**Bag** · {ch.get('bag', '?')} slots used · {ch.get('cake_count', 0)} cakes · "
                     f"{ch.get('gold', '?')} gold")
         kinds = sorted({r["What it is"] for r in rows})
         pick = st.multiselect("Show", kinds, default=kinds, key=f"bag_kinds_{ch.get('bot')}") if kinds else []
         table([r for r in rows if r["What it is"] in pick], height=420)
+    item_rules_panel(ch, rules)
+
+
+def item_rules_panel(ch: dict, rules: dict) -> None:
+    """Teach every character what to do with an item (owner-rules/items.json, read live)."""
+    st.markdown("**Teach: what should every character do with these items?**")
+    bag = {r["ID"]: r["Item"] for r in bag_rows(ch) if r.get("ID") is not None}
+    choices = sorted(set(bag) | set(rules), key=lambda i: str(bag.get(i) or rules.get(i, {}).get("name", i)))
+    if not choices:
+        st.caption("Nothing in this bag yet.")
+        return
+    with st.form(f"item_rules_{ch.get('bot')}"):
+        picked = st.multiselect(
+            "Items", choices,
+            format_func=lambda i: f"{bag.get(i) or rules.get(i, {}).get('name', i)} (#{i})"
+                                  + (f" · now {rules[i]['rule']}" if i in rules else ""))
+        rule = st.radio("Rule for every character", ["junk", "keep", None], horizontal=True,
+                        format_func=lambda r: ITEM_RULE_WORDS[r])
+        why = st.text_input("Why? (it helps us fix the general rule, not just this item)", max_chars=300)
+        saved = st.form_submit_button("Save rule")
+    if saved:
+        if not picked:
+            st.error("Pick at least one item.")
+        elif rule is not None and not why.strip():
+            st.error("Say why, so the fix can cover items like it too.")
+        else:
+            for item_id in picked:
+                set_item_rule(data, item_id, bag.get(item_id) or rules.get(item_id, {}).get("name", ""),
+                              rule, why, OWNER)
+            st.success(f"Saved for every character: {', '.join(bag.get(i) or str(i) for i in picked)} → "
+                       f"{ITEM_RULE_WORDS[rule]}. They follow it within a minute.")
+    if rules:
+        with st.expander(f"All your item rules ({len(rules)})"):
+            table([{"Item": r.get("name"), "ID": i, "Rule": ITEM_RULE_WORDS[r.get("rule")], "Why": r.get("why"),
+                    "By": r.get("by"), "When": r.get("at")} for i, r in sorted(rules.items())])
 
 
 def today_tab(name: str, today: dict, trace: list) -> None:
