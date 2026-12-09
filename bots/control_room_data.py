@@ -6,7 +6,7 @@ import json
 import math
 import re
 import uuid
-from collections import deque
+from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -129,8 +129,8 @@ def event_key(event: dict) -> str:
 
 
 def event_label(event: dict) -> str:
-    detail = event.get("reason") or event.get("why") or event.get("spot") or event.get("status") or ""
-    return f"{event.get('ts', '')[11:19]} · {event.get('type', '')} · {detail}"[:140]
+    t = local_time(event.get("ts"))
+    return f"{t.strftime('%H:%M:%S') if t else ''} · {event.get('type', '')} · {describe_event(event)}"[:140]
 
 
 # ---------------------------------------------------------------- red flags
@@ -230,3 +230,234 @@ def alerts(name: str, state: dict, events: list[dict], acks: dict, watch: dict, 
             out.append(f"ORDER REJECTED: {str(ack.get('why', ''))[:60]}")
             break
     return out
+
+
+# ================================================================ the full character view
+# Everything below is for reading and showing; it never changes a character.
+
+TRAIT_WORDS = {
+    # trait: (low words, high words)
+    "achievement": ("doesn't care much about levelling fast", "wants to level fast and hunt efficiently"),
+    "social": ("likes playing alone", "likes company and parties"),
+    "immersion": ("sticks to grounds it knows", "likes exploring new grounds"),
+    "caution": ("takes risks", "plays it safe and backs off early"),
+    "aggression": ("prefers easy monsters", "picks fights with strong monsters"),
+    "chattiness": ("rarely talks", "talks a lot"),
+    "patience": ("gets bored of a spot quickly", "stays at a spot a long time"),
+}
+
+
+def personality_words(traits: dict | None) -> list[str]:
+    """The traits as sentences a person reads, strongest first ("very" from 0.8 / 0.2)."""
+    out = []
+    for trait, value in sorted((traits or {}).items(), key=lambda kv: -abs(kv[1] - 0.5) if isinstance(kv[1], (int, float)) else 0):
+        words = TRAIT_WORDS.get(trait)
+        if words is None or not isinstance(value, (int, float)):
+            continue
+        if 0.4 <= value <= 0.6:
+            continue                                    # middling: nothing to say
+        text = words[1] if value > 0.5 else words[0]
+        strong = value >= 0.8 or value <= 0.2
+        out.append(("Strongly: " if strong else "") + text + f" ({value:.2f})")
+    return out
+
+
+# Equipment slots as the game numbers them (live_progress.GEAR_SLOTS and the client's slot list).
+SLOT_NAMES = {0: "Head", 1: "Face", 2: "Body", 3: "Gloves", 4: "Shoes", 5: "Necklace",
+              6: "Left hand", 7: "Ring 1", 8: "Ring 2", 9: "Right hand"}
+
+
+def slot_name(slot) -> str:
+    try:
+        return SLOT_NAMES.get(int(slot), f"Slot {slot}")
+    except (TypeError, ValueError):
+        return str(slot)
+
+
+def skill_rows(state: dict) -> list[dict]:
+    rows = []
+    for s in state.get("skills") or []:
+        top = s.get("max")
+        rows.append({"Skill": s.get("name", s.get("id")),
+                     "Level": f"{s.get('level')} / {top}" if top else s.get("level"),
+                     "Maxed": bool(top) and s.get("level") == top, "ID": s.get("id")})
+    return rows
+
+
+def equipment_rows(state: dict) -> list[dict]:
+    return [{"Slot": slot_name(e.get("slot")), "Item": e.get("name"), "ID": e.get("id")}
+            for e in state.get("equipment") or []]
+
+
+BAG_TAG_WORDS = {"chest": "chest (to open)", "book": "skill book", "safe junk": "junk (sells)",
+                 "cake": "cake (food)", "other": "keep"}
+
+
+def bag_rows(state: dict, cake_id: int = 10000) -> list[dict]:
+    rows = []
+    for b in state.get("bag_items") or []:
+        tag = "cake" if b.get("id") == cake_id else b.get("tag", "other")
+        rows.append({"Slot": b.get("slot"), "Item": b.get("name"), "Count": b.get("count"),
+                     "What it is": BAG_TAG_WORDS.get(tag, tag), "ID": b.get("id")})
+    return rows
+
+
+# ---------------------------------------------------------------- the timeline
+EVENT_GROUPS = {
+    "Decisions": {"decision", "move", "intent", "character_ai_plan", "career"},
+    "Fights and danger": {"death", "potion_stalled", "hurt_revive_attempt", "hurt_step_away",
+                          "hurt_walk_to_town", "stuck_hurt", "emergency_town", "emergency_town_arrived",
+                          "emergency_town_retry", "emergency_town_no_progress"},
+    "Stuck and problems": {"stuck", "town_return_failed", "struggle", "cake_restock_failed",
+                           "character_ai_error", "ai_unavailable", "rl_trace_error", "rl_shadow_error",
+                           "forsaken_entry_path_failed", "forsaken_entry_unseen", "invite_skipped_offline"},
+    "Town and items": {"town", "cake_restocked", "sold_junk", "bag_cleanup", "learned", "opened"},
+    "Party": {"party_plan", "party_join", "party_leave", "party_end", "invite", "invite_sent"},
+    "Session": {"login", "logout", "manager", "supervisor_lost", "ai_back", "forsaken_entry_wait",
+                "forsaken_entry_move"},
+}
+_GROUP_OF = {t: g for g, types in EVENT_GROUPS.items() for t in types}
+_SKIP_FIELDS = {"ts", "type", "bot", "_t", "schema", "votes"}
+
+
+def local_time(ts) -> datetime | None:
+    """A log time (UTC) as this PC's local time."""
+    try:
+        t = datetime.fromisoformat(str(ts))
+    except ValueError:
+        return None
+    return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone()
+
+
+def event_group(kind: str) -> str:
+    if kind in _GROUP_OF:
+        return _GROUP_OF[kind]
+    return "Fights and danger" if kind.startswith("hurt_") else "Other"
+
+
+def describe_event(e: dict) -> str:
+    """One readable line for any event, with its most useful fields first."""
+    kind = e.get("type", "")
+    if kind == "decision":
+        where = f" at {e['spot']}" if e.get("spot") else ""
+        return f"{e.get('activity', '?')}{where}: {e.get('reason', '')}"
+    if kind == "move":
+        return f"walking to {e.get('to')} ({e.get('why', '')})"
+    if kind == "death":
+        return f"died at {e.get('area')} (level {e.get('level')})"
+    if kind == "intent":
+        return f"order #{e.get('seq')} {e.get('status')}: {e.get('why', '')}"
+    if kind == "sold_junk":
+        return f"sold {e.get('stacks')} stacks: {', '.join(e.get('items') or [])}"
+    if kind == "cake_restocked":
+        return f"bought {e.get('count')} cakes"
+    if kind == "learned":
+        return f"learned from {e.get('book')}"
+    if kind == "opened":
+        return f"opened {e.get('chest')}"
+    if kind == "career":
+        return f"{e.get('step')}: {e.get('status')} {e.get('why') or ''}".strip()
+    if kind == "party_plan":
+        was = f" (was {e['previous']})" if e.get("previous") else ""
+        return f"party will hunt {e.get('spot')}{was}: {e.get('reason', '')}"
+    if kind == "invite_sent":
+        return f"invited {e.get('guest')} to the party"
+    if kind == "party_join":
+        return "joined a party: " + ", ".join(e.get("members") or [])
+    if kind == "party_leave":
+        return f"left the party: {e.get('reason', '')}"
+    if kind == "town":
+        return f"heading to town: {e.get('reason', '')}" + ("" if e.get("return_started", True) else " (no way back found)")
+    if kind == "stuck":
+        return f"stuck on the way to {e.get('spot')} ({e.get('distance')} away)"
+    if kind == "struggle":
+        return e.get("detail") or f"{e.get('what')}: {e.get('name', '')} {e.get('why', '')}".strip()
+    rest = [f"{k}={v}" for k, v in e.items() if k not in _SKIP_FIELDS and v not in (None, "", [], {})]
+    return ", ".join(rest)[:300]
+
+
+def timeline(data_dir: Path, name: str, limit: int = 1000) -> list[dict]:
+    """The character's events, newest first, ready for a table (looks back about 2 MB of log)."""
+    rows = []
+    for e in reversed(recent_events(data_dir, name, limit, tail_bytes=2_097_152)):
+        kind = e.get("type", "")
+        t = local_time(e.get("ts"))
+        rows.append({"Time": t.strftime("%H:%M:%S") if t else "", "Date": t.strftime("%a %b %d") if t else "",
+                     "Kind": event_group(kind), "Event": kind, "What happened": describe_event(e),
+                     "_key": event_key(e)})
+    return rows
+
+
+def raw_log_lines(data_dir: Path, name: str, lines: int = 200) -> list[str]:
+    """The last log lines exactly as written, for when the summary isn't enough."""
+    out: deque[str] = deque(maxlen=lines)
+    for path in sorted((data_dir / "logs").glob(f"{_name(name)}-*.jsonl"))[-2:]:
+        try:
+            with path.open("rb") as handle:
+                start = max(0, path.stat().st_size - 1_048_576)
+                handle.seek(start)
+                if start:
+                    handle.readline()
+                for line in handle:
+                    text = line.decode("utf-8", errors="replace").rstrip()
+                    if f'"bot": "{name}"' in text or f'"bot":"{name}"' in text:
+                        out.append(text)
+        except OSError:
+            continue
+    return list(out)
+
+
+# ---------------------------------------------------------------- today
+def character_today(data_dir: Path, name: str, day: str | None = None) -> dict:
+    """What this character did on one day (default: the newest log day), from its own log.
+
+    Uses topbots.report.character_report, the same numbers as `manage.py report`, plus what it
+    sold, bought and learned.
+    """
+    from topbots.report import character_report
+    files = sorted((data_dir / "logs").glob(f"{_name(name)}-*.jsonl"))
+    if day is not None:
+        files = [f for f in files if f.stem.endswith(day.replace("-", ""))]
+    if not files:
+        return {}
+    rows = []
+    for line in files[-1].read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            row = json.loads(line)
+            row["_t"] = datetime.fromisoformat(row["ts"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if row.get("bot") == name:
+            rows.append(row)
+    rows.sort(key=lambda r: r["_t"])
+    report = character_report(rows)
+    if not report:
+        return {}
+    stamp = files[-1].stem.rsplit("-", 1)[-1]
+    report["day"] = f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:]}" if len(stamp) == 8 else stamp
+    report["deaths"] = sum(r["type"] == "death" for r in rows)
+    report["cakes_bought"] = sum(int(r.get("count") or 0) for r in rows if r["type"] == "cake_restocked")
+    report["stacks_sold"] = sum(int(r.get("stacks") or 0) for r in rows if r["type"] == "sold_junk")
+    report["orders"] = Counter(str(r.get("status")) for r in rows if r["type"] == "intent")
+    spots = Counter(r.get("spot") for r in rows if r["type"] == "decision" and r.get("activity") == "hunt"
+                    and r.get("spot"))
+    report["top_spots"] = spots.most_common(5)
+    return report
+
+
+# ---------------------------------------------------------------- the map
+def map_points(data_dir: Path, world: dict, map_name: str) -> tuple[list[dict], list[dict]]:
+    """(hunting grounds, characters) on one map, in game coordinates."""
+    grounds = [{"x": a.get("x"), "y": a.get("y"), "label": f"{a.get('monster')} lv{a.get('level')}",
+                "key": a.get("key"), "level": a.get("level"), "spawns": a.get("spawns")}
+               for a in (world.get("areas") or {}).get(map_name, []) if a.get("x") is not None]
+    people = []
+    for b in world.get("online", []):
+        if b.get("map") != map_name or not b.get("bot"):
+            continue
+        st = character_state(data_dir, b["bot"])
+        pos = st.get("position")
+        if isinstance(pos, list) and len(pos) == 2:
+            people.append({"x": pos[0], "y": pos[1], "label": b["bot"], "level": b.get("level"),
+                           "activity": b.get("activity"), "spot": (st.get("decision") or {}).get("spot")})
+    return grounds, people
