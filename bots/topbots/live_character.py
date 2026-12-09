@@ -30,6 +30,7 @@ from .career import LEVEL_GOAL, load_career, save_career
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 from .live_cake_buyer import LiveCakeBuyer
+from .live_promoter import LivePromoter
 from .live_items import CLASS_QUEST_ITEMS
 from .owner_rules import OwnerRules
 
@@ -38,6 +39,7 @@ EMERGENCY_RETURN_RETRY = 60.0
 EMERGENCY_RETURN_MAX_ATTEMPTS = 2
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
+TRASH_AT_FREE = 2         # free bag slots at or below this: trash a junk stack
 SPOT_LEVELS_BELOW = 12    # ground this far under my (or my weakest mate's) level is not considered
 SPOT_LEVELS_ABOVE = 10    # nor ground this far above mine
 ARRIVED = 700             # "at the area" radius
@@ -167,6 +169,8 @@ class LiveCharacter(PartyMember):
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
         self.cake_buyer = LiveCakeBuyer(conn, log=log, event=self._event)
+        self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
+        self.next_trash = 0.0
         # The owner's item rules from the Control Room (owner-rules/items.json, re-read live).
         self.owner_rules = OwnerRules(data_dir)
         conn.owner_rules = self.owner_rules
@@ -267,6 +271,8 @@ class LiveCharacter(PartyMember):
         job = c.job_id() if hasattr(c, "job_id") else 0
         # Keep what my own class quest asks for (and only that); the shop sells the rest.
         c.keep_items = dict(CLASS_QUEST_ITEMS.get(self.career.first_class, {})) if not job else {}
+        if getattr(c, "item_policy", None) is not None:
+            c.item_policy.keep_items = c.keep_items
         changes = self.career.update(self.knowledge, level=me.level, job=job,
                                      bag=dict(getattr(me, "bag_ids", None) or {}),
                                      skills=dict(c.skill_levels()), selfcare=self.selfcare)
@@ -405,6 +411,10 @@ class LiveCharacter(PartyMember):
         if self._self_care(now):
             return
         retreating = self.decision is not None and self.decision.activity == "retreat"
+        if self._trash_junk(now, busy=self._in_fight() or retreating):
+            return
+        if self.promoter.step(now, in_fight=self._in_fight() or retreating):
+            return
         if self.cake_buyer.step(now, in_fight=self._in_fight() or retreating):
             return
         if self._travel_to_forsaken_city(now):
@@ -421,6 +431,30 @@ class LiveCharacter(PartyMember):
                    "town": self._do_town, "explore": self._do_explore,
                    "socialize": self._do_socialize}.get(d.activity, self._do_rest)
         handler(now)
+
+    def _trash_junk(self, now: float, busy: bool) -> bool:
+        """Bag nearly full (or a chest waiting for room): drop one junk stack on the spot.
+
+        Owner 2026-12-09: junk can be trashed instead of sold, which saves the trip to Ditto.
+        One stack every couple of seconds, out of a fight, cheapest first (discard_candidate).
+        """
+        me = self.conn.me()
+        if busy or not getattr(me, "bag_known", False) or now < self.next_trash:
+            return False
+        free = me.bag_free()
+        wanted = max(TRASH_AT_FREE, int(getattr(self.conn, "wanted_free_slots", 0) or 0))
+        if free > TRASH_AT_FREE and free >= wanted:
+            return False
+        discard = getattr(self.conn, "discard_one_safe_stack", None)
+        if not callable(discard):
+            return False
+        self.next_trash = now + 2.0
+        ok, name = discard()
+        if not ok:
+            self.next_trash = now + 30.0              # nothing left that may be trashed
+            return False
+        self._event("trashed", item=name, free=free)
+        return True
 
     def _cancel_forsaken_route(self, stop_action: bool = True) -> None:
         if stop_action and self.forsaken_route_active:

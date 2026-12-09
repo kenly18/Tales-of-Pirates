@@ -211,6 +211,12 @@ class LiveAppraiser:
             return False
         if rule == "junk":
             return bool(item.deletable)
+        # Owner 2026-12-09: junk may simply be trashed, which saves a trip to Ditto. The
+        # character's own class-quest item (keep_items) is never trashed.
+        if int(item_id) in (getattr(self, "keep_items", None) or {}):
+            return False
+        if item.deletable and sellable_material(item):
+            return True
         if not self._script_refs_known:
             return False
         if item.type not in GENERAL_TYPES or not item.deletable or not (1 <= item.price <= 50):

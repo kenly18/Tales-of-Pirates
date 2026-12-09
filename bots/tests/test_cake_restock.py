@@ -190,19 +190,19 @@ class DiscardPolicy(unittest.TestCase):
         (mis / "q1.lua").write_text(scripts, encoding="cp1252")
         return LiveAppraiser(table, resource_dir=root)
 
-    def test_without_the_mission_scripts_nothing_is_ever_deletable(self):
-        policy = self._policy([_item(4396, "Frozen Root")])
-        self.assertFalse(policy.safe_to_discard(4396))
-
-    def test_a_cheap_deletable_general_drop_is_safe_when_scripts_do_not_name_it(self):
-        policy = self._policy([_item(4396, "Frozen Root")], scripts="local x = 12345")
-        self.assertTrue(policy.safe_to_discard(4396))
-
-    def test_an_item_a_mission_names_by_id_or_by_name_is_protected(self):
+    def test_monster_junk_may_be_trashed_whatever_the_mission_scripts_say(self):
+        # Owner 2026-12-09: junk can simply be trashed (it saves the trip to Ditto). The old
+        # rule kept anything whose ID appeared in a mission script as any number.
         items = [_item(4396, "Frozen Root"), _item(4397, "Root")]
-        policy = self._policy(items, scripts='TakeItem(4396)  ; "Root"')
-        self.assertFalse(policy.safe_to_discard(4396))
-        self.assertFalse(policy.safe_to_discard(4397))
+        for scripts in (None, 'TakeItem(4396)  ; "Root"', "local x = 12345"):
+            policy = self._policy(items, scripts=scripts)
+            self.assertTrue(policy.safe_to_discard(4396))
+            self.assertTrue(policy.safe_to_discard(4397))
+
+    def test_the_class_quest_item_i_keep_is_never_trashed(self):
+        policy = self._policy([_item(1678, "Cashmere")])
+        policy.keep_items = {1678: 3}
+        self.assertFalse(policy.safe_to_discard(1678))
 
     def test_gear_potions_expensive_or_undeletable_items_are_never_offered(self):
         items = [_item(1, "Iron Sword", type_=1), _item(2, "Cake", type_=31), _item(3, "Gem of Soul"),
@@ -231,7 +231,7 @@ class DiscardPolicy(unittest.TestCase):
         policy = LiveAppraiser(table, resource_dir=base)
         safe = [i for i in table.items.values() if policy.safe_to_discard(i.id)]
         self.assertTrue(safe, "expected some junk materials to qualify")
-        self.assertTrue(all(i.type == 41 and 1 <= i.price <= 50 and i.deletable for i in safe))
+        self.assertTrue(all(i.type == 41 and 1 <= i.price < 500 and i.deletable for i in safe))
 
 
 class ShopPackets(unittest.TestCase):
