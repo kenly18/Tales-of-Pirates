@@ -39,7 +39,8 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
-from topbots.manager import (HEARTBEAT_EVERY, EventLog, IntentBox, LlamaPlanner, ManagerLease, StateWriter,
+from topbots.manager import (HEARTBEAT_EVERY, EventLog, IntentBox, LlamaPlanner, ManagerLease, RunnerTiming,
+                             StateWriter,
                              beat_supervisor_lease, read_lease, release_supervisor_lease,
                              write_supervisor_lease)
 
@@ -176,12 +177,16 @@ def main() -> int:
         knowledge = None
         print(f"Game knowledge not loaded ({exc}); characters won't read books or follow a career")
     events = EventLog(data_dir / "logs")
-    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 1)))
+    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 3)))
     society_every = float(world.get("society_every_seconds", 1))
     if society_every <= 0:
         raise SystemExit("world.society_every_seconds must be positive")
     society = Society(log=print, events=events, every=(society_every, society_every))
-    settings = PartySettings(**cfg.get("settings", {}))
+    settings_cfg = dict(cfg.get("settings", {}))
+    for gone in ("tilt_break_min", "tilt_break_max"):      # removed 2026-12-10: no sulking after deaths
+        if settings_cfg.pop(gone, None) is not None:
+            print(f"Note: [settings] {gone} is no longer used and was ignored.")
+    settings = PartySettings(**settings_cfg)
     kit = KitSettings(**cfg.get("kit", {}))
     progress = ProgressSettings(**cfg.get("progress", {}))
     mgr = cfg.get("manager", {})
@@ -340,6 +345,7 @@ def main() -> int:
     # failed start never leaves a lease behind. From here the finally below releases it.
     held = write_supervisor_lease(lease_path, supervisor, "until the world is stopped") if supervisor else None
     next_beat = time.monotonic() + HEARTBEAT_EVERY
+    timing = RunnerTiming()
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
@@ -410,9 +416,11 @@ def main() -> int:
                 print("Every character has stopped.", file=sys.stderr)
                 return 1
 
+            round_started = time.perf_counter()
             for name in sorted(online):
                 ch = chars[name]
                 try:
+                    started = time.perf_counter()
                     boxes[name].poll(now)
                     if planner is not None:
                         planner.step(now, ch, boxes[name], ch.areas())
@@ -424,12 +432,18 @@ def main() -> int:
                             "last_result": (getattr(ch, "character_ai_status", {}).get("last_result")
                                             if active else "waiting for character action"),
                         }
+                    ticked = time.perf_counter()
+                    timing.add("intents_ai", ticked - started)
                     ch.tick()
+                    timing.add("tick", time.perf_counter() - ticked)
+                    timing.count_packets(ch.conn)
                     if trace is not None:
+                        traced = time.perf_counter()
                         try:
                             trace.record(name, ch, now)
                         except (AttributeError, ValueError, RuntimeError, OSError) as exc:
                             events.log(name, "rl_trace_error", error=str(exc))
+                        timing.add("trace", time.perf_counter() - traced)
                     if shadow is not None:
                         try:
                             shadow.observe(name, ch.conn, now, events)
@@ -449,8 +463,19 @@ def main() -> int:
             for name in sorted((ai_unavailable - stale_ai) & online):
                 events.log(name, "ai_back")
                 ai_unavailable.remove(name)
+            started = time.perf_counter()
             society.step(now)
+            timing.add("society", time.perf_counter() - started)
+            started = time.perf_counter()
             states.write(now, [chars[n] for n in sorted(online)], society)
+            timing.add("state_files", time.perf_counter() - started)
+            report = timing.round_done(now, time.perf_counter() - round_started, len(online))
+            if report is not None:
+                events.log("world", "runner_timing", **report)
+                if report["round_p50"] > 1.0:
+                    print(f"  runner is slow: a round takes {report['round_p50']:.1f}s "
+                          f"(p95 {report['round_p95']:.1f}s); {report['phases_ms']}, "
+                          f"{report['packets_per_s']:.0f} packets/s")
             if now - last_save >= SAVE_EVERY:
                 last_save = now
                 for name in online:
@@ -468,7 +493,8 @@ def main() -> int:
                     print(f"  {name:12} lv{me.level:<3} HP {me.hp_pct():3.0f}%  [{party}]  {d}")
                 if states.errors:
                     print(f"  (state files: {states.errors} write errors, last: {states.last_error})")
-            time.sleep(0.2)
+            # A short pause between rounds, not on top of a slow one.
+            time.sleep(max(0.02, 0.2 - (time.perf_counter() - round_started)))
     except KeyboardInterrupt:
         print("\nLogging everyone out.")
     finally:

@@ -27,6 +27,7 @@ import time
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import LEVEL_GOAL, load_career, save_career
+from .knowledge import JOBS
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 from .live_cake_buyer import LiveCakeBuyer
@@ -40,9 +41,12 @@ EMERGENCY_RETURN_MAX_ATTEMPTS = 2
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
 TRASH_AT_FREE = 2         # free bag slots at or below this: trash a junk stack
-SPOT_LEVELS_BELOW = 12    # ground this far under my (or my weakest mate's) level is not considered
+# Ground this far under my (or my weakest mate's) level is not considered: 8 below, the server
+# already divides a kill's XP by 2.6 (exp_and_level.lua; see mind.xp_divisor).
+SPOT_LEVELS_BELOW = 8
 SPOT_LEVELS_ABOVE = 10    # nor ground this far above mine
 ARRIVED = 700             # "at the area" radius
+CROWD_RADIUS = 1200       # other players this close to an area count as "there"
 STUCK_AFTER = 40.0        # seconds without getting closer before a trip is given up
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
 FORSAKEN_CITY_MIN_LEVEL = 30
@@ -181,6 +185,7 @@ class LiveCharacter(PartyMember):
         if self.knowledge is not None:
             self.career.choose(self.knowledge, self.profile, self._body(),
                                random.Random(f"career:{self.name}"))
+        self._wire_progress()
         self.next_career = 0.0
         self._career_intent_seq = 0
         self.death_times: list[float] = []
@@ -218,8 +223,15 @@ class LiveCharacter(PartyMember):
         self.forsaken_route_position: tuple[float, float] | None = None
         self.forsaken_route_move_at = -1e9
 
+    def _wire_progress(self) -> None:
+        """Stat points follow the class this character is heading for (career plan)."""
+        if self.progress is not None:
+            self.progress.planned = lambda: (JOBS.get(self.career.first_class),
+                                             JOBS.get(self.career.second_class))
+
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)
+        self._wire_progress()
         self._reset_life()
         self._event("login", profile=self.profile.summary(), reconnect=True)
 
@@ -347,19 +359,12 @@ class LiveCharacter(PartyMember):
             party.append(Mate(name, level, hp, dist, info["activity"] if info else ""))
         others = [e for e in self._nearby(self.s.perception_radius) if e.kind == "player"
                   and e.name.casefold() not in seen and e.name.casefold() != me.name.casefold()]
-        spots = []
         # With the server's spawn regions there are ~2,000 areas on Ascaron; a character only
         # weighs ground near its own level (and anything it has been told to go to).
         low = min([me.level] + [m.level for m in party]) - SPOT_LEVELS_BELOW
         high = me.level + SPOT_LEVELS_ABOVE
         named = {str(i.args.get("spot")) for i in self.mind.active_intents(now) if i.args.get("spot")}
-        for a in self.areas():
-            if not low <= a["level"] <= high and a["key"] not in named:
-                continue
-            d = math.hypot(me.x - a["x"], me.y - a["y"])
-            crowd = sum(1 for o in others if math.hypot(o.x - a["x"], o.y - a["y"]) < 1200)
-            spots.append(SpotView(a["key"], a["monster"], a["level"], a["x"], a["y"], d, crowd,
-                                  spawns=int(a.get("spawns", 1) or 1)))
+        spots = self._spot_views(me, low, high, named, others)
         plan = self.society.plan_for(self) if self.society is not None and roster else None
         # A full bag is the shop errand's job (LiveCakeBuyer: ticket to Argent, sell the junk at
         # Ditto, buy cakes), which runs before this mind every tick. A town trip that doesn't
@@ -382,6 +387,38 @@ class LiveCharacter(PartyMember):
             minutes_alone=(now - self.alone_since) / 60 if not roster else 0.0,
             in_town=now < self.town_until, hp_floor=self._hp_floor(now),
             level_phase=self.level_phase)
+
+    def _spot_views(self, me, low: int, high: int, named: set, others: list) -> list:
+        """The hunting areas in my level window, with distance and how many others are there.
+
+        The level-filtered list is kept per (map, window) and the crowd is counted through a
+        grid of 1,200-unit cells: the old way measured every other player against every area
+        (40 players x 700 areas) each time a situation was built (2026-12-10 profile).
+        """
+        areas = self.areas()
+        key = (str(self.conn.map_name), low, high, frozenset(named), id(areas))
+        cache = getattr(self, "_window_cache", None)
+        if cache is None or cache[0] != key:
+            window = [a for a in areas if low <= a["level"] <= high or a["key"] in named]
+            grid: dict[tuple[int, int], list[int]] = {}
+            for index, a in enumerate(window):
+                grid.setdefault((int(a["x"] // CROWD_RADIUS), int(a["y"] // CROWD_RADIUS)), []).append(index)
+            cache = self._window_cache = (key, window, grid)
+        _key, window, grid = cache
+        crowd = [0] * len(window)
+        for o in others:
+            cx, cy = int(o.x // CROWD_RADIUS), int(o.y // CROWD_RADIUS)
+            for gx in (cx - 1, cx, cx + 1):
+                for gy in (cy - 1, cy, cy + 1):
+                    for index in grid.get((gx, gy), ()):
+                        a = window[index]
+                        if math.hypot(o.x - a["x"], o.y - a["y"]) < CROWD_RADIUS:
+                            crowd[index] += 1
+        mx, my = me.x, me.y
+        return [SpotView(a["key"], a["monster"], a["level"], a["x"], a["y"],
+                         math.hypot(mx - a["x"], my - a["y"]), crowd[index],
+                         spawns=int(a.get("spawns", 1) or 1))
+                for index, a in enumerate(window)]
 
     # ---------------- one tick ----------------
     def tick(self) -> None:

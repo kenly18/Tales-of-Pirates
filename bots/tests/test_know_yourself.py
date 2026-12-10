@@ -200,8 +200,11 @@ class CareerTests(unittest.TestCase):
         status = {s.key: s.status for s in c.steps}
         self.assertEqual((status["newbie_chest"], status["newbie_strike"]), ("done", "done"))
         c.update(K, level=9, job=0, bag={437: 1}, skills={NEWBIE_STRIKE: 1})
+        self.assertEqual({s.key: s.status for s in c.steps}["class_quest"], "next")
+        c.update(K, level=10, job=0, bag={437: 1}, skills={NEWBIE_STRIKE: 1})
         self.assertEqual(c.focus().key, "class_quest")
-        self.assertEqual(c.focus().status, "blocked")       # honest: quests aren't automated yet
+        self.assertEqual(c.focus().status, "now")           # Peter promotes: nothing is blocked
+        self.assertIn("Peter", c.focus().title)
         c.update(K, level=10, job=1, bag={437: 1}, skills={})
         status = {s.key: s.status for s in c.steps}
         self.assertEqual(status["class_quest"], "done")
@@ -216,7 +219,9 @@ class CareerTests(unittest.TestCase):
     def test_struggles_are_noticed_and_logged_once_an_hour(self):
         c = self.career()
         t0 = time.time()
-        c.update(K, level=9, job=0, bag={}, skills={NEWBIE_STRIKE: 1}, wall=t0)
+        # No Newbie Chest and no Newbie Strike: a blocked step (the class change no longer is
+        # one, since Peter promotes on the spot).
+        c.update(K, level=9, job=0, bag={}, skills={}, wall=t0)
         later = t0 + 50 * 60
         found = c.check_struggles(level=9, playing_minutes=50, deaths=[later - 60, later - 120, later - 300],
                                   wall=later)

@@ -7,7 +7,7 @@ The career gives each character that story, built from the server's own mileston
 
     Newbie Chest at Lv 5 (Newbie Strike book inside) -> learn Newbie Strike
     -> choose a class (what the server allows for the body type, picked by personality)
-    -> the class promotion quest from Lv 9 (the server's own quest steps)
+    -> the class change at Lv 10: Peter in Argent promotes on the spot, no quest (Go-Live)
     -> class skill books (Grocers) -> a chest every 5 levels up to Lv 40
     -> level phases from the owner's plan and knowledge/GAME-REFERENCE.md
     -> the second class at Lv 40
@@ -40,6 +40,9 @@ PHASES = ((20, "reach level 20 on the starting maps"),
 STALL_MINUTES = {10: 40, 20: 60, 30: 90, 99: 120}     # no level-up in this long while playing
 DEATHS_WINDOW, DEATHS_MANY = 30 * 60, 3
 LEVEL_GOAL = 45
+# Go-Live: Peter in Argent promotes from these levels by talking to him (NpcScript01.lua
+# r_talk86; no quest, items or fee). live_promoter.LivePromoter does the walk and the menu.
+PROMOTE_FIRST, PROMOTE_SECOND = 10, 40
 
 
 def class_fit(p, job: int) -> float:
@@ -113,7 +116,7 @@ class Career:
         first = JOBS.get(self.first_class, "?")
         steps = [Step("newbie_chest", "open the Newbie Chest", 5),
                  Step("newbie_strike", "learn Newbie Strike (it kills faster until the class change)", 5),
-                 Step("class_quest", f"{first} promotion quest", 9),
+                 Step("class_quest", f"become a {first} (Peter, Argent)", PROMOTE_FIRST),
                  Step("class_skills", f"learn {first} skill books (Grocer)", 10)]
         for chest in sorted(knowledge.chests.values(), key=lambda c: c.min_level):
             if chest.item_id == 436:
@@ -122,7 +125,8 @@ class Career:
         for level, title in PHASES:
             steps.append(Step(f"level_{level}", title, level))
         if self.second_class is not None:
-            steps.append(Step("second_class", f"{JOBS[self.second_class]} promotion", 40))
+            steps.append(Step("second_class", f"become a {JOBS[self.second_class]} (Peter, Argent)",
+                              PROMOTE_SECOND))
         return sorted(steps, key=lambda s: s.level)
 
     def update(self, knowledge, *, level: int, job: int, bag: dict, skills: dict,
@@ -131,6 +135,12 @@ class Career:
         wall = wall or time.time()
         if not self.steps:
             self.steps = self._plan(knowledge)
+        # Careers saved before 2026-12-10 still say "promotion quest" (blocked forever): Peter
+        # promotes everyone now, so the class steps take the current title and level.
+        fresh = {x.key: x for x in self._plan(knowledge) if x.key in ("class_quest", "second_class")}
+        for s in self.steps:
+            if s.key in fresh:
+                s.title, s.level = fresh[s.key].title, fresh[s.key].level
         self.levels.setdefault(str(level), wall)
         has_class = job != 0
         later_chests = {c.item_id for c in knowledge.chests.values()}
@@ -173,10 +183,10 @@ class Career:
         if s.key == "class_quest":
             if has_class:
                 return "done", f"became a {JOBS.get(job, job)}"
-            if level < s.level:
-                return "next", f"the quest starts at level {s.level}"
-            # Honest: the bots can't run NPC quest dialogs yet (AGENCY-PLAN section 7).
-            return "blocked", "class quests are not automated yet (needs the quest engine)"
+            if level < PROMOTE_FIRST:
+                return "next", f"Peter promotes at level {PROMOTE_FIRST}"
+            # Go-Live: Peter (Argent) changes the class on the spot; LivePromoter walks there.
+            return "now", "on the way to Peter in Argent"
         if s.key == "class_skills":
             if not has_class:
                 return "next", "after the class change"
@@ -200,9 +210,9 @@ class Career:
         if s.key == "second_class":
             if job == self.second_class:
                 return "done", ""
-            if level < 40:
-                return "next", "at level 40"
-            return "blocked", "class quests are not automated yet"
+            if level < PROMOTE_SECOND:
+                return "next", f"at level {PROMOTE_SECOND}"
+            return "now", "on the way to Peter in Argent"
         return s.status, s.why
 
     # ------------------------------------------------------------ struggles

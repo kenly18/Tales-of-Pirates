@@ -328,6 +328,44 @@ def _sequence(raw: bytes) -> bytes:
     return _u16(len(raw)) + raw
 
 
+@dataclass(frozen=True)
+class _SharedTables:
+    live_names: tuple
+    items: ItemTable
+    skills: SkillTable
+    restores: RestoreTable
+    catalog: LiveWorldCatalog
+    script_refs: tuple
+
+
+_SHARED_TABLES: dict[str, _SharedTables] = {}
+_SHARED_TABLES_LOCK = threading.Lock()
+
+
+def _shared_tables(resource_dir: str | Path) -> _SharedTables:
+    """The server's tables, read once per runner instead of once per login.
+
+    They never change while the runner is up and nothing writes to them. Live run 2026-12-10:
+    with every login reading ItemInfo, the spawn catalog and every mission script again, the
+    runner's round took 8-13 s for the first ten minutes while 50 characters logged in.
+    """
+    key = str(Path(resource_dir).resolve())
+    with _SHARED_TABLES_LOCK:
+        tables = _SHARED_TABLES.get(key)
+        if tables is None:
+            from .live_items import _script_item_references
+            items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
+            skills = SkillTable.load(resource_dir)
+            restores = RestoreTable.load(resource_dir)
+            tables = _SharedTables(
+                live_names=_load_live_tables(resource_dir), items=items, skills=skills,
+                restores=restores,
+                catalog=LiveWorldCatalog.load(resource_dir, items, skills, restores),
+                script_refs=_script_item_references(items, Path(resource_dir) / "script"))
+            _SHARED_TABLES[key] = tables
+        return tables
+
+
 def _load_live_tables(resource_dir: str | Path) -> tuple[set[str], set[str], dict[int, str]]:
     """Load only names and item IDs needed for safe live actor classification."""
     root = Path(resource_dir)
@@ -609,14 +647,14 @@ class TopConnection:
         self.resource_dir = Path(resource_dir) if resource_dir is not None else None
         self.terrain: TerrainMap | None = None
         if resource_dir is not None:
-            self._monster_names, self._npc_names, self._item_names = _load_live_tables(resource_dir)
-            self.items = ItemTable.load(Path(resource_dir) / "ItemInfo.txt")
-            self.item_policy = LiveAppraiser(self.items, resource_dir=resource_dir)
-            self.skills = SkillTable.load(resource_dir)
-            self.restores = RestoreTable.load(resource_dir)
-            self.world_catalog = LiveWorldCatalog.load(
-                resource_dir, self.items, self.skills, self.restores
-            )
+            shared = _shared_tables(resource_dir)
+            self._monster_names, self._npc_names, self._item_names = shared.live_names
+            self.items = shared.items
+            self.item_policy = LiveAppraiser(self.items)
+            self.item_policy.use_script_references(shared.script_refs)
+            self.skills = shared.skills
+            self.restores = shared.restores
+            self.world_catalog = shared.catalog
 
         self.host, self.port, self.account = host, int(port), account
         self._socket = socket.create_connection((host, int(port)), timeout=timeout)
@@ -636,6 +674,8 @@ class TopConnection:
         self.closed_talks: list[int] = []
         self.map_events: list[tuple[float, str, str]] = []
         self.protocol_errors: list[str] = []
+        self.packets_handled = 0
+        self.packet_seconds = 0.0
         self._started = time.monotonic()
         self.map_name = ""
         self.character_slots: list[dict] = []
@@ -1336,12 +1376,19 @@ class TopConnection:
             self._safe_handle(message)
 
     def _safe_handle(self, message: _Message) -> None:
+        started = time.perf_counter()
         try:
             self._handle_packet(message)
         except Exception as exc:
             detail = f"command {message.command}: {exc}"
             self.protocol_errors.append(detail)
             del self.protocol_errors[:-20]
+        finally:
+            # The runner reports these (runner_timing): every packet of every connection is
+            # read on the runner's one thread, and with 50 characters in one place that is the
+            # number to watch.
+            self.packets_handled += 1
+            self.packet_seconds += time.perf_counter() - started
 
     def _begin_action(self, action: int, data: bytes) -> None:
         me = self.me()

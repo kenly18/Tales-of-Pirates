@@ -27,10 +27,28 @@ def read_json(path: Path) -> dict:
 
 
 def world_state(data_dir: Path) -> tuple[dict, float]:
-    path = data_dir / "state" / "world.json"
-    if not path.is_file():
+    """world.json plus any shard files (world-<n>.json) from a runner split over several
+    processes, with the hunting areas from areas.json / areas-<n>.json merged back in."""
+    state = data_dir / "state"
+    paths = [p for p in [state / "world.json", *sorted(state.glob("world-*.json"))] if p.is_file()]
+    if not paths:
         return {}, float("inf")
-    return read_json(path), max(0.0, datetime.now(timezone.utc).timestamp() - path.stat().st_mtime)
+    newest = max(p.stat().st_mtime for p in paths)
+    world: dict = {"online": [], "parties": [], "areas": {}}
+    for path in paths:
+        if newest - path.stat().st_mtime > 120:
+            continue                      # a shard file left over from an earlier run
+        part = read_json(path)
+        world["online"] += part.get("online") or []
+        world["parties"] += part.get("parties") or []
+        world["areas"].update(part.get("areas") or {})
+        if part.get("updated") and part["updated"] > world.get("updated", ""):
+            world["updated"] = part["updated"]
+    for path in [state / "areas.json", *sorted(state.glob("areas-*.json"))]:
+        if path.is_file():
+            for map_name, rows in read_json(path).items():
+                world["areas"].setdefault(map_name, rows)
+    return world, max(0.0, datetime.now(timezone.utc).timestamp() - newest)
 
 
 def character_state(data_dir: Path, name: str) -> dict:
@@ -272,6 +290,42 @@ def slot_name(slot) -> str:
         return SLOT_NAMES.get(int(slot), f"Slot {slot}")
     except (TypeError, ValueError):
         return str(slot)
+
+
+# The five stats the game client shows, in its order. The runner reports them under the
+# protocol's old names: Accuracy travels as "dex" and Spirit as "sta"; "luk" has no button in
+# this game and is left out (owner 2026-12-10).
+STAT_LABELS = (("str", "Str"), ("agi", "Agi"), ("con", "Con"), ("sta", "Spr"), ("dex", "Acc"))
+_BUILD_KEY = {"str": "str", "agi": "agi", "con": "con", "spr": "sta", "acc": "dex"}
+
+
+def stat_rows(state: dict) -> list[tuple[str, object]]:
+    stats = state.get("stats") or {}
+    return [(label, stats[key]) for key, label in STAT_LABELS if key in stats]
+
+
+def stat_build(state: dict) -> tuple[str | None, dict[str, int]]:
+    """The class build this character spends its points on (topbots.live_progress), as
+    percentages by the client's stat names."""
+    try:
+        from topbots.live_progress import CLASS_BUILDS, SECOND_CLASSES
+    except ImportError:
+        return None, {}
+    career = state.get("career") or {}
+    job = str(state.get("job") or "")
+    if job.casefold() in ("newbie", ""):
+        job = career.get("class") or ""
+    name = job if job in CLASS_BUILDS else None
+    if job in SECOND_CLASSES:
+        seconds = SECOND_CLASSES[job]
+        name = career.get("then") if career.get("then") in seconds else seconds[0]
+    if name is None:
+        return None, {}
+    weights = CLASS_BUILDS[name]
+    total = sum(weights.values()) or 1
+    labels = dict(STAT_LABELS)
+    return name, {labels[_BUILD_KEY[k]]: round(100 * v / total) for k, v in
+                  sorted(weights.items(), key=lambda kv: -kv[1])}
 
 
 def skill_rows(state: dict) -> list[dict]:

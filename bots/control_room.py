@@ -15,7 +15,7 @@ import streamlit as st
 from control_room_data import (EVENT_GROUPS, ITEM_RULE_WORDS, alerts, bag_rows, read_item_rules, set_item_rule, character_state, character_today,
                                equipment_rows, event_key, event_label, map_points, personality_words,
                                raw_log_lines, read_json, recent_events, recent_feedback, recent_trace,
-                               record_feedback, skill_rows, timeline, world_state)
+                               record_feedback, skill_rows, stat_build, stat_rows, timeline, world_state)
 from manage import data_dir
 from topbots.manager import read_lease
 from topbots.report import world_report
@@ -186,12 +186,17 @@ def who_tab(name: str, ch: dict) -> None:
 
 
 def stats_tab(ch: dict) -> None:
-    stats = ch.get("stats") or {}
-    cols = st.columns(max(1, min(6, len(stats))) if stats else 1)
-    for col, (k, v) in zip(cols, stats.items()):
-        col.metric(str(k).upper(), v)
+    stats = stat_rows(ch)
+    cols = st.columns(max(1, len(stats)) if stats else 1)
+    for col, (label, v) in zip(cols, stats):
+        col.metric(label, v)
     if not stats:
         st.caption("Stats appear once this character's runner reports them.")
+    build, shares = stat_build(ch)
+    if build:
+        st.caption(f"New points go to the {build} build: "
+                   + ", ".join(f"{k} {v}%" for k, v in shares.items())
+                   + ". A Book of Stat Reset in the bag is read when points sit in the wrong stats.")
     a, b, c = st.columns(3)
     a.metric("Unspent stat points", ch.get("stat_points", "?"))
     free, reserved = ch.get("skill_points"), ch.get("reserved_skill_points") or 0

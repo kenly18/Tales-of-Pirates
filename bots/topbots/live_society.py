@@ -29,6 +29,11 @@ PLAN_MIN_STAY = 300.0     # seconds a party keeps its spot unless it is quiet
 PLAN_MARGIN = 2.0         # per member: how much better a rival spot must vote
 QUIET_PARTY_SPOT = 30.0   # seconds with nothing to hit before a party moves on
 EMPTY_SPOT_AVOID = 300.0  # how long an emptied spot is left alone afterwards
+# How often a party re-votes its spot. Every member scores every spot in its level window,
+# so a vote is the costliest thing the runner does: at once a second for 50 characters it was
+# 624 ms of every runner round (2026-12-10 profile), and the whole world slowed down with it.
+# A new party (no spot yet) votes at once; a quiet spot is noticed within this many seconds.
+PLAN_EVERY = 10.0
 
 
 @dataclass
@@ -38,6 +43,7 @@ class PartyPlan:
     spot: str | None = None
     since: float = 0.0
     votes: dict = field(default_factory=dict)
+    reviewed_at: float = -1e9
 
 
 class Society:
@@ -116,6 +122,9 @@ class Society:
             plan = self.plans.get(key)
             if plan is None:
                 plan = self.plans[key] = PartyPlan(members=key, formed_at=now)
+            if plan.spot is not None and now - plan.reviewed_at < PLAN_EVERY:
+                continue
+            plan.reviewed_at = now
             totals: dict[str, float] = {}
             ordered = None                            # the owner's order for one of the members
             for ch in members:
