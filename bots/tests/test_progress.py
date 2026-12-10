@@ -155,6 +155,19 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(c.sent, [])
 
 
+class WeaponAttacks(unittest.TestCase):
+    def test_weapon_attacks_never_get_skill_points(self):
+        c = FakeConn(tp=5)
+        c.levels = {100: 1, 200: 1, 300: 1}
+        names = {100: "Gold Pouch", 200: "Boxing Gloves", 300: "Heal"}
+        c.skills = SimpleNamespace(get=lambda sid: SimpleNamespace(name=names.get(sid, "?")))
+        p = LiveProgress(c, fast(), rng=random.Random(3))
+        for t in range(0, 40):
+            p.act(t, busy=False)
+        tried = {sid for kind, sid in c.sent if kind == "skill"}
+        self.assertEqual(tried, {300})
+
+
 class WearableTests(unittest.TestCase):
     def test_wearable_mirrors_can_equip_item(self):
         self.assertTrue(SWORD_10.wearable_by(job=1, body=1, level=10))

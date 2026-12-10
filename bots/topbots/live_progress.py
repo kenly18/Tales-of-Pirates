@@ -54,6 +54,11 @@ SECOND_CLASSES = {"Swordsman": ("Champion", "Crusader"), "Hunter": ("Sharpshoote
 BUILDS: dict[str, dict[str, float]] = dict(CLASS_BUILDS)
 for _first, _seconds in SECOND_CLASSES.items():
     BUILDS[_first] = CLASS_BUILDS[_seconds[0]]
+# The basic attack for each weapon kind. They take skill points but are not class skills
+# (owner 2026-12-10: "block these"); bots had spent 273 points on them by 2026-12-10.
+WEAPON_ATTACKS = frozenset(n.casefold() for n in (
+    "Bare Hand", "Sword", "Greatsword", "Gold Pouch", "Dual Weapon", "Dagger", "Bow", "Firegun",
+    "Blade", "Boxing Gloves", "Short Staff", "Hammer"))
 STAT_RESET_BOOK = 997          # "Book of Stat Reset" (ItemEffect.lua Book_StatReset): all points back
 RESPEC_MISPLACED = 6           # points this far outside the build are worth a reset book
 NEWBIE_FAMILIES = ("Swordsman", "Hunter", "Herbalist", "Explorer")
@@ -222,7 +227,13 @@ class LiveProgress:
         if now < st.skill_due:
             return None
         basic = c.default_skill()
-        options = [s for s in levels if s != basic and s not in st.maxed_skills]
+        table = getattr(c, "skills", None)
+
+        def weapon_attack(sid: int) -> bool:
+            rec = table.get(sid) if table is not None else None
+            return rec is not None and str(rec.name).casefold() in WEAPON_ATTACKS
+
+        options = [s for s in levels if s != basic and s not in st.maxed_skills and not weapon_attack(s)]
         if not options:
             return None
         for s in options:
