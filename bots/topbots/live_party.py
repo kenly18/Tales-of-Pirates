@@ -88,20 +88,23 @@ class PartySettings:
     idle_emote_min: float = 600
     idle_emote_max: float = 1800
     routine_check_every: float = 300
-    afk_every_min: float = 1800
-    afk_every_max: float = 5400
-    afk_min: float = 300
-    afk_max: float = 1200
+    # Owner 2026-12-09: bots should be out hunting, not standing about. A short "brb" now and
+    # then (1-3 minutes every 1-2 hours) instead of 5-20 minutes every 30-90 minutes.
+    afk_every_min: float = 3600
+    afk_every_max: float = 7200
+    afk_min: float = 60
+    afk_max: float = 180
     # B1: each bot gets its own reaction speed around the settings above
     per_bot_variation: bool = True
     # B2: seconds before noticing a party member's HP has dropped
     ally_notice_min: float = 0.3
     ally_notice_max: float = 1.5
-    # B4: frustration ("tilt") after repeated deaths, and excitement after a valuable drop
+    # B4: a short grumble after repeated deaths (an emote and a line), and excitement after a
+    # valuable drop. The 10-20 minute sulk in town after a second death is gone (owner
+    # 2026-12-10: "if they die, heal and run back"); live run 2026-12-10 had bots standing in
+    # Argent for 17-20 minutes after dying twice.
     tilt_deaths: int = 2
     tilt_window: float = 1800
-    tilt_break_min: float = 600
-    tilt_break_max: float = 1200
     excitement_worth: float = 1000    # appraiser worth (shop price, x2 for high gear) worth celebrating
     # C2: AFK only when it is safe, and come back if attacked
     afk_min_hp_pct: float = 60
@@ -122,7 +125,7 @@ class PartySettings:
             raise ValueError("mood and idle-action settings must be non-negative and ordered")
         if self.ally_notice_min < 0 or self.ally_notice_max < self.ally_notice_min:
             raise ValueError("ally-notice delay range is invalid")
-        if self.tilt_deaths < 1 or self.tilt_break_max < self.tilt_break_min:
+        if self.tilt_deaths < 1:
             raise ValueError("tilt settings are invalid")
         if (self.routine_check_every <= 0 or self.afk_every_min <= 0
                 or self.afk_every_max < self.afk_every_min
@@ -264,7 +267,6 @@ class _State:
     routine_paused: bool = False
     bag_full_since: float | None = None                  # C3: one town trip per full-bag episode
     death_times: list = field(default_factory=list)      # B4
-    tilted_until: float = 0.0
     last_excited: float = -1e9
     ally_hurt_seen: dict = field(default_factory=dict)   # B2: ally ID -> time we notice it
     last_fight_at: float = -1e9                           # C2
@@ -560,13 +562,12 @@ class PartyMember:
                 st.died_at = None
                 st.timer_intervals.pop("revive", None)
                 if len(st.death_times) >= self.s.tilt_deaths:
-                    # B4: tilted. Revived in town anyway; sulk there for a while.
-                    st.tilted_until = now + random.uniform(self.s.tilt_break_min, self.s.tilt_break_max)
-                    st.afk_until, st.afk_hp = st.tilted_until, 0
+                    # B4: annoyed, but back to it: revived in town, it heals up and goes back to
+                    # what it was doing (the mind still holds its decision).
                     st.death_times.clear()
                     self._emote(POSE_CRY, now)
-                    self._say("ugh", "this map hates me", "brb, need a break", "rip again")
-                    self.log(f"{me.name}: died {self.s.tilt_deaths} times; taking a break in town")
+                    self._say("ugh", "this map hates me", "rip again", "not again")
+                    self.log(f"{me.name}: died {self.s.tilt_deaths} times; healing up and going back")
             return
         st.died_at = None
         self._read_item_news(now)

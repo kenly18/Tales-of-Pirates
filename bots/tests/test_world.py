@@ -386,7 +386,10 @@ class WorldTests(unittest.TestCase):
         self.assertEqual(state["bot"], "Ayla")
         self.assertTrue(state["decision"]["reason"])
         world = json.loads((self.data / "state" / "world.json").read_text(encoding="utf-8"))
-        self.assertEqual([a["key"] for a in world["areas"]["garner"]],
+        # The areas never change, so they go to areas.json once instead of every few seconds.
+        areas = json.loads((self.data / "state" / "areas.json").read_text(encoding="utf-8"))
+        self.assertNotIn("areas", world)
+        self.assertEqual([a["key"] for a in areas["garner"]],
                          ["garner:forestspirit:1", "garner:wolfking:1"])
         self.assertNotIn(self.accounts["lead"][0], json.dumps(state) + json.dumps(world))
 

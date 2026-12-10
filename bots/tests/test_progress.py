@@ -73,16 +73,52 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(set(spent) <= {"str", "con", "agi", "luk"})   # a Swordsman build
         self.assertEqual(c.ap, 0)
 
-    def test_builds_differ_between_bots_but_not_between_sessions(self):
-        builds = set()
-        for name in ("Ayla", "Brin", "Cato", "Dax", "Eve", "Finn", "Gus", "Hal"):
-            c = FakeConn()
-            c._me.name = name
-            builds.add(tuple(sorted(LiveProgress(c).build().items())))
-            again = FakeConn()
-            again._me.name = name
-            self.assertEqual(LiveProgress(c).build(), LiveProgress(again).build())
-        self.assertGreater(len(builds), 1)
+    def test_every_class_has_the_build_it_should(self):
+        # Owner 2026-12-10: "with the stats they should be using". AttrCalculate.lua: STR is
+        # attack for all but Hunters, ACC is a Hunter's attack, SPR powers heals and magic.
+        expect = {"Swordsman": "str", "Champion": "str", "Crusader": "str", "Hunter": "acc",
+                  "Sharpshooter": "acc", "Herbalist": "spr", "Cleric": "spr", "Seal Master": "spr",
+                  "Explorer": "spr", "Voyager": "spr"}
+        for job, main in expect.items():
+            for name in ("Ayla", "Brin", "Cato"):
+                c = FakeConn(job=job)
+                c._me.name = name
+                build = LiveProgress(c).build()
+                self.assertEqual(max(build, key=build.get), main, job)
+                self.assertNotIn("luk", build)
+
+    def test_a_newbie_spends_on_the_class_it_is_heading_for(self):
+        c = FakeConn(job="Newbie", job_id=0, level=8, ap=7)
+        c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5}
+        p = LiveProgress(c, fast())
+        p.planned = lambda: ("Hunter", "Sharpshooter")
+        self.assertEqual(set(p.plan_points(7)), {"dex", "agi", "con"})
+        p.planned = lambda: ("Swordsman", "Crusader")
+        plan = p.plan_points(10)
+        self.assertEqual(set(plan), {"str", "agi", "con"})
+        self.assertGreaterEqual(plan["agi"], 3)                    # a Crusader-to-be wants speed
+
+    def test_points_go_where_the_build_is_behind(self):
+        # Live 2026-12-10: Bot7Scout, a level-16 Swordsman, had ACC 18 and STR 5.
+        c = FakeConn(job="Swordsman", level=16, ap=4)
+        c._me.stats = {"str": 5, "dex": 18, "agi": 6, "con": 8, "sta": 5}
+        p = LiveProgress(c, fast())
+        plan = p.plan_points(4)
+        self.assertEqual(plan, {"str": 4})
+        self.assertEqual(p.misplaced(), 13)
+
+    def test_a_stat_reset_book_is_read_when_points_are_misplaced(self):
+        c = FakeConn(job="Swordsman", level=16)
+        c._me.stats = {"str": 5, "dex": 18, "agi": 6, "con": 8, "sta": 5}
+        c._me.bag_ids = {997: 1}
+        used = []
+        c.use_item = lambda item: used.append(item) or True
+        p = LiveProgress(c, fast())
+        self.assertIn("Book of Stat Reset", p.act(0, busy=False))
+        self.assertEqual(used, [997])
+        self.assertIsNone(p._respec(5))                            # not twice in a row
+        c._me.stats = {"str": 20, "dex": 5, "agi": 6, "con": 9, "sta": 5}
+        self.assertIsNone(p._respec(500))                          # nothing to fix: the book is kept
 
     def test_nothing_happens_in_a_fight(self):
         c = FakeConn(ap=5, tp=2)

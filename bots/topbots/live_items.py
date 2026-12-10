@@ -201,6 +201,10 @@ class LiveAppraiser:
             self._script_item_refs, self._script_refs_known = _script_item_references(
                 table, Path(resource_dir) / "script")
 
+    def use_script_references(self, refs: tuple) -> None:
+        """Take the mission-script item references already read for another connection."""
+        self._script_item_refs, self._script_refs_known = refs
+
     def safe_to_discard(self, item_id: int) -> bool:
         """Only delete cheap, explicitly deletable general drops unused by mission scripts,
         or anything deletable the owner marked as junk (never what the owner said to keep)."""

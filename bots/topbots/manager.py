@@ -7,8 +7,9 @@ This module reads/writes:
 
   state/<Bot>.json         now: level, HP, map, party, current decision and why, goals,
                            memory highlights, recent events (rewritten every few seconds)
-  state/world.json         everyone online, the parties and their plans, the hunting
-                           areas (with keys) on each map in use
+  state/world.json         everyone online, the parties and their plans
+  state/areas.json         the hunting areas (with keys) on each map in use; written when a
+                           map first appears (they never change while the runner is up)
   logs/<Bot>-YYYYMMDD.jsonl every decision with its reason, invites, party changes,
                            deaths, intents accepted or rejected (L1, one event per line)
   intents/<Bot>.json       the character AI's selected action (see IntentBox for the format)
@@ -47,12 +48,16 @@ MAX_MINUTES = 6 * 60
 SAY_EVERY = 60.0
 
 
-def _write_json(path: Path, data) -> None:
+def _write_json(path: Path, data, compact: bool = False) -> None:
+    """Write JSON atomically. ``compact`` uses the C encoder (json.dump with an indent runs
+    the pure-Python one: 3 million calls a minute for the live state files, 2026-12-10)."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    text = (json.dumps(data, separators=(",", ":"), default=str) if compact
+            else json.dumps(data, indent=1, default=str))
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=1, default=str)
+            f.write(text)
         for _ in range(4):                      # Windows: a reader may hold the file briefly
             try:
                 os.replace(tmp, path)
@@ -99,7 +104,7 @@ class IntentBox:
 
     `seq` must grow; an entry is applied once. Verbs and arguments:
         set_goal     {"kind": level|explore|social|gold|rest, "value": number or text}
-        prefer_spot  {"spot": area key from state/world.json}   (safe for the weakest member)
+        prefer_spot  {"spot": area key from state/areas.json}   (safe for the weakest member)
         avoid_spot   {"spot": area key}
         seek_party   {}            leave_party {}            go_to_town {}
         retreat      {}            (applied at once, even mid-fight)
@@ -575,20 +580,82 @@ def live_game_knowledge(ch, now: float, areas: list) -> dict:
     }
 
 
+class RunnerTiming:
+    """How long the runner's rounds take, and where the time goes, once a minute.
+
+    Each character only gets to think, move and attack once per round, so the round time is
+    the reaction time of every bot. Live run 2026-12-10 (from the rl-trace timestamps): rounds
+    of 2.5-13 s, when they should take a fraction of a second.
+    """
+
+    def __init__(self, every: float = 60.0):
+        self.every = every
+        self.started = None
+        self.rounds: list[float] = []
+        self.phases: dict[str, float] = {}
+        self.packets = 0
+        self.packet_seconds = 0.0
+        self._seen: dict[int, tuple[int, float]] = {}
+
+    def add(self, phase: str, seconds: float) -> None:
+        self.phases[phase] = self.phases.get(phase, 0.0) + seconds
+
+    def count_packets(self, conn) -> None:
+        handled = int(getattr(conn, "packets_handled", 0) or 0)
+        spent = float(getattr(conn, "packet_seconds", 0.0) or 0.0)
+        before = self._seen.get(id(conn))
+        self._seen[id(conn)] = (handled, spent)
+        if before is not None and handled >= before[0]:
+            self.packets += handled - before[0]
+            self.packet_seconds += spent - before[1]
+
+    def round_done(self, now: float, seconds: float, online: int) -> dict | None:
+        if self.started is None:
+            self.started = now
+        self.rounds.append(seconds)
+        if now - self.started < self.every or not self.rounds:
+            return None
+        rounds = sorted(self.rounds)
+        n = len(rounds)
+        window = max(1e-9, now - self.started)
+        report = {
+            "online": online, "rounds": n,
+            "round_p50": round(rounds[n // 2], 3), "round_p95": round(rounds[min(n - 1, int(n * 0.95))], 3),
+            "round_max": round(rounds[-1], 3),
+            "phases_ms": {k: round(1000 * v / n, 1) for k, v in sorted(self.phases.items())},
+            "packets_per_s": round(self.packets / window, 1),
+            "packet_ms_per_round": round(1000 * self.packet_seconds / n, 1),
+        }
+        self.started, self.rounds, self.phases = now, [], {}
+        self.packets, self.packet_seconds = 0, 0.0
+        return report
+
+
 class StateWriter:
-    def __init__(self, directory: Path, every: float = 5.0):
+    """state/<bot>.json for each character and state/world.json for everyone.
+
+    The hunting areas of each map (thousands of rows that never change) go to
+    state/areas.json, written only when a new map appears; the Control Room merges them back
+    (control_room_data.world_state). A runner that holds only part of the world (``shard``)
+    writes world-<shard>.json and areas-<shard>.json instead, and the Control Room adds them up.
+    """
+
+    def __init__(self, directory: Path, every: float = 5.0, shard: str = ""):
         self.dir = Path(directory)
         self.every = every
         self.next_write = 0.0
         self.errors = 0
         self.last_error = ""
+        self.suffix = f"-{shard}" if shard else ""
+        self.area_maps: frozenset = frozenset()
 
     def write(self, now: float, characters: list, society) -> None:
         if now < self.next_write:
             return
         self.next_write = now + self.every
         world = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                 "online": [], "parties": [], "areas": {}}
+                 "online": [], "parties": []}
+        areas: dict[str, list] = {}
         for ch in characters:
             try:
                 state = character_state(ch, now)
@@ -606,10 +673,11 @@ class StateWriter:
             world["online"].append({k: state[k] for k in ("bot", "level", "job", "map", "hp_pct", "party")}
                                    | {"activity": (state["decision"] or {}).get("activity"),
                                       "character_ai": ai_summary})
-            world["areas"].setdefault(state["map"], [
-                {k: a[k] for k in ("key", "monster", "level", "x", "y", "spawns")} for a in ch.areas()])
+            if state["map"] not in areas and state["map"] not in self.area_maps:
+                areas[state["map"]] = [{k: a[k] for k in ("key", "monster", "level", "x", "y", "spawns")}
+                                       for a in ch.areas()]
             try:
-                _write_json(self.dir / f"{ch.name}.json", state)
+                _write_json(self.dir / f"{ch.name}.json", state, compact=True)
             except OSError as exc:
                 self.errors += 1
                 self.last_error = str(exc)
@@ -617,11 +685,29 @@ class StateWriter:
             for key, plan in society.plans.items():
                 world["parties"].append({"members": sorted(key), "spot": plan.spot,
                                          "minutes": round((now - plan.formed_at) / 60, 1), "votes": plan.votes})
+        if areas:
+            try:
+                path = self.dir / f"areas{self.suffix}.json"
+                known = {} if not self.area_maps else _read_json_file(path)
+                known.update(areas)
+                _write_json(path, known, compact=True)
+                self.area_maps = frozenset(known)
+            except OSError as exc:
+                self.errors += 1
+                self.last_error = str(exc)
         try:
-            _write_json(self.dir / "world.json", world)
+            _write_json(self.dir / f"world{self.suffix}.json", world, compact=True)
         except OSError as exc:
             self.errors += 1
             self.last_error = str(exc)
+
+
+def _read_json_file(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 PLANNER_SYSTEM = """You are the player of this Tales of Pirates character. You independently choose

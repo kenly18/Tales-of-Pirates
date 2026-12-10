@@ -30,6 +30,10 @@ OWNER_SOURCES = {"owner", "kenly"}
 OWNER_WEIGHT = 100.0
 
 
+FORSAKEN_CITY_MAPS = frozenset({"abandonedcity", "abandonedcity2", "abandonedcity3"})
+LATER_PHASE_MAPS = frozenset({"darkswamp", "puzzleworld", "puzzleworld2", "garner2"})
+
+
 def xp_divisor(player_level: int, monster_level: int) -> float:
     """How much the server divides a kill's XP by for this level gap (exp_and_level.lua)."""
     gap = int(player_level) - int(monster_level)
@@ -335,7 +339,7 @@ class Mind:
 
     @staticmethod
     def _is_forsaken_city_map(map_id: str) -> bool:
-        return map_id.casefold() in {"abandonedcity", "abandonedcity2", "abandonedcity3"}
+        return map_id.casefold() in FORSAKEN_CITY_MAPS
 
     @classmethod
     def _is_forsaken_city(cls, spot: SpotView, sit: Situation) -> bool:
@@ -358,34 +362,71 @@ class Mind:
         danger = max(1.0, 0.5 + 2 * self.p.aggression - 1.5 * self.p.caution + group - weak)
         return spot.level <= ref + danger
 
+    def _score_context(self, sit: Situation) -> dict:
+        """What score_spot needs that is the same for every spot of one situation.
+
+        A party vote scores every spot on the map for every member each time the party plan
+        is reviewed (~750 spots x 50 characters); working these out once per situation instead
+        of once per spot was most of the runner's time (2026-12-10 profile: 624 ms a round).
+        """
+        signature = (tuple(i.seq for i in self.intents), len(self.memory.spots))
+        ctx = sit.__dict__.get("_score_context")
+        if ctx is not None and ctx["signature"] == signature:
+            return ctx
+        p = self.p
+        size = 1 + len(sit.party)
+        group = 2.0 if size >= 3 else 1.0 if size == 2 else 0.0
+        weak = 1.5 if (sit.job or "").casefold() in ("newbie", "") else 0.0
+        floor = 2.0 if sit.level < 10 else 1.0
+        avoid: dict[str, bool] = {}
+        for i in self.active_intents(sit.now, "avoid_spot"):
+            key = i.args.get("spot")
+            avoid.setdefault(key, [])
+            avoid[key].append(is_owner(i.source))
+        prefer: dict[str, list] = {}
+        for i in self.active_intents(sit.now, "prefer_spot"):
+            prefer.setdefault(i.args.get("spot"), []).append(i.source)
+        ctx = {
+            "signature": signature,
+            "ref": self.safe_level(sit),
+            "group": group,
+            "weak": weak,
+            "aim": -1.5 + 2.5 * p.aggression - 1.5 * p.caution + group - weak,
+            "danger": max(floor, 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak),
+            "best_xp": max((m.xp_per_min() for m in self.memory.spots.values()), default=0) or 1,
+            "level_goals": sum(1 for g in self.goals(sit.now) if g.get("kind") == "level"),
+            "avoid": avoid,
+            "prefer": prefer,
+            "forsaken_eligible": self._forsaken_city_entry_eligible(sit),
+        }
+        sit.__dict__["_score_context"] = ctx
+        return ctx
+
     def score_spot(self, spot: SpotView, sit: Situation) -> tuple[float, str]:
         p, mem = self.p, self.memory.spots.get(spot.key)
-        ref = self.safe_level(sit)
-        size = 1 + len(sit.party)
+        ctx = self._score_context(sit)
+        ref = ctx["ref"]
         map_id = self._map_id(sit, spot)
-        forsaken_city = self._is_forsaken_city(spot, sit)
-        later_phase = map_id in {"darkswamp", "puzzleworld", "puzzleworld2", "garner2"}
+        forsaken_city = map_id in FORSAKEN_CITY_MAPS
+        later_phase = map_id in LATER_PHASE_MAPS
         if spot.level > sit.level_phase:
             return -1e9, f"above the level-{sit.level_phase} phase"
         if later_phase:
             return -1e9, "later-phase ground is closed in this level phase"
-        if forsaken_city and not self._forsaken_city_entry_eligible(sit):
+        if forsaken_city and not ctx["forsaken_eligible"]:
             return -1e9, f"Forsaken City entry requires every party member to be level {sit.level_phase}"
         # Solo players hunt at or a little below their level; groups and bold players go
         # higher. Live pilot 2026-11-30: five level-12 Newbies nearly died to level-13
         # Oysters, so a monster above the weakest member's level is a real risk.
-        group = 2.0 if size >= 3 else 1.0 if size == 2 else 0.0
         # Newbies have no class skills yet: they are weaker than their level says.
-        weak = 1.5 if (sit.job or "").casefold() in ("newbie", "") else 0.0
-        aim = -1.5 + 2.5 * p.aggression - 1.5 * p.caution + group - weak
+        aim = ctx["aim"]
         diff = spot.level - ref
         score = 1.0 - abs(diff - aim) / 6.0
         bits = [f"lv{spot.level} {spot.monster}"]
         # Never "too strong" at or one above my own level (a lv3 shied from lv3 Squirts); under
         # level 10, two above (live run 2026-12-09: level-1s walked 500+ tiles past the level-3
         # Squirts every new player starts on, for level-1 Shrubs).
-        floor = 2.0 if sit.level < 10 else 1.0
-        danger = max(floor, 0.5 + 2 * p.aggression - 1.5 * p.caution + group - weak)
+        danger = ctx["danger"]
         if forsaken_city and not self._safe_forsaken_city_spot(spot, sit):
             return -1e9, "no sustainable Forsaken City ground is safe for this party"
         if sit.level >= sit.level_phase and not forsaken_city:
@@ -404,8 +445,7 @@ class Mind:
             score -= 1.5 * (1 - 1 / divisor) * (0.5 + p.achievement)
             bits.append(f"XP /{divisor:.1f}")
         if mem and mem.seconds > 60:
-            best = max((m.xp_per_min() for m in self.memory.spots.values()), default=0) or 1
-            score += 0.5 * p.achievement * mem.xp_per_min() / best
+            score += 0.5 * p.achievement * mem.xp_per_min() / ctx["best_xp"]
         deaths = self.memory.recent_deaths(spot.key, sit.wall)
         if deaths:
             score -= 0.7 * deaths * (0.5 + p.caution)
@@ -435,24 +475,23 @@ class Mind:
         if self.crowded.get(spot.key, 0.0) > sit.now:
             score -= 1.2
             bits.append("nothing free there last time")
-        for i in self.active_intents(sit.now, "avoid_spot"):
-            if i.args.get("spot") == spot.key:
-                if is_owner(i.source):
-                    return -1e9, f"{i.source} said to stay away from it"
-                score -= 3.0
-        for i in self.active_intents(sit.now, "prefer_spot"):
-            if i.args.get("spot") == spot.key:
-                # The owner's order wins; the character AI's plan leads over this mind's
-                # background scoring; immediate retreat and server safety still take priority.
-                if is_owner(i.source):
-                    score += OWNER_WEIGHT
-                    bits.append(f"{i.source}'s order")
-                else:
-                    score += 8.0 if i.source.casefold() in AI_PLAN_SOURCES else 2.0
-                    bits.append(f"{i.source} suggests it")
-        for g in self.goals(sit.now):
-            if g.get("kind") == "level" and diff >= 0 and diff <= danger:
-                score += 0.3          # a level goal favours spots that give real xp
+        for owner_said in ctx["avoid"].get(spot.key, ()):
+            if owner_said:
+                source = next(i.source for i in self.active_intents(sit.now, "avoid_spot")
+                              if i.args.get("spot") == spot.key and is_owner(i.source))
+                return -1e9, f"{source} said to stay away from it"
+            score -= 3.0
+        for source in ctx["prefer"].get(spot.key, ()):
+            # The owner's order wins; the character AI's plan leads over this mind's
+            # background scoring; immediate retreat and server safety still take priority.
+            if is_owner(source):
+                score += OWNER_WEIGHT
+                bits.append(f"{source}'s order")
+            else:
+                score += 8.0 if source.casefold() in AI_PLAN_SOURCES else 2.0
+                bits.append(f"{source} suggests it")
+        if ctx["level_goals"] and 0 <= diff <= danger:
+            score += 0.3 * ctx["level_goals"]   # a level goal favours spots that give real xp
         if sit.level < sit.level_phase and 0 <= diff <= danger:
             score += 0.35
             bits.append(f"working toward level {sit.level_phase}")

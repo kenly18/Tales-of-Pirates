@@ -27,58 +27,35 @@ STAT_WIRE_NAME = {"str": "str", "acc": "dex", "agi": "agi", "con": "con", "spr":
 STAT_LABEL = {wire: label.upper() for label, wire in STAT_WIRE_NAME.items()}
 STATS = tuple(STAT_WIRE_NAME)
 
-# These are emphasis weights, not fixed stat ratios. The per-character seed chooses
-# a playstyle variant, then points are apportioned with small randomness. The choices
-# reflect class roles and common build directions; gear and server metas still vary.
-BUILDS: dict[str, list[dict[str, float]]] = {
-    "Swordsman": [
-        {"str": 5, "agi": 4, "con": 1},  # damage / speed
-        {"str": 5, "con": 3, "agi": 1},  # sturdier damage
-        {"str": 4, "agi": 3, "con": 3},  # balanced
-    ],
-    "Crusader": [
-        {"str": 5, "agi": 4, "con": 1},  # damage / speed
-        {"str": 5, "agi": 3, "con": 2},
-        {"str": 4, "con": 4, "agi": 1},  # safer
-    ],
-    "Champion": [
-        {"con": 5, "str": 3, "agi": 1},  # tank
-        {"con": 4, "str": 4, "agi": 1},  # hybrid
-        {"str": 5, "con": 3, "agi": 1},  # damage
-    ],
-    "Hunter": [
-        {"acc": 5, "agi": 4, "con": 1},  # ranged damage / speed
-        {"acc": 5, "con": 3, "agi": 1},  # safer
-    ],
-    "Sharpshooter": [
-        {"acc": 5, "agi": 4, "con": 1},  # ACC/AGI damage
-        {"acc": 4, "agi": 4, "con": 2},
-        {"acc": 4, "con": 5, "agi": 1},  # ACC/CON durable support
-    ],
-    "Herbalist": [
-        {"spr": 5, "con": 3},
-        {"spr": 4, "con": 4},
-    ],
-    "Cleric": [
-        {"spr": 5, "con": 2},  # magic damage / healing
-        {"spr": 4, "con": 4},  # hybrid
-        {"con": 5, "spr": 3},  # tank/support
-    ],
-    "Seal Master": [
-        {"con": 5, "spr": 3},  # control / tank
-        {"con": 4, "spr": 4},  # hybrid support
-        {"spr": 5, "con": 3},  # battle variant
-    ],
-    "Explorer": [
-        {"spr": 5, "con": 3},
-        {"spr": 4, "con": 4},
-    ],
-    "Voyager": [
-        {"spr": 5, "con": 2},  # magic/coral damage
-        {"spr": 4, "con": 4},  # hybrid
-        {"con": 5, "spr": 3},  # tank
-    ],
+# What each stat does on this server (script/calculate/AttrCalculate.lua, ExAttrCheck):
+#   STR  attack for every class except Hunter/Sharpshooter (1.5 a point, more as it grows)
+#   ACC  attack for Hunter (1.7) and Sharpshooter (2.0), and hit rate for everyone
+#   AGI  attack speed (65 + AGI x 1.1-1.25, capped at 300) and dodge
+#   CON  max HP and defence
+#   SPR  max SP and SP regeneration; healing and magic skills scale with it
+# LUK exists in the tables but has no stat button in the client and nothing uses it.
+#
+# One build per class, the usual one for that class on ToP servers (owner 2026-12-10: "with the
+# stats they should be using"). Points are spent toward these shares, so a character that put
+# points in the wrong place earlier drifts back toward its build as it levels. Before the class
+# change a Newbie already follows the class it is heading for (it used to follow a random
+# "newbie family": Swordsmen with ACC 18 and Hunters with STR 18 on 2026-12-10).
+CLASS_BUILDS: dict[str, dict[str, float]] = {
+    "Champion": {"str": 6, "con": 3, "agi": 1},       # two-handed: hits hard, lots of HP
+    "Crusader": {"str": 5, "agi": 4, "con": 1},       # dual swords: speed (AGI scales best here)
+    "Sharpshooter": {"acc": 6, "agi": 3, "con": 1},   # bow: ACC is both damage and hit
+    "Cleric": {"spr": 6, "con": 4},                   # heals scale with SPR; CON to stay alive
+    "Seal Master": {"spr": 6, "con": 4},
+    "Voyager": {"spr": 6, "con": 4},
 }
+# A first class builds toward the second class it is heading for.
+SECOND_CLASSES = {"Swordsman": ("Champion", "Crusader"), "Hunter": ("Sharpshooter",),
+                  "Herbalist": ("Cleric", "Seal Master"), "Explorer": ("Voyager",)}
+BUILDS: dict[str, dict[str, float]] = dict(CLASS_BUILDS)
+for _first, _seconds in SECOND_CLASSES.items():
+    BUILDS[_first] = CLASS_BUILDS[_seconds[0]]
+STAT_RESET_BOOK = 997          # "Book of Stat Reset" (ItemEffect.lua Book_StatReset): all points back
+RESPEC_MISPLACED = 6           # points this far outside the build are worth a reset book
 NEWBIE_FAMILIES = ("Swordsman", "Hunter", "Herbalist", "Explorer")
 GEAR_SLOTS = {0, 2, 3, 4, 6, 9}        # head, body, gloves, shoes, left hand, right hand
 
@@ -86,9 +63,9 @@ GEAR_SLOTS = {0, 2, 3, 4, 6, 9}        # head, body, gloves, shoes, left hand, r
 @dataclass
 class ProgressSettings:
     enabled: bool = True
-    spend_delay_min: float = 15        # seconds after points arrive before spending any
-    spend_delay_max: float = 420
-    save_chance: float = 0.25          # sometimes keep a few points for later
+    spend_delay_min: float = 3         # seconds after points arrive before spending them
+    spend_delay_max: float = 20        # (was up to 7 minutes, with some kept back: owner wants
+    save_chance: float = 0.0           #  bots that kill quickly, 2026-12-10)
     gear_delay_min: float = 5          # seconds after new gear arrives before trying it on
     gear_delay_max: float = 60
 
@@ -108,6 +85,7 @@ class _ProgressState:
     bad_weapons: set = field(default_factory=set)
     no_attack_since: float | None = None
     next_weapon_try: float = 0.0
+    respec_at: float = -1e9
 
 
 class LiveProgress:
@@ -123,29 +101,54 @@ class LiveProgress:
         self._noise = {k: seeded.uniform(0.8, 1.2) for k in STATS}
         self._skill_taste = random.Random(f"skills:{name}")
         self._skill_weights: dict[int, float] = {}
+        # The career's plan, (first class, second class) names; LiveCharacter wires it in.
+        self.planned = lambda: (None, None)
 
     # ---------------- build ----------------
-    def build(self) -> dict[str, float]:
+    def build_name(self) -> str | None:
+        """The class whose build this character follows now."""
         job = str(self.conn.me().job or "").strip()
-        if job.casefold() == "newbie":
-            family = self._newbie_family
-        else:
-            family = next((name for name in BUILDS if name.casefold() == job.casefold()), None)
-            if family is None:
-                # Unknown/custom jobs get a conservative CON fallback instead of an
-                # unrelated class build that could put points into ACC or SPR by mistake.
-                return {"con": 1.0}
-        options = BUILDS[family]
-        weights = dict(options[self._build_index % len(options)])
-        weights = {k: v * self._noise[k] for k, v in weights.items()}
-        return weights
+        first, second = self.planned() or (None, None)
+        if job.casefold() in ("newbie", ""):
+            job = first or self._newbie_family
+        known = {name.casefold(): name for name in BUILDS}
+        job = known.get(job.casefold())
+        if job is None:
+            return None
+        if job in SECOND_CLASSES:
+            seconds = SECOND_CLASSES[job]
+            return second if second in seconds else seconds[0]
+        return job
+
+    def build(self) -> dict[str, float]:
+        name = self.build_name()
+        if name is None:
+            # Unknown/custom jobs get a conservative CON fallback instead of an
+            # unrelated class build that could put points into ACC or SPR by mistake.
+            return {"con": 1.0}
+        return dict(CLASS_BUILDS[name])
+
+    def _spent(self) -> dict[str, int]:
+        """Points already in each stat (game names), above the 5 every character starts with."""
+        stats = getattr(self.conn.me(), "stats", None) or {}
+        return {k: max(0, int(stats.get(STAT_WIRE_NAME[k], 5) or 5) - 5) for k in STATS}
+
+    def misplaced(self) -> int:
+        """Points sitting in stats this class's build doesn't use."""
+        weights = self.build()
+        return sum(v for k, v in self._spent().items() if k not in weights)
 
     def plan_points(self, points: int) -> dict[str, int]:
+        """Each point goes where the build is furthest behind its share."""
         weights = self.build()
-        keys, w = list(weights), list(weights.values())
+        total_w = sum(weights.values()) or 1.0
+        have = self._spent()
+        placed = {k: have.get(k, 0) for k in weights}
+        target_total = sum(placed.values()) + points
         out: dict[str, int] = {}
         for _ in range(points):
-            k = self.rng.choices(keys, w)[0]
+            k = max(weights, key=lambda k: (weights[k] / total_w * target_total - placed[k], weights[k]))
+            placed[k] += 1
             out[k] = out.get(k, 0) + 1
         return {STAT_WIRE_NAME[k]: value for k, value in out.items()}
 
@@ -154,7 +157,24 @@ class LiveProgress:
         """At most one progress action per call; nothing while fighting."""
         if not self.s.enabled or busy:
             return None
-        return self._weapon_guard(now) or self._stats(now) or self._skills(now) or self._gear(now)
+        return (self._weapon_guard(now) or self._respec(now) or self._stats(now) or self._skills(now)
+                or self._gear(now))
+
+    def _respec(self, now: float) -> str | None:
+        """With a Book of Stat Reset in the bag and points in the wrong stats, read it: every
+        point comes back and is spent on the class build (the owner can hand out the books)."""
+        st, c = self.state, self.conn
+        bag = getattr(c.me(), "bag_ids", None) or {}
+        if bag.get(STAT_RESET_BOOK, 0) <= 0 or now - st.respec_at < 120:
+            return None
+        misplaced = self.misplaced()
+        if misplaced < RESPEC_MISPLACED or not hasattr(c, "use_item"):
+            return None
+        st.respec_at = now
+        if c.use_item(STAT_RESET_BOOK):
+            st.stat_due = now + 2.0
+            return f"read a Book of Stat Reset: {misplaced} points were outside my {self.build_name()} build"
+        return None
 
     def _delay(self) -> float:
         return self.rng.uniform(self.s.spend_delay_min, self.s.spend_delay_max)
@@ -173,8 +193,6 @@ class LiveProgress:
         spend = points
         if points > 2 and self.rng.random() < self.s.save_chance:
             spend = self.rng.randint(1, points - 1)
-        elif points > 5:
-            spend = self.rng.randint(max(1, points // 2), points)
         plan = self.plan_points(spend)
         st.stat_due = None if spend == points else now + self._delay()
         if c.add_stat_points(plan):
