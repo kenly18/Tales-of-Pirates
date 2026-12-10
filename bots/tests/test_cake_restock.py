@@ -369,6 +369,19 @@ class SellingJunk(unittest.TestCase):
         _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
         self.assertEqual([g for g, _n in conn.sales], [2])
 
+    def test_a_potion_stack_before_junk_materials_does_not_crash(self):
+        """Live 2026-12-10 09:24: a potion stack, then a material: AttributeError, runner down."""
+        conn = self._conn(cakes=20, bag={0: (1847, 25), 1: (4396, 9)})
+        for _g, (i, n) in conn.slots.items():
+            conn.me_.bag_ids[i] = conn.me_.bag_ids.get(i, 0) + n
+        conn.items.items[1847] = _item(1847, "Medicated Bread", price=5, type_=31, stack=99)
+        conn.item_policy = LiveAppraiser(conn.items, potion_goal=8)
+        conn.item_policy._script_refs_known = True
+        conn.item_policy._script_item_refs = frozenset()
+        conn.keep_items = {}
+        _run(LiveCakeBuyer(conn, log=lambda *_: None), seconds=120)
+        self.assertIn(1, [g for g, _n in conn.sales])
+
     def test_a_spare_weapon_is_kept_while_holding_no_weapon(self):
         conn = self._conn(cakes=20, bag={0: (20, 1), 1: (4396, 9)})
         conn.equipped = lambda: {9: 2}                            # a pickaxe in hand

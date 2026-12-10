@@ -346,6 +346,7 @@ def main() -> int:
     held = write_supervisor_lease(lease_path, supervisor, "until the world is stopped") if supervisor else None
     next_beat = time.monotonic() + HEARTBEAT_EVERY
     timing = RunnerTiming()
+    errors_logged: dict[str, int] = {}
     try:
         while stop_at is None or time.monotonic() < stop_at:
             now = time.monotonic()
@@ -456,6 +457,15 @@ def main() -> int:
                     print(f"{name}: connection lost; reconnecting", file=sys.stderr)
                 except (ValueError, RuntimeError) as exc:
                     print(f"{name}: {exc}", file=sys.stderr)
+                except Exception as exc:  # noqa: BLE001 - one character's bug must not stop the world
+                    # 2026-12-10 09:24: one bot's AttributeError in the shop code ended the runner
+                    # and logged all 50 out. Now that character skips the round and it is written down.
+                    import traceback
+                    if errors_logged.get(name, 0) < 5:
+                        errors_logged[name] = errors_logged.get(name, 0) + 1
+                        events.log(name, "tick_error", error=f"{type(exc).__name__}: {exc}",
+                                   trace=traceback.format_exc()[-2000:])
+                        print(f"{name}: {type(exc).__name__}: {exc} (logged; carrying on)", file=sys.stderr)
             stale_ai = set(planner.stale_characters(sorted(online), now, world_started_at)
                            if planner is not None else [])
             for name in sorted(stale_ai - ai_unavailable):
