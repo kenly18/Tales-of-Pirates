@@ -377,6 +377,7 @@ def main() -> int:
                 last_stop_check = now
                 if stop_file.exists():
                     print("\nSTOP file found: logging everyone out.")
+                    events.log("world", "runner_exit", reason="STOP file (Stop-World.bat)")
                     stop_file.unlink(missing_ok=True)
                     break
             if now - last_sched >= 20 or not (online or due):
@@ -497,6 +498,14 @@ def main() -> int:
             time.sleep(max(0.02, 0.2 - (time.perf_counter() - round_started)))
     except KeyboardInterrupt:
         print("\nLogging everyone out.")
+        events.log("world", "runner_exit", reason="Ctrl+C or the window was closed")
+    except BaseException as exc:
+        # Write down why the runner stopped, so a window that "closed by itself" can be read
+        # back from the log (2026-12-10: two runs ended after 6 and 10 minutes with no record).
+        import traceback
+        events.log("world", "runner_crash", error=f"{type(exc).__name__}: {exc}",
+                   trace=traceback.format_exc()[-4000:])
+        raise
     finally:
         for name in list(online):
             go_offline(name, "runner stopped", say_bye=True)

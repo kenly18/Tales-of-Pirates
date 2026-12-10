@@ -75,6 +75,10 @@ class TerrainMap:
         self.area_path = Path(area_path)
         self.width, self.height, self._blocks = self._load_block(self.block_path)
         self.area_width, self.area_height, self._areas = self._load_area(self.area_path)
+        # What each block cell's walkability turned out to be: 0 not looked at yet, 1 no, 2 yes.
+        # Route searches look at the same cells again and again (live run 2026-12-10: long
+        # trips took about half a second each and every bot waited for them).
+        self._walk = bytearray(self.width * self.height)
 
     @classmethod
     def load(cls, resource_dir: str | Path, map_name: str) -> "TerrainMap":
@@ -137,11 +141,17 @@ class TerrainMap:
     def _path_cell_walkable(self, block_x: int, block_y: int) -> bool:
         if block_x < 0 or block_y < 0 or block_x >= self.width or block_y >= self.height:
             return False
-        if not self._cell_walkable(block_x, block_y):
-            return False
-        x = block_x * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
-        y = block_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
-        return bool(self.area(x, y) & (AREA_LAND | AREA_BRIDGE))
+        index = block_y * self.width + block_x
+        known = self._walk[index]
+        if known:
+            return known == 2
+        ok = self._cell_walkable(block_x, block_y)
+        if ok:
+            x = block_x * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
+            y = block_y * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
+            ok = bool(self.area(x, y) & (AREA_LAND | AREA_BRIDGE))
+        self._walk[index] = 2 if ok else 1
+        return ok
 
     def _line_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
         """Supercover traversal: reject blocked cells, including diagonal corner cuts."""
@@ -259,10 +269,33 @@ class TerrainMap:
             raise ValueError("path limits must allow at least two points and one expansion")
         if not self.walkable(start_x, start_y) or not self.walkable(end_x, end_y):
             return None
+        # The same request comes again and again (a bot re-ordering a walk it cannot finish,
+        # bots of one party heading for one spot): reuse the answer for the same cells.
+        key = (int(start_x // BLOCK_UNIT_WIDTH), int(start_y // BLOCK_UNIT_HEIGHT),
+               int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT),
+               max_points, max_expansions, partial)
+        routes = self.__dict__.setdefault("_routes", {})
+        if key in routes:
+            route = routes.pop(key)
+            routes[key] = route
+            if route is None:
+                return None
+            # Same cells, so the same walk; it starts from where I actually stand.
+            return [(int(start_x), int(start_y))] + route[1:]
+        route = self._find_path(start_x, start_y, end_x, end_y, max_points, max_expansions, partial)
+        routes[key] = route
+        if len(routes) > 4096:
+            routes.pop(next(iter(routes)))
+        return route
+
+    def _find_path(self, start_x, start_y, end_x, end_y, max_points, max_expansions, partial):
 
         start = (int(start_x // BLOCK_UNIT_WIDTH), int(start_y // BLOCK_UNIT_HEIGHT))
         goal = (int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT))
         if start == goal:
+            return [(int(start_x), int(start_y)), (int(end_x), int(end_y))]
+        # Open ground: a straight line needs no search (most moves in a hunting field).
+        if self._segment_walkable((start_x, start_y), (end_x, end_y)):
             return [(int(start_x), int(start_y)), (int(end_x), int(end_y))]
 
         def heuristic(cell: tuple[int, int]) -> float:

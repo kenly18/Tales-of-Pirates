@@ -114,7 +114,10 @@ HEARTBEAT_FRAME = b"\x00\x02"
 HEARTBEAT_SECONDS = 2.0
 INSTANCE_ATTR_COUNT = 5  # defITEM_INSTANCE_ATTR_NUM in ItemContent.h
 PICKUP_DISTANCE = 700    # defPICKUP_DISTANCE in CompCommand.h
-MOVE_SEARCH_BUDGET = 40_000  # A* cells per move request (well under a second in CPython)
+# A* cells per move request. A long trip is walked in legs and re-planned on the way, so a
+# small budget only shortens the leg; 40,000 took ~0.5 s a move and stalled every bot
+# behind it (live run 2026-12-10: runner rounds of 15-25 s with 50 characters).
+MOVE_SEARCH_BUDGET = 3_000
 KITBAG_INIT = 0          # ESynKitbagType: enumSYN_KITBAG_INIT
 ITEM_APPEAR_MONSTER = 0  # EItemAppearType: enumITEM_APPE_MONS
 ACTION_FAILURES = {0: "actions forbidden now", 1: "still busy", 2: "bad path", 3: "can't move",

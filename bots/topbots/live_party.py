@@ -52,7 +52,9 @@ class PartySettings:
     hunt_x: float | None = None
     hunt_y: float | None = None
     hunt_arrival_radius: float = 500
-    travel_retry: float = 15
+    # Seconds after a walk stops before the next leg is ordered (a long trip is sent in legs).
+    # At 15 a bot stood still up to 15 s at the end of every leg (2026-12-10).
+    travel_retry: float = 3
     roam_radius: float = 35000
     max_hunt_spots: int = 8
     spot_quiet_seconds: float = 20
