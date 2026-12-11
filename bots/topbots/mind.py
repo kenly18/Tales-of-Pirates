@@ -305,6 +305,9 @@ class Mind:
         # key -> until when I'd rather not go back. Not saved; crowds move on.
         self.crowded: dict[str, float] = {}
         self.unreachable: dict[str, float] = {}     # spots I couldn't walk to, until when
+        # Owner 2026-12-10: set parties with a leader. A character in one never looks for another
+        # group and never leaves its own (live_character keeps the party together).
+        self.fixed_party = False
         self.bored: dict[str, float] = {}           # spots I've had enough of for now
 
     # ---- intents (already validated by manager.IntentBox) ----
@@ -708,7 +711,7 @@ class Mind:
         return self._set(sit, d)
 
     def wants_party(self, sit: Situation) -> tuple[bool, str]:
-        if sit.party or sit.level < 3:
+        if sit.party or sit.level < 3 or self.fixed_party:
             return False, ""
         for i in self.active_intents(sit.now, "seek_party"):
             return True, f"{i.source}: {i.reason}"
@@ -726,7 +729,7 @@ class Mind:
         return False, ""
 
     def wants_to_leave(self, sit: Situation) -> tuple[bool, str]:
-        if not sit.party:
+        if not sit.party or self.fixed_party:
             return False, ""
         for i in self.active_intents(sit.now, "leave_party"):
             return True, f"{i.source}: {i.reason}"

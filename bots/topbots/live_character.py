@@ -31,9 +31,10 @@ from .class_guides import BUILD_PLANS
 from .knowledge import JOB_IDS, JOBS
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
-from .live_cake_buyer import LiveCakeBuyer
+from .live_shopper import LiveFairy, LiveShopper
 from .live_promoter import LivePromoter
 from .live_items import CLASS_QUEST_ITEMS
+from .live_kit import SP_HOLY_WATER, ZERO_SP_FOOD
 from .owner_rules import OwnerRules
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
@@ -57,6 +58,14 @@ ROUTE_RESEND = 700        # this close to the end of what was sent: send the nex
 STALL_AFTER = 30.0        # hunting with no move, XP or HP change this long: something is wrong
 FIGHT_WHILE_BLOCKED = 6.0  # a walk not getting closer this long: fight what is here meanwhile
 _PLAN_GATE = [0.0]        # long searches share the runner: the next one waits as long as the last took
+# The server shares a kill's XP only with members within 4,000 units of the killer
+# (exp_and_level.lua CheckExpShare). Monsters within 1,200 of the leader and a walk back past
+# 1,700 keep two members on opposite sides (one a ranged attacker) within that.
+PARTY_SPREAD = 1200       # a set party's members take monsters within this of the leader
+REGROUP_SLACK = 500       # farther than spread + this from the leader: walk back first
+LEADER_SIGHT = 8000       # beyond this the leader is "elsewhere": follow the party's spot instead
+EMERGENCY_HP = 62.0       # the emergency ticket is decided between 50% (the server's floor) and this
+EMERGENCY_WINDOW = 8.0    # two drinks this close together that did not stop the fall: leave
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
 FORSAKEN_CITY_MIN_LEVEL = 30
 FORSAKEN_CITY_MAX_LEVEL = 45
@@ -71,6 +80,7 @@ HUNT_LEASH = 5000          # beyond this from my spot, go back before taking mor
 QUIET_BEFORE_WANDER = 5.0    # seconds with nothing to fight before looking around (was 20: bots stood still)
 ELITE_ATTACK_FACTOR = 1.35   # hits this much harder than its level peers...
 ELITE_HP_FACTOR = 1.5        # ...and has this much more HP: an elite, not an ordinary mob
+ELITE_HP_ALONE = 2.25        # this many times its peers' HP is a boss even with an ordinary hit
 ELITE_PEER_LEVELS = 5        # peers are the map's other monsters within this many levels
 ELITE_MIN_PEERS = 2
 
@@ -106,6 +116,10 @@ def elite_monster_ids(catalog, map_name: str) -> set[int]:
             if any(a > 0 for _h, a in peers.values()) else 0
         if median_attack > 0 and attack >= ELITE_ATTACK_FACTOR * median_attack \
                 and hp >= ELITE_HP_FACTOR * median_hp:
+            elite.add(monster_id)
+        elif hp >= ELITE_HP_ALONE * median_hp:
+            # Live run 2026-12-10: a level 20 Armored King Crab (1,713 HP, level peers about 700) has an
+            # ordinary hit, so the rule above missed it; a bot at full HP died to it in 16 s.
             elite.add(monster_id)
     return elite
 
@@ -162,9 +176,14 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
 class LiveCharacter(PartyMember):
     def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
                  data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None,
-                 level_phase: int = LEVEL_GOAL, build: str | None = None):
+                 level_phase: int = LEVEL_GOAL, build: str | None = None,
+                 party: str | None = None, party_members=()):
         # The owner's build for this character (world config), or None to let it choose.
         self.assigned_build = build if build in BUILD_PLANS else None
+        # Owner 2026-12-10: a set party (world config `party`), its members in order with the
+        # leader first. Empty: the character finds its own groups (live_society._match).
+        self.party_name = party
+        self.party_members = [str(n).casefold() for n in party_members] if party else []
         super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
                          progress=progress, hunt_route=PartyHuntRoute())
         self.name = conn.me().name
@@ -183,7 +202,13 @@ class LiveCharacter(PartyMember):
         # Knowing yourself and where you're going (knowledge.py, selfcare.py, career.py).
         self.knowledge = knowledge
         self.selfcare = SelfCare(conn, knowledge, rng=random.Random(f"care:{self.name}"), event=self._event)
-        self.cake_buyer = LiveCakeBuyer(conn, log=log, event=self._event)
+        # Owner 2026-12-10: vials, SP water, class books, the fairy and its food from the Argent
+        # vendors (live_shopper). It replaces the cake-and-junk errand; nothing is sold now.
+        build_now = lambda: (self.progress.build_name() if getattr(self, "progress", None) is not None  # noqa: E731
+                             else None)
+        self.shopper = LiveShopper(conn, build=build_now, knowledge=knowledge, career=None, log=log,
+                                   event=self._event)
+        self.fairy = LiveFairy(conn, build=build_now, career=None, log=log, event=self._event)
         self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
         self.next_trash = 0.0
         # The owner's item rules from the Control Room (owner-rules/items.json, re-read live).
@@ -192,7 +217,11 @@ class LiveCharacter(PartyMember):
         if getattr(conn, "item_policy", None) is not None:
             conn.item_policy.owner_rules = self.owner_rules
         self.career = load_career(data_dir, self.name)
+        self.shopper.career = self.fairy.career = self.career
         self.level_phase = level_phase
+        self.mind.fixed_party = bool(self.party_members)
+        self.party_invited: dict[str, float] = {}
+        self.next_party_check = 0.0
         if self.knowledge is not None:
             self._follow_assigned_build()
             self.career.choose(self.knowledge, self.profile, self._body(),
@@ -222,6 +251,7 @@ class LiveCharacter(PartyMember):
         self._progress_mark: tuple | None = None
         self._progress_at = now
         self._refusal_logged: dict[str, float] = {}
+        self._sp_for_ticket_at = -1e9
         self.last_tick_at = now
         self.retreat_move_at = -1e9
         self.town_trip_at = -1e9
@@ -269,6 +299,13 @@ class LiveCharacter(PartyMember):
 
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)
+        # The helpers kept the old, closed connection after a reconnect: hand them the new one.
+        for helper in (self.selfcare, self.promoter, self.shopper, self.fairy):
+            if helper is not None and hasattr(helper, "conn"):
+                helper.conn = conn
+        conn.owner_rules = self.owner_rules
+        if getattr(conn, "item_policy", None) is not None:
+            conn.item_policy.owner_rules = self.owner_rules
         self._wire_progress()
         self._reset_life()
         self._event("login", profile=self.profile.summary(), reconnect=True)
@@ -377,7 +414,10 @@ class LiveCharacter(PartyMember):
         if restores is None:
             return 99                    # unknown: don't send the character to town for it
         total = 0
+        zero_sp = getattr(me, "sp", 1) <= 0
         for item_id, n in bag.items():
+            if zero_sp and item_id not in ZERO_SP_FOOD:
+                continue                 # the server refuses it at 0 SP (only cakes work then)
             rec = restores.get(item_id) if hasattr(restores, "get") else None
             if rec is not None and getattr(rec, "hp", 0) > 0:
                 total += n
@@ -483,7 +523,12 @@ class LiveCharacter(PartyMember):
         self._track_party(now)
         if not getattr(self, "character_ai_managed", False):
             self._handle_invites(now)
+        if self.party_members:
+            self._keep_party_together(now)
         self._check_career(now)
+        if self._emergency_ticket(now):
+            self.acting_by = "emergency ticket"
+            return
         if self._self_care(now):
             self.acting_by = "self-care"
             return
@@ -494,8 +539,11 @@ class LiveCharacter(PartyMember):
         if self.promoter.step(now, in_fight=self._in_fight() or retreating):
             self.acting_by = "promotion"
             return
-        if self.cake_buyer.step(now, in_fight=self._in_fight() or retreating):
+        if self.shopper.step(now, in_fight=self._in_fight() or retreating):
             self.acting_by = "shopping"
+            return
+        if self.fairy.step(now, in_fight=self._in_fight() or retreating):
+            self.acting_by = "fairy"
             return
         if self._travel_to_forsaken_city(now):
             self.acting_by = "forsaken city"
@@ -513,6 +561,41 @@ class LiveCharacter(PartyMember):
                    "town": self._do_town, "explore": self._do_explore,
                    "socialize": self._do_socialize}.get(d.activity, self._do_rest)
         handler(now)
+
+    def _emergency_ticket(self, now: float) -> bool:
+        """Owner 2026-12-10: "there should be an emergency ticket thinking". The server refuses a
+        ticket below half HP (ItemEffect.lua Ticket()), so it has to be decided above it: with
+        monsters on me and HP under EMERGENCY_HP, leave when there is no food that works, or when
+        two drinks in EMERGENCY_WINDOW seconds did not stop the fall."""
+        me = self.conn.me()
+        if me.dead or now - self.town_trip_at < 60:
+            return False
+        hp = me.hp_pct()
+        if not 50 <= hp < EMERGENCY_HP or not self._threats(me):
+            return False
+        drank = [t for t in getattr(getattr(self.fighter, "state", None), "drank", []) if now - t <= EMERGENCY_WINDOW]
+        food = self._potions(me)
+        if food > 0 and len(drank) < 2:
+            return False
+        if me.max_sp and me.sp < 0.5 * me.max_sp:
+            # The ticket needs half SP too: a sip of SP Holy Water first (refused only at 0 SP).
+            if me.sp > 0 and (me.bag_ids or {}).get(SP_HOLY_WATER, 0) and now >= self._sp_for_ticket_at:
+                self._sp_for_ticket_at = now + 1.2
+                if self.conn.use_item(SP_HOLY_WATER):
+                    return True
+            return False
+        self.town_trip_at = now
+        if not self.conn.go_to_town():
+            self._event("emergency_ticket_failed", hp=round(hp), food=food, drinks=len(drank))
+            return False
+        self.emergency_return_attempts = 1
+        self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
+        self.emergency_return_position = (me.x, me.y)
+        self.emergency_return_map = str(self.conn.map_name).casefold()
+        self.state.target = None
+        self._event("emergency_ticket", hp=round(hp), food=food, drinks=len(drank))
+        self._line(now, "too many, porting out", "nope, leaving", "brb", every=60)
+        return True
 
     def _watch_for_stall(self, now: float) -> None:
         """Live run 2026-12-10: bots stood beside monsters or at a dead end for up to an hour
@@ -757,6 +840,14 @@ class LiveCharacter(PartyMember):
         c = self.conn
         for inviter in c.invites():
             name = c.invite_from(inviter) or ""
+            if self.party_members:
+                ok = name.casefold() in self.party_members and not c.party_roster()
+                (c.accept_invite if ok else c.refuse_invite)(inviter)
+                why = "my party" if ok else "I have a set party"
+                if ok:
+                    self._line(now, "here", "ok!", "lets go", every=10)
+                self._event("invite", inviter=name, accepted=ok, reason=why)
+                continue
             info = self.society.member_info(name) if self.society is not None else None
             ok, why = self.mind.accept_invite(self.situation(now), name, info["level"] if info else None)
             if ok:
@@ -766,6 +857,65 @@ class LiveCharacter(PartyMember):
                 c.refuse_invite(inviter)
             self.log(f"{self.name}: {'accepted' if ok else 'turned down'} {name}'s invite ({why})")
             self._event("invite", inviter=name, accepted=ok, reason=why)
+
+    def acting_leader(self) -> str | None:
+        """The set party's leader, or the first member online when the leader is not."""
+        chars = getattr(self.society, "characters", {}) if self.society is not None else {}
+        for name in self.party_members:
+            ch = chars.get(name)
+            if ch is not None and not getattr(ch, "offline", False):
+                return name
+        return None
+
+    def _keep_party_together(self, now: float) -> None:
+        """Leave any party that isn't mine; the acting leader invites the members missing."""
+        if now < self.next_party_check:
+            return
+        self.next_party_check = now + 3.0
+        c = self.conn
+        roster = {n.casefold() for n in c.party_roster()}
+        if roster - set(self.party_members):
+            c.leave_party()
+            self._event("party_leave", reason="not my set party", roster=sorted(roster))
+            return
+        if self.acting_leader() != self.name.casefold() or len(roster) >= 5:
+            return
+        chars = getattr(self.society, "characters", {}) if self.society is not None else {}
+        for name in self.party_members:
+            ch = chars.get(name)
+            if (name == self.name.casefold() or name in roster or ch is None or getattr(ch, "offline", False)
+                    or now - self.party_invited.get(name, -1e9) < 20):
+                continue
+            self.party_invited[name] = now
+            if c.invite_name(ch.name):
+                self._event("invite_sent", guest=ch.name, party=self.party_name)
+
+    def _party_anchor(self, me):
+        """Where my set party's acting leader stands, when it is someone else and in sight."""
+        if not getattr(self, "party_members", None):
+            return None
+        leader = self.acting_leader()
+        if leader is None or leader == self.name.casefold():
+            return None
+        try:
+            mates = self.conn.party_members()
+        except Exception:
+            return None
+        found = next((m for m in mates if str(getattr(m, "name", "")).casefold() == leader), None)
+        if found is None or math.hypot(me.x - found.x, me.y - found.y) > LEADER_SIGHT:
+            return None
+        return (found.x, found.y)
+
+    def _regroup(self, now: float, me) -> bool:
+        """Drifted away from the leader (a chase, a revive): walk back before taking more."""
+        anchor = self._party_anchor(me)
+        if anchor is None or self._in_fight():
+            return False
+        if math.hypot(me.x - anchor[0], me.y - anchor[1]) <= PARTY_SPREAD + REGROUP_SLACK:
+            return False
+        if now - self.state.last_move >= 2.0 and self.conn.move_to(*anchor):
+            self.state.last_move = now
+        return True
 
     def _leave_party(self, now: float, why: str) -> None:
         self._line(now, "thanks all, heading off", "gotta go, ty", "ty for the party", "cya guys", every=5)
@@ -919,6 +1069,8 @@ class LiveCharacter(PartyMember):
             return
         if self._loot(now):
             return
+        if self._regroup(now, me):
+            return
         # Fight what is in reach first; walk to the spot only when nothing is, or when I have
         # drifted far from it. Live run 2026-12-05: walking back to the spot centre between kills
         # (and standing up to 15 s between travel orders) made bots shuttle back and forth while
@@ -950,6 +1102,11 @@ class LiveCharacter(PartyMember):
         visible = [e for e in self._nearby(self.s.hunt_radius) if e.kind == "monster" and e.hp > 0
                    and e.level <= weakest + self.s.max_level_gap
                    and now - self.state.gone.get(e.id, -1e9) > 30]
+        anchor = self._party_anchor(me)
+        if anchor is not None:
+            # A set party spreads over the field around its leader: each member its own monster,
+            # all close enough to share the kills.
+            visible = [e for e in visible if math.hypot(e.x - anchor[0], e.y - anchor[1]) <= PARTY_SPREAD]
         current = next((e for e in visible if e.id == self.state.target), None)
         if current is not None:
             return current
@@ -960,9 +1117,14 @@ class LiveCharacter(PartyMember):
         healer = self.fighter is not None and self.fighter.is_healer() and bool(mates)
         # Help a mate when it matters (the mate is hurt, or nothing else is free); otherwise take
         # my own monster. Live video 2026-12-05: three or four bots on one Bubble Clam while
-        # others stood untouched beside them.
-        hurt_mates = {m.target_id for m in mates if m.target_id and getattr(m, "max_hp", 0)
-                      and m.hp < 0.6 * m.max_hp}
+        # others stood untouched beside them. A hurt mate gets the two nearest helpers, not all.
+        hurt_mates = set()
+        for m in mates:
+            if m.target_id and getattr(m, "max_hp", 0) and m.hp < 0.6 * m.max_hp:
+                helpers = sorted([me] + [o for o in mates if o.id != m.id],
+                                 key=lambda o: math.hypot(o.x - m.x, o.y - m.y))
+                if any(h.id == me.id for h in helpers[:2]):
+                    hurt_mates.add(m.target_id)
         urgent = [e for e in helping if e.id in hurt_mates]
         if urgent or (helping and (healer or random.random() < 0.10 + 0.15 * self.profile.social)):
             return min(urgent or helping, key=lambda e: _dist(me, e))
@@ -1040,16 +1202,6 @@ class LiveCharacter(PartyMember):
             return
         if now - self.retreat_move_at < 2.0:
             return
-        if me.hp_pct() < 12 and self._potions(me) == 0 and now - self.town_trip_at > 60:
-            self.town_trip_at = now
-            if self.conn.go_to_town():
-                self.emergency_return_attempts = 1
-                self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
-                self.emergency_return_position = (me.x, me.y)
-                self.emergency_return_map = str(self.conn.map_name).casefold()
-                self._event("emergency_town", hp=round(me.hp_pct()), returned=True)
-                return
-            self._event("town_return_failed", map=str(self.conn.map_name), emergency=True)
         tx = sum(e.x for e in threats) / len(threats)
         ty = sum(e.y for e in threats) / len(threats)
         mates = [m for m in self.mates() if m.hp > 0]

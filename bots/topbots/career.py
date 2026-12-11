@@ -83,6 +83,7 @@ class Career:
     steps: list = field(default_factory=list)
     levels: dict = field(default_factory=dict)        # level -> wall time first seen
     struggles: list = field(default_factory=list)     # {"kind", "detail", "since", "last"}
+    fairy_skills: list = field(default_factory=list)  # pet skill books the fairy has read (live_shopper)
 
     # ------------------------------------------------------------ choosing
     def choose(self, knowledge, profile, body: int, rng: random.Random) -> None:
@@ -194,7 +195,7 @@ class Career:
             learned = [b for b in mine if skills.get(b.skill_id, 0) > 0]
             if learned:
                 return "done", f"knows {', '.join(k.skills[b.skill_id].name for b in learned[:3])}"
-            return "now", "buy a skill book from a Grocer (shopping is not automated yet)"
+            return "now", "buy the class skill books from Grocery Jimberry (Argent)"
         if s.key.startswith("chest_"):
             cid = int(s.key.split("_")[1])
             chest = k.chests[cid]

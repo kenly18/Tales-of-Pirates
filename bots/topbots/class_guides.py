@@ -24,9 +24,8 @@ def stat_weights(build: str, level: int, base: dict[str, int]) -> dict[str, floa
     if build == "Champion (tank)":
         return {"con": 3, "str": 1} if level < 40 else {"con": 1}  # 3 CON : 1 STR, all CON from 40
     if build == "Crusader":
-        # Guide: AGI until 210 attack speed, then STR. The runner can't see attack speed, so the
-        # owner set 4 AGI : 1 STR (2026-12-10).
-        return {"agi": 4, "str": 1}
+        # Owner 2026-12-11: "crus was going to be 4 str to 1 agi" (it was set the other way round).
+        return {"str": 4, "agi": 1}
     if build == "Sharpshooter":
         return {"acc": 1}                                          # full ACC (AGI only after 64)
     if build == "Cleric":
@@ -50,7 +49,7 @@ BUILD_STATS = {
 STAT_SUMMARY = {
     "Champion (damage)": "full STR",
     "Champion (tank)": "3 CON : 1 STR until 40, then all CON",
-    "Crusader": "4 AGI : 1 STR",
+    "Crusader": "4 STR : 1 AGI",
     "Sharpshooter": "full ACC",
     "Cleric": "pure SPR",
     "Seal Master": "SPR first, the rest CON (battle build)",

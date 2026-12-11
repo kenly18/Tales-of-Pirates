@@ -100,6 +100,23 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
             if problem:
                 print(f"  BAD {b['character']}: {problem}")
                 ok = False
+    groups: dict[str, list] = {}
+    for b in bots:
+        if b.get("party") is not None:
+            groups.setdefault(str(b["party"]), []).append(b)
+    for party, members in groups.items():
+        leaders = [b["character"] for b in members if b.get("leader")]
+        champs = [b for b in members if str(b.get("build", "")).startswith("Champion")]
+        problems = []
+        if len(members) > 5:
+            problems.append(f"{len(members)} members (a party holds 5)")
+        if len(leaders) != 1:
+            problems.append(f"{len(leaders)} leaders (needs exactly 1)")
+        if len(champs) > 1:
+            problems.append("two Champions (owner: never two in one party)")
+        print(f"  {'BAD' if problems else 'ok '} party {party}: {', '.join(b['character'] for b in members)}"
+              + (f" ({'; '.join(problems)})" if problems else f" (leader {leaders[0]})"))
+        ok &= not problems
     builds = [b["build"] for b in bots if b.get("build")]
     if builds:
         counts = {name: builds.count(name) for name in dict.fromkeys(builds)}
@@ -255,8 +272,20 @@ def main() -> int:
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
     names = [b["character"] for b in bots_cfg]
+    # Owner 2026-12-10: set parties. Members in config order with the leader first; a party
+    # shares one schedule so its members are online together.
+    parties: dict[str, list[str]] = {}
+    for b in bots_cfg:
+        if b.get("party") is not None:
+            parties.setdefault(str(b["party"]), []).append(b["character"])
+    for party, names in parties.items():
+        leaders = [b["character"] for b in bots_cfg if str(b.get("party")) == party and b.get("leader")]
+        parties[party] = leaders[:1] + [n for n in names if n not in leaders[:1]]
+    party_of = {b["character"]: str(b["party"]) for b in bots_cfg if b.get("party") is not None}
     schedules = {b["character"]: PlaySchedule(profile=b.get("schedule", sched_cfg.get("profile", "evening")),
-                                              always_on=always_on, seed=b["character"]) for b in bots_cfg}
+                                              always_on=always_on,
+                                              seed=f"party:{party_of[b['character']]}" if b["character"] in party_of
+                                              else b["character"]) for b in bots_cfg}
 
     saved, saved_pin = load_secrets(args.secrets) if args.secrets else ({}, None)
     needs_prompt = any(b["account"] not in saved for b in bots_cfg)
@@ -303,7 +332,9 @@ def main() -> int:
             ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
                                              data_dir=data_dir / "minds", society=society, events=events,
                                              think_every=(think_every, think_every), knowledge=knowledge,
-                                             level_phase=level_phase, build=builds.get(name))
+                                             level_phase=level_phase, build=builds.get(name),
+                                             party=party_of.get(name),
+                                             party_members=parties.get(party_of.get(name), ()))
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
         else:
             ch.replace_connection(conn)

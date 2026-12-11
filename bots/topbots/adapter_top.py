@@ -1916,6 +1916,21 @@ class TopConnection:
         self._pending_equip = (target, rec.slots[0] if rec.slots else -1, before, self.now())
         return True
 
+    FAIRY_SLOT = 16                     # GetEquipItemP(role, 16) in ItemEffect.lua
+
+    def equip_fairy(self, item_id: int) -> bool:
+        """Put a fairy (item type 59) from the bag into the fairy slot: using it equips it."""
+        self.poll()
+        item_id = int(item_id)
+        rec = self.items.get(item_id) if len(self.items) else None
+        if rec is None or rec.type != 59:
+            return False
+        before = sum(n for i, n in self._bag.values() if i == item_id)
+        if before <= 0 or not self.use_item(item_id):
+            return False
+        self._pending_equip = (item_id, self.FAIRY_SLOT, before, self.now())
+        return True
+
     def upgrade_skill(self, skill_id: int) -> bool:
         """Raise a learned skill by one level. The pinned server forces +1 and spends a
         skill point (LearnSkill), so nothing is sent without a point to spend."""

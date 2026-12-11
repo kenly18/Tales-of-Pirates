@@ -1,6 +1,6 @@
 # 50 characters on bot01..bot50, one managed world. Names say the class (owner 2026-12-10);
 # `build` fixes each one's class path, stats and skills (topbots/class_guides.py), and
-# `body` must suit it. Parties never take two Champions and look for a healer.
+# `body` must suit it. Ten set parties (`party`, `leader`): they hunt together, the leader picks.
 # A world of characters with their own minds (run_world.py). Copy to world-50.toml.
 # No passwords here: use --secrets bot-accounts.toml (git-ignored) or the prompt.
 # There is no leader and no fixed party: characters find each other, form parties for a
@@ -45,313 +45,374 @@ rl_trace_seconds = 5        # one training sample per character every 5 s (1 s c
 [settings]
 hunt_radius = 2000
 max_level_gap = 3
+loot = false             # owner 2026-12-10: no pickups (an allow-list comes later)
 
-# Group 1 (login order; parties still form on their own)
+# Party 1: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot01"
 character = "ChampTank01"
 body = "Carsise"
 build = "Champion (tank)"
+party = 1
+leader = true
 
 [[bot]]
 account = "bot02"
 character = "Crusader01"
 body = "Lance"
 build = "Crusader"
+party = 1
 
 [[bot]]
 account = "bot03"
 character = "Sharpshooter01"
 body = "Phyllis"
 build = "Sharpshooter"
+party = 1
 
 [[bot]]
 account = "bot04"
 character = "Cleric01"
 body = "Ami"
 build = "Cleric"
+party = 1
 
 [[bot]]
 account = "bot05"
 character = "VoyagerSpr01"
 body = "Ami"
 build = "Voyager (SPR)"
+party = 1
 
-# Group 2 (login order; parties still form on their own)
+# Party 2: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot06"
 character = "ChampStr01"
 body = "Lance"
 build = "Champion (damage)"
+party = 2
+leader = true
 
 [[bot]]
 account = "bot07"
 character = "Crusader02"
 body = "Phyllis"
 build = "Crusader"
+party = 2
 
 [[bot]]
 account = "bot08"
 character = "Sharpshooter02"
 body = "Lance"
 build = "Sharpshooter"
+party = 2
 
 [[bot]]
 account = "bot09"
 character = "SealMaster01"
 body = "Phyllis"
 build = "Seal Master"
+party = 2
 
 [[bot]]
 account = "bot10"
 character = "VoyagerCon01"
 body = "Lance"
 build = "Voyager (CON)"
+party = 2
 
-# Group 3 (login order; parties still form on their own)
+# Party 3: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot11"
 character = "ChampTank02"
 body = "Lance"
 build = "Champion (tank)"
+party = 3
+leader = true
 
 [[bot]]
 account = "bot12"
 character = "Crusader03"
 body = "Lance"
 build = "Crusader"
+party = 3
 
 [[bot]]
 account = "bot13"
 character = "Sharpshooter03"
 body = "Phyllis"
 build = "Sharpshooter"
+party = 3
 
 [[bot]]
 account = "bot14"
 character = "Cleric02"
 body = "Phyllis"
 build = "Cleric"
+party = 3
 
 [[bot]]
 account = "bot15"
 character = "VoyagerSpr02"
 body = "Phyllis"
 build = "Voyager (SPR)"
+party = 3
 
-# Group 4 (login order; parties still form on their own)
+# Party 4: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot16"
 character = "ChampStr02"
 body = "Carsise"
 build = "Champion (damage)"
+party = 4
+leader = true
 
 [[bot]]
 account = "bot17"
 character = "Crusader04"
 body = "Phyllis"
 build = "Crusader"
+party = 4
 
 [[bot]]
 account = "bot18"
 character = "Sharpshooter04"
 body = "Lance"
 build = "Sharpshooter"
+party = 4
 
 [[bot]]
 account = "bot19"
 character = "SealMaster02"
 body = "Ami"
 build = "Seal Master"
+party = 4
 
 [[bot]]
 account = "bot20"
 character = "VoyagerCon02"
 body = "Phyllis"
 build = "Voyager (CON)"
+party = 4
 
-# Group 5 (login order; parties still form on their own)
+# Party 5: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot21"
 character = "ChampTank03"
 body = "Carsise"
 build = "Champion (tank)"
+party = 5
+leader = true
 
 [[bot]]
 account = "bot22"
 character = "Crusader05"
 body = "Lance"
 build = "Crusader"
+party = 5
 
 [[bot]]
 account = "bot23"
 character = "Sharpshooter05"
 body = "Phyllis"
 build = "Sharpshooter"
+party = 5
 
 [[bot]]
 account = "bot24"
 character = "Cleric03"
 body = "Ami"
 build = "Cleric"
+party = 5
 
 [[bot]]
 account = "bot25"
 character = "VoyagerSpr03"
 body = "Lance"
 build = "Voyager (SPR)"
+party = 5
 
-# Group 6 (login order; parties still form on their own)
+# Party 6: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot26"
 character = "ChampStr03"
 body = "Lance"
 build = "Champion (damage)"
+party = 6
+leader = true
 
 [[bot]]
 account = "bot27"
 character = "Crusader06"
 body = "Phyllis"
 build = "Crusader"
+party = 6
 
 [[bot]]
 account = "bot28"
 character = "Sharpshooter06"
 body = "Lance"
 build = "Sharpshooter"
+party = 6
 
 [[bot]]
 account = "bot29"
 character = "SealMaster03"
 body = "Phyllis"
 build = "Seal Master"
+party = 6
 
 [[bot]]
 account = "bot30"
 character = "VoyagerCon03"
 body = "Ami"
 build = "Voyager (CON)"
+party = 6
 
-# Group 7 (login order; parties still form on their own)
+# Party 7: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot31"
 character = "ChampTank04"
 body = "Lance"
 build = "Champion (tank)"
+party = 7
+leader = true
 
 [[bot]]
 account = "bot32"
 character = "Crusader07"
 body = "Lance"
 build = "Crusader"
+party = 7
 
 [[bot]]
 account = "bot33"
 character = "Sharpshooter07"
 body = "Phyllis"
 build = "Sharpshooter"
+party = 7
 
 [[bot]]
 account = "bot34"
 character = "Cleric04"
 body = "Phyllis"
 build = "Cleric"
+party = 7
 
 [[bot]]
 account = "bot35"
 character = "VoyagerSpr04"
 body = "Ami"
 build = "Voyager (SPR)"
+party = 7
 
-# Group 8 (login order; parties still form on their own)
+# Party 8: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot36"
 character = "ChampStr04"
 body = "Carsise"
 build = "Champion (damage)"
+party = 8
+leader = true
 
 [[bot]]
 account = "bot37"
 character = "Crusader08"
 body = "Phyllis"
 build = "Crusader"
+party = 8
 
 [[bot]]
 account = "bot38"
 character = "Sharpshooter08"
 body = "Lance"
 build = "Sharpshooter"
+party = 8
 
 [[bot]]
 account = "bot39"
 character = "SealMaster04"
 body = "Ami"
 build = "Seal Master"
+party = 8
 
 [[bot]]
 account = "bot40"
 character = "VoyagerCon04"
 body = "Lance"
 build = "Voyager (CON)"
+party = 8
 
-# Group 9 (login order; parties still form on their own)
+# Party 9: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot41"
-character = "Cleric05"
-body = "Ami"
-build = "Cleric"
-
-[[bot]]
-account = "bot42"
-character = "SealMaster05"
-body = "Phyllis"
-build = "Seal Master"
-
-[[bot]]
-account = "bot43"
 character = "Crusader09"
 body = "Lance"
 build = "Crusader"
+party = 9
+leader = true
 
 [[bot]]
-account = "bot44"
+account = "bot42"
 character = "Sharpshooter09"
 body = "Phyllis"
 build = "Sharpshooter"
+party = 9
+
+[[bot]]
+account = "bot43"
+character = "Cleric05"
+body = "Ami"
+build = "Cleric"
+party = 9
+
+[[bot]]
+account = "bot44"
+character = "SealMaster05"
+body = "Phyllis"
+build = "Seal Master"
+party = 9
 
 [[bot]]
 account = "bot45"
 character = "VoyagerSpr05"
 body = "Phyllis"
 build = "Voyager (SPR)"
+party = 9
 
-# Group 10 (login order; parties still form on their own)
+# Party 10: the first one leads (owner 2026-12-10: set parties, the tank leads)
 [[bot]]
 account = "bot46"
-character = "Cleric06"
+character = "Crusader10"
 body = "Phyllis"
-build = "Cleric"
+build = "Crusader"
+party = 10
+leader = true
 
 [[bot]]
 account = "bot47"
-character = "SealMaster06"
-body = "Ami"
-build = "Seal Master"
+character = "Sharpshooter10"
+body = "Lance"
+build = "Sharpshooter"
+party = 10
 
 [[bot]]
 account = "bot48"
-character = "Cleric07"
-body = "Ami"
+character = "Cleric06"
+body = "Phyllis"
 build = "Cleric"
+party = 10
 
 [[bot]]
 account = "bot49"
-character = "SealMaster07"
-body = "Phyllis"
+character = "SealMaster06"
+body = "Ami"
 build = "Seal Master"
+party = 10
 
 [[bot]]
 account = "bot50"
 character = "VoyagerCon05"
 body = "Phyllis"
 build = "Voyager (CON)"
+party = 10
