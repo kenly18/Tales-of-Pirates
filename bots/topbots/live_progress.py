@@ -75,6 +75,7 @@ class _ProgressState:
     tried_skill: tuple | None = None    # (skill ID, level before, points before, time)
     tried_gear: dict = field(default_factory=dict)   # (what, item, its stats) -> time tried
     next_gear_look: float = -1e18
+    next_urgent_gear: float = -1e18    # rate limit for the "nothing in my hands" check
     # Live run 2026-12-04: a character that put on a weapon its class has no inborn skill for
     # (the server's m_sDefSkillNo became 0) could not attack at all. Check after each weapon swap.
     weapon_check: tuple | None = None   # (due, previous item ID, new item ID, new name)
@@ -160,7 +161,19 @@ class LiveProgress:
 
     # ---------------- one decision ----------------
     def act(self, now: float, busy: bool) -> str | None:
-        """At most one progress action per call; nothing while fighting."""
+        """At most one progress action per call; nothing while fighting, except putting on a
+        weapon or armor where nothing is worn at all."""
+        if self.s.enabled and now >= self.state.next_urgent_gear:
+            self.state.next_urgent_gear = now + 2.0
+            if self.needs_gear_now():
+                # Owner 2026-12-11: new characters went to fight the minute they spawned with the
+                # Newbie Knife still in the bag and died. A player arms first, fight or not.
+                st = self.state
+                soon = now + self.rng.uniform(0.5, 2.0)
+                st.gear_due = soon if st.gear_due is None else min(st.gear_due, soon)
+                done = self._gear(now)
+                if done:
+                    return done
         if not self.s.enabled or busy:
             return None
         return (self._weapon_guard(now) or self._respec(now) or self._stats(now) or self._skills(now)
@@ -341,6 +354,28 @@ class LiveProgress:
         if grid is not None and hasattr(c, "equip_grid"):
             return bool(c.equip_grid(grid, offhand=offhand))
         return False if offhand else bool(c.equip(item_id))
+
+    def needs_gear_now(self) -> bool:
+        """Bare hands with a weapon in the bag, or an empty armor slot with a piece for it."""
+        c = self.conn
+        items = getattr(c, "items", None)
+        if items is None or not len(items) or not hasattr(c, "equipped") or not hasattr(c, "can_wear"):
+            return False
+        worn = c.equipped()
+
+        def held(slot):
+            item_id = worn.get(slot)
+            return items.get(item_id) if item_id and item_id != 9999 else None
+        armed = any(rec is not None and rec.kind == "weapon" for rec in (held(G.MAIN_HAND), held(G.OFF_HAND)))
+        for _grid, item_id, _n, _attrs in self._bag_entries():
+            rec = items.get(item_id)
+            if rec is None or item_id in self.state.bad_weapons or not c.can_wear(item_id):
+                continue
+            if rec.kind == "weapon" and not armed:
+                return True
+            if rec.kind == "armor" and G.main_slot(rec) in GEAR_SLOTS and not worn.get(G.main_slot(rec)):
+                return True
+        return False
 
     def _gear(self, now: float) -> str | None:
         st, c = self.state, self.conn
