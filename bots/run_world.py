@@ -32,6 +32,7 @@ from run_party import (LOGIN_SPACING, _reconnect_delay, attempt_reconnect, load_
 from topbots.adapter_top import GATE_PORT, TopConnection, new_character_look
 from topbots.brain import Ollama
 from topbots.career import LEVEL_GOAL
+from topbots.class_guides import check_build
 from topbots.daily_life import PlaySchedule
 from topbots.knowledge import GameKnowledge
 from topbots.live_character import LiveCharacter
@@ -89,10 +90,37 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
     print(f"  ok  {len(bots)} characters: {', '.join(b['character'] for b in bots)}")
     for b in bots:
         try:
-            new_character_look(b["character"], b.get("body"), b.get("birth"))
+            look = new_character_look(b["character"], b.get("body"), b.get("birth"))
         except ValueError as exc:
             print(f"  BAD {b['character']}: {exc}")
             ok = False
+            continue
+        if b.get("build"):
+            problem = check_build(b["build"], look["type"] if b.get("body") is not None else None)
+            if problem:
+                print(f"  BAD {b['character']}: {problem}")
+                ok = False
+    groups: dict[str, list] = {}
+    for b in bots:
+        if b.get("party") is not None:
+            groups.setdefault(str(b["party"]), []).append(b)
+    for party, members in groups.items():
+        leaders = [b["character"] for b in members if b.get("leader")]
+        champs = [b for b in members if str(b.get("build", "")).startswith("Champion")]
+        problems = []
+        if len(members) > 5:
+            problems.append(f"{len(members)} members (a party holds 5)")
+        if len(leaders) != 1:
+            problems.append(f"{len(leaders)} leaders (needs exactly 1)")
+        if len(champs) > 1:
+            problems.append("two Champions (owner: never two in one party)")
+        print(f"  {'BAD' if problems else 'ok '} party {party}: {', '.join(b['character'] for b in members)}"
+              + (f" ({'; '.join(problems)})" if problems else f" (leader {leaders[0]})"))
+        ok &= not problems
+    builds = [b["build"] for b in bots if b.get("build")]
+    if builds:
+        counts = {name: builds.count(name) for name in dict.fromkeys(builds)}
+        print("  ok  builds: " + ", ".join(f"{n} {name}" for name, n in counts.items()))
     mgr = cfg.get("manager", {})
     ai_url = mgr.get("ollama_url", "").strip()
     ai_required = bool(mgr.get("require_character_ai", False))
@@ -201,7 +229,7 @@ def main() -> int:
     if bool(mgr.get("rl_trace", False)):
         from rl.trace import LiveTrace
         trace = LiveTrace(data_dir / "rl-traces", knowledge,
-                          every_seconds=float(mgr.get("rl_trace_seconds", 1)))
+                          every_seconds=float(mgr.get("rl_trace_seconds", 5)))
         print("Live observations and outcomes will be recorded locally; no learned actions are sent.")
     planner = None
     ai_url = mgr.get("ollama_url", "").strip()
@@ -244,8 +272,20 @@ def main() -> int:
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
     names = [b["character"] for b in bots_cfg]
+    # Owner 2026-12-10: set parties. Members in config order with the leader first; a party
+    # shares one schedule so its members are online together.
+    parties: dict[str, list[str]] = {}
+    for b in bots_cfg:
+        if b.get("party") is not None:
+            parties.setdefault(str(b["party"]), []).append(b["character"])
+    for party, names in parties.items():
+        leaders = [b["character"] for b in bots_cfg if str(b.get("party")) == party and b.get("leader")]
+        parties[party] = leaders[:1] + [n for n in names if n not in leaders[:1]]
+    party_of = {b["character"]: str(b["party"]) for b in bots_cfg if b.get("party") is not None}
     schedules = {b["character"]: PlaySchedule(profile=b.get("schedule", sched_cfg.get("profile", "evening")),
-                                              always_on=always_on, seed=b["character"]) for b in bots_cfg}
+                                              always_on=always_on,
+                                              seed=f"party:{party_of[b['character']]}" if b["character"] in party_of
+                                              else b["character"]) for b in bots_cfg}
 
     saved, saved_pin = load_secrets(args.secrets) if args.secrets else ({}, None)
     needs_prompt = any(b["account"] not in saved for b in bots_cfg)
@@ -284,13 +324,17 @@ def main() -> int:
         return TopConnection(host, port, account, password, name, resource_dir=resource_dir,
                              create=looks.get(name), pin=pin if args.create_missing else None)
 
+    builds = {b["character"]: b.get("build") for b in bots_cfg}
+
     def bring_online(name: str, conn) -> None:
         ch = chars.get(name)
         if ch is None:
             ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
                                              data_dir=data_dir / "minds", society=society, events=events,
                                              think_every=(think_every, think_every), knowledge=knowledge,
-                                             level_phase=level_phase)
+                                             level_phase=level_phase, build=builds.get(name),
+                                             party=party_of.get(name),
+                                             party_members=parties.get(party_of.get(name), ()))
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)
         else:
             ch.replace_connection(conn)

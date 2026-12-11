@@ -84,14 +84,14 @@ class WorldTests(unittest.TestCase):
         for p in self.patches:
             p.stop()
 
-    def character(self, account, knowledge=None, **traits):
+    def character(self, account, knowledge=None, party=None, members=(), **traits):
         pw, name = self.accounts[account]
         conn = TopConnection("127.0.0.1", self.gate.port, account, pw, name, timeout=10,
                              resource_dir=self.tables)
         conn.world_catalog = FakeCatalog(getattr(conn, "world_catalog", None))
         ch = LiveCharacter(conn, log=lambda *_: None, data_dir=self.data / "minds",
                            society=self.society, events=self.events, think_every=(0.2, 0.4),
-                           knowledge=knowledge)
+                           knowledge=knowledge, party=party, party_members=members)
         for k, v in traits.items():
             setattr(ch.profile, k, v)
         self.chars.append(ch)
@@ -175,7 +175,7 @@ class WorldTests(unittest.TestCase):
         ch.profile.caution = 0.0
         me = ch.conn.me()
         me.level, me.x, me.y = 45, 1000, 1000
-        with patch.object(ch.conn, "move_to", return_value=True) as move:
+        with patch.object(ch, "_walk_toward", return_value=True) as move:
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
             move.assert_not_called()
         self.assertTrue(ch.forsaken_route_waiting_for_portal)
@@ -186,10 +186,10 @@ class WorldTests(unittest.TestCase):
         self.gate.see(session, portal)
         self.assertTrue(_until(lambda: any(
             entity.event_name == "Forsaken City" for entity in ch.conn.nearby(100_000))))
-        with patch.object(ch.conn, "move_to", return_value=True) as move:
+        with patch.object(ch, "_walk_toward", return_value=True) as move:
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
         self.assertFalse(ch.forsaken_route_waiting_for_portal)
-        move.assert_called_once_with(5000, 5000)
+        move.assert_called_once_with((5000, 5000))
         self.assertTrue(ch.forsaken_route_active)
         self.assertFalse(ch.forsaken_route_waiting)
 
@@ -198,7 +198,7 @@ class WorldTests(unittest.TestCase):
         ch.profile.caution = 0.0
         me = ch.conn.me()
         me.x, me.y = 1000, 1000
-        with patch.object(ch.conn, "move_to", return_value=True) as move:
+        with patch.object(ch, "_walk_toward", return_value=True) as move:
             for level in (29, 44, 46):
                 me.level = level
                 self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
@@ -229,12 +229,12 @@ class WorldTests(unittest.TestCase):
             self.assertTrue(_until(lambda: any(
                 entity.event_name == "Forsaken City" for entity in ch.conn.nearby(100_000))))
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
-            move.assert_called_once_with(5000, 5000)
+            move.assert_called_once_with((5000, 5000))
             me.x, me.y = 5000, 5000
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
             self.assertTrue(ch.forsaken_route_waiting)
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
-            move.assert_called_once_with(5000, 5000)
+            move.assert_called_once_with((5000, 5000))
             ch.conn.map_name = "abandonedcity"
             self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
             self.assertFalse(ch.forsaken_route_active)
@@ -323,7 +323,9 @@ class WorldTests(unittest.TestCase):
 
     def test_emergency_town_route_is_not_overwritten_by_retreat_movement(self):
         ch = self.character("lead", caution=0.5, social=0.0)
-        me = SimpleNamespace(x=1000, y=1000, hp_pct=lambda: 5, id=1)
+        # Owner 2026-12-10: the ticket is decided above half HP (the server refuses it below),
+        # here with no food left; then the walk home must not be overwritten by retreat steps.
+        me = SimpleNamespace(x=1000, y=1000, hp_pct=lambda: 55, id=1, dead=False, max_sp=0, sp=0, bag_ids={})
         threats = [SimpleNamespace(x=1200, y=1000, hp=100, kind="monster")]
         with (patch.object(ch.conn, "me", return_value=me),
               patch.object(ch, "_potions", return_value=0),
@@ -331,13 +333,27 @@ class WorldTests(unittest.TestCase):
               patch.object(ch, "_at_town_spawn", return_value=False),
               patch.object(ch.conn, "go_to_town", return_value=True) as go_home,
               patch.object(ch.conn, "move_to") as retreat_move):
-            ch._do_retreat(100.0)
+            self.assertTrue(ch._emergency_ticket(100.0))
             ch._do_retreat(101.0)
             self.assertEqual(go_home.call_count, 1)
             self.assertEqual(retreat_move.call_count, 0)
             ch._do_retreat(161.0)
             self.assertEqual(go_home.call_count, 2)
             self.assertEqual(retreat_move.call_count, 0)
+
+    def test_a_set_party_forms_round_its_leader_and_takes_no_strangers(self):
+        """Owner 2026-12-10: set parties. The leader invites its members; nobody else joins."""
+        names = [self.accounts["lead"][1], self.accounts["f1"][1]]
+        lead = self.character("lead", party="1", members=names, social=0.0)
+        mate = self.character("f1", party="1", members=names, social=1.0)
+        stranger = self.character("f2", social=1.0, sociability=1.0)
+        grouped = lambda: (sorted(n.casefold() for n in lead.conn.party_roster())  # noqa: E731
+                           == sorted(n.casefold() for n in names))
+        self.assertTrue(self.run_world(20, until=grouped), lead.conn.party_roster())
+        self.run_world(6)
+        self.assertNotIn(stranger.name.casefold(), {n.casefold() for n in lead.conn.party_roster()})
+        self.assertEqual({n.casefold() for n in mate.conn.party_roster()}, {n.casefold() for n in names})
+        self.assertTrue(self.events_of(lead.name, "invite_sent"))
 
     def test_a_solo_character_leaves_another_players_monster_alone(self):
         ayla = self.character("lead", social=0.0)

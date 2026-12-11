@@ -33,6 +33,13 @@ AREA_MINE = 0x0020
 AREA_FIGHT_ASK = 0x0040
 MAX_MOVE_POINTS = 32
 MAX_PATH_EXPANSIONS = 250_000
+# Whole-trip routes (long_route): live run 2026-12-10, a third of the bots stood for minutes at a
+# dead end on the way to spots 30,000-60,000 units off, because a short search walks toward the
+# straight-line goal and stops behind the first lake or cliff. A weighted search (1.5 x the
+# distance estimate) finds those trips in 5,000-30,000 steps (about 60 ms) on the real Garner.
+LONG_ROUTE_BUDGET = 400_000
+LONG_ROUTE_WEIGHT = 1.5
+LONG_ROUTE_LEG = 64            # cells a route's straight leg may cover (keeps the checks cheap)
 
 _NEIGHBORS = (
     (-1, -1, math.sqrt(2)), (0, -1, 1.0), (1, -1, math.sqrt(2)),
@@ -387,6 +394,124 @@ class TerrainMap:
             points = points[:max_points]         # the first leg; every segment was checked
         curved = self._curve_waypoints(points)
         return curved if len(curved) <= max_points else points
+
+    def long_route(self, start_x: float, start_y: float, end_x: float, end_y: float,
+                   max_expansions: int = LONG_ROUTE_BUDGET) -> list[tuple[int, int]] | None:
+        """The whole way to a far point as turning points (any number of them), or None when
+        there is no way there within the budget. The first point is where I stand.
+
+        Every leg between two points is a straight walk over walkable cells (the same checks
+        as find_path), so a character can be sent along up to 31 of them in one move order.
+        Answers are kept per (start area, goal cell): party members walking from the same
+        place to the same spot share one search."""
+        if not self.walkable(start_x, start_y) or not self.walkable(end_x, end_y):
+            return None
+        start = (int(start_x // BLOCK_UNIT_WIDTH), int(start_y // BLOCK_UNIT_HEIGHT))
+        goal = (int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT))
+        here, there = (int(start_x), int(start_y)), (int(end_x), int(end_y))
+        if start == goal or self._segment_walkable(here, there):
+            return [here, there]
+        key = ("long", start[0] // 8, start[1] // 8, goal, max_expansions)
+        routes = self.__dict__.setdefault("_routes", {})
+        if key in routes:
+            route = routes.pop(key)
+            routes[key] = route
+            if route is None:
+                return None
+            # Same start area: join the stored route from where I actually stand.
+            return self._join(here, route)
+        cells = self._weighted_search(start, goal, max_expansions)
+        route = None
+        if cells is not None:
+            turns = self._pull_long(cells)
+            route = [here] + [(c[0] * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                               c[1] * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2) for c in turns[1:-1]]
+            route.append(there)
+        routes[key] = route
+        if len(routes) > 4096:
+            routes.pop(next(iter(routes)))
+        return list(route) if route is not None else None
+
+    def _join(self, here: tuple[int, int], route: list[tuple[int, int]]) -> list[tuple[int, int]] | None:
+        """A stored route, entered at the furthest of its first points I can walk to straight."""
+        for i in range(min(len(route) - 1, 6), 0, -1):
+            if self._segment_walkable(here, route[i]):
+                return [here] + route[i:]
+        lead = self.find_path(here[0], here[1], route[1][0], route[1][1], max_expansions=3_000)
+        if lead is None:
+            return None
+        return lead[:-1] + route[1:]
+
+    def _weighted_search(self, start, goal, max_expansions):
+        weight = LONG_ROUTE_WEIGHT
+        gx, gy = goal
+
+        def heuristic(cell):
+            dx, dy = abs(gx - cell[0]), abs(gy - cell[1])
+            return max(dx, dy) + (math.sqrt(2) - 1) * min(dx, dy)
+
+        walk = self._path_cell_walkable
+        frontier = [(weight * heuristic(start), 0.0, start)]
+        came_from: dict = {}
+        costs = {start: 0.0}
+        closed: set = set()
+        expansions = 0
+        while frontier and expansions < max_expansions:
+            _, cost, current = heapq.heappop(frontier)
+            if current in closed:
+                continue
+            if current == goal:
+                cells = [goal]
+                while cells[-1] != start:
+                    cells.append(came_from[cells[-1]])
+                cells.reverse()
+                return cells
+            closed.add(current)
+            expansions += 1
+            cx, cy = current
+            for dx, dy, step_cost in _NEIGHBORS:
+                nx, ny = cx + dx, cy + dy
+                if not walk(nx, ny):
+                    continue
+                if dx and dy and (not walk(cx + dx, cy) or not walk(cx, cy + dy)):
+                    continue
+                next_cost = cost + step_cost
+                neighbor = (nx, ny)
+                if next_cost >= costs.get(neighbor, math.inf):
+                    continue
+                costs[neighbor] = next_cost
+                came_from[neighbor] = current
+                heapq.heappush(frontier, (next_cost + weight * heuristic(neighbor), next_cost, neighbor))
+        return None
+
+    def _pull_long(self, cells: list) -> list:
+        """Turning points of a long cell path: from each one, gallop to the furthest cell (up to
+        LONG_ROUTE_LEG away) a straight walk reaches, then narrow it down."""
+        out = [cells[0]]
+        i, last = 0, len(cells) - 1
+        while i < last:
+            good, step = i + 1, 2
+            bad = None
+            while True:
+                j = min(i + step, last, i + LONG_ROUTE_LEG)
+                if self._line_walkable(cells[i], cells[j]):
+                    good = j
+                    if j >= last or j >= i + LONG_ROUTE_LEG:
+                        break
+                    step *= 2
+                else:
+                    bad = j
+                    break
+            if bad is not None:
+                while bad - good > 1:
+                    mid = (good + bad) // 2
+                    if self._line_walkable(cells[i], cells[mid]):
+                        good = mid
+                    else:
+                        bad = mid
+            out.append(cells[good])
+            i = good
+        return out
 
     def area(self, x: float, y: float) -> int:
         area_x = int(x // AREA_UNIT_WIDTH)

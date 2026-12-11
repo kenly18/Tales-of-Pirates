@@ -21,6 +21,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from .class_guides import HEALER_CLASSES
 from .live_character import hunting_areas
 
 MAX_PARTY = 5
@@ -34,6 +35,32 @@ EMPTY_SPOT_AVOID = 300.0  # how long an emptied spot is left alone afterwards
 # 624 ms of every runner round (2026-12-10 profile), and the whole world slowed down with it.
 # A new party (no spot yet) votes at once; a quiet spot is noticed within this many seconds.
 PLAN_EVERY = 10.0
+HEALER_BONUS = 0.5        # how much a party without a healer prefers inviting one
+VOTES_KEPT = 10           # best-voted spots kept for the log and the Control Room (was all 300+)
+LEADER_VOTE = 2.0         # a set party's leader's vote counts this many times
+BOOKED_RADIUS = 5000      # a spot this close to another party's spot is theirs
+
+
+def heading_for(ch) -> str | None:
+    """The class a character is or is heading for (its career's second class, else first)."""
+    f = getattr(ch, "heading_for", None)
+    try:
+        return f() if callable(f) else None
+    except Exception:
+        return None
+
+
+def fits_party(members, guest) -> bool:
+    """Owner 2026-12-10: never two Champions in one party ("will slow them down")."""
+    return not (heading_for(guest) == "Champion"
+                and any(heading_for(m) == "Champion" for m in members))
+
+
+def healer_bonus(members, guest) -> float:
+    """A party with no Cleric, Seal Master or Herbalist yet prefers one."""
+    if heading_for(guest) not in HEALER_CLASSES:
+        return 0.0
+    return 0.0 if any(heading_for(m) in HEALER_CLASSES for m in members) else HEALER_BONUS
 
 
 @dataclass
@@ -127,14 +154,33 @@ class Society:
             plan.reviewed_at = now
             totals: dict[str, float] = {}
             ordered = None                            # the owner's order for one of the members
+            leader = next((ch.acting_leader() for ch in members
+                           if callable(getattr(ch, "acting_leader", None)) and getattr(ch, "party_members", None)),
+                          None)
             for ch in members:
                 sit = ch.situation(now)
                 sit.party_spot = None                 # vote freely, not for the current plan
+                weight = LEADER_VOTE if leader is not None and ch.name.casefold() == leader else 1.0
                 for spot, score in ch.mind.vote(sit).items():
-                    totals[spot] = totals.get(spot, 0.0) + score
+                    totals[spot] = totals.get(spot, 0.0) + weight * score
                 owner_spot = ch.mind.owner_spot(sit)[0] if hasattr(ch.mind, "owner_spot") else None
                 if owner_spot is not None and ordered is None:
                     ordered = owner_spot.key
+            # A spot any member found no way to is out of the vote (live run 2026-12-10: one
+            # member's "can't get there" was outvoted by four others, and the whole party stood
+            # at a dead end, giving up and re-voting the same spot every 40 s).
+            blocked = {spot for ch in members
+                       for spot, until in getattr(ch.mind, "unreachable", {}).items() if until > now}
+            for spot in blocked:
+                totals.pop(spot, None)
+            no_way = plan.spot is not None and plan.spot in blocked
+            # Owner 2026-12-10: two parties never share a field. Spots near another party's
+            # spot are taken (unless nothing else is left).
+            booked = self._booked_near(key, members)
+            if booked and set(totals) - booked:
+                for spot in booked:
+                    if spot != plan.spot:
+                        totals.pop(spot, None)
             if not totals:
                 continue
             quiet = any(ch.area_key == plan.spot and ch.area_quiet_since is not None
@@ -160,16 +206,19 @@ class Society:
             settled = plan.spot is not None and now - plan.since < PLAN_MIN_STAY
             clearly_better = plan.spot is None or (
                 not settled and totals[best] > totals.get(plan.spot, -1e9) + PLAN_MARGIN * len(members))
-            if best != plan.spot and (clearly_better or quiet or stale or ordered is not None):
+            if best != plan.spot and (clearly_better or quiet or stale or no_way or ordered is not None):
                 old = plan.spot
-                plan.spot, plan.since, plan.votes = best, now, {k: round(v, 2) for k, v in totals.items()}
-                speaker = max(members, key=lambda c: c.profile.chattiness + self.rng.random() * 0.5)
+                top = sorted(totals.items(), key=lambda kv: -kv[1])[:VOTES_KEPT]
+                plan.spot, plan.since, plan.votes = best, now, {k: round(v, 2) for k, v in top}
+                speaker = next((c for c in members if leader is not None and c.name.casefold() == leader), None) \
+                    or max(members, key=lambda c: c.profile.chattiness + self.rng.random() * 0.5)
                 monster = next((a["monster"] for a in speaker.areas() if a["key"] == best), best)
                 if old is not None:
                     speaker._line(now, f"lets try the {monster.lower()}s", f"{monster.lower()}s?",
                                   "this spot is dead, moving", every=30)
                 why = "the owner's order" if ordered is not None else "first plan" if old is None \
-                    else "area quiet" if quiet else "been here a while" if stale else "the party prefers it"
+                    else "no way there" if no_way else "area quiet" if quiet \
+                    else "been here a while" if stale else "the party prefers it"
                 self.log(f"party {', '.join(sorted(key))}: hunting {best} ({why})")
                 if self.events is not None:
                     for ch in members:
@@ -177,6 +226,26 @@ class Society:
                                         votes=plan.votes)
                 for ch in members:
                     ch.next_think = now              # everyone reconsiders with the new plan
+
+    def _booked_near(self, key, members) -> set:
+        """Spots within BOOKED_RADIUS of where other parties are hunting now."""
+        others = [p.spot for k, p in self.plans.items() if k != key and p.spot]
+        if not others or not members:
+            return set()
+        try:
+            areas = {a["key"]: (a["x"], a["y"]) for a in members[0].areas()}
+        except Exception:
+            return set()
+        spots = [areas[s] for s in others if s in areas]
+        return {k for k, (x, y) in areas.items()
+                if any(math.hypot(x - sx, y - sy) <= BOOKED_RADIUS for sx, sy in spots)}
+
+    def spot_unreachable(self, ch, spot: str, now: float) -> None:
+        """A member found no way to the party's spot: vote again now, without it."""
+        plan = self.plan_for(ch)
+        if plan is not None:
+            plan.reviewed_at = -1e9
+            self.next_step = min(self.next_step, now)
 
     def _match(self, now: float, chars: list) -> None:
         """Looking for group: fill parties that have room, or start one."""
@@ -192,7 +261,7 @@ class Society:
                 return not sit.threats and low >= ch.profile.rested_at
             return False
 
-        looking = [ch for ch in chars if solo_and_looking(ch)]
+        looking = [ch for ch in chars if solo_and_looking(ch) and not getattr(ch, "party_members", None)]
         if not looking:
             return
         for ch in looking:
@@ -205,16 +274,18 @@ class Society:
             members = [c for c in chars if self.party_key(c) == key]
             host = next((c for c in members if c.conn.party_leader()
                          and c.conn.party_leader().casefold() == c.name.casefold()), None)
-            if host is None:
-                continue
+            if host is None or getattr(host, "party_members", None):
+                continue                                # a set party takes no strangers
             levels = [c.conn.me().level for c in members]
             # Within LEVEL_GAP of everyone already in it, so the party's spread never grows past
             # it (live run 2026-12-09: chained invites made a level 9-17 party that hunted
             # level-9 Clams for its weakest member while the 17s got almost nothing).
-            fit = [c for c in looking if max(levels) - LEVEL_GAP <= c.conn.me().level <= min(levels) + LEVEL_GAP]
+            fit = [c for c in looking if max(levels) - LEVEL_GAP <= c.conn.me().level <= min(levels) + LEVEL_GAP
+                   and fits_party(members, c)]
             if not fit:
                 continue
-            pick = max(fit, key=lambda c: host.mind.memory.person(c.name).liking() + self.rng.random() * 0.3)
+            pick = max(fit, key=lambda c: host.mind.memory.person(c.name).liking()
+                       + healer_bonus(members, c) + self.rng.random() * 0.3)
             if self._invite(host, pick, now):
                 looking.remove(pick)
 
@@ -222,19 +293,23 @@ class Society:
         while len(looking) >= 2:
             starter = max(looking, key=lambda c: c.profile.social + self.rng.random() * 0.2)
             lv = starter.conn.me().level
-            others = sorted((c for c in looking if c is not starter and abs(c.conn.me().level - lv) <= LEVEL_GAP),
-                            key=lambda c: (-starter.mind.memory.person(c.name).liking(),
+            others = sorted((c for c in looking if c is not starter and abs(c.conn.me().level - lv) <= LEVEL_GAP
+                             and fits_party([starter], c)),
+                            key=lambda c: (-(starter.mind.memory.person(c.name).liking()
+                                             + healer_bonus([starter], c)),
                                            abs(c.conn.me().level - lv), self.rng.random()))
             if not others:
                 looking.remove(starter)
                 continue
             group = [lv]
+            chosen = [starter]
             for other in others[:self.rng.choice((1, 2))]:
                 olv = other.conn.me().level
-                if max(group + [olv]) - min(group + [olv]) > LEVEL_GAP:
+                if max(group + [olv]) - min(group + [olv]) > LEVEL_GAP or not fits_party(chosen, other):
                     continue
                 self._invite(starter, other, now)
                 group.append(olv)
+                chosen.append(other)
                 looking.remove(other)
             looking.remove(starter)
 

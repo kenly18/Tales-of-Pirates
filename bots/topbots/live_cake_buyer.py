@@ -46,6 +46,7 @@ class LiveCakeBuyer:
         self.cleanup_name = ""
         self.sold = 0
         self.selling = None          # (grid, item_id, count, name) sent, waiting for the bag
+        self.sale_sent_at = -1e9
         self.sold_names: list[str] = []
         self.ticket_tried = False    # one ticket per trip; walking takes over if it didn't work
 
@@ -302,7 +303,11 @@ class LiveCakeBuyer:
         if self.phase == "selling":
             grid, item_id, count, name = self.selling
             held = c.bag_slots().get(grid) if hasattr(c, "bag_slots") else None
-            if held is None or held[0] != item_id or held[1] < count:
+            # The server's own notice counts too (live run 2026-12-10: "Sold 6 [Blurry Blueprint]
+            # item, received 30 gold" was logged as a failed sale, and the trip was abandoned).
+            told = any(at >= self.sale_sent_at and str(text).startswith("Sold ")
+                       for at, text in getattr(c, "sysinfo", [])[-5:])
+            if told or held is None or held[0] != item_id or held[1] < count:
                 self.sold += 1
                 self.sold_names.append(name)
                 self.selling = None
@@ -324,6 +329,7 @@ class LiveCakeBuyer:
                     if not c.sell_to_npc(self.npc_id, grid, count):
                         return self._fail(now, f"could not send the sale of {name}")
                     self.selling = (grid, item_id, count, name)
+                    self.sale_sent_at = now
                     self.phase = "selling"
                     self.wait_until = now + 5
                     self.next_action_at = now + 0.5

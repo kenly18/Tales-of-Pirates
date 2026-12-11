@@ -199,6 +199,31 @@ class LiveAdapterTests(unittest.TestCase):
             TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "Bad Name", timeout=10,
                           create=new_character_look("x"), pin="4321")
 
+    def test_old_characters_are_deleted_from_character_selection(self):
+        """retire_characters.py: stay at selection, delete with the PIN, keep the new one."""
+        import retire_characters
+        from topbots.adapter_top import new_character_look
+        pw = self._fresh_account()
+        self.gate.char_lists["fresh"] = ["OldBot", "Keeper"]
+        self.gate.pins["fresh"] = "4321"
+        c = TopConnection("127.0.0.1", self.gate.port, "fresh", pw, None, timeout=10)
+        self.conns.append(c)
+        self.assertEqual(retire_characters.doomed(c.character_slots, "keeper"), ["OldBot"])
+        with self.assertRaisesRegex(ValueError, "PIN"):
+            c.delete_character("OldBot", "0000")
+        c.delete_character("OldBot", "4321")
+        self.assertEqual(self.gate.deleted, [("fresh", "OldBot")])
+        self.assertEqual([(e["index"], e["name"]) for e in c.character_slots], [(0, "Keeper")])
+        with self.assertRaisesRegex(ValueError, "no character"):
+            c.delete_character("OldBot", "4321")
+        c.logout()
+        # The world then creates the new character on the emptied account as usual.
+        self.gate.char_lists["fresh"] = []
+        made = TopConnection("127.0.0.1", self.gate.port, "fresh", pw, "ChampTank01", timeout=10,
+                             create=new_character_look("ChampTank01", body="Carsise"), pin="4321")
+        self.conns.append(made)
+        self.assertEqual(made.me().name, "ChampTank01")
+
     def test_the_old_party_runner_refuses_to_run(self):
         """Rule 0: a bot not managed by an AI does not run."""
         import io

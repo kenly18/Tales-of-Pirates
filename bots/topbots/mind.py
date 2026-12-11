@@ -270,6 +270,10 @@ class Intent:
     expires: float                 # monotonic
 
 
+RETREAT_MARGIN = 25.0     # keep running from a chaser only while HP is under the line + this
+RETREAT_MAX = 30.0        # seconds of running before turning to fight a chaser that keeps up
+
+
 @dataclass
 class Decision:
     activity: str
@@ -301,6 +305,9 @@ class Mind:
         # key -> until when I'd rather not go back. Not saved; crowds move on.
         self.crowded: dict[str, float] = {}
         self.unreachable: dict[str, float] = {}     # spots I couldn't walk to, until when
+        # Owner 2026-12-10: set parties with a leader. A character in one never looks for another
+        # group and never leaves its own (live_character keeps the party together).
+        self.fixed_party = False
         self.bored: dict[str, float] = {}           # spots I've had enough of for now
 
     # ---- intents (already validated by manager.IntentBox) ----
@@ -561,7 +568,10 @@ class Mind:
             i = self.active_intents(sit.now, "retreat")[0]
             self.intents.remove(i)
             return self._set(sit, Decision("retreat", f"{i.source}: {i.reason}"))
-        if cur == "retreat" and sit.threats:
+        if (cur == "retreat" and sit.threats and sit.hp_pct < self.retreat_line(sit) + RETREAT_MARGIN
+                and sit.now - self.since < RETREAT_MAX):
+            # Only while still hurt, and not for ever (live run 2026-12-10: Bot7Arrow "retreated"
+            # at full HP for 37 minutes from a monster it could not outrun). Then turn and fight.
             return self._keep(sit, "still being chased")
 
         scores: dict[str, float] = {}
@@ -701,7 +711,7 @@ class Mind:
         return self._set(sit, d)
 
     def wants_party(self, sit: Situation) -> tuple[bool, str]:
-        if sit.party or sit.level < 3:
+        if sit.party or sit.level < 3 or self.fixed_party:
             return False, ""
         for i in self.active_intents(sit.now, "seek_party"):
             return True, f"{i.source}: {i.reason}"
@@ -719,7 +729,7 @@ class Mind:
         return False, ""
 
     def wants_to_leave(self, sit: Situation) -> tuple[bool, str]:
-        if not sit.party:
+        if not sit.party or self.fixed_party:
             return False, ""
         for i in self.active_intents(sit.now, "leave_party"):
             return True, f"{i.source}: {i.reason}"

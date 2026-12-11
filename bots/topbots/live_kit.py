@@ -163,10 +163,14 @@ class SkillTable:
 
 
 # ---------------------------------------------------------------------------------------------
+ZERO_SP_FOOD = frozenset({10000})   # the only restore ItemMedKit allows at 0 SP (the Cake)
+HP_VIAL, SP_HOLY_WATER, CAKE = 3848, 3099, 10000   # Senna: 800 HP, 150 SP; Ditto: 180 HP
+
+
 @dataclass
 class KitSettings:
     potion_hp_pct: float = 60         # eat/drink below this (owner 2026-12-05: cakes keep them alive)
-    potion_sp_pct: float = 15
+    potion_sp_pct: float = 30  # SP Holy Water from 30%: at 0 SP the server refuses vials and water
     heal_pct: float = 60              # heal a party member below this
     sp_reserve_pct: float = 35        # healers keep this much SP for healing
     buff_every: float = 45            # recast a buff on the same character after this long
@@ -182,6 +186,7 @@ class _KitState:
     buffed: dict = field(default_factory=dict)        # (skill, target) -> time
     debuffed: dict = field(default_factory=dict)      # (skill, target) -> time
     drinking: tuple | None = None                     # (item ID, count before, time)
+    drank: list = field(default_factory=list)         # times HP food was used (last 30 s)
     drinking_hp: int = 0                              # HP when the current use was sent
     potion_ready: dict = field(default_factory=dict)  # item ID -> time
     drink_fails: dict = field(default_factory=dict)   # item ID -> unconfirmed uses in a row
@@ -254,8 +259,9 @@ class LiveFighter:
                     st.potion_paused_until[item] = now + pause
                     st.drink_fails[item] = 0
                     st.stall_events.append((now, item, fails, pause))
-        if me.sp <= 0:
-            return False                                   # ItemMedKit refuses every potion at 0 SP
+        # ItemMedKit refuses every restore at 0 SP except the Cake (ID 10000). Live run
+        # 2026-12-10: refusing to eat at all at 0 SP, with cakes in the bag, ended in deaths.
+        zero_sp = me.sp <= 0
         need_hp = me.max_hp and 100 * me.hp / me.max_hp < self._trigger("hp", self.s.potion_hp_pct)
         need_sp = me.max_sp and 100 * me.sp / me.max_sp < self._trigger("sp", self.s.potion_sp_pct)
         if not (need_hp or need_sp):
@@ -267,6 +273,8 @@ class LiveFighter:
                 continue
             if now < st.potion_paused_until.get(item, 0):
                 continue                                   # it keeps not working: try something else
+            if zero_sp and item not in ZERO_SP_FOOD:
+                continue
             gain = r.heals(me.max_hp) if need_hp else r.refills(me.max_sp)
             if gain <= 0:
                 continue
@@ -280,6 +288,8 @@ class LiveFighter:
         _key, item, r = best
         if c.use_item(item):
             st.drinking = (item, me.bag_ids.get(item, 0), now)
+            if need_hp:
+                st.drank = [t for t in st.drank if now - t <= 30] + [now]
             st.drinking_hp = me.hp
             st.potion_ready[item] = now + max(1, r.cooldown)
             self._triggers.pop("hp" if need_hp else "sp", None)   # a new trigger next time

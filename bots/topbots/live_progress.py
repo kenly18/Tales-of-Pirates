@@ -38,7 +38,8 @@ STATS = tuple(STAT_WIRE_NAME)
 # The builds themselves are the owner's class guides: topbots/class_guides.py. A first class
 # follows the second class it is heading for; points are placed one at a time toward the
 # guide's shares, so stats spent elsewhere earlier drift back as the character levels.
-from .class_guides import BUILD_STATS, SECOND_CLASSES, SKILL_ORDER, build_for, stat_weights  # noqa: E402
+from .class_guides import (BUILD_PLANS, BUILD_STATS, SECOND_CLASSES, SKILL_ORDER, build_for,  # noqa: E402
+                           stat_weights)
 # The basic attack for each weapon kind. They take skill points but are not class skills
 # (owner 2026-12-10: "block these"); bots had spent 273 points on them by 2026-12-10.
 WEAPON_ATTACKS = frozenset(n.casefold() for n in (
@@ -95,11 +96,18 @@ class LiveProgress:
         self.planned = lambda: (None, None)
         # Champions: bold characters go full STR, careful ones the CON tank (owner: mix by bot).
         self.bold = seeded.random() < 0.5
+        # A build the owner assigned in the world config (class_guides.BUILD_PLANS); it wins
+        # over the bold/careful pick while the character is on that build's class path.
+        self.fixed_build: str | None = None
 
     # ---------------- build ----------------
     def build_name(self) -> str | None:
         """The guide build this character follows now (topbots/class_guides.py)."""
         job = str(self.conn.me().job or "").strip()
+        if self.fixed_build in BUILD_PLANS:
+            first, second, _ = BUILD_PLANS[self.fixed_build]
+            if job.casefold() in ("", "newbie", first.casefold(), second.casefold()):
+                return self.fixed_build
         first, second = self.planned() or (None, None)
         return build_for(job, first or self._newbie_family, second, self.bold)
 

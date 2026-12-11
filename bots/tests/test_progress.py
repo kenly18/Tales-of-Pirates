@@ -166,7 +166,7 @@ class OwnerGuides(unittest.TestCase):
         p.planned = lambda: ("Hunter", "Sharpshooter")
         self.assertEqual(p.plan_points(6), {"dex": 6})
         p.planned = lambda: ("Swordsman", "Crusader")
-        self.assertEqual(p.plan_points(10), {"agi": 8, "str": 2})   # 4 AGI : 1 STR
+        self.assertEqual(p.plan_points(10), {"str": 8, "agi": 2})   # 4 STR : 1 AGI (owner 2026-12-11)
 
     def test_misplaced_points_count_stats_the_build_never_uses(self):
         # Live 2026-12-10: Bot7Scout, a level-16 Swordsman, had ACC 18 and STR 5.
