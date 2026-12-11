@@ -211,6 +211,7 @@ class LiveCharacter(PartyMember):
         self.fairy = LiveFairy(conn, build=build_now, career=None, log=log, event=self._event)
         self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
         self.next_trash = 0.0
+        self.next_leftover = 0.0
         # The owner's item rules from the Control Room (owner-rules/items.json, re-read live).
         self.owner_rules = OwnerRules(data_dir)
         conn.owner_rules = self.owner_rules
@@ -614,6 +615,16 @@ class LiveCharacter(PartyMember):
         if busy or not getattr(me, "bag_known", False) or now < self.next_trash:
             return False
         free = me.bag_free()
+        # Owner 2026-12-11: chest items a bot won't use go as soon as they turn up, not only
+        # when the bag is full, so the next newbie chest always has room.
+        leftover = getattr(self.conn, "discard_one_leftover", None)
+        if callable(leftover) and now >= self.next_leftover:
+            ok, name = leftover()
+            if ok:
+                self.next_trash = now + 2.0
+                self._event("trashed", item=name, free=free, why="chest leftover")
+                return True
+            self.next_leftover = now + 30.0           # none in the bag: look again later
         wanted = max(TRASH_AT_FREE, int(getattr(self.conn, "wanted_free_slots", 0) or 0))
         if free > TRASH_AT_FREE and free >= wanted:
             return False

@@ -1498,13 +1498,13 @@ class TopConnection:
         """Return a fresh grid -> (item ID, quantity) snapshot for safe inventory work."""
         self.poll()
         return dict(self._bag)
-    def discard_grid(self, grid: int, expected_item_id: int) -> bool:
+    def discard_grid(self, grid: int, expected_item_id: int, job: int | None = None) -> bool:
         """Delete one whole stack only after the source-backed policy approves it."""
         self.poll()
         grid, expected_item_id = int(grid), int(expected_item_id)
         held = self._bag.get(grid)
         if (not self._bag_known or held is None or held[0] != expected_item_id
-                or held[1] <= 0 or not self.item_policy.safe_to_discard(expected_item_id)):
+                or held[1] <= 0 or not self.item_policy.safe_to_discard(expected_item_id, job)):
             return False
         me = self.me()
         payload = (_u32(me.id) + _u32(self._action_id)
@@ -1518,11 +1518,25 @@ class TopConnection:
         self.poll()
         if not self._bag_known:
             return False, None
-        candidate = self.item_policy.discard_candidate(dict(self._bag))
+        job = self.job_id()
+        candidate = self.item_policy.discard_candidate(dict(self._bag), job=job)
         if candidate is None:
             return False, None
         grid, item_id, _count, name = candidate
-        return self.discard_grid(grid, item_id), name
+        return self.discard_grid(grid, item_id, job), name
+
+    def discard_one_leftover(self) -> tuple[bool, str | None]:
+        """Delete one chest leftover or outgrown starter piece (live_items.CHEST_LEFTOVERS)."""
+        self.poll()
+        if not self._bag_known:
+            return False, None
+        job = self.job_id()
+        worn = {slot for slot, item in self.equipped().items() if item}
+        candidate = self.item_policy.leftover_candidate(dict(self._bag), job=job, worn_slots=worn)
+        if candidate is None:
+            return False, None
+        grid, item_id, _count, name = candidate
+        return self.discard_grid(grid, item_id, job), name
 
     def nearby(self, radius: float) -> list[Entity]:
         me = self.me()
