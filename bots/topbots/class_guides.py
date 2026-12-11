@@ -131,3 +131,31 @@ def build_for(job: str, planned_first: str | None, planned_second: str | None,
     if job == "Voyager":
         return "Voyager (SPR)" if bold else "Voyager (CON)"
     return job
+
+
+# A build the owner assigns to a character (world config `build = "..."`, owner 2026-12-10:
+# "make a new pair for the 50s ... names to match their class type"): its first and second
+# class, and the bodies that suit that path. Peter (r_talk86) promotes any body, but gear keeps
+# the classic rules: Champion Lance or Carsise (1, 2), Crusader Lance or Phyllis (1, 3),
+# Hunter 1 or 3, Herbalist Phyllis or Ami (3, 4), Explorer 1, 3 or 4.
+BUILD_PLANS: dict[str, tuple[str, str, frozenset]] = {
+    "Champion (damage)": ("Swordsman", "Champion", frozenset({1, 2})),
+    "Champion (tank)": ("Swordsman", "Champion", frozenset({1, 2})),
+    "Crusader": ("Swordsman", "Crusader", frozenset({1, 3})),
+    "Sharpshooter": ("Hunter", "Sharpshooter", frozenset({1, 3})),
+    "Cleric": ("Herbalist", "Cleric", frozenset({3, 4})),
+    "Seal Master": ("Herbalist", "Seal Master", frozenset({3, 4})),
+    "Voyager (SPR)": ("Explorer", "Voyager", frozenset({1, 3, 4})),
+    "Voyager (CON)": ("Explorer", "Voyager", frozenset({1, 3, 4})),
+}
+HEALER_CLASSES = frozenset({"Cleric", "Seal Master", "Herbalist"})
+
+
+def check_build(build: str, body: int | None) -> str | None:
+    """Why an assigned build can't work (unknown, or the body can't take that class), or None."""
+    if build not in BUILD_PLANS:
+        return f"unknown build {build!r}; one of {', '.join(BUILD_PLANS)}"
+    bodies = BUILD_PLANS[build][2]
+    if body is not None and int(body) not in bodies:
+        return f"{build} needs body {' or '.join(str(b) for b in sorted(bodies))}, not {body}"
+    return None

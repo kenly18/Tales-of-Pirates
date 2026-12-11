@@ -270,6 +270,10 @@ class Intent:
     expires: float                 # monotonic
 
 
+RETREAT_MARGIN = 25.0     # keep running from a chaser only while HP is under the line + this
+RETREAT_MAX = 30.0        # seconds of running before turning to fight a chaser that keeps up
+
+
 @dataclass
 class Decision:
     activity: str
@@ -561,7 +565,10 @@ class Mind:
             i = self.active_intents(sit.now, "retreat")[0]
             self.intents.remove(i)
             return self._set(sit, Decision("retreat", f"{i.source}: {i.reason}"))
-        if cur == "retreat" and sit.threats:
+        if (cur == "retreat" and sit.threats and sit.hp_pct < self.retreat_line(sit) + RETREAT_MARGIN
+                and sit.now - self.since < RETREAT_MAX):
+            # Only while still hurt, and not for ever (live run 2026-12-10: Bot7Arrow "retreated"
+            # at full HP for 37 minutes from a monster it could not outrun). Then turn and fight.
             return self._keep(sit, "still being chased")
 
         scores: dict[str, float] = {}

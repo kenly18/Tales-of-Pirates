@@ -13,7 +13,7 @@ resource_dir = "C:/top/server/GameServer/resource"
 data_dir = "bot-data"     # minds/, state/, logs/, intents/ (git-ignored)
 think_every_seconds = 1   # each character re-evaluates its own live situation
 society_every_seconds = 1 # parties and nearby group opportunities are reviewed each second
-state_every = 1            # fresh manager dashboard files
+state_every = 3            # Control Room files every 3 s (at 1 s they took a third of each runner round, 2026-12-10)
 level_phase = 45           # reach level 45, then prefer safe Forsaken City grounds
 
 [schedule]
@@ -37,7 +37,7 @@ rl_shadow_seconds = 30
 # Collect a one-second record of actual live state and outcomes during supervised
 # play. Traces stay in bot-data/rl-traces and are not uploaded automatically.
 rl_trace = false
-rl_trace_seconds = 1
+rl_trace_seconds = 5        # one training sample per character every 5 s (1 s cost 30 ms a round)
 
 [settings]
 hunt_radius = 2000

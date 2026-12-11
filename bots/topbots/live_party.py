@@ -26,7 +26,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .adapter_top import ACTION_MOVE, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
+from .adapter_top import ACTION_MOVE, ACTION_SKILL, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
 from .live_items import LiveAppraiser
 from .live_kit import KitSettings, LiveFighter
 from .live_progress import LiveProgress, ProgressSettings
@@ -72,10 +72,12 @@ class PartySettings:
     loot_tries: int = 3               # pick-up requests per item before giving up
     loot_every: float = 1.0
     bag_full_pause: float = 120       # after "bag full", don't try again for this long
-    reaction_mu: float = 0.30
+    # Live run 2026-12-10: 0.45 s on average (0.67 s while busy) on top of the runner's round
+    # made bots slow to answer a hit or take the next monster. About 0.3 s now, still human.
+    reaction_mu: float = 0.22
     reaction_sigma: float = 0.05
-    reaction_tau: float = 0.15
-    busy_reaction_multiplier: float = 1.5
+    reaction_tau: float = 0.10
+    busy_reaction_multiplier: float = 1.25
     # About what the game client shows around a character (B2: react only to what a player
     # could see). It was 1200, under half the screen, and it capped hunting too: the 2000 hunt
     # radius and the 5000 look-around never applied, so bots stood still with monsters in view
@@ -248,6 +250,7 @@ class _State:
     hurt_walk_from: tuple | None = None
     seen_action_failures: int = 0
     move_refusals: int = 0
+    attack_refusals: int = 0                          # in a row; reset by a landed swing
     move_retry_after: float = 0.0
     gone: dict = field(default_factory=dict)         # target ID -> time the server said "no target"
     seen_bag_events: int = 0
@@ -282,6 +285,8 @@ class _State:
 _GIVE_UP = {"protected for another player", "can't be picked up", "wrong terrain",
             "no such item", "invalid item"}
 _MOVE_REFUSAL_BACKOFF = (2.0, 4.0, 8.0, 16.0, 30.0)
+# EFailedActionReason answers to an attack that mean "pick another monster" (not "still busy").
+_ATTACK_GIVE_UP = {"bad path", "can't move", "no such skill", "wrong caster", "actions forbidden now"}
 
 
 def _dist(a, b) -> float:
@@ -874,6 +879,13 @@ class PartyMember:
             elif reason == "no target" and st.target is not None:
                 st.gone[st.target] = now          # our view was stale: stop chasing it
                 st.target = None
+            elif action == ACTION_SKILL and st.target is not None and reason in _ATTACK_GIVE_UP:
+                # Live run 2026-12-10: refused attacks were never read, so a bot sent the same
+                # doomed attack every 3 s for half an hour. Leave that monster for a while.
+                st.gone[st.target] = now
+                st.target = None
+                st.attack_refusals += 1
+                self._attack_refused(now, reason)
         st.seen_action_failures = len(refusals)
         events = getattr(c, "bag_events", [])
         if st.seen_bag_events > len(events):
@@ -930,6 +942,9 @@ class PartyMember:
             st.busy_until = now + 2.0
         return True
 
+    def _attack_refused(self, now: float, reason: str) -> None:
+        """Hook for a refused or impossible attack (LiveCharacter logs it)."""
+
     def _attack(self, target, now: float) -> None:
         st = self.state
         st.fought[target.id] = now
@@ -951,7 +966,12 @@ class PartyMember:
         swinging = getattr(self.conn, "swinging_at", None)
         if target.id == st.target and swinging and swinging(target.id):
             return  # still fighting it; re-sending would restart the swing
-        self.conn.attack(target.id)
+        if self.conn.attack(target.id) is False:
+            # No way to walk into range from here (rock, water): leave it, take another.
+            st.gone[target.id] = now
+            st.target = None
+            self._attack_refused(now, "no way to reach it")
+            return
         st.busy_until = now + 2.0
         st.timer_intervals.pop("attack", None)
         if target.id != st.target:

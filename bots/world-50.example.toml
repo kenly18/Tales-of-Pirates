@@ -1,4 +1,6 @@
-# First 50 existing characters (bot01..bot50), one managed world.
+# 50 characters on bot01..bot50, one managed world. Names say the class (owner 2026-12-10);
+# `build` fixes each one's class path, stats and skills (topbots/class_guides.py), and
+# `body` must suit it. Parties never take two Champions and look for a healer.
 # A world of characters with their own minds (run_world.py). Copy to world-50.toml.
 # No passwords here: use --secrets bot-accounts.toml (git-ignored) or the prompt.
 # There is no leader and no fixed party: characters find each other, form parties for a
@@ -14,7 +16,7 @@ resource_dir = "C:/top/server/GameServer/resource"
 data_dir = "bot-data"     # minds/, state/, logs/, intents/ (git-ignored)
 think_every_seconds = 1   # each character re-evaluates its own live situation
 society_every_seconds = 1 # parties and nearby group opportunities are reviewed each second
-state_every = 1            # fresh manager dashboard files
+state_every = 3            # Control Room files every 3 s (at 1 s they took a third of each runner round, 2026-12-10)
 level_phase = 45           # reach level 45, then prefer safe Forsaken City grounds
 
 [schedule]
@@ -38,210 +40,318 @@ rl_shadow_seconds = 30
 # Collect a one-second record of actual live state and outcomes during supervised
 # play. Traces stay in bot-data/rl-traces and are not uploaded automatically.
 rl_trace = true
-rl_trace_seconds = 1
+rl_trace_seconds = 5        # one training sample per character every 5 s (1 s cost 30 ms a round)
 
 [settings]
 hunt_radius = 2000
 max_level_gap = 3
 
-# One
-
+# Group 1 (login order; parties still form on their own)
 [[bot]]
 account = "bot01"
-character = "BotLeader"
+character = "ChampTank01"
+body = "Carsise"
+build = "Champion (tank)"
 
 [[bot]]
 account = "bot02"
-character = "BotCleric"
+character = "Crusader01"
+body = "Lance"
+build = "Crusader"
 
 [[bot]]
 account = "bot03"
-character = "BotBlade"
+character = "Sharpshooter01"
+body = "Phyllis"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot04"
-character = "BotArrow"
+character = "Cleric01"
+body = "Ami"
+build = "Cleric"
 
 [[bot]]
 account = "bot05"
-character = "BotScout"
+character = "VoyagerSpr01"
+body = "Ami"
+build = "Voyager (SPR)"
 
+# Group 2 (login order; parties still form on their own)
 [[bot]]
 account = "bot06"
-character = "Bot2Leader"
+character = "ChampStr01"
+body = "Lance"
+build = "Champion (damage)"
 
 [[bot]]
 account = "bot07"
-character = "Bot2Cleric"
+character = "Crusader02"
+body = "Phyllis"
+build = "Crusader"
 
 [[bot]]
 account = "bot08"
-character = "Bot2Blade"
+character = "Sharpshooter02"
+body = "Lance"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot09"
-character = "Bot2Arrow"
+character = "SealMaster01"
+body = "Phyllis"
+build = "Seal Master"
 
 [[bot]]
 account = "bot10"
-character = "Bot2Scout"
+character = "VoyagerCon01"
+body = "Lance"
+build = "Voyager (CON)"
 
+# Group 3 (login order; parties still form on their own)
 [[bot]]
 account = "bot11"
-character = "Bot3Leader"
+character = "ChampTank02"
+body = "Lance"
+build = "Champion (tank)"
 
 [[bot]]
 account = "bot12"
-character = "Bot3Cleric"
+character = "Crusader03"
+body = "Lance"
+build = "Crusader"
 
 [[bot]]
 account = "bot13"
-character = "Bot3Blade"
+character = "Sharpshooter03"
+body = "Phyllis"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot14"
-character = "Bot3Arrow"
+character = "Cleric02"
+body = "Phyllis"
+build = "Cleric"
 
 [[bot]]
 account = "bot15"
-character = "Bot3Scout"
+character = "VoyagerSpr02"
+body = "Phyllis"
+build = "Voyager (SPR)"
 
+# Group 4 (login order; parties still form on their own)
 [[bot]]
 account = "bot16"
-character = "Bot4Leader"
+character = "ChampStr02"
+body = "Carsise"
+build = "Champion (damage)"
 
 [[bot]]
 account = "bot17"
-character = "Bot4Cleric"
+character = "Crusader04"
+body = "Phyllis"
+build = "Crusader"
 
 [[bot]]
 account = "bot18"
-character = "Bot4Blade"
+character = "Sharpshooter04"
+body = "Lance"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot19"
-character = "Bot4Arrow"
+character = "SealMaster02"
+body = "Ami"
+build = "Seal Master"
 
 [[bot]]
 account = "bot20"
-character = "Bot4Scout"
+character = "VoyagerCon02"
+body = "Phyllis"
+build = "Voyager (CON)"
 
+# Group 5 (login order; parties still form on their own)
 [[bot]]
 account = "bot21"
-character = "Bot5Leader"
+character = "ChampTank03"
+body = "Carsise"
+build = "Champion (tank)"
 
 [[bot]]
 account = "bot22"
-character = "Bot5Cleric"
+character = "Crusader05"
+body = "Lance"
+build = "Crusader"
 
 [[bot]]
 account = "bot23"
-character = "Bot5Blade"
+character = "Sharpshooter05"
+body = "Phyllis"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot24"
-character = "Bot5Arrow"
+character = "Cleric03"
+body = "Ami"
+build = "Cleric"
 
 [[bot]]
 account = "bot25"
-character = "Bot5Scout"
+character = "VoyagerSpr03"
+body = "Lance"
+build = "Voyager (SPR)"
 
+# Group 6 (login order; parties still form on their own)
 [[bot]]
 account = "bot26"
-character = "Bot6Leader"
+character = "ChampStr03"
+body = "Lance"
+build = "Champion (damage)"
 
 [[bot]]
 account = "bot27"
-character = "Bot6Cleric"
+character = "Crusader06"
+body = "Phyllis"
+build = "Crusader"
 
 [[bot]]
 account = "bot28"
-character = "Bot6Blade"
+character = "Sharpshooter06"
+body = "Lance"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot29"
-character = "Bot6Arrow"
+character = "SealMaster03"
+body = "Phyllis"
+build = "Seal Master"
 
 [[bot]]
 account = "bot30"
-character = "Bot6Scout"
+character = "VoyagerCon03"
+body = "Ami"
+build = "Voyager (CON)"
 
+# Group 7 (login order; parties still form on their own)
 [[bot]]
 account = "bot31"
-character = "Bot7Leader"
+character = "ChampTank04"
+body = "Lance"
+build = "Champion (tank)"
 
 [[bot]]
 account = "bot32"
-character = "Bot7Cleric"
+character = "Crusader07"
+body = "Lance"
+build = "Crusader"
 
 [[bot]]
 account = "bot33"
-character = "Bot7Blade"
+character = "Sharpshooter07"
+body = "Phyllis"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot34"
-character = "Bot7Arrow"
+character = "Cleric04"
+body = "Phyllis"
+build = "Cleric"
 
 [[bot]]
 account = "bot35"
-character = "Bot7Scout"
+character = "VoyagerSpr04"
+body = "Ami"
+build = "Voyager (SPR)"
 
+# Group 8 (login order; parties still form on their own)
 [[bot]]
 account = "bot36"
-character = "Bot8Leader"
+character = "ChampStr04"
+body = "Carsise"
+build = "Champion (damage)"
 
 [[bot]]
 account = "bot37"
-character = "Bot8Cleric"
+character = "Crusader08"
+body = "Phyllis"
+build = "Crusader"
 
 [[bot]]
 account = "bot38"
-character = "Bot8Blade"
+character = "Sharpshooter08"
+body = "Lance"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot39"
-character = "Bot8Arrow"
+character = "SealMaster04"
+body = "Ami"
+build = "Seal Master"
 
 [[bot]]
 account = "bot40"
-character = "Bot8Scout"
+character = "VoyagerCon04"
+body = "Lance"
+build = "Voyager (CON)"
 
+# Group 9 (login order; parties still form on their own)
 [[bot]]
 account = "bot41"
-character = "Bot9Leader"
+character = "Cleric05"
+body = "Ami"
+build = "Cleric"
 
 [[bot]]
 account = "bot42"
-character = "Bot9Cleric"
+character = "SealMaster05"
+body = "Phyllis"
+build = "Seal Master"
 
 [[bot]]
 account = "bot43"
-character = "Bot9Blade"
+character = "Crusader09"
+body = "Lance"
+build = "Crusader"
 
 [[bot]]
 account = "bot44"
-character = "Bot9Arrow"
+character = "Sharpshooter09"
+body = "Phyllis"
+build = "Sharpshooter"
 
 [[bot]]
 account = "bot45"
-character = "Bot9Scout"
+character = "VoyagerSpr05"
+body = "Phyllis"
+build = "Voyager (SPR)"
 
+# Group 10 (login order; parties still form on their own)
 [[bot]]
 account = "bot46"
-character = "Bot10Leader"
+character = "Cleric06"
+body = "Phyllis"
+build = "Cleric"
 
 [[bot]]
 account = "bot47"
-character = "Bot10Cleric"
+character = "SealMaster06"
+body = "Ami"
+build = "Seal Master"
 
 [[bot]]
 account = "bot48"
-character = "Bot10Blade"
+character = "Cleric07"
+body = "Ami"
+build = "Cleric"
 
 [[bot]]
 account = "bot49"
-character = "Bot10Arrow"
+character = "SealMaster07"
+body = "Phyllis"
+build = "Seal Master"
 
 [[bot]]
 account = "bot50"
-character = "Bot10Scout"
+character = "VoyagerCon05"
+body = "Phyllis"
+build = "Voyager (CON)"

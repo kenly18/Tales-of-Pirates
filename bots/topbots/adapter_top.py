@@ -25,7 +25,7 @@ from .game import Entity, Me
 from .live_items import JOB_NAMES, ItemTable, LiveAppraiser
 from .live_catalog import LiveWorldCatalog
 from .live_kit import RestoreTable, SkillTable
-from .terrain import TerrainMap
+from .terrain import MAX_MOVE_POINTS, TerrainMap
 
 
 VERSION = 32125
@@ -60,6 +60,7 @@ CM_LOGIN = 431
 CM_LOGOUT = 432            # CMD_CM_CHARBASE + 2 (NetCommand.h)
 CM_BGNPLAY = 433
 CM_NEWCHA = 435
+CM_DELCHA = 436           # CMD_CM_CHARBASE + 6: [u8 list index][string secondary password]
 CM_CREATE_PASSWORD2 = 346
 
 MC_SAY = 501
@@ -84,6 +85,7 @@ MC_TRADE_DATA = 807
 MC_TRADE_ALLDATA = 808
 MC_LOGIN = 931
 MC_NEWCHA = 935
+MC_DELCHA = 936
 MC_CREATE_PASSWORD2 = 941
 MC_BGNPLAY = 933
 MC_SEND_SERVER_PUBLIC_KEY = 943
@@ -199,6 +201,14 @@ NEWCHA_ERRORS = {
     521: "server error", 525: "the account already has the maximum number of characters",
     526: "that character name is taken", 527: "unknown birthplace", 528: "name longer than 16",
     531: "name not allowed (letters and digits only, and the server's name filter)",
+}
+
+# GroupServer TP_DELCHA / GateServer CM_DELCHA answers (NetRetCode.h)
+DELCHA_ERRORS = {
+    2: "the account is not at character selection", 521: "server error",
+    524: "the account has no such character", 530: "the character leads a guild",
+    532: "the server is busy", ERR_PT_INVALID_PW2: "wrong secondary password (PIN)",
+    538: "the character is still in the game",
 }
 
 # GroupServerApp.cpp m_mapBirthplace (en_US.txt GP_GROUPSERVERAPP_CPP_00001-3)
@@ -627,7 +637,7 @@ class TopConnection:
     """
 
     def __init__(self, host: str, port: int, account: str, password: str,
-                 character: str, timeout: float = 15.0,
+                 character: str | None, timeout: float = 15.0,
                  resource_dir: str | Path | None = None, create: dict | None = None,
                  pin=None):
         """``create``: a look from new_character_look(), to create the character if the
@@ -820,7 +830,7 @@ class TopConnection:
         # this because a person types the password first. The gate sends no reply, so wait.
         time.sleep(HANDSHAKE_SETTLE)
 
-    def _login(self, password: str, character: str, timeout: float,
+    def _login(self, password: str, character: str | None, timeout: float,
                create: dict | None = None, pin=None) -> None:
         password_hash = password_digest(password)
         login = (_string(self.account) + _string(password_hash) + _string("Unknown")
@@ -883,6 +893,8 @@ class TopConnection:
                 raise LoginRejected(code, "could not set the secondary password")
             self.created_pin = code == 0
 
+        if character is None:
+            return                     # stay at character selection (delete_character)
         selected = next((entry for entry in slots
                          if entry["name"].casefold() == character.casefold()), None)
         if selected is None and create is not None:
@@ -924,6 +936,23 @@ class TopConnection:
                  "equipment": ()}
         self.character_slots.append(entry)
         return entry
+
+    def delete_character(self, name: str, pin: str, timeout: float = 15.0) -> None:
+        """CMD_CM_DELCHA from character selection (open the connection with character=None).
+
+        GroupServer TP_DELCHA checks the secondary password, refuses a character that is in
+        the game or leads a guild, and moves the row to the server's character backup
+        (BackupRow), so a mistake can still be recovered from the database."""
+        slot = next((e for e in self.character_slots if e["name"].casefold() == name.casefold()), None)
+        if slot is None:
+            raise ValueError(f"the account has no character {name!r}")
+        self._send(CM_DELCHA, bytes((slot["index"],)) + _string(pin))
+        code = _Reader(self._wait_for(MC_DELCHA, timeout)).u16()
+        if code:
+            raise ValueError(f"could not delete {name!r}: {DELCHA_ERRORS.get(code, f'code {code}')}")
+        self.character_slots = [e for e in self.character_slots if e is not slot]
+        for n, entry in enumerate(self.character_slots):
+            entry["index"] = n                   # the server shifts the later slots down
 
     def _parse_enter_map(self, payload: bytes) -> None:
         r = _Reader(payload)
@@ -1527,7 +1556,12 @@ class TopConnection:
             if target is None or target.kind == "item" or handle is None:
                 return False
             tx, ty, tid = target.x, target.y, target.id
-        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(tx), int(ty))
+        if tid == me.id:
+            points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(tx), int(ty))
+        else:
+            points = self._approach(me, target)
+            if points is None:
+                return False                      # no way to it from here
         self.face_toward(tx, ty)
         self._begin_action(ACTION_SKILL, bytes((2, 0)) + _sequence(points) + _u32(sid) + _u32(tid) + _u32(handle))
         resume = self._skill_info[sid]["resume"] / 1000
@@ -1539,7 +1573,8 @@ class TopConnection:
         self.poll()
         return dict(self._team_status)
 
-    def attack(self, target_id: int) -> None:
+    def attack(self, target_id: int) -> bool:
+        """Basic attack; False when there is no way to walk into range of the target."""
         self.poll()
         target = self._entities.get(int(target_id))
         if target is None or target.kind in ("player", "item"):
@@ -1550,7 +1585,9 @@ class TopConnection:
         if not self._default_skill:
             raise RuntimeError("the server has not sent this character's basic-attack skill yet")
         me = self.me()
-        points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(target.x), int(target.y))
+        points = self._approach(me, target)
+        if points is None:
+            return False
         # chMove=2 (walk into range, then use the skill), fight ID 0, path, skill, target.
         # Skill 0 does not exist in skillinfo, so a basic attack uses the character's
         # default skill from its skill bag (CCharacter::m_sDefSkillNo).
@@ -1558,6 +1595,21 @@ class TopConnection:
                 + _u32(target.id) + _u32(handle))
         self.face_toward(target.x, target.y)
         self._begin_action(ACTION_SKILL, data)
+        return True
+
+    def _approach(self, me, target) -> bytes | None:
+        """The path an attack walks into range along. Live run 2026-12-10: a straight line
+        through rock or water was refused by the server every time and the bot kept sending
+        it, standing next to its monster for half an hour. Now: the terrain's route, or None
+        when there is no way to the target (the caller picks another)."""
+        here, there = (int(me.x), int(me.y)), (int(target.x), int(target.y))
+        if self.terrain is not None and self.terrain.walkable(*here) and self.terrain.walkable(*there):
+            route = self.terrain.find_path(me.x, me.y, target.x, target.y,
+                                           max_expansions=MOVE_SEARCH_BUDGET, partial=False)
+            if route is None:
+                return None
+            return b"".join(struct.pack("<ii", px, py) for px, py in route[:MAX_MOVE_POINTS])
+        return struct.pack("<ii", *here) + struct.pack("<ii", *there)
 
     def walkable(self, x: float, y: float) -> bool:
         """Return whether the loaded terrain permits the block at this world position."""
@@ -1596,6 +1648,41 @@ class TopConnection:
             if angle is not None:
                 self._facing = angle
         self._begin_action(ACTION_MOVE, _sequence(points))
+        return True
+
+    def long_route(self, x: float, y: float) -> list[tuple[int, int]] | None:
+        """Turning points of the whole walk to a far point (terrain.long_route), or None when
+        there is no way there. Without terrain the straight line is the route."""
+        me = self.me()
+        if self.resource_dir is None:
+            return [(int(me.x), int(me.y)), (int(x), int(y))]
+        if self.terrain is None:
+            return None
+        return self.terrain.long_route(me.x, me.y, x, y)
+
+    def move_along(self, points) -> bool:
+        """Walk through several turning points in one move order (at most 31 after where I
+        stand). The first leg is checked from where I really am; when it is not a straight
+        walk, a short search joins the route."""
+        me = self.me()
+        here = (int(me.x), int(me.y))
+        points = [(int(px), int(py)) for px, py in points]
+        if not points:
+            return False
+        if self.terrain is not None and not self.terrain._segment_walkable(here, points[0]):
+            lead = self.terrain.find_path(me.x, me.y, *points[0], max_expansions=MOVE_SEARCH_BUDGET)
+            if lead is None:
+                return False
+            route = lead + points[1:]
+        else:
+            route = [here] + points
+        route = route[:MAX_MOVE_POINTS]
+        if len(route) < 2:
+            return False
+        angle = facing_toward(*route[-2], *route[-1])
+        if angle is not None:
+            self._facing = angle
+        self._begin_action(ACTION_MOVE, _sequence(b"".join(struct.pack("<ii", px, py) for px, py in route)))
         return True
 
     def request_talk(self, npc_id: int, command: int = 0) -> None:

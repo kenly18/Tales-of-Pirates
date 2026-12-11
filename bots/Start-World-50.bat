@@ -20,6 +20,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo World ready. Open Start-Control-Room.bat; this window holds the Owner lease.
-"%PYTHON%" run_world.py world-50.toml --secrets bot-accounts.toml --supervisor Owner
+"%PYTHON%" run_world.py world-50.toml --secrets bot-accounts.toml --create-missing --supervisor Owner
 echo The 50-character world has stopped.
 pause

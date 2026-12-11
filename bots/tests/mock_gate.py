@@ -311,6 +311,19 @@ class Session(threading.Thread):
             else:
                 names.append(name)
                 self.send(935, u16(0))
+        elif cmd == 436:                               # CMD_CM_DELCHA (GroupServer TP_DELCHA)
+            index, pin = r.u8(), r.string()
+            names = g.char_lists.setdefault(self.account, [g.characters[self.account]]
+                                            if g.characters.get(self.account) else [])
+            if index >= len(names):
+                self.send(936, u16(524))
+            elif pin != g.pins.get(self.account, ""):
+                self.send(936, u16(534))
+            else:
+                g.deleted.append((self.account, names.pop(index)))
+                if g.characters.get(self.account) == g.deleted[-1][1]:
+                    g.characters[self.account] = ""
+                self.send(936, u16(0))
         elif cmd == 432:                               # CMD_CM_LOGOUT: the gate hangs up after it
             g.logouts.append(getattr(self, "account", None))
             self.drop("logout")
@@ -405,6 +418,7 @@ class MockGate:
         self.char_lists: dict[str, list[str]] = {}         # account -> character names
         self.pins = {k: "1234" for k, v in accounts.items() if v[1]}   # fresh accounts have none
         self.created: list[tuple] = []
+        self.deleted: list[tuple] = []             # (account, character) removed by CM_DELCHA
         self.sessions: list[Session] = []
         self.lock = threading.RLock()
         self.log: list[str] = []

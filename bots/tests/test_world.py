@@ -175,7 +175,7 @@ class WorldTests(unittest.TestCase):
         ch.profile.caution = 0.0
         me = ch.conn.me()
         me.level, me.x, me.y = 45, 1000, 1000
-        with patch.object(ch.conn, "move_to", return_value=True) as move:
+        with patch.object(ch, "_walk_toward", return_value=True) as move:
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
             move.assert_not_called()
         self.assertTrue(ch.forsaken_route_waiting_for_portal)
@@ -186,10 +186,10 @@ class WorldTests(unittest.TestCase):
         self.gate.see(session, portal)
         self.assertTrue(_until(lambda: any(
             entity.event_name == "Forsaken City" for entity in ch.conn.nearby(100_000))))
-        with patch.object(ch.conn, "move_to", return_value=True) as move:
+        with patch.object(ch, "_walk_toward", return_value=True) as move:
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
         self.assertFalse(ch.forsaken_route_waiting_for_portal)
-        move.assert_called_once_with(5000, 5000)
+        move.assert_called_once_with((5000, 5000))
         self.assertTrue(ch.forsaken_route_active)
         self.assertFalse(ch.forsaken_route_waiting)
 
@@ -198,7 +198,7 @@ class WorldTests(unittest.TestCase):
         ch.profile.caution = 0.0
         me = ch.conn.me()
         me.x, me.y = 1000, 1000
-        with patch.object(ch.conn, "move_to", return_value=True) as move:
+        with patch.object(ch, "_walk_toward", return_value=True) as move:
             for level in (29, 44, 46):
                 me.level = level
                 self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
@@ -229,12 +229,12 @@ class WorldTests(unittest.TestCase):
             self.assertTrue(_until(lambda: any(
                 entity.event_name == "Forsaken City" for entity in ch.conn.nearby(100_000))))
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
-            move.assert_called_once_with(5000, 5000)
+            move.assert_called_once_with((5000, 5000))
             me.x, me.y = 5000, 5000
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
             self.assertTrue(ch.forsaken_route_waiting)
             self.assertTrue(ch._travel_to_forsaken_city(time.monotonic()))
-            move.assert_called_once_with(5000, 5000)
+            move.assert_called_once_with((5000, 5000))
             ch.conn.map_name = "abandonedcity"
             self.assertFalse(ch._travel_to_forsaken_city(time.monotonic()))
             self.assertFalse(ch.forsaken_route_active)

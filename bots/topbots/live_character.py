@@ -27,7 +27,8 @@ import time
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import LEVEL_GOAL, load_career, save_career
-from .knowledge import JOBS
+from .class_guides import BUILD_PLANS
+from .knowledge import JOB_IDS, JOBS
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
 from .live_cake_buyer import LiveCakeBuyer
@@ -47,7 +48,15 @@ SPOT_LEVELS_BELOW = 8
 SPOT_LEVELS_ABOVE = 10    # nor ground this far above mine
 ARRIVED = 700             # "at the area" radius
 CROWD_RADIUS = 1200       # other players this close to an area count as "there"
-STUCK_AFTER = 40.0        # seconds without getting closer before a trip is given up
+STUCK_AFTER = 25.0        # seconds without getting closer before a trip is given up
+UNREACHABLE_FOR = 1800.0  # a spot with no way there is left alone this long (party-wide)
+LONG_TRIP = 2500          # beyond this a walk follows a whole-trip route (terrain.long_route)
+ROUTE_LOOKAHEAD = 12      # turning points sent in one move order
+ROUTE_REACHED = 350       # a turning point this close counts as passed
+ROUTE_RESEND = 700        # this close to the end of what was sent: send the next stretch now
+STALL_AFTER = 30.0        # hunting with no move, XP or HP change this long: something is wrong
+FIGHT_WHILE_BLOCKED = 6.0  # a walk not getting closer this long: fight what is here meanwhile
+_PLAN_GATE = [0.0]        # long searches share the runner: the next one waits as long as the last took
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
 FORSAKEN_CITY_MIN_LEVEL = 30
 FORSAKEN_CITY_MAX_LEVEL = 45
@@ -153,7 +162,9 @@ def hunting_areas(catalog, map_name: str, walkable=None) -> list[dict]:
 class LiveCharacter(PartyMember):
     def __init__(self, conn, settings=None, log=print, kit=None, progress=None,
                  data_dir=None, society=None, events=None, think_every=(1.0, 1.0), knowledge=None,
-                 level_phase: int = LEVEL_GOAL):
+                 level_phase: int = LEVEL_GOAL, build: str | None = None):
+        # The owner's build for this character (world config), or None to let it choose.
+        self.assigned_build = build if build in BUILD_PLANS else None
         super().__init__(conn, leader="", members=[], settings=settings, log=log, kit=kit,
                          progress=progress, hunt_route=PartyHuntRoute())
         self.name = conn.me().name
@@ -183,6 +194,7 @@ class LiveCharacter(PartyMember):
         self.career = load_career(data_dir, self.name)
         self.level_phase = level_phase
         if self.knowledge is not None:
+            self._follow_assigned_build()
             self.career.choose(self.knowledge, self.profile, self._body(),
                                random.Random(f"career:{self.name}"))
         self._wire_progress()
@@ -205,6 +217,11 @@ class LiveCharacter(PartyMember):
         self.area_quiet_since: float | None = None
         self.area_xp_start = self.conn.me().xp
         self.trip: list | None = None             # [point, closest distance, when it improved]
+        self.route: dict | None = None            # whole-trip route: key, points, i, left, sent_end
+        self.acting_by = ""                       # which part of _act ran last (stall reports)
+        self._progress_mark: tuple | None = None
+        self._progress_at = now
+        self._refusal_logged: dict[str, float] = {}
         self.last_tick_at = now
         self.retreat_move_at = -1e9
         self.town_trip_at = -1e9
@@ -223,6 +240,24 @@ class LiveCharacter(PartyMember):
         self.forsaken_route_position: tuple[float, float] | None = None
         self.forsaken_route_move_at = -1e9
 
+    def _follow_assigned_build(self) -> None:
+        """Set the career to the owner's build: its first and second class (owner's choice)."""
+        if self.assigned_build is None:
+            return
+        first, second, _ = BUILD_PLANS[self.assigned_build]
+        first_id, second_id = JOB_IDS[first.casefold()], JOB_IDS[second.casefold()]
+        if (self.career.first_class, self.career.second_class) != (first_id, second_id):
+            self.career.first_class, self.career.second_class = first_id, second_id
+            self.career.chosen_by = "owner"
+            self.career.class_reason = f"the owner made me a {self.assigned_build}"
+            self.career.steps = []
+
+    def heading_for(self) -> str | None:
+        """The class this character is or is heading for: its second class, else its first."""
+        if self.knowledge is None:
+            return None
+        return JOBS.get(self.career.second_class) or JOBS.get(self.career.first_class)
+
     def _wire_progress(self) -> None:
         """Stat points follow the class this character is heading for (career plan)."""
         if self.progress is not None:
@@ -230,6 +265,7 @@ class LiveCharacter(PartyMember):
                                              JOBS.get(self.career.second_class))
             # Champions (owner: mix by bot): bold ones full STR, careful ones the CON tank.
             self.progress.bold = self.profile.aggression >= self.profile.caution
+            self.progress.fixed_build = getattr(self, "assigned_build", None)
 
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)
@@ -443,21 +479,28 @@ class LiveCharacter(PartyMember):
         return super()._in_fight()
 
     def _act(self, now: float) -> None:
+        self._watch_for_stall(now)
         self._track_party(now)
         if not getattr(self, "character_ai_managed", False):
             self._handle_invites(now)
         self._check_career(now)
         if self._self_care(now):
+            self.acting_by = "self-care"
             return
         retreating = self.decision is not None and self.decision.activity == "retreat"
         if self._trash_junk(now, busy=self._in_fight() or retreating):
+            self.acting_by = "trash"
             return
         if self.promoter.step(now, in_fight=self._in_fight() or retreating):
+            self.acting_by = "promotion"
             return
         if self.cake_buyer.step(now, in_fight=self._in_fight() or retreating):
+            self.acting_by = "shopping"
             return
         if self._travel_to_forsaken_city(now):
+            self.acting_by = "forsaken city"
             return
+        self.acting_by = self.decision.activity if self.decision is not None else "thinking"
         me = self.conn.me()
         urgent = (me.hp_pct() < self.profile.retreat_hp and self.decision is not None
                   and self.decision.activity != "retreat")
@@ -470,6 +513,52 @@ class LiveCharacter(PartyMember):
                    "town": self._do_town, "explore": self._do_explore,
                    "socialize": self._do_socialize}.get(d.activity, self._do_rest)
         handler(now)
+
+    def _watch_for_stall(self, now: float) -> None:
+        """Live run 2026-12-10: bots stood beside monsters or at a dead end for up to an hour
+        (62% of traced time with nothing happening). Whatever the cause, a character that is
+        hunting but has not moved, gained XP or lost or gained HP in STALL_AFTER seconds drops
+        its target and its walk, thinks again, and says why in the log."""
+        me = self.conn.me()
+        mark = (int(me.x // 80), int(me.y // 80), me.xp, me.level, me.hp, me.dead)
+        d = self.decision
+        if mark != self._progress_mark or d is None or me.dead or d.activity not in ("hunt", "explore", "retreat"):
+            self._progress_mark, self._progress_at = mark, now
+            return
+        if now - self._progress_at < STALL_AFTER:
+            return
+        self._progress_at = now
+        st = self.state
+        target = next((e for e in self._nearby(self.s.hunt_radius * 2) if e.id == st.target), None)
+        spot_gap = (int(math.hypot(me.x - d.point[0], me.y - d.point[1])) if d.point is not None else None)
+        self._event("stalled", activity=d.activity, spot=d.spot, by=self.acting_by, seconds=int(STALL_AFTER),
+                    target=getattr(target, "name", None),
+                    target_distance=int(_dist(me, target)) if target is not None else None,
+                    spot_distance=spot_gap, route=bool(self.route), bag_free=me.bag_free()
+                    if getattr(me, "bag_known", False) else None)
+        if st.target is not None:
+            st.gone[st.target] = now
+            st.target = None
+        stop = getattr(self.conn, "stop_action", None)
+        if callable(stop):
+            try:
+                stop()                              # end whatever the server thinks I'm doing
+            except Exception:
+                pass
+        if d.spot and spot_gap is not None and spot_gap > ARRIVED and d.activity != "retreat":
+            self.mind.unreachable[d.spot] = now + UNREACHABLE_FOR / 3
+            if self.society is not None and hasattr(self.society, "spot_unreachable"):
+                self.society.spot_unreachable(self, d.spot, now)
+        self.trip = None
+        self.route = None
+        st.travel_position = None
+        st.last_travel_order = -1e9
+        self.next_think = now
+
+    def _attack_refused(self, now: float, reason: str) -> None:
+        if now - self._refusal_logged.get(reason, -1e9) >= 60:
+            self._refusal_logged[reason] = now
+            self._event("attack_refused", reason=reason)
 
     def _trash_junk(self, now: float, busy: bool) -> bool:
         """Bag nearly full (or a chest waiting for room): drop one junk stack on the spot.
@@ -609,7 +698,7 @@ class LiveCharacter(PartyMember):
         self.forsaken_route_active = True
         self.forsaken_route_position = (me.x, me.y)
         self.forsaken_route_move_at = now
-        if not self.conn.move_to(x, y):
+        if not self._walk_toward((x, y)):
             self.log(f"{self.name}: could not path to the Forsaken City portal; will retry")
             self._event("forsaken_entry_path_failed", map=map_name, x=x, y=y, level=me.level)
         else:
@@ -713,29 +802,114 @@ class LiveCharacter(PartyMember):
         if dist <= ARRIVED * 0.6:
             st.travel_position = None
             self.trip = None
+            self.route = None
             return False
         key = (int(point[0]), int(point[1]))
+        route = self._route_for(key, point, dist, now)
+        left = self._route_left(me) if isinstance(route, list) else dist
         if self.trip is None or self.trip[0] != key:
-            self.trip = [key, dist, now]
-        elif dist < self.trip[1] - 150:
-            self.trip[1], self.trip[2] = dist, now
+            self.trip = [key, left, now]
+        elif left < self.trip[1] - 150:
+            self.trip[1], self.trip[2] = left, now
         if dist <= ARRIVED and now - self.trip[2] > 8:
             # Close enough and not getting closer (the exact point may be rock or water):
             # that's arrived, not stuck (live run: "stuck" 533 units from a spot).
             st.travel_position = None
             self.trip = None
+            self.route = None
             return False
-        if now - st.last_travel_order < self.s.travel_retry or now < st.move_retry_after:
+        if route == "none":
+            self.trip[2] = -1e9                      # no way there: give up now, not in 40 s
             return True
-        if st.travel_position is not None and math.hypot(
-                me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
-            st.travel_position, st.last_travel_order = (me.x, me.y), now
+        sent_end = (self.route or {}).get("sent_end") if isinstance(route, list) else None
+        nearly_done = sent_end is not None and math.hypot(me.x - sent_end[0], me.y - sent_end[1]) < ROUTE_RESEND
+        if not nearly_done:
+            if now - st.last_travel_order < self.s.travel_retry or now < st.move_retry_after:
+                return True
+            if st.travel_position is not None and math.hypot(
+                    me.x - st.travel_position[0], me.y - st.travel_position[1]) > 100:
+                st.travel_position, st.last_travel_order = (me.x, me.y), now
+                return True
+        elif now < st.move_retry_after:
             return True
-        if self.conn.move_to(*point):
+        sent = False
+        if isinstance(route, list):
+            ahead = route[self.route["i"]:self.route["i"] + ROUTE_LOOKAHEAD]
+            sent = bool(ahead) and self.conn.move_along(ahead)
+            if sent:
+                self.route["sent_end"] = ahead[-1]
+        elif route != "wait":
+            sent = self.conn.move_to(*point)
+        if sent:
             self._event("move", to=[int(point[0]), int(point[1])], why=label)
         st.travel_position, st.last_travel_order = (me.x, me.y), now
         st.busy_until = now + 2.0
         return True
+
+    def _route_for(self, key, point, dist: float, now: float):
+        """The whole-trip route to a far point: a list of turning points, "none" when there is
+        no way there, "wait" while another bot's search has the runner, or None for a short
+        walk (move_to's own search is enough)."""
+        long_route = getattr(self.conn, "long_route", None)
+        if dist <= LONG_TRIP or not callable(long_route) or not callable(getattr(self.conn, "move_along", None)):
+            return None
+        if self.route is not None and self.route["key"] == key:
+            return self.route["points"]
+        if time.monotonic() < _PLAN_GATE[0]:
+            return "wait"
+        started = time.monotonic()
+        points = long_route(*point)
+        took = time.monotonic() - started
+        _PLAN_GATE[0] = time.monotonic() + min(0.5, took)
+        if not points:
+            self.route = {"key": key, "points": "none"}
+            self._event("no_route", to=[int(point[0]), int(point[1])], distance=int(dist))
+            return "none"
+        left = [0.0] * len(points)
+        for j in range(len(points) - 2, -1, -1):
+            a, b = points[j], points[j + 1]
+            left[j] = left[j + 1] + math.hypot(b[0] - a[0], b[1] - a[1])
+        self.route = {"key": key, "points": points, "i": 1, "left": left, "sent_end": None,
+                      "retried": getattr(self, "_retried_route", None) == key}
+        self.trip = None              # progress is measured along the route from now on
+        return points
+
+    def _route_left(self, me) -> float:
+        """How far is still to walk along the route (it can bend away from the goal)."""
+        r = self.route
+        pts, i = r["points"], r["i"]
+        # Catch up with the nearest turning point ahead, when it is a straight walk from here
+        # (a route bending round a lake can pass close to itself across the water).
+        window = range(i, min(len(pts), i + 2 * ROUTE_LOOKAHEAD + 1))
+        j = min(window, key=lambda k: math.hypot(me.x - pts[k][0], me.y - pts[k][1]))
+        if j > i and self._straight_ok((me.x, me.y), pts[j]):
+            i = j
+        while i < len(pts) - 1:
+            here_next = math.hypot(me.x - pts[i + 1][0], me.y - pts[i + 1][1])
+            leg = math.hypot(pts[i][0] - pts[i + 1][0], pts[i][1] - pts[i + 1][1])
+            if math.hypot(me.x - pts[i][0], me.y - pts[i][1]) < ROUTE_REACHED or here_next < leg:
+                i += 1
+            else:
+                break
+        r["i"] = i
+        return math.hypot(me.x - pts[i][0], me.y - pts[i][1]) + r["left"][i]
+
+    def _walk_toward(self, point) -> bool:
+        """One move order toward a point: along a whole-trip route when it is far."""
+        me = self.conn.me()
+        long_route, along = getattr(self.conn, "long_route", None), getattr(self.conn, "move_along", None)
+        if math.hypot(me.x - point[0], me.y - point[1]) > LONG_TRIP and callable(long_route) and callable(along):
+            route = long_route(*point)
+            return bool(route) and along(route[1:1 + ROUTE_LOOKAHEAD])
+        return self.conn.move_to(*point)
+
+    def _straight_ok(self, a, b) -> bool:
+        walkable = getattr(self.conn, "walkable", None)
+        if not callable(walkable):
+            return True
+        steps = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / 25))
+        return all(walkable(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)
+                   for k in range(steps + 1))
 
     def _do_hunt(self, now: float) -> None:
         d, me = self.decision, self.conn.me()
@@ -754,6 +928,9 @@ class LiveCharacter(PartyMember):
         if ((target is None or far) and d.point is not None and not self._in_fight()
                 and self._travel(d.point, now, f"hunt {d.spot}")):
             self._give_up_if_stuck(now, d.spot)
+            trip = getattr(self, "trip", None)
+            if target is not None and trip is not None and now - trip[2] > FIGHT_WHILE_BLOCKED:
+                self._fight(target, now)           # not getting closer: fight what is here meanwhile
             return
         if target is None:
             if self.area_quiet_since is None:
@@ -970,11 +1147,21 @@ class LiveCharacter(PartyMember):
         Bot2Blade stood still for minutes 'walking' to a Snail spot 29,000 units away)."""
         if self.trip is None or now - self.trip[2] < STUCK_AFTER:
             return
+        route = self.route
+        if isinstance(route, dict) and isinstance(route.get("points"), list) and not route.get("retried"):
+            # The route may be off (a gate, a crowd): plan once more from where I stand.
+            self.route = None
+            self.trip[2] = now
+            self._retried_route = route["key"]
+            return
         dist = int(self.trip[1])
         self.trip = None
+        self.route = None
         self.state.travel_position = None
         if spot:
-            self.mind.unreachable[spot] = now + 600
+            self.mind.unreachable[spot] = now + UNREACHABLE_FOR
+            if self.society is not None and hasattr(self.society, "spot_unreachable"):
+                self.society.spot_unreachable(self, spot, now)
         self.log(f"{self.name}: can't find a way to {spot or 'there'} ({dist} away); trying something else")
         self._event("stuck", spot=spot, distance=dist)
         self.next_think = now
