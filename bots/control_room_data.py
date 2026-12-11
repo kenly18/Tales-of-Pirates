@@ -304,28 +304,21 @@ def stat_rows(state: dict) -> list[tuple[str, object]]:
     return [(label, stats[key]) for key, label in STAT_LABELS if key in stats]
 
 
-def stat_build(state: dict) -> tuple[str | None, dict[str, int]]:
-    """The class build this character spends its points on (topbots.live_progress), as
-    percentages by the client's stat names."""
+def stat_build(state: dict) -> tuple[str | None, str]:
+    """The owner's guide build this character follows (topbots/class_guides.py) and, in a few
+    words, where its stat points go. Champions are full STR or tank depending on the bot; the
+    runner reports which (state "build"), otherwise both are possible."""
     try:
-        from topbots.live_progress import CLASS_BUILDS, SECOND_CLASSES
+        from topbots.class_guides import SECOND_CLASSES, STAT_SUMMARY, build_for
     except ImportError:
-        return None, {}
+        return None, ""
     career = state.get("career") or {}
-    job = str(state.get("job") or "")
-    if job.casefold() in ("newbie", ""):
-        job = career.get("class") or ""
-    name = job if job in CLASS_BUILDS else None
-    if job in SECOND_CLASSES:
-        seconds = SECOND_CLASSES[job]
-        name = career.get("then") if career.get("then") in seconds else seconds[0]
-    if name is None:
-        return None, {}
-    weights = CLASS_BUILDS[name]
-    total = sum(weights.values()) or 1
-    labels = dict(STAT_LABELS)
-    return name, {labels[_BUILD_KEY[k]]: round(100 * v / total) for k, v in
-                  sorted(weights.items(), key=lambda kv: -kv[1])}
+    name = state.get("build") or build_for(str(state.get("job") or ""), career.get("class"),
+                                           career.get("then"), True)
+    if name == "Champion (damage)" and not state.get("build"):
+        name = "Champion"
+        return name, "full STR or the CON tank build, depending on the bot"
+    return name, STAT_SUMMARY.get(name or "", "")
 
 
 def skill_rows(state: dict) -> list[dict]:

@@ -228,6 +228,8 @@ class LiveCharacter(PartyMember):
         if self.progress is not None:
             self.progress.planned = lambda: (JOBS.get(self.career.first_class),
                                              JOBS.get(self.career.second_class))
+            # Champions (owner: mix by bot): bold ones full STR, careful ones the CON tank.
+            self.progress.bold = self.profile.aggression >= self.profile.caution
 
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)

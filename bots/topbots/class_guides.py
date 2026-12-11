@@ -1,0 +1,127 @@
+"""The owner's class guides (2026-12-10, "Forsaken City class guides"): stat points and skill
+points for each class up to the level 35-45 Forsaken City range.
+
+Each build says where the next stat point goes (it can change with level or with how much of a
+stat is already there) and the order in which skill points are spent. A first class follows the
+second class it is heading for. Where the guide offers a choice the owner picked:
+  Champion  - mixed by bot: bold characters take full STR, careful ones the CON tank build
+  Seal Master - the battle build (SPR first, the rest CON)
+Skills are learned from books bought in shops; a skill that is not learned yet is skipped and
+its points go to the next skill in the order that is (or are kept when none is).
+"""
+from __future__ import annotations
+
+# ---------------------------------------------------------------- stat points
+# Stat names here: str, acc, agi, con, spr (the client's Str, Acc, Agi, Con, Spr).
+
+CRUSADER_AGI_FIRST = 100   # "AGI until 210 attack speed": the runner can't see attack speed, so a
+                           # base-AGI mark stands in for it; bots don't reach it before 45 anyway.
+VOYAGER_SPR_FIRST = 46     # "SPR until 46 base SPR (kills monsters up to 41 quickly), then CON"
+
+
+def stat_weights(build: str, level: int, base: dict[str, int]) -> dict[str, float]:
+    """Where the next stat point goes. ``base`` holds the stats as they are now (client names)."""
+    if build == "Champion (damage)":
+        return {"str": 1}                                          # full STR
+    if build == "Champion (tank)":
+        return {"con": 3, "str": 1} if level < 40 else {"con": 1}  # 3 CON : 1 STR, all CON from 40
+    if build == "Crusader":
+        return {"agi": 1} if base.get("agi", 5) < CRUSADER_AGI_FIRST else {"str": 1}
+    if build == "Sharpshooter":
+        return {"acc": 1}                                          # full ACC (AGI only after 64)
+    if build == "Cleric":
+        return {"spr": 1}                                          # pure SPR
+    if build == "Seal Master":
+        return {"spr": 4, "con": 1}                                # battle: SPR first, the rest CON
+    if build == "Voyager":
+        return {"spr": 1} if base.get("spr", 5) < VOYAGER_SPR_FIRST else {"con": 1}
+    return {"con": 1}
+
+
+# Every stat a build ever uses (points outside these are "misplaced").
+BUILD_STATS = {
+    "Champion (damage)": {"str"}, "Champion (tank)": {"con", "str"}, "Crusader": {"agi", "str"},
+    "Sharpshooter": {"acc"}, "Cleric": {"spr"}, "Seal Master": {"spr", "con"},
+    "Voyager": {"spr", "con"},
+}
+
+STAT_SUMMARY = {
+    "Champion (damage)": "full STR",
+    "Champion (tank)": "3 CON : 1 STR until 40, then all CON",
+    "Crusader": "AGI first (attack speed), then STR",
+    "Sharpshooter": "full ACC",
+    "Cleric": "pure SPR",
+    "Seal Master": "SPR first, the rest CON (battle build)",
+    "Voyager": f"SPR until {VOYAGER_SPR_FIRST}, then CON",
+}
+
+# ---------------------------------------------------------------- skill points
+# (skill name, level to reach, from character level). Order matters: points go to the first
+# entry not done yet whose skill is learned. Names as in skillinfo.txt.
+SKILL_ORDER: dict[str, list[tuple[str, int, int]]] = {
+    "Champion (damage)": [
+        ("Concentration", 2, 10), ("Sword Mastery", 10, 10), ("Break Armor", 3, 10),
+        ("Tiger Roar", 5, 10),
+        ("Greatsword Mastery", 10, 40), ("Strengthen", 10, 40),
+    ],
+    "Champion (tank)": [
+        ("Concentration", 2, 10), ("Sword Mastery", 3, 10), ("Break Armor", 4, 10),
+        ("Tiger Roar", 5, 10), ("Taunt", 1, 24),
+        ("Greatsword Mastery", 5, 40), ("Strengthen", 3, 40),
+        ("Blood Bull", 10, 41),                       # needs an Unsealed lv45 Tattoo to learn
+        ("Greatsword Mastery", 10, 46), ("Primal Rage", 1, 46),
+        ("Primal Rage", 10, 56), ("Illusion Slash", 10, 56),
+        ("Berserk", 10, 70), ("Sword Mastery", 10, 70),
+    ],
+    "Crusader": [
+        ("Concentration", 2, 10), ("Sword Mastery", 3, 10), ("Illusion Slash", 4, 10),
+        ("Berserk", 5, 10), ("Illusion Slash", 10, 10),
+        # 30-39: save every point (Taunt and Will of Steel are a waste)
+        ("Dual Sword Mastery", 2, 40), ("Blood Frenzy", 5, 40), ("Deftness", 3, 40),
+        ("Stealth", 1, 40), ("Shadow Slash", 5, 40),
+    ],
+    "Sharpshooter": [
+        ("Range Mastery", 10, 10), ("Dual Shot", 2, 10), ("Frozen Arrow", 5, 10),
+        ("Firegun Mastery", 10, 40), ("Cripple", 10, 40), ("Enfeeble", 5, 40),
+        ("Headshot", 1, 40), ("Windwalk", 10, 40), ("Magma Bullet", 1, 40),
+    ],
+    "Cleric": [
+        ("Heal", 1, 10), ("Spiritual Bolt", 10, 10), ("Vigor", 8, 10),
+        ("Divine Grace", 2, 40), ("True Sight", 2, 40), ("Energy Shield", 10, 40),
+        ("Tornado Swirl", 3, 40),
+    ],
+    "Seal Master": [
+        ("Heal", 1, 10), ("Spiritual Bolt", 5, 10), ("Vigor", 8, 10), ("Spiritual Bolt", 10, 10),
+        # then save 12 points for 40
+        ("Divine Grace", 2, 40), ("True Sight", 3, 40), ("Cursed Fire", 4, 40),
+        ("Shadow Insignia", 3, 40), ("Seal of Elder", 10, 40), ("Abyss Mire", 10, 40),
+    ],
+    "Voyager": [
+        ("Diligence", 10, 10), ("Lightning Bolt", 10, 10), ("Current", 1, 10),
+        ("Conch Armor", 5, 10),
+        ("Conch Ray", 10, 40), ("Tornado", 10, 40),   # Tornado: worth it for Forsaken City
+    ],
+}
+
+SECOND_CLASSES = {"Swordsman": ("Champion", "Crusader"), "Hunter": ("Sharpshooter",),
+                  "Herbalist": ("Cleric", "Seal Master"), "Explorer": ("Voyager",)}
+
+
+def build_for(job: str, planned_first: str | None, planned_second: str | None,
+              bold: bool) -> str | None:
+    """The build a character follows: its class, or the second class it is heading for."""
+    known = {"newbie", "", *(k.casefold() for k in SECOND_CLASSES),
+             *(s.casefold() for v in SECOND_CLASSES.values() for s in v)}
+    job = (job or "").strip()
+    if job.casefold() in ("newbie", ""):
+        job = planned_first or ""
+    if job.casefold() not in known or not job:
+        return None
+    job = next(k for k in [*SECOND_CLASSES, *(s for v in SECOND_CLASSES.values() for s in v)]
+               if k.casefold() == job.casefold())
+    if job in SECOND_CLASSES:
+        seconds = SECOND_CLASSES[job]
+        job = planned_second if planned_second in seconds else seconds[0]
+    if job == "Champion":
+        return "Champion (damage)" if bold else "Champion (tank)"
+    return job

@@ -35,25 +35,10 @@ STATS = tuple(STAT_WIRE_NAME)
 #   SPR  max SP and SP regeneration; healing and magic skills scale with it
 # LUK exists in the tables but has no stat button in the client and nothing uses it.
 #
-# One build per class, the usual one for that class on ToP servers (owner 2026-12-10: "with the
-# stats they should be using"). Points are spent toward these shares, so a character that put
-# points in the wrong place earlier drifts back toward its build as it levels. Before the class
-# change a Newbie already follows the class it is heading for (it used to follow a random
-# "newbie family": Swordsmen with ACC 18 and Hunters with STR 18 on 2026-12-10).
-CLASS_BUILDS: dict[str, dict[str, float]] = {
-    "Champion": {"str": 6, "con": 3, "agi": 1},       # two-handed: hits hard, lots of HP
-    "Crusader": {"str": 5, "agi": 4, "con": 1},       # dual swords: speed (AGI scales best here)
-    "Sharpshooter": {"acc": 6, "agi": 3, "con": 1},   # bow: ACC is both damage and hit
-    "Cleric": {"spr": 6, "con": 4},                   # heals scale with SPR; CON to stay alive
-    "Seal Master": {"spr": 6, "con": 4},
-    "Voyager": {"spr": 6, "con": 4},
-}
-# A first class builds toward the second class it is heading for.
-SECOND_CLASSES = {"Swordsman": ("Champion", "Crusader"), "Hunter": ("Sharpshooter",),
-                  "Herbalist": ("Cleric", "Seal Master"), "Explorer": ("Voyager",)}
-BUILDS: dict[str, dict[str, float]] = dict(CLASS_BUILDS)
-for _first, _seconds in SECOND_CLASSES.items():
-    BUILDS[_first] = CLASS_BUILDS[_seconds[0]]
+# The builds themselves are the owner's class guides: topbots/class_guides.py. A first class
+# follows the second class it is heading for; points are placed one at a time toward the
+# guide's shares, so stats spent elsewhere earlier drift back as the character levels.
+from .class_guides import BUILD_STATS, SECOND_CLASSES, SKILL_ORDER, build_for, stat_weights  # noqa: E402
 # The basic attack for each weapon kind. They take skill points but are not class skills
 # (owner 2026-12-10: "block these"); bots had spent 273 points on them by 2026-12-10.
 WEAPON_ATTACKS = frozenset(n.casefold() for n in (
@@ -108,30 +93,25 @@ class LiveProgress:
         self._skill_weights: dict[int, float] = {}
         # The career's plan, (first class, second class) names; LiveCharacter wires it in.
         self.planned = lambda: (None, None)
+        # Champions: bold characters go full STR, careful ones the CON tank (owner: mix by bot).
+        self.bold = seeded.random() < 0.5
 
     # ---------------- build ----------------
     def build_name(self) -> str | None:
-        """The class whose build this character follows now."""
+        """The guide build this character follows now (topbots/class_guides.py)."""
         job = str(self.conn.me().job or "").strip()
         first, second = self.planned() or (None, None)
-        if job.casefold() in ("newbie", ""):
-            job = first or self._newbie_family
-        known = {name.casefold(): name for name in BUILDS}
-        job = known.get(job.casefold())
-        if job is None:
-            return None
-        if job in SECOND_CLASSES:
-            seconds = SECOND_CLASSES[job]
-            return second if second in seconds else seconds[0]
-        return job
+        return build_for(job, first or self._newbie_family, second, self.bold)
 
     def build(self) -> dict[str, float]:
+        """Where the next stat point goes, by the guide (it can change with level and stats)."""
         name = self.build_name()
         if name is None:
             # Unknown/custom jobs get a conservative CON fallback instead of an
             # unrelated class build that could put points into ACC or SPR by mistake.
             return {"con": 1.0}
-        return dict(CLASS_BUILDS[name])
+        base = {k: v + 5 for k, v in self._spent().items()}
+        return dict(stat_weights(name, int(self.conn.me().level or 1), base))
 
     def _spent(self) -> dict[str, int]:
         """Points already in each stat (game names), above the 5 every character starts with."""
@@ -139,9 +119,10 @@ class LiveProgress:
         return {k: max(0, int(stats.get(STAT_WIRE_NAME[k], 5) or 5) - 5) for k in STATS}
 
     def misplaced(self) -> int:
-        """Points sitting in stats this class's build doesn't use."""
-        weights = self.build()
-        return sum(v for k, v in self._spent().items() if k not in weights)
+        """Points sitting in stats this class's build never uses."""
+        name = self.build_name()
+        used = BUILD_STATS.get(name, set(self.build()))
+        return sum(v for k, v in self._spent().items() if k not in used)
 
     def plan_points(self, points: int) -> dict[str, int]:
         """Each point goes where the build is furthest behind its share."""
@@ -226,26 +207,39 @@ class LiveProgress:
             return None
         if now < st.skill_due:
             return None
-        basic = c.default_skill()
-        table = getattr(c, "skills", None)
-
-        def weapon_attack(sid: int) -> bool:
-            rec = table.get(sid) if table is not None else None
-            return rec is not None and str(rec.name).casefold() in WEAPON_ATTACKS
-
-        options = [s for s in levels if s != basic and s not in st.maxed_skills and not weapon_attack(s)]
-        if not options:
+        sid, why = self.next_skill(levels)
+        if sid is None:
+            st.skill_due = None                     # nothing in the guide to raise: keep the points
             return None
-        for s in options:
-            self._skill_weights.setdefault(s, self._skill_taste.uniform(0.5, 3.0))
-        sid = self.rng.choices(options, [self._skill_weights[s] for s in options])[0]
         st.skill_due = now + self.rng.uniform(1.5, 6.0)        # several clicks, a moment apart
         if c.upgrade_skill(sid):
             st.tried_skill = (sid, levels[sid], c.skill_points(), now)
-            rec = c.skills.get(sid) if getattr(c, "skills", None) is not None else None
-            name = rec.name if rec is not None else f"skill#{sid}"
-            return f"raised {name} to level {levels[sid] + 1}"
+            return f"raised {why} to level {levels[sid] + 1}"
         return None
+
+    def next_skill(self, levels: dict[int, int]) -> tuple[int | None, str]:
+        """The next skill point by the owner's guide: the first skill in the class order that is
+        learned and below its target, at the character's level. Skills not learned yet (books)
+        are skipped; weapon attacks and anything outside the guide never get points."""
+        st, c = self.state, self.conn
+        table = getattr(c, "skills", None)
+        if table is None:
+            return None, ""
+        ids = {}
+        for sid in levels:
+            rec = table.get(sid)
+            if rec is not None and str(rec.name).casefold() not in WEAPON_ATTACKS:
+                ids.setdefault(str(rec.name).casefold(), sid)
+        level = int(c.me().level or 1)
+        for name, target, from_level in SKILL_ORDER.get(self.build_name() or "", []):
+            if level < from_level:
+                break                               # the guide saves points until then
+            sid = ids.get(name.casefold())
+            if sid is None or sid in st.maxed_skills or levels.get(sid, 0) <= 0:
+                continue                            # not learned yet: needs its book
+            if levels[sid] < target:
+                return sid, name
+        return None, ""
 
     def _weapon_guard(self, now: float) -> str | None:
         """Never keep a weapon the character cannot attack with (no basic-attack skill)."""
