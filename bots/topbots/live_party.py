@@ -876,6 +876,7 @@ class PartyMember:
                 delay = _MOVE_REFUSAL_BACKOFF[st.move_refusals - 1]
                 st.move_retry_after = now + delay
                 self.log(f"{c.me().name}: movement refused; retrying in {delay:.0f}s")
+                self._move_refused(now, reason)
             elif reason == "no target" and st.target is not None:
                 st.gone[st.target] = now          # our view was stale: stop chasing it
                 st.target = None
@@ -947,6 +948,9 @@ class PartyMember:
 
     def _attack_refused(self, now: float, reason: str) -> None:
         """Hook for a refused or impossible attack (LiveCharacter logs it)."""
+
+    def _move_refused(self, now: float, reason: str) -> None:
+        """Hook for a move the server refused (LiveCharacter logs it)."""
 
     def _attack(self, target, now: float) -> None:
         st = self.state

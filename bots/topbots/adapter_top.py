@@ -126,8 +126,10 @@ ACTION_FAILURES = {0: "actions forbidden now", 1: "still busy", 2: "bad path", 3
                    4: "no such skill", 5: "no target", 6: "no such item", 7: "wrong caster"}  # EFailedActionReason
 ITEM_ERRORS = {          # EItemOptRet in CompCommand.h
     1: "no such item", 2: "bag full", 3: "can't be used", 4: "can't be picked up",
-    7: "bag locked", 8: "too far", 11: "busy", 12: "protected for another player",
-    13: "wrong terrain", 16: "invalid item",
+    5: "can't be thrown away", 6: "can't be deleted", 7: "bag locked", 8: "too far",
+    9: "level too low", 10: "wrong class", 11: "busy", 12: "protected for another player",
+    13: "wrong terrain", 14: "wrong body", 15: "wrong item type", 16: "invalid item",
+    17: "outside the bag", 18: "expired",
 }
 
 ACTION_MOVE = 1
@@ -746,6 +748,15 @@ class TopConnection:
         self.bag_events: list[tuple[float, int, int]] = []   # (time, item ID, +/- count)
         self.item_failures: list[tuple[float, int | None, str]] = []  # (time, ground item, reason)
         self._pending_pick: tuple[int, float] | None = None
+        # The last bag deletion sent: (item ID, time). The server answers a refused one with an
+        # item failure and nothing else; a granted one with a new bag.
+        self._pending_delete: tuple[int, float] | None = None
+        self.last_delete_sent: tuple[int, float] | None = None
+        self.delete_failures: list[tuple[float, int, str]] = []   # (time, item ID, reason)
+        # Orders sent and the last time the server showed me moving or swinging: a bot whose
+        # orders go unanswered stands still without any refusal (live run 2026-12-11).
+        self.orders_sent = 0
+        self.last_self_action_at = time.monotonic()
         self._team: list[dict] = []           # roster from PC_TEAM_REFRESH
         self._team_invites: dict[int, tuple[str, float]] = {}  # inviter chaid -> (name, time)
         self.team_events: list[str] = []
@@ -1247,6 +1258,8 @@ class TopConnection:
             actor_id = r.u32()
             r.u32()  # action packet ID
             action = r.u8()
+            if action in (ACTION_MOVE, ACTION_SKILL_SRC) and actor_id == getattr(self._me, "id", None):
+                self.last_self_action_at = self.now()   # the server moved me or swung for me
             if action == ACTION_MOVE:
                 state = r.u16()
                 if state != 0:
@@ -1265,10 +1278,22 @@ class TopConnection:
                     return  # without ItemInfo.txt a ship deed would misalign the packet
                 self._apply_kitbag(r)
                 self._me = self._make_me()
+                self._pending_delete = None     # a deletion the server granted ends in a new bag
             elif action == ACTION_ITEM_FAILED and actor_id == getattr(self._me, "id", None):
                 code = r.u16()
-                item = self._pending_pick[0] if self._pending_pick else None
-                self.item_failures.append((self.now(), item, ITEM_ERRORS.get(code, f"error {code}")))
+                reason = ITEM_ERRORS.get(code, f"error {code}")
+                deleting = self._pending_delete
+                if deleting is not None and self.now() - deleting[1] > 5:
+                    deleting = self._pending_delete = None
+                picking = self._pending_pick
+                if deleting is not None and (picking is None or deleting[1] >= picking[1]):
+                    # The answer to the last deletion (the server answers at once, in order).
+                    self.delete_failures.append((self.now(), deleting[0], reason))
+                    del self.delete_failures[:-50]
+                    self._pending_delete = None
+                    return
+                item = picking[0] if picking else None
+                self.item_failures.append((self.now(), item, reason))
                 del self.item_failures[:-50]
                 self._pending_pick = None
             elif action == ACTION_SKILL_TAR:
@@ -1473,6 +1498,8 @@ class TopConnection:
         self._action_id += 1
         self._send(CM_BEGIN_ACTION, payload)
         self._acting = True
+        if action in (ACTION_MOVE, ACTION_SKILL):
+            self.orders_sent += 1
 
     def swinging_at(self, target_id: int, within: float = 4.0) -> bool:
         """True while the server keeps reporting my attacks on this target (an attack
@@ -1511,28 +1538,31 @@ class TopConnection:
                    + bytes((ACTION_ITEM_DELETE,)) + _u16(grid))
         self._action_id += 1
         self._send(CM_BEGIN_ACTION, payload)
+        self._pending_delete = self.last_delete_sent = (expected_item_id, self.now())
         return True
 
-    def discard_one_safe_stack(self) -> tuple[bool, str | None]:
-        """Delete the cheapest verified expendable stack, if one is available."""
+    def discard_one_safe_stack(self, blocked=()) -> tuple[bool, str | None]:
+        """Delete the cheapest verified expendable stack, if one is available (``blocked``:
+        items the server refused to delete; not tried now)."""
         self.poll()
         if not self._bag_known:
             return False, None
         job = self.job_id()
-        candidate = self.item_policy.discard_candidate(dict(self._bag), job=job)
+        candidate = self.item_policy.discard_candidate(dict(self._bag), blocked=blocked, job=job)
         if candidate is None:
             return False, None
         grid, item_id, _count, name = candidate
         return self.discard_grid(grid, item_id, job), name
 
-    def discard_one_leftover(self) -> tuple[bool, str | None]:
+    def discard_one_leftover(self, blocked=()) -> tuple[bool, str | None]:
         """Delete one chest leftover or outgrown starter piece (live_items.CHEST_LEFTOVERS)."""
         self.poll()
         if not self._bag_known:
             return False, None
         job = self.job_id()
         worn = {slot for slot, item in self.equipped().items() if item}
-        candidate = self.item_policy.leftover_candidate(dict(self._bag), job=job, worn_slots=worn)
+        candidate = self.item_policy.leftover_candidate(dict(self._bag), job=job, worn_slots=worn,
+                                                        blocked=blocked)
         if candidate is None:
             return False, None
         grid, item_id, _count, name = candidate
@@ -1674,8 +1704,12 @@ class TopConnection:
             return struct.pack("<ii", *here) + struct.pack("<ii", *there)
         goal = there
         if not self.terrain.walkable(*there):
-            # On rock or a rail: walk to the nearest ground it can be hit from.
+            # On rock or a rail: walk to the nearest ground it can be hit from (ground I can
+            # walk to: across a river it is no use).
             spots = _ground_near(self.terrain, there, reach)
+            same = getattr(self.terrain, "same_region", None)
+            if callable(same):
+                spots = [p for p in spots if same(here[0], here[1], p[0], p[1]) is not False]
             if not spots:
                 return None if reach else struct.pack("<ii", *here) + struct.pack("<ii", *there)
             goal = min(spots, key=lambda p: math.hypot(p[0] - here[0], p[1] - here[1]))
@@ -1701,6 +1735,19 @@ class TopConnection:
     def walkable(self, x: float, y: float) -> bool:
         """Return whether the loaded terrain permits the block at this world position."""
         return self.terrain is not None and self.terrain.walkable(x, y)
+
+    def region(self, x: float, y: float) -> int | None:
+        """The map's walkable region at (x, y) (terrain.TerrainMap.region), None if unknown."""
+        return self.terrain.region(x, y) if self.terrain is not None else None
+
+    def reachable(self, x: float, y: float) -> bool | None:
+        """Whether a walk leads from where I stand to (x, y): True or False from the map's
+        walkable regions, None when the map can't tell (no terrain, or either point is not on
+        open ground)."""
+        if self.terrain is None:
+            return None
+        me = self.me()
+        return self.terrain.same_region(me.x, me.y, x, y)
 
     def area(self, x: float, y: float) -> int:
         """Return the source area's raw 16-bit attribute mask."""

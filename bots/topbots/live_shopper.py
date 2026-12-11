@@ -87,6 +87,7 @@ TALK_RADIUS = 500.0
 TICKET_FROM = 8_000.0
 STOP_TIMEOUT = 150.0
 FRUIT_TRY_EVERY = 300.0
+FAIRY_RETRY_MAX = 1800.0   # a refused fairy step is asked again after at most this long
 
 
 def pet_skills_for(build: str | None) -> tuple[int, ...]:
@@ -657,6 +658,8 @@ class LiveFairy:
         self.pending = None              # (kind, item, count before, sent at)
         self.next_at = 0.0
         self.next_fruit = 0.0
+        self.refusals: dict[tuple[str, int], int] = {}   # (kind, item) -> refusals in a row
+        self.level_seen = None
 
     def _count(self, me, item: int) -> int:
         return int((getattr(me, "bag_ids", None) or {}).get(item, 0))
@@ -675,17 +678,28 @@ class LiveFairy:
         me = c.me()
         if getattr(me, "dead", False) or not getattr(me, "bag_known", True):
             return False
+        level = getattr(me, "level", None)
+        if level != self.level_seen:
+            self.level_seen = level
+            self.refusals.clear()                    # a new level may be what it was waiting for
         if self.pending is not None:
             kind, item, before, sent = self.pending
             used = self._count(me, item) < before
             if used or now - sent > 5:
                 self.pending = None
                 if used:
+                    self.refusals.pop((kind, item), None)
                     self._done(kind, item)
                 elif kind != "fruit":
-                    self.next_at = now + 60          # refused: don't ask again every second
+                    # Refused: wait 1 minute, then 2, 4 ... up to 30 (live run 2026-12-11: five
+                    # bots asked to wear Mordo Junior every minute for an hour, 175 refusals).
+                    times = self.refusals.get((kind, item), 0) + 1
+                    self.refusals[(kind, item)] = times
+                    wait = min(FAIRY_RETRY_MAX, 60.0 * 2 ** (times - 1))
+                    self.next_at = now + wait
                     if self.event is not None:
-                        self.event("fairy_refused", what=kind, item=item)
+                        self.event("fairy_refused", what=kind, item=item, reason=self._refusal(sent),
+                                   retry_in=int(wait), times=times)
                     return False
             else:
                 return True
@@ -706,6 +720,11 @@ class LiveFairy:
             self.next_fruit = now + FRUIT_TRY_EVERY
             return self._use("fruit", fruit, now, lambda: c.use_item(fruit))
         return False
+
+    def _refusal(self, sent: float) -> str | None:
+        """The server's own reason, when it gave one (an item failure after the request)."""
+        failures = getattr(self.conn, "item_failures", None) or []
+        return next((reason for t, _item, reason in reversed(failures) if t >= sent - 0.5), None)
 
     def _is_fairy(self, item: int) -> bool:
         table = getattr(self.conn, "items", None)

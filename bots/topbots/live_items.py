@@ -297,11 +297,15 @@ class LiveAppraiser:
         return not any(term in name for term in protected_terms)
 
     def leftover_candidate(self, bag_slots: dict[int, tuple[int, int]], job: int | None = None,
-                           worn_slots=None):
+                           worn_slots=None, blocked=()):
         """A chest leftover or outgrown starter piece in the bag (grid, item, count, name), or
-        None. A starter piece goes only when something is already worn where it would go."""
+        None. A starter piece goes only when something is already worn where it would go.
+        ``blocked``: items not to try now (the server refused to delete them)."""
+        blocked_ids = set(blocked)
         for grid, (item_id, count) in sorted(bag_slots.items()):
             if count <= 0 or not (item_id in CHEST_LEFTOVERS or item_id in STARTER_GEAR):
+                continue
+            if item_id in blocked_ids:
                 continue
             if item_id in STARTER_GEAR and worn_slots is not None:
                 item = self.table.get(item_id)

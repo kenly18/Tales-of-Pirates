@@ -48,12 +48,21 @@ MAX_MINUTES = 6 * 60
 SAY_EVERY = 60.0
 
 
-def _write_json(path: Path, data, compact: bool = False) -> None:
-    """Write JSON atomically. ``compact`` uses the C encoder (json.dump with an indent runs
-    the pure-Python one: 3 million calls a minute for the live state files, 2026-12-10)."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    text = (json.dumps(data, separators=(",", ":"), default=str) if compact
+def _encode_json(data, compact: bool = False) -> str:
+    """``compact`` uses the C encoder (json.dump with an indent runs the pure-Python one:
+    3 million calls a minute for the live state files, 2026-12-10)."""
+    return (json.dumps(data, separators=(",", ":"), default=str) if compact
             else json.dumps(data, indent=1, default=str))
+
+
+def _write_json(path: Path, data, compact: bool = False) -> None:
+    """Write JSON atomically."""
+    _write_text(path, _encode_json(data, compact))
+
+
+def _write_text(path: Path, text: str) -> None:
+    """Write a file atomically (a temporary file, then a rename)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -602,9 +611,17 @@ class RunnerTiming:
         self.packets = 0
         self.packet_seconds = 0.0
         self._seen: dict[int, tuple[int, float]] = {}
+        self.bots: dict[str, float] = {}                 # character -> seconds of its ticks
+        self.worst: tuple[float, str, str] | None = None  # (seconds, character, what it was doing)
 
     def add(self, phase: str, seconds: float) -> None:
         self.phases[phase] = self.phases.get(phase, 0.0) + seconds
+
+    def add_bot(self, name: str, seconds: float, doing: str = "") -> None:
+        """One character's tick: who takes the runner's time, and the slowest single tick."""
+        self.bots[name] = self.bots.get(name, 0.0) + seconds
+        if self.worst is None or seconds > self.worst[0]:
+            self.worst = (seconds, name, doing)
 
     def count_packets(self, conn) -> None:
         handled = int(getattr(conn, "packets_handled", 0) or 0)
@@ -632,8 +649,15 @@ class RunnerTiming:
             "packets_per_s": round(self.packets / window, 1),
             "packet_ms_per_round": round(1000 * self.packet_seconds / n, 1),
         }
+        if self.bots:
+            top = sorted(self.bots.items(), key=lambda kv: -kv[1])[:3]
+            report["slowest_bots_ms"] = {name: round(1000 * s) for name, s in top}
+        if self.worst is not None:
+            seconds, name, doing = self.worst
+            report["slowest_tick"] = {"bot": name, "ms": round(1000 * seconds), "doing": doing}
         self.started, self.rounds, self.phases = now, [], {}
         self.packets, self.packet_seconds = 0, 0.0
+        self.bots, self.worst = {}, None
         return report
 
 
@@ -646,7 +670,7 @@ class StateWriter:
     writes world-<shard>.json and areas-<shard>.json instead, and the Control Room adds them up.
     """
 
-    def __init__(self, directory: Path, every: float = 5.0, shard: str = ""):
+    def __init__(self, directory: Path, every: float = 5.0, shard: str = "", background: bool = False):
         self.dir = Path(directory)
         self.every = every
         self.next_write = 0.0
@@ -654,6 +678,39 @@ class StateWriter:
         self.last_error = ""
         self.suffix = f"-{shard}" if shard else ""
         self.area_maps: frozenset = frozenset()
+        # With ``background`` the files are written by a thread of their own: the runner only
+        # builds the snapshot (live run 2026-12-11: about 300 ms of every 5 s went to writing
+        # 51 files while every bot waited). A snapshot still waiting when the next is ready is
+        # replaced by it, so a slow disk never builds a backlog.
+        self._pending: list | None = None
+        self._wake = threading.Condition()
+        self.background = background
+        if background:
+            threading.Thread(target=self._writer, name="state-files", daemon=True).start()
+
+    def _save(self, files: list) -> None:
+        for path, text in files:
+            try:
+                _write_text(path, text)
+            except OSError as exc:
+                self.errors += 1
+                self.last_error = str(exc)
+
+    def _writer(self) -> None:
+        while True:
+            with self._wake:
+                while self._pending is None:
+                    self._wake.wait()
+                files, self._pending = self._pending, None
+            self._save(files)
+
+    def _hand_over(self, files: list) -> None:
+        if not self.background:
+            self._save(files)
+            return
+        with self._wake:
+            self._pending = files              # a snapshot not yet written gives way to this one
+            self._wake.notify()
 
     def write(self, now: float, characters: list, society) -> None:
         if now < self.next_write:
@@ -662,6 +719,7 @@ class StateWriter:
         world = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                  "online": [], "parties": []}
         areas: dict[str, list] = {}
+        files: list[tuple[Path, str]] = []
         for ch in characters:
             try:
                 state = character_state(ch, now)
@@ -682,16 +740,13 @@ class StateWriter:
             if state["map"] not in areas and state["map"] not in self.area_maps:
                 areas[state["map"]] = [{k: a[k] for k in ("key", "monster", "level", "x", "y", "spawns")}
                                        for a in ch.areas()]
-            try:
-                _write_json(self.dir / f"{ch.name}.json", state, compact=True)
-            except OSError as exc:
-                self.errors += 1
-                self.last_error = str(exc)
+            files.append((self.dir / f"{ch.name}.json", _encode_json(state, compact=True)))
         if society is not None:
             for key, plan in society.plans.items():
                 world["parties"].append({"members": sorted(key), "spot": plan.spot,
                                          "minutes": round((now - plan.formed_at) / 60, 1), "votes": plan.votes})
         if areas:
+            # Written here and now: it is rare (a new map), and it reads the file it extends.
             try:
                 path = self.dir / f"areas{self.suffix}.json"
                 known = {} if not self.area_maps else _read_json_file(path)
@@ -701,11 +756,8 @@ class StateWriter:
             except OSError as exc:
                 self.errors += 1
                 self.last_error = str(exc)
-        try:
-            _write_json(self.dir / f"world{self.suffix}.json", world, compact=True)
-        except OSError as exc:
-            self.errors += 1
-            self.last_error = str(exc)
+        files.append((self.dir / f"world{self.suffix}.json", _encode_json(world, compact=True)))
+        self._hand_over(files)
 
 
 def _read_json_file(path: Path) -> dict:

@@ -10,7 +10,7 @@ never came. Owner: "yes this is trash, but keep the null exp stone as they will 
 from __future__ import annotations
 
 import unittest
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 
 from topbots.live_character import LiveCharacter
 from topbots.live_items import CHEST_LEFTOVERS, STARTER_GEAR, ItemTable, LiveAppraiser, LiveItem
@@ -117,6 +117,8 @@ class TheyGoWithoutWaitingForAFullBag(unittest.TestCase):
         events = []
         ch = SimpleNamespace(conn=conn, next_trash=0.0, next_leftover=0.0,
                              _event=lambda kind, **f: events.append((kind, f)))
+        ch._trash_settled = MethodType(LiveCharacter._trash_settled, ch)
+        ch._trash_sent = MethodType(LiveCharacter._trash_sent, ch)
         return ch, events
 
     def test_leftovers_go_one_at_a_time_out_of_a_fight(self):
