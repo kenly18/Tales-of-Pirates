@@ -401,6 +401,8 @@ def character_state(ch, now: float) -> dict:
         "sp_pct": round(100 * me.sp / me.max_sp) if me.max_sp else None, "gold": me.gold,
         "xp": me.xp, "xp_next": me.xp_next,
         "stats": dict(getattr(me, "stats", {}) or {}),
+        "build": (ch.progress.build_name() if getattr(ch, "progress", None) is not None
+                  and hasattr(ch.progress, "build_name") else None),
         "stat_points": conn.stat_points() if callable(getattr(conn, "stat_points", None)) else None,
         "skill_points": conn.skill_points() if callable(getattr(conn, "skill_points", None)) else None,
         "reserved_skill_points": getattr(conn, "reserved_skill_points", 0),

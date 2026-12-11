@@ -192,11 +192,9 @@ def stats_tab(ch: dict) -> None:
         col.metric(label, v)
     if not stats:
         st.caption("Stats appear once this character's runner reports them.")
-    build, shares = stat_build(ch)
+    build, summary = stat_build(ch)
     if build:
-        st.caption(f"New points go to the {build} build: "
-                   + ", ".join(f"{k} {v}%" for k, v in shares.items())
-                   + ". A Book of Stat Reset in the bag is read when points sit in the wrong stats.")
+        st.caption(f"Stat points follow your guide for {build}: {summary}. A Book of Stat Reset in the bag is read when points sit in the wrong stats.")
     a, b, c = st.columns(3)
     a.metric("Unspent stat points", ch.get("stat_points", "?"))
     free, reserved = ch.get("skill_points"), ch.get("reserved_skill_points") or 0

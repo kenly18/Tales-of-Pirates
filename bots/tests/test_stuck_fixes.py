@@ -409,8 +409,11 @@ class SkillPointsAreKeptForBooks(unittest.TestCase):
     def test_points_reserved_for_a_waiting_book_are_not_spent_on_raising_skills(self):
         from topbots.live_progress import LiveProgress, ProgressSettings
         raised = []
-        conn = SimpleNamespace(me=lambda: SimpleNamespace(name="BotCleric", bag_ids={}, level=12),
-                               skill_levels=lambda: {25: 1, 97: 1}, default_skill=lambda: 25,
+        names = {25: "Short Staff", 97: "Heal", 99: "Spiritual Bolt"}
+        conn = SimpleNamespace(me=lambda: SimpleNamespace(name="BotCleric", bag_ids={}, level=12,
+                                                          job="Herbalist"),
+                               skills=SimpleNamespace(get=lambda sid: SimpleNamespace(name=names[sid])),
+                               skill_levels=lambda: {25: 1, 97: 1, 99: 1}, default_skill=lambda: 25,
                                skill_points=lambda: 1, upgrade_skill=lambda s: raised.append(s) or True,
                                reserved_skill_points=1)
         p = LiveProgress(conn, ProgressSettings(enabled=True))
@@ -422,7 +425,7 @@ class SkillPointsAreKeptForBooks(unittest.TestCase):
             p._skills(float(t))
             if raised:
                 break
-        self.assertEqual(raised, [97])
+        self.assertEqual(raised, [99])                       # the guide: Heal 1, then Spiritual Bolt
 
 
 class HuntDoesNotShuttle(unittest.TestCase):

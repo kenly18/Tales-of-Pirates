@@ -73,40 +73,6 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(set(spent) <= {"str", "con", "agi", "luk"})   # a Swordsman build
         self.assertEqual(c.ap, 0)
 
-    def test_every_class_has_the_build_it_should(self):
-        # Owner 2026-12-10: "with the stats they should be using". AttrCalculate.lua: STR is
-        # attack for all but Hunters, ACC is a Hunter's attack, SPR powers heals and magic.
-        expect = {"Swordsman": "str", "Champion": "str", "Crusader": "str", "Hunter": "acc",
-                  "Sharpshooter": "acc", "Herbalist": "spr", "Cleric": "spr", "Seal Master": "spr",
-                  "Explorer": "spr", "Voyager": "spr"}
-        for job, main in expect.items():
-            for name in ("Ayla", "Brin", "Cato"):
-                c = FakeConn(job=job)
-                c._me.name = name
-                build = LiveProgress(c).build()
-                self.assertEqual(max(build, key=build.get), main, job)
-                self.assertNotIn("luk", build)
-
-    def test_a_newbie_spends_on_the_class_it_is_heading_for(self):
-        c = FakeConn(job="Newbie", job_id=0, level=8, ap=7)
-        c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5}
-        p = LiveProgress(c, fast())
-        p.planned = lambda: ("Hunter", "Sharpshooter")
-        self.assertEqual(set(p.plan_points(7)), {"dex", "agi", "con"})
-        p.planned = lambda: ("Swordsman", "Crusader")
-        plan = p.plan_points(10)
-        self.assertEqual(set(plan), {"str", "agi", "con"})
-        self.assertGreaterEqual(plan["agi"], 3)                    # a Crusader-to-be wants speed
-
-    def test_points_go_where_the_build_is_behind(self):
-        # Live 2026-12-10: Bot7Scout, a level-16 Swordsman, had ACC 18 and STR 5.
-        c = FakeConn(job="Swordsman", level=16, ap=4)
-        c._me.stats = {"str": 5, "dex": 18, "agi": 6, "con": 8, "sta": 5}
-        p = LiveProgress(c, fast())
-        plan = p.plan_points(4)
-        self.assertEqual(plan, {"str": 4})
-        self.assertEqual(p.misplaced(), 13)
-
     def test_a_stat_reset_book_is_read_when_points_are_misplaced(self):
         c = FakeConn(job="Swordsman", level=16)
         c._me.stats = {"str": 5, "dex": 18, "agi": 6, "con": 8, "sta": 5}
@@ -127,17 +93,6 @@ class ProgressTests(unittest.TestCase):
             self.assertIsNone(p.act(t, busy=True))
         self.assertEqual(c.sent, [])
 
-    def test_skill_points_skip_the_basic_attack_and_maxed_skills(self):
-        c = FakeConn(tp=3)
-        p = LiveProgress(c, fast(), rng=random.Random(2))
-        for t in range(0, 20):
-            p.act(t, busy=False)                                  # the fake never raises a level
-        tried = [sid for kind, sid in c.sent if kind == "skill"]
-        self.assertTrue(tried)
-        self.assertNotIn(1, tried)                                # default attack skill
-        self.assertEqual(len(tried), len(set(tried)))             # a refused skill is not retried
-        self.assertTrue(set(tried) <= {100, 200})
-
     def test_wears_a_better_item_it_can_use_and_ignores_the_rest(self):
         c = FakeConn(job="Swordsman", job_id=1, level=22)
         c._me.bag_ids = {2: 1, 3: 1, 4: 1}                       # Long Sword, a Herbalist staff, a ring
@@ -155,19 +110,6 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(c.sent, [])
 
 
-class WeaponAttacks(unittest.TestCase):
-    def test_weapon_attacks_never_get_skill_points(self):
-        c = FakeConn(tp=5)
-        c.levels = {100: 1, 200: 1, 300: 1}
-        names = {100: "Gold Pouch", 200: "Boxing Gloves", 300: "Heal"}
-        c.skills = SimpleNamespace(get=lambda sid: SimpleNamespace(name=names.get(sid, "?")))
-        p = LiveProgress(c, fast(), rng=random.Random(3))
-        for t in range(0, 40):
-            p.act(t, busy=False)
-        tried = {sid for kind, sid in c.sent if kind == "skill"}
-        self.assertEqual(tried, {300})
-
-
 class WearableTests(unittest.TestCase):
     def test_wearable_mirrors_can_equip_item(self):
         self.assertTrue(SWORD_10.wearable_by(job=1, body=1, level=10))
@@ -179,3 +121,82 @@ class WearableTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def named_skills(c, names):
+    """Give the fake connection a skill table: {id: name}."""
+    c.skills = SimpleNamespace(get=lambda sid: SimpleNamespace(name=names[sid]) if sid in names else None)
+
+
+class OwnerGuides(unittest.TestCase):
+    """The owner's class guides (2026-12-10): topbots/class_guides.py."""
+
+    def test_stat_points_follow_the_guide_for_each_class(self):
+        cases = [("Sharpshooter", {}, 30, {"dex"}), ("Cleric", {}, 30, {"sta"}),
+                 ("Crusader", {}, 30, {"agi", "str"}), ("Seal Master", {}, 30, {"sta", "con"})]
+        for job, stats, level, expect in cases:
+            c = FakeConn(job=job, level=level, ap=5)
+            c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5, **stats}
+            self.assertEqual(set(LiveProgress(c, fast()).plan_points(5)), expect, job)
+
+    def test_champions_are_full_str_or_tank_by_personality(self):
+        c = FakeConn(job="Champion", level=42, ap=4)
+        c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5}
+        p = LiveProgress(c, fast())
+        p.bold = True
+        self.assertEqual(p.plan_points(4), {"str": 4})
+        p.bold = False
+        self.assertEqual(p.plan_points(4), {"con": 4})              # tank: all CON from 40
+        c._me.level = 30
+        self.assertEqual(p.plan_points(4), {"con": 3, "str": 1})    # 3 CON : 1 STR before 40
+
+    def test_voyagers_are_full_spr_or_full_con_by_personality(self):
+        c = FakeConn(job="Explorer", level=20, ap=5)
+        c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5}
+        p = LiveProgress(c, fast())
+        p.bold = True
+        self.assertEqual(p.plan_points(5), {"sta": 5})
+        p.bold = False
+        self.assertEqual(p.plan_points(5), {"con": 5})
+
+    def test_a_newbie_spends_on_the_class_it_is_heading_for(self):
+        c = FakeConn(job="Newbie", job_id=0, level=8, ap=6)
+        c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5}
+        p = LiveProgress(c, fast())
+        p.planned = lambda: ("Hunter", "Sharpshooter")
+        self.assertEqual(p.plan_points(6), {"dex": 6})
+        p.planned = lambda: ("Swordsman", "Crusader")
+        self.assertEqual(p.plan_points(10), {"agi": 8, "str": 2})   # 4 AGI : 1 STR
+
+    def test_misplaced_points_count_stats_the_build_never_uses(self):
+        # Live 2026-12-10: Bot7Scout, a level-16 Swordsman, had ACC 18 and STR 5.
+        c = FakeConn(job="Swordsman", level=16)
+        c._me.stats = {"str": 5, "dex": 18, "agi": 6, "con": 8, "sta": 5}
+        p = LiveProgress(c, fast())
+        p.planned = lambda: ("Swordsman", "Crusader")
+        self.assertEqual(p.misplaced(), 13 + 3)                    # ACC and CON: a Crusader uses neither
+
+    def test_skill_points_follow_the_guide_order_and_skip_unlearned_skills(self):
+        c = FakeConn(job="Swordsman", level=15, tp=3)
+        c.levels = {1: 1, 66: 2, 62: 1, 81: 1, 900: 1}
+        named_skills(c, {1: "Sword", 66: "Concentration", 62: "Sword Mastery", 81: "Illusion Slash",
+                         900: "Gold Pouch"})
+        p = LiveProgress(c, fast())
+        p.planned = lambda: ("Swordsman", "Crusader")
+        # Crusader: Concentration 2 (done), Sword Mastery 3 -> next
+        self.assertEqual(p.next_skill(c.levels), (62, "Sword Mastery"))
+        c.levels[62] = 3
+        self.assertEqual(p.next_skill(c.levels), (81, "Illusion Slash"))   # Berserk not learned: skipped
+        c.levels[81] = 10
+        self.assertEqual(p.next_skill(c.levels), (None, ""))       # nothing else learned: keep points
+
+    def test_weapon_attacks_never_get_skill_points(self):
+        c = FakeConn(job="Herbalist", level=15, tp=5)
+        c.levels = {100: 1, 200: 1, 97: 1}
+        named_skills(c, {100: "Gold Pouch", 200: "Boxing Gloves", 97: "Heal"})
+        p = LiveProgress(c, fast(), rng=random.Random(3))
+        p.planned = lambda: ("Herbalist", "Cleric")
+        for t in range(0, 40):
+            p.act(t, busy=False)
+        tried = {sid for kind, sid in c.sent if kind == "skill"}
+        self.assertEqual(tried, set())                              # Heal 1 is the guide's target: done

@@ -137,9 +137,9 @@ class ControlRoomStats(unittest.TestCase):
                  "stats": {"str": 5, "dex": 18, "agi": 8, "con": 13, "sta": 5, "luk": 5}}
         self.assertEqual(data.stat_rows(state),
                          [("Str", 5), ("Agi", 8), ("Con", 13), ("Spr", 5), ("Acc", 18)])
-        build, shares = data.stat_build(state)
+        build, summary = data.stat_build(state)
         self.assertEqual(build, "Crusader")
-        self.assertEqual(list(shares), ["Str", "Agi", "Con"])
+        self.assertEqual(summary, "4 AGI : 1 STR")
 
 
 if __name__ == "__main__":
