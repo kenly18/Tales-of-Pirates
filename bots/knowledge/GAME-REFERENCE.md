@@ -104,6 +104,19 @@ Read from the Go-Live server's `skillinfo.txt`, `skilleffect.lua`, `variable.lua
 - Lightning Bolt also stuns briefly (`STATE_MB`). Until 2026-12-11 the bots counted it as a debuff and cast it once per monster.
 - Owner 2026-12-11: no Newbie Strike after the first class advancement.
 
+## Experience boosters (2026-12-11)
+
+From `GameServer/Addons/amplifiers.lua` (the same on the owner's PC). Senna (`BT_NewUser001`, Argent) sells all of these for 1 gold.
+
+| Item | Effect | Lasts | Level |
+|---|---|---|---|
+| Amplifier of Strive (3094) | double experience | 30 min | any |
+| Hi-Amplifier of Strive (3095) | 2.5 times experience | 30 min | 60 and up |
+| Heaven's Berry (3844) | double experience | 15 min | any |
+| Mini Amplifier of Strive (1128) | double experience | 15 min | 40 and below |
+
+All share one state, so a second one is refused while the first lasts. Owner: the bots buy and use Amplifiers of Strive (the Hi one from 60); Heaven's Berry is trash.
+
 ## Sources and confidence
 
 - **Class/stat foundations:** Pirate King Online [stats](https://piratekings.online/guide/stats.3725/), [class advancement](https://piratekings.online/guide/class-advancement.3468/), and the linked class guides above. Good for broad role descriptions; specific builds remain opinionated.

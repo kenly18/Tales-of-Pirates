@@ -69,6 +69,7 @@ CHEST_LEFTOVERS: dict[int, str] = {
     450: "a manual (text only)", 451: "a manual (text only)",
     4264: "fireworks", 3351: "fireworks", 3352: "fireworks", 3353: "fireworks",
     3845: "double drops, and the bots pick nothing up",           # Charmed Berry
+    3844: "an Amplifier of Strive does the same for twice as long",  # Heaven's Berry (owner)
     4603: "the bots travel only by Ticket to Argent",             # Ticket to Shaitan
     4604: "the bots travel only by Ticket to Argent",             # Ticket to Icicle
     3847: "the bots travel only by Ticket to Argent",             # Ticket to Abandon Mine 1

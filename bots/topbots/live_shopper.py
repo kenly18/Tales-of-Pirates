@@ -61,8 +61,23 @@ FRUIT_BY_BUILD = {"Crusader": "str", "Champion (tank)": "str", "Champion (damage
                   "Sharpshooter": "acc", "Cleric": "spr", "Seal Master": "spr",
                   "Voyager (SPR)": "spr", "Voyager (CON)": "con"}
 
+# Owner 2026-12-11: buy Amplifiers of Strive from Senna and use them; Heaven's Berry is trash.
+# Addons/amplifiers.lua: Amplifier of Strive (3094) doubles experience for 1800 s at any level;
+# Hi-Amplifier of Strive (3095) gives 2.5 times for 1800 s from level 60; Heaven's Berry (3844)
+# doubles it for only 900 s. All share one state (STATE_SBJYGZ): another is refused while one
+# lasts. Senna sells each for 1 gold (ItemInfo price).
+AMPLIFIER_OF_STRIVE, HI_AMPLIFIER_OF_STRIVE = 3094, 3095
+HI_AMPLIFIER_LEVEL = 60
+AMPLIFIER_SECONDS = 1800
+
+
+def amplifier_for(level: int) -> int:
+    return HI_AMPLIFIER_OF_STRIVE if int(level or 0) >= HI_AMPLIFIER_LEVEL else AMPLIFIER_OF_STRIVE
+
+
 # item -> (go shopping below this, buy up to this)
 VIALS = (20, 99)
+AMPLIFIERS = (2, 20)       # 20 is ten hours of hunting
 SP_WATER_CASTER, SP_WATER_FIGHTER = (20, 99), (10, 40)
 RATIONS = (3, 20)
 FRUITS = (3, 20)
@@ -132,6 +147,7 @@ class LiveShopper:
 
         top_up(SENNA, HP_VIAL, VIALS)
         top_up(SENNA, SP_HOLY_WATER, SP_WATER_CASTER if build in CASTER_BUILDS else SP_WATER_FIGHTER)
+        top_up(SENNA, amplifier_for(getattr(me, "level", 1)), AMPLIFIERS)
         fairy = self._has_fairy() or self._count(me, MORDO_JUNIOR) > 0
         if not fairy and self._count(me, EGG_OF_MORDO) == 0:
             out.setdefault(MARRIAM, []).append((EGG_OF_MORDO, 1))
@@ -573,6 +589,64 @@ class LiveShopper:
         self.buying = None
         self.selling = None
         self.bought = []
+
+
+class LiveBooster:
+    """Keep an Amplifier of Strive running while hunting (owner 2026-12-11)."""
+
+    def __init__(self, conn, *, log=print, event=None):
+        self.conn, self.log = conn, log
+        self.event = event or (lambda kind, **fields: None)
+        self.pending = None              # (item, count before, sent at)
+        self.next_at = 0.0
+        self.map_name = None
+
+    def _count(self, me, item: int) -> int:
+        return int((getattr(me, "bag_ids", None) or {}).get(item, 0))
+
+    def _choice(self, me) -> int | None:
+        level = int(getattr(me, "level", 1) or 1)
+        for item in ((HI_AMPLIFIER_OF_STRIVE, AMPLIFIER_OF_STRIVE) if level >= HI_AMPLIFIER_LEVEL
+                     else (AMPLIFIER_OF_STRIVE,)):
+            if self._count(me, item) > 0:
+                return item
+        return None
+
+    def reset(self) -> None:
+        """After a relog the effect may be gone: try again (the server refuses a second one)."""
+        self.pending, self.next_at = None, 0.0
+
+    def step(self, now: float, *, hunting: bool) -> bool:
+        c = self.conn
+        me = c.me()
+        if getattr(me, "dead", False) or not getattr(me, "bag_known", True):
+            return False
+        here = str(getattr(c, "map_name", "") or "")
+        if here != self.map_name:
+            self.map_name = here
+            self.next_at = min(self.next_at, now)       # a map change may end the effect
+        if self.pending is not None:
+            item, before, sent = self.pending
+            if self._count(me, item) < before:
+                self.pending = None
+                self.next_at = now + AMPLIFIER_SECONDS + 5
+                self.event("booster", item=item, seconds=AMPLIFIER_SECONDS)
+            elif now - sent > 5:
+                self.pending = None
+                self.next_at = now + 300                # refused: one is still running
+            return False
+        if not hunting or now < self.next_at:
+            return False
+        item = self._choice(me)
+        if item is None:
+            return False
+        before = self._count(me, item)
+        if not c.use_item(item):
+            self.next_at = now + 60
+            return False
+        self.pending = (item, before, now)
+        self.log(f"{getattr(me, 'name', '')}: using {c.items.name(item) if getattr(c, 'items', None) is not None else item}")
+        return True
 
 
 class LiveFairy:
