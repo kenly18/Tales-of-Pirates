@@ -14,8 +14,6 @@ from __future__ import annotations
 # ---------------------------------------------------------------- stat points
 # Stat names here: str, acc, agi, con, spr (the client's Str, Acc, Agi, Con, Spr).
 
-CRUSADER_AGI_FIRST = 100   # "AGI until 210 attack speed": the runner can't see attack speed, so a
-                           # base-AGI mark stands in for it; bots don't reach it before 45 anyway.
 VOYAGER_SPR_FIRST = 46     # "SPR until 46 base SPR (kills monsters up to 41 quickly), then CON"
 
 
@@ -26,7 +24,9 @@ def stat_weights(build: str, level: int, base: dict[str, int]) -> dict[str, floa
     if build == "Champion (tank)":
         return {"con": 3, "str": 1} if level < 40 else {"con": 1}  # 3 CON : 1 STR, all CON from 40
     if build == "Crusader":
-        return {"agi": 1} if base.get("agi", 5) < CRUSADER_AGI_FIRST else {"str": 1}
+        # Guide: AGI until 210 attack speed, then STR. The runner can't see attack speed, so the
+        # owner set 4 AGI : 1 STR (2026-12-10).
+        return {"agi": 4, "str": 1}
     if build == "Sharpshooter":
         return {"acc": 1}                                          # full ACC (AGI only after 64)
     if build == "Cleric":
@@ -48,7 +48,7 @@ BUILD_STATS = {
 STAT_SUMMARY = {
     "Champion (damage)": "full STR",
     "Champion (tank)": "3 CON : 1 STR until 40, then all CON",
-    "Crusader": "AGI first (attack speed), then STR",
+    "Crusader": "4 AGI : 1 STR",
     "Sharpshooter": "full ACC",
     "Cleric": "pure SPR",
     "Seal Master": "SPR first, the rest CON (battle build)",

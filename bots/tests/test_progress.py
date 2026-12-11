@@ -133,7 +133,7 @@ class OwnerGuides(unittest.TestCase):
 
     def test_stat_points_follow_the_guide_for_each_class(self):
         cases = [("Sharpshooter", {}, 30, {"dex"}), ("Cleric", {}, 30, {"sta"}),
-                 ("Crusader", {}, 30, {"agi"}), ("Voyager", {"sta": 20}, 30, {"sta"}),
+                 ("Crusader", {}, 30, {"agi", "str"}), ("Voyager", {"sta": 20}, 30, {"sta"}),
                  ("Voyager", {"sta": 46}, 30, {"con"})]
         for job, stats, level, expect in cases:
             c = FakeConn(job=job, level=level, ap=5)
@@ -158,7 +158,7 @@ class OwnerGuides(unittest.TestCase):
         p.planned = lambda: ("Hunter", "Sharpshooter")
         self.assertEqual(p.plan_points(6), {"dex": 6})
         p.planned = lambda: ("Swordsman", "Crusader")
-        self.assertEqual(p.plan_points(6), {"agi": 6})
+        self.assertEqual(p.plan_points(10), {"agi": 8, "str": 2})   # 4 AGI : 1 STR
 
     def test_misplaced_points_count_stats_the_build_never_uses(self):
         # Live 2026-12-10: Bot7Scout, a level-16 Swordsman, had ACC 18 and STR 5.
