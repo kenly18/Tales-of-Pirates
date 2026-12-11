@@ -74,7 +74,7 @@ class WhatToBuy(unittest.TestCase):
         skills = {97: SimpleNamespace(name="Heal"), 99: SimpleNamespace(name="Spiritual Bolt"),
                   500: SimpleNamespace(name="Something Else")}
         k = SimpleNamespace(books=books, skills=skills,
-                            book_usable=lambda item, job, level, known: (item != 3002, "needs level 15"))
+                            book_usable=lambda item, job, level, known, **kw: (item != 3002, "needs level 15"))
         shopper = self._shopper(me)
         shopper.k = k
         self.assertEqual(shopper.class_books(me, "Cleric"), [3001])     # 3002 not yet, 3003 not in the guide

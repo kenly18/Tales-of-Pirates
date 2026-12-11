@@ -27,7 +27,7 @@ import time
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import LEVEL_GOAL, load_career, save_career
-from .class_guides import BUILD_PLANS
+from .class_guides import BUILD_PLANS, SKILL_ORDER
 from .knowledge import JOB_IDS, JOBS
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
@@ -206,6 +206,8 @@ class LiveCharacter(PartyMember):
                              else None)
         self.shopper = LiveShopper(conn, build=build_now, knowledge=knowledge, career=None, log=log,
                                    event=self._event, progress=lambda: getattr(self, "progress", None))
+        self.selfcare.guide_skills = lambda: {name.casefold() for name, _target, _from
+                                              in SKILL_ORDER.get(build_now() or "", [])}
         self.fairy = LiveFairy(conn, build=build_now, career=None, log=log, event=self._event)
         self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
         self.next_trash = 0.0

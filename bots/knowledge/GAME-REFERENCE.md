@@ -88,7 +88,21 @@ The owner named the class-gear vendors; the scripts, positions and stock below w
 
 Herbalist, Cleric and Seal Master gear is not sold by any of these. It is in Shaitan City (magicsea): Tailor - Moya (`r_talk50`, 89463,360213; 84 robes, gloves and boots) and Blacksmith - Smithy (`r_talk53`, 90260,349526; 42 staves). Blacksmith - Wu Xin in Icicle (`b_talk1`) has 6 higher staves.
 
-The bots do not buy gear yet; this table is what a gear shopper will use.
+Since patch 017 (2026-12-11) copies of Bash, Smithy, Hannah and Moya also stand in Argent: `gl_bash_gear` 219562,270612, `gl_smithy_gear` 219812,270612, `gl_hannah_gear` 226781,270900 and `gl_moya_gear` 226531,270900. The gear shopper buys from all seven Argent sellers.
+
+## Attack skills as the server runs them (2026-12-11)
+
+Read from the Go-Live server's `skillinfo.txt`, `skilleffect.lua`, `variable.lua` and `ItemEffect.lua`. Where a book's description and the server disagree, the server decides what happens.
+
+| Skill | Who can learn it | Weapon | Damage | Cooldown and SP at skill level L |
+|---|---|---|---|---|
+| Spiritual Bolt (99), book 3208 | Herbalist, Cleric, Seal Master, from Lv10 | a staff (right hand, type 9) | (10 + 2 x SPR) x (1 + 0.25 L) x (1 + 0.025 x level gap) x 1.1 | 6.0 - 0.3 L s; 32 + 2 L SP |
+| Lightning Bolt (214), book 3231 | Explorer, Voyager, from Lv10 | none, and no coral on this server (conch column -1, no energy use) | 80 + 10 L + 6 x SPR + 3 x character level | 8.4 - 0.4 L s; 25 + 2 L SP |
+| Newbie Strike (475), book 6050 | anyone, skill level 1 only | any | a fixed 75 | 10 s |
+
+- The Spiritual Bolt book's description says "Class: Seal Master Level Requirement: Lv 40". The server checks neither: `AddPlayerSkill` applies only the level limits in `variable.lua` (none for book 3208), and skillinfo lets jobs 5, 13 and 14 learn it. The owner's guide wants it at Lv10, so the bots read it then. For books of skills outside the guide they still follow the description.
+- Lightning Bolt also stuns briefly (`STATE_MB`). Until 2026-12-11 the bots counted it as a debuff and cast it once per monster.
+- Owner 2026-12-11: no Newbie Strike after the first class advancement.
 
 ## Sources and confidence
 

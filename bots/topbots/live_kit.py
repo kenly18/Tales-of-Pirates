@@ -44,6 +44,7 @@ FOOD_SP_FLOOR = 10.0
 # skillinfo.txt: 99 Spiritual Bolt (Herbalist, Cleric, Seal Master), 214 Lightning Bolt
 # (Explorer, Voyager); both reach 800.
 BOLTS = (99, 214)
+NEWBIE_STRIKE = 475
 
 # Owner 2026-12-11: Clerics and Seal Masters buff their party and themselves. Who each buff
 # helps, from the server's state scripts (skilleffect.lua State_*_Add / the bolt formulas):
@@ -250,6 +251,7 @@ class _KitState:
     notes: list = field(default_factory=list)
     last_cast: tuple | None = None                    # (skill ID, time) of the last cast sent
     benched: dict = field(default_factory=dict)       # skill ID -> time it may be tried again
+    hands: tuple | None = None                        # (main hand, off hand) last seen
 
 
 class LiveFighter:
@@ -429,9 +431,34 @@ class LiveFighter:
         self.state.last_cast = None
         return True
 
+    def has_class(self) -> bool:
+        """Past the first class advancement (job 0 is the Newbie)."""
+        job_id = getattr(self.conn, "job_id", None)
+        if callable(job_id):
+            try:
+                return int(job_id()) != 0
+            except (TypeError, ValueError):
+                pass
+        name = _job_name(getattr(self.conn.me(), "job", "")).casefold()
+        return name not in ("", "0", "newbie")
+
+    def _note_weapon(self) -> None:
+        """A skill refused for the wrong weapon (Spiritual Bolt needs a staff) is tried again
+        as soon as the weapon changes, not after the whole bench time."""
+        worn = getattr(self.conn, "equipped", None)
+        try:
+            hands = (lambda w: (w.get(9), w.get(6)))(worn()) if callable(worn) else None
+        except Exception:
+            hands = None
+        if hands != self.state.hands:
+            if self.state.hands is not None:
+                self.state.benched.clear()
+            self.state.hands = hands
+
     def act(self, enemy, allies: list, now: float) -> str | None:
         """Use the best skill now; returns what was done, or None for the basic attack."""
         c, me, st = self.conn, self.conn.me(), self.state
+        self._note_weapon()
         sp_pct = 100 * me.sp / me.max_sp if me.max_sp else 0
         healer = self.is_healer()
         if me.max_sp and sp_pct <= FOOD_SP_FLOOR:
@@ -464,7 +491,13 @@ class LiveFighter:
         #    the food floor (owner 2026-12-11: attack skills as much as possible); SP water at
         #    30% refills it. Heals above still come first.
         floor = FOOD_SP_FLOOR
-        for skill in sorted(self.my_skills("damage"), key=lambda k: -k.reach):
+        attacks = sorted(self.my_skills("damage"), key=lambda k: -k.reach)
+        if self.has_class():
+            # Owner 2026-12-11: "newbie strike i want it to stop after their first class
+            # advancement". It is 75 damage from 150 away every 10 s: after the class change it
+            # only pulls a caster into melee range (owner video 2026-12-11).
+            attacks = [k for k in attacks if k.id != NEWBIE_STRIKE]
+        for skill in attacks:
             if sp_pct > floor and c.skill_ready(skill.id) and self._cast(skill, enemy.id):
                 return f"{skill.name} on {enemy.name}"
         return None

@@ -33,7 +33,7 @@ GUN = LiveItem(6, "Flintlock", 4, level=10, bodies=BODY, jobs=(12,), slots=(9,),
 CHEST_ARMOR = armor(7, "Chest Tunic", 10, 6)
 SHOP_ARMOR = armor(8, "Shop Tunic", 15, 9)
 ITEMS = ItemTable({r.id: r for r in (SHORT, LONG, FENCING, GREAT, BOW, GUN, CHEST_ARMOR, SHOP_ARMOR)})
-JOB_IDS = {"Swordsman": 1, "Hunter": 2, "Champion": 8, "Crusader": 9, "Sharpshooter": 12}
+JOB_IDS = {"Swordsman": 1, "Hunter": 2, "Herbalist": 5, "Champion": 8, "Crusader": 9, "Sharpshooter": 12}
 
 
 class ServerLikeConn:
@@ -207,6 +207,26 @@ class RightWeaponForTheClass(unittest.TestCase):
         conn.learned[G.FIREGUN_MASTERY] = 1
         run(conn, build="Sharpshooter")
         self.assertEqual(names(conn), {9: "Flintlock"})
+
+
+    def test_a_healer_puts_the_newbie_sword_away_for_a_staff(self):
+        # Owner video 2026-12-11: Cleric06 (Lv 32) still held the Newbie Sword with a Wooden
+        # Stave and a Wooden Stick in its bag. Spiritual Bolt needs a staff (skillinfo 1,9).
+        newbie = LiveItem(20, "Newbie Sword", 1, level=7, bodies=(), jobs=(-1,), slots=(9,), need=(9, 6),
+                          base=((34, 29), (35, 33)))
+        stave = LiveItem(21, "Wooden Stave", 9, level=15, bodies=BODY, jobs=(5, 13, 14), slots=(9,),
+                         need=(9, 6), base=((30, 1), (34, 65), (35, 81)))
+        stick = LiveItem(22, "Wooden Stick", 9, level=20, bodies=BODY, jobs=(5, 13, 14), slots=(9,),
+                         need=(9, 6), base=((30, 2), (34, 84), (35, 104)))
+        ITEMS.items.update({20: newbie, 21: stave, 22: stick})
+        try:
+            conn = ServerLikeConn("Herbalist", worn={9: (20, {})}, bag=[(21, {}), (22, {})], level=32)
+            run(conn, build="Cleric")
+            self.assertEqual(names(conn), {9: "Wooden Stick"})
+            self.assertEqual(conn.worn[6][0], 9999)
+        finally:
+            for i in (20, 21, 22):
+                del ITEMS.items[i]
 
 
 class Scores(unittest.TestCase):

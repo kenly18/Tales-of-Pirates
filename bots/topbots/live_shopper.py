@@ -293,7 +293,7 @@ class LiveShopper:
                 continue
             if self._count(me, item) > 0 or book.skill_id in {k.books[i].skill_id for i in out}:
                 continue
-            ok, why = k.book_usable(item, job, level, known)
+            ok, why = k.book_usable(item, job, level, known, follow_advice=False)   # the guide's skill
             if ok:
                 out.append(item)
         return out

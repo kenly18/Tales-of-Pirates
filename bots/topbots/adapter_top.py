@@ -646,6 +646,21 @@ class _Message:
     payload: bytes
 
 
+def _ground_near(terrain, there: tuple[int, int], reach: int) -> list[tuple[int, int]]:
+    """Walkable points a target is within reach from, on the nearest ring (50 units apart,
+    one terrain cell) that has any."""
+    spots: list[tuple[int, int]] = []
+    for r in range(50, int(reach * 0.9) + 1, 50):
+        for k in range(16):
+            a = k * math.pi / 8
+            p = (int(there[0] + r * math.cos(a)), int(there[1] + r * math.sin(a)))
+            if terrain.walkable(*p):
+                spots.append(p)
+        if spots:
+            break
+    return spots
+
+
 class TopConnection:
     """A source-backed connection to one Mothanna DX9 character.
 
@@ -1585,7 +1600,7 @@ class TopConnection:
         if tid == me.id:
             points = struct.pack("<ii", int(me.x), int(me.y)) + struct.pack("<ii", int(tx), int(ty))
         else:
-            points = self._approach(me, target)
+            points = self._approach(me, target, reach=self._attack_reach(sid))
             if points is None:
                 return False                      # no way to it from here
         self.face_toward(tx, ty)
@@ -1623,19 +1638,51 @@ class TopConnection:
         self._begin_action(ACTION_SKILL, data)
         return True
 
-    def _approach(self, me, target) -> bytes | None:
+    def _approach(self, me, target, reach: int | None = None) -> bytes | None:
         """The path an attack walks into range along. Live run 2026-12-10: a straight line
         through rock or water was refused by the server every time and the bot kept sending
         it, standing next to its monster for half an hour. Now: the terrain's route, or None
         when there is no way to the target (the caller picks another)."""
         here, there = (int(me.x), int(me.y)), (int(target.x), int(target.y))
-        if self.terrain is not None and self.terrain.walkable(*here) and self.terrain.walkable(*there):
-            route = self.terrain.find_path(me.x, me.y, target.x, target.y,
-                                           max_expansions=MOVE_SEARCH_BUDGET, partial=False)
-            if route is None:
+        # Owner video 2026-12-11: bots stood and took hits from monsters right beside them
+        # because no walking route led onto the monster's own cell (across a rail, on rock),
+        # so the attack was dropped as "no way to reach it". The server walks only until the
+        # target is within the skill's reach (its radius + mine + the skill's distance,
+        # CFightAble::GetSkillDist) and a path of two equal points means no walking at all
+        # (Cmd_BeginSkill). So: in reach, swing from here; otherwise walk as near as the ground
+        # allows and swing from there if that is in reach. A bolt (reach 800) is cast from
+        # where the caster stands, as a player does across a rail.
+        if reach is None:
+            reach = self._attack_reach()
+        if reach and math.hypot(there[0] - here[0], there[1] - here[1]) <= reach:
+            return struct.pack("<ii", *here) * 2
+        if self.terrain is None or not self.terrain.walkable(*here):
+            return struct.pack("<ii", *here) + struct.pack("<ii", *there)
+        goal = there
+        if not self.terrain.walkable(*there):
+            # On rock or a rail: walk to the nearest ground it can be hit from.
+            spots = _ground_near(self.terrain, there, reach)
+            if not spots:
+                return None if reach else struct.pack("<ii", *here) + struct.pack("<ii", *there)
+            goal = min(spots, key=lambda p: math.hypot(p[0] - here[0], p[1] - here[1]))
+        route = self.terrain.find_path(here[0], here[1], goal[0], goal[1],
+                                       max_expansions=MOVE_SEARCH_BUDGET, partial=False)
+        if route is None:
+            near = self.terrain.find_path(here[0], here[1], goal[0], goal[1],
+                                          max_expansions=MOVE_SEARCH_BUDGET, partial=True)
+            if not near or not reach or math.hypot(near[-1][0] - there[0], near[-1][1] - there[1]) > reach:
                 return None
-            return b"".join(struct.pack("<ii", px, py) for px, py in route[:MAX_MOVE_POINTS])
-        return struct.pack("<ii", *here) + struct.pack("<ii", *there)
+            route = near
+        if len(route) < 2:
+            route = [here, here]
+        return b"".join(struct.pack("<ii", px, py) for px, py in route[:MAX_MOVE_POINTS])
+
+    def _attack_reach(self, skill_id: int | None = None) -> int:
+        """How far a skill reaches (skillinfo cast range); by default the basic attack's."""
+        sid = skill_id if skill_id is not None else getattr(self, "_default_skill", 0)
+        table = getattr(self, "skills", None)
+        rec = table.get(sid) if sid and table is not None else None
+        return int(getattr(rec, "reach", 0) or 0)
 
     def walkable(self, x: float, y: float) -> bool:
         """Return whether the loaded terrain permits the block at this world position."""

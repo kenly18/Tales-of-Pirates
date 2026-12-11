@@ -40,6 +40,9 @@ class SelfCare:
     def __init__(self, conn, knowledge, rng: random.Random | None = None, event=None):
         self.conn = conn
         self.k = knowledge
+        # Skill names (casefolded) the owner's guide orders for this character's build; their
+        # books are read by the server's rules, not the description's advice (knowledge.py).
+        self.guide_skills = lambda: set()
         self.rng = rng or random.Random()
         self.event = event or (lambda kind, **f: None)
         self.pending: _Try | None = None
@@ -72,11 +75,19 @@ class SelfCare:
             return self._use("chest", item, self.k.chests[item].name, bag[item], None, now)
         if item in self.k.books:
             book = self.k.books[item]
-            ok, _ = self.k.book_usable(item, job, level, known)
+            ok, _ = self.k.book_usable(item, job, level, known, follow_advice=not self._in_guide(book))
             if not ok or not self._has_skill_point():
                 return None
             return self._use("book", item, book.name, bag[item], book.skill_id, now)
         return None
+
+    def _in_guide(self, book) -> bool:
+        skill = self.k.skills.get(book.skill_id) if self.k is not None else None
+        try:
+            guide = self.guide_skills() or set()
+        except Exception:
+            guide = set()
+        return skill is not None and skill.name.casefold() in guide
 
     def check_pending(self, now: float) -> str | None:
         """Observe the result of the AI's last item choice; never select another item."""
@@ -124,7 +135,7 @@ class SelfCare:
             if item in self.gave_up or bag[item] <= 0 or item not in self.k.books:
                 continue
             book = self.k.books[item]
-            ok, why = self.k.book_usable(item, job, level, known)
+            ok, why = self.k.book_usable(item, job, level, known, follow_advice=not self._in_guide(book))
             if ok and not self._has_skill_point():
                 # A book costs one skill point (skillinfo "Skill Points Consumption" = 1). Live run
                 # 2026-12-04: 13 characters read books with no points left and were refused each
