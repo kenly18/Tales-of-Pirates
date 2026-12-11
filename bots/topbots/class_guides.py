@@ -111,8 +111,10 @@ SECOND_CLASSES = {"Swordsman": ("Champion", "Crusader"), "Hunter": ("Sharpshoote
 
 
 def build_for(job: str, planned_first: str | None, planned_second: str | None,
-              bold: bool) -> str | None:
-    """The build a character follows: its class, or the second class it is heading for."""
+              bold: bool, body: int | None = None) -> str | None:
+    """The build a character follows: its class, or the second class it is heading for.
+    With the body known, only a second class whose gear that body can wear (a Lance heads
+    for Crusader, never Champion)."""
     known = {"newbie", "", *(k.casefold() for k in SECOND_CLASSES),
              *(s.casefold() for v in SECOND_CLASSES.values() for s in v)}
     job = (job or "").strip()
@@ -123,7 +125,7 @@ def build_for(job: str, planned_first: str | None, planned_second: str | None,
     job = next(k for k in [*SECOND_CLASSES, *(s for v in SECOND_CLASSES.values() for s in v)]
                if k.casefold() == job.casefold())
     if job in SECOND_CLASSES:
-        seconds = SECOND_CLASSES[job]
+        seconds = [c for c in SECOND_CLASSES[job] if class_fits_body(c, body)] or list(SECOND_CLASSES[job])
         job = planned_second if planned_second in seconds else seconds[0]
     if job == "Champion":
         return "Champion (damage)" if bold else "Champion (tank)"
@@ -135,11 +137,14 @@ def build_for(job: str, planned_first: str | None, planned_second: str | None,
 # A build the owner assigns to a character (world config `build = "..."`, owner 2026-12-10:
 # "make a new pair for the 50s ... names to match their class type"): its first and second
 # class, and the bodies that suit that path. Peter (r_talk86) promotes any body, but gear keeps
-# the classic rules: Champion Lance or Carsise (1, 2), Crusader Lance or Phyllis (1, 3),
-# Hunter 1 or 3, Herbalist Phyllis or Ami (3, 4), Explorer 1, 3 or 4.
+# the classic rules: Champion Carsise only (2), Crusader Lance or Phyllis (1, 3), Hunter 1 or 3,
+# Herbalist Phyllis or Ami (3, 4), Explorer 1, 3 or 4.
+# Owner 2026-12-11: "never allow a lance to be a champ". In ItemInfo every greatsword from
+# Lv35 to Lv80 is Carsise-only; a Lance tops out at the three Lv25 ones (nothing again until
+# Lv85), and Mighty Strike, Primal Rage and Howl need a greatsword.
 BUILD_PLANS: dict[str, tuple[str, str, frozenset]] = {
-    "Champion (damage)": ("Swordsman", "Champion", frozenset({1, 2})),
-    "Champion (tank)": ("Swordsman", "Champion", frozenset({1, 2})),
+    "Champion (damage)": ("Swordsman", "Champion", frozenset({2})),
+    "Champion (tank)": ("Swordsman", "Champion", frozenset({2})),
     "Crusader": ("Swordsman", "Crusader", frozenset({1, 3})),
     "Sharpshooter": ("Hunter", "Sharpshooter", frozenset({1, 3})),
     "Cleric": ("Herbalist", "Cleric", frozenset({3, 4})),
@@ -148,6 +153,24 @@ BUILD_PLANS: dict[str, tuple[str, str, frozenset]] = {
     "Voyager (CON)": ("Explorer", "Voyager", frozenset({1, 3, 4})),
 }
 HEALER_CLASSES = frozenset({"Cleric", "Seal Master", "Herbalist"})
+
+
+def class_fits_body(job: str, body: int | None) -> bool:
+    """Whether a body can wear a class's gear (BUILD_PLANS); unknown body or class: yes."""
+    if not body:
+        return True
+    bodies = [b for _first, second, b in BUILD_PLANS.values() if second == job]
+    return not bodies or any(int(body) in b for b in bodies)
+
+
+def build_for_body(build: str | None, body: int | None) -> str | None:
+    """The owner's build when the character's real body suits it; otherwise the build with the
+    same first class that does (a Lance given a Champion build heads for Crusader)."""
+    if build not in BUILD_PLANS or not body or check_build(build, body) is None:
+        return build
+    first = BUILD_PLANS[build][0]
+    return next((name for name, (f, _second, bodies) in BUILD_PLANS.items()
+                 if f == first and int(body) in bodies), build)
 
 
 def check_build(build: str, body: int | None) -> str | None:

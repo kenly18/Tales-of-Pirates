@@ -88,7 +88,7 @@ party = 1
 [[bot]]
 account = "bot06"
 character = "ChampStr01"
-body = "Lance"
+body = "Carsise"
 build = "Champion (damage)"
 party = 2
 leader = true
@@ -125,7 +125,7 @@ party = 2
 [[bot]]
 account = "bot11"
 character = "ChampTank02"
-body = "Lance"
+body = "Carsise"
 build = "Champion (tank)"
 party = 3
 leader = true
@@ -236,7 +236,7 @@ party = 5
 [[bot]]
 account = "bot26"
 character = "ChampStr03"
-body = "Lance"
+body = "Carsise"
 build = "Champion (damage)"
 party = 6
 leader = true
@@ -273,7 +273,7 @@ party = 6
 [[bot]]
 account = "bot31"
 character = "ChampTank04"
-body = "Lance"
+body = "Carsise"
 build = "Champion (tank)"
 party = 7
 leader = true

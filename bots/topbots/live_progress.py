@@ -114,7 +114,14 @@ class LiveProgress:
             if job.casefold() in ("", "newbie", first.casefold(), second.casefold()):
                 return self.fixed_build
         first, second = self.planned() or (None, None)
-        return build_for(job, first or self._newbie_family, second, self.bold)
+        return build_for(job, first or self._newbie_family, second, self.bold, body=self._body())
+
+    def _body(self) -> int | None:
+        body = getattr(self.conn, "body", None)
+        try:
+            return (int(body()) or None) if callable(body) else None
+        except (TypeError, ValueError):
+            return None
 
     def build(self) -> dict[str, float]:
         """Where the next stat point goes, by the guide (it can change with level and stats)."""

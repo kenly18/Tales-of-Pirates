@@ -253,6 +253,10 @@ class IntentBox:
             p = k.promotions[job]
             if p.bodies and body not in p.bodies:
                 return False, f"a {JOBS[job]} can't be a body type {body} here (allowed: {p.bodies})", None
+            from .class_guides import class_fits_body
+            if not class_fits_body(JOBS[job], body):
+                # Owner 2026-12-11: a Lance is never a Champion (no greatswords for it past Lv25).
+                return False, f"a body type {body} can't wear {JOBS[job]} gear (owner rule)", None
             current = ch.conn.job_id() if hasattr(ch.conn, "job_id") else 0
             if p.from_job not in (None, current) and p.from_job not in (ch.career.first_class,):
                 return False, f"{JOBS[job]} comes after {JOBS.get(p.from_job)}, not {JOBS.get(current)}", None
