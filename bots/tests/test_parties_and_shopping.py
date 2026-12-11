@@ -226,46 +226,21 @@ class FoodAtZeroSp(unittest.TestCase):
         self.assertEqual(len(fighter.state.drank), 2)
 
 
-class EmergencyTicket(unittest.TestCase):
-    def _ch(self, me, food, drank=()):
+class NoEmergencyRetreat(unittest.TestCase):
+    """Owner 2026-12-11: no emergency retreat; a low character drinks a vial and fights on."""
+
+    def test_low_hp_in_a_fight_is_not_a_retreat(self):
+        from topbots.mind import Mind, Profile, Situation
+        m = Mind(Profile.for_name("Rin"))
+        for potions in (40, 0):
+            sit = Situation(now=100.0, wall=1_000_000.0, name="Rin", level=19, job="Crusader",
+                            map_name="garner", hp_pct=12, sp_pct=50, potions=potions, bag_free=5,
+                            spots=[], threats=2)
+            self.assertNotEqual(m.decide(sit).activity, "retreat", potions)
+
+    def test_there_is_no_emergency_ticket(self):
         from topbots import live_character as lc
-        ch = lc.LiveCharacter.__new__(lc.LiveCharacter)
-        ch.conn = SimpleNamespace(me=lambda: me, go_to_town=lambda: ch.calls.append("ticket") or True,
-                                  use_item=lambda i: ch.calls.append(("use", i)) or True, map_name="garner")
-        ch.calls, ch.events_seen = [], []
-        ch._event = lambda kind, **f: ch.events_seen.append(kind)
-        ch._line = lambda *a, **k: None
-        ch._threats = lambda me: [SimpleNamespace()]
-        ch._potions = lambda me: food
-        ch.fighter = SimpleNamespace(state=SimpleNamespace(drank=list(drank)))
-        ch.town_trip_at, ch._sp_for_ticket_at = -1e9, -1e9
-        ch.state = SimpleNamespace(target=7)
-        return ch
-
-    def test_no_food_above_half_hp_leaves(self):
-        ch = self._ch(_me(hp=280, max_hp=500), food=0)
-        self.assertTrue(ch._emergency_ticket(10.0))
-        self.assertEqual(ch.calls, ["ticket"])
-        self.assertEqual(ch.events_seen, ["emergency_ticket"])
-
-    def test_food_that_keeps_up_means_fight_on(self):
-        ch = self._ch(_me(hp=280, max_hp=500), food=40, drank=[9.0])
-        self.assertFalse(ch._emergency_ticket(10.0))
-
-    def test_two_drinks_that_did_not_stop_the_fall_leave(self):
-        ch = self._ch(_me(hp=280, max_hp=500), food=40, drank=[5.0, 9.0])
-        self.assertTrue(ch._emergency_ticket(10.0))
-
-    def test_below_half_hp_the_server_would_refuse_so_it_does_not_try(self):
-        ch = self._ch(_me(hp=200, max_hp=500), food=0)
-        self.assertFalse(ch._emergency_ticket(10.0))
-        self.assertEqual(ch.calls, [])
-
-    def test_low_sp_drinks_holy_water_first(self):
-        me = _me(hp=280, max_hp=500, sp=60, max_sp=300, bag_ids={SP_HOLY_WATER: 5})
-        ch = self._ch(me, food=0)
-        self.assertTrue(ch._emergency_ticket(10.0))
-        self.assertEqual(ch.calls, [("use", SP_HOLY_WATER)])
+        self.assertFalse(hasattr(lc.LiveCharacter, "_emergency_ticket"))
 
 
 class SetParties(unittest.TestCase):

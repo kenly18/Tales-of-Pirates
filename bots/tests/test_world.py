@@ -288,20 +288,15 @@ class WorldTests(unittest.TestCase):
         sent = [r for c in ("Ayla", "Bram") for r in self.events_of(c, "invite_sent")]
         self.assertTrue(sent, "healthy resting characters remained excluded from party matching")
 
-    def test_a_badly_hurt_character_retreats_instead_of_freezing(self):
+    def test_a_badly_hurt_character_fights_on(self):
+        """Owner 2026-12-11: no emergency retreat, even with nothing left to drink."""
         ch = self.character("lead", caution=0.5, social=0.0)
-        ch._potions = lambda me: 0                  # nothing to eat: fleeing is the only way out
+        ch._potions = lambda me: 0
         self.run_world(10, until=lambda: ch.state.target is not None)
         self.assertIsNotNone(ch.state.target, self.gate.actions[-10:])
         self.gate.hurt("Ayla", 15)                  # 15 of 200 HP, mid-fight
-        moves_before = len(self.gate.move_requests)
-        self.run_world(5, until=lambda: ch.decision.activity == "retreat"
-                       and len(self.gate.move_requests) > moves_before)
-        self.assertEqual(ch.decision.activity, "retreat")
-        self.assertIsNone(ch.state.target)
-        self.assertGreater(len(self.gate.move_requests), moves_before)   # it moved away
-        self.assertIn("getting out", ch.decision.reason)
-        self.assertTrue(self.events_of("Ayla", "decision")[-1]["activity"] == "retreat")
+        self.run_world(3)
+        self.assertNotEqual(ch.decision.activity, "retreat")
 
     def test_with_food_and_one_monster_a_hurt_character_keeps_fighting(self):
         ch = self.character("lead", caution=0.5, social=0.0)
@@ -320,26 +315,6 @@ class WorldTests(unittest.TestCase):
         self.run_world(10, until=fought_on)
         self.assertNotEqual(ch.decision.activity, "retreat", ch.decision)
         self.assertTrue(fought_on(), "stood still under the floor instead of fighting on")
-
-    def test_emergency_town_route_is_not_overwritten_by_retreat_movement(self):
-        ch = self.character("lead", caution=0.5, social=0.0)
-        # Owner 2026-12-10: the ticket is decided above half HP (the server refuses it below),
-        # here with no food left; then the walk home must not be overwritten by retreat steps.
-        me = SimpleNamespace(x=1000, y=1000, hp_pct=lambda: 55, id=1, dead=False, max_sp=0, sp=0, bag_ids={})
-        threats = [SimpleNamespace(x=1200, y=1000, hp=100, kind="monster")]
-        with (patch.object(ch.conn, "me", return_value=me),
-              patch.object(ch, "_potions", return_value=0),
-              patch.object(ch, "_threats", return_value=threats),
-              patch.object(ch, "_at_town_spawn", return_value=False),
-              patch.object(ch.conn, "go_to_town", return_value=True) as go_home,
-              patch.object(ch.conn, "move_to") as retreat_move):
-            self.assertTrue(ch._emergency_ticket(100.0))
-            ch._do_retreat(101.0)
-            self.assertEqual(go_home.call_count, 1)
-            self.assertEqual(retreat_move.call_count, 0)
-            ch._do_retreat(161.0)
-            self.assertEqual(go_home.call_count, 2)
-            self.assertEqual(retreat_move.call_count, 0)
 
     def test_a_set_party_forms_round_its_leader_and_takes_no_strangers(self):
         """Owner 2026-12-10: set parties. The leader invites its members; nobody else joins."""

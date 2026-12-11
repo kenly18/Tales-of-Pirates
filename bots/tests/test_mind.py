@@ -31,11 +31,10 @@ def mind(name="Brin", **traits) -> Mind:
 
 
 class MindTests(unittest.TestCase):
-    def test_low_hp_under_attack_means_retreat_not_standing_still(self):
-        # With no food left (owner 2026-12-05: with food they keep eating and fighting).
+    def test_low_hp_under_attack_fights_on(self):
+        # Owner 2026-12-11: no emergency retreat; drink the vials and fight.
         d = mind(caution=0.5).decide(sit(hp_pct=20, threats=2, fighting=True, potions=0))
-        self.assertEqual(d.activity, "retreat")
-        self.assertIn("HP 20%", d.reason)
+        self.assertNotEqual(d.activity, "retreat")
 
     def test_after_getting_away_it_rests_until_recovered(self):
         m = mind(caution=0.5)
@@ -77,7 +76,7 @@ class MindTests(unittest.TestCase):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "quest drop", "llama", expires=1e9))
         self.assertEqual(m.decide(sit()).spot, "garner:snail")
-        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
+        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).spot, "garner:snail")
 
     def test_an_owner_order_beats_the_character_ai_and_the_mind(self):
         # Review of PR #28: an owner prefer_spot (+2) lost to the AI's own plan (+8).
@@ -111,7 +110,7 @@ class MindTests(unittest.TestCase):
         m = mind()
         m.add_intent(Intent(1, "prefer_spot", {"spot": "garner:snail"}, "go", "Kenly", expires=1e9))
         m.add_intent(Intent(2, "go_to_town", {}, "sell", "Kenly", expires=1e9))
-        self.assertEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
+        self.assertNotEqual(m.decide(sit(hp_pct=10, threats=1, fighting=True, potions=0)).activity, "retreat")
         high = SpotView("garner:lv46", "High Monster", 46, 0, 0)
         m.add_intent(Intent(3, "prefer_spot", {"spot": high.key}, "go", "Kenly", expires=1e9))
         self.assertLessEqual(m.score_spot(high, sit(level=45, job="Swordsman"))[0], -1e9)
@@ -267,10 +266,11 @@ class FightOnWithFood(unittest.TestCase):
             args = dict(hp_pct=20, potions=5, fighting=True); args.update(kw)
             self.assertNotEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
 
-    def test_no_food_or_zero_sp_means_run(self):
+    def test_no_food_or_zero_sp_still_no_retreat(self):
+        # Owner 2026-12-11: no emergency retreat at all.
         for kw in ({"potions": 0}, {"potions": 5, "sp_pct": 0}):
             args = dict(hp_pct=20, threats=1, fighting=True); args.update(kw)
-            self.assertEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
+            self.assertNotEqual(mind(caution=0.5).decide(sit(**args)).activity, "retreat", kw)
 
 
 if __name__ == "__main__":
