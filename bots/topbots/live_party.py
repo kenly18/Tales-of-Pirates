@@ -879,6 +879,9 @@ class PartyMember:
             elif reason == "no target" and st.target is not None:
                 st.gone[st.target] = now          # our view was stale: stop chasing it
                 st.target = None
+            elif (action == ACTION_SKILL and getattr(self, "fighter", None) is not None
+                  and self.fighter.skill_refused(now, reason)):
+                self.log(f"{c.me().name}: a skill was refused ({reason}); leaving it for a while")
             elif action == ACTION_SKILL and st.target is not None and reason in _ATTACK_GIVE_UP:
                 # Live run 2026-12-10: refused attacks were never read, so a bot sent the same
                 # doomed attack every 3 s for half an hour. Leave that monster for a while.
@@ -959,6 +962,9 @@ class PartyMember:
                 st.target, st.last_attack = target.id, now - self.s.attack_every + 1.0
                 st.timer_intervals.pop("attack", None)
                 st.busy_until = now + 2.0
+                return
+            if self.fighter.waits_for_bolt(now):
+                st.target = target.id          # a bolt caster keeps its target, no weapon swing
                 return
         if (target.id == st.target
                 and not self._timer_due(now, st.last_attack, self.s.attack_every, "attack")):

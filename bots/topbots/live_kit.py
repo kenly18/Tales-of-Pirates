@@ -28,6 +28,7 @@ from pathlib import Path
 RESTORE = re.compile(
     r"Server\.Restore\.Life\[\s*(\d+)\s*\]\s*=\s*\{\s*Amount\s*=\s*\{\s*HP\s*=\s*(-?[\d.]+)\s*,\s*SP\s*=\s*(-?[\d.]+)\s*\}"
     r"\s*,\s*Percentage\s*=\s*\{\s*HP\s*=\s*(-?[\d.]+)\s*,\s*SP\s*=\s*(-?[\d.]+)\s*\}.*?Cooldown\s*=\s*(\d+)")
+DEALS_DAMAGE = re.compile(r"HP_Red_|Hp_Endure_Dmg|ATTR_HP\b|Atk_Dmg\(")
 FUNCTION = re.compile(r"^\s*function\s+([A-Za-z_]\w*)\s*\(", re.M)
 
 TARGET_SELF, TARGET_TEAM, TARGET_ENEMY, TARGET_ANYONE = 1, 2, 4, 5
@@ -37,6 +38,12 @@ TARGET_SELF, TARGET_TEAM, TARGET_ENEMY, TARGET_ANYONE = 1, 2, 4, 5
 # characters spent their SP on skills down to 0, then every cake failed and they died. No skill
 # is cast at or below this SP, so food always works.
 FOOD_SP_FLOOR = 10.0
+
+# Owner 2026-12-11: once a Voyager, Cleric or Seal Master (or the Explorer / Herbalist before
+# them) has its bolt, it fights with the bolt only and stops swinging its weapon.
+# skillinfo.txt: 99 Spiritual Bolt (Herbalist, Cleric, Seal Master), 214 Lightning Bolt
+# (Explorer, Voyager); both reach 800.
+BOLTS = (99, 214)
 
 @dataclass(frozen=True)
 class Restore:
@@ -94,9 +101,15 @@ class LiveSkill:
 
     @property
     def usable(self) -> bool:
-        """Only skills aimed at one character (self, a friend, an enemy) are used."""
-        return (self.active and self.apply == 1 and self.kind != "other"
-                and self.target in (TARGET_SELF, TARGET_TEAM, TARGET_ENEMY, TARGET_ANYONE))
+        """Skills aimed at one character (self, a friend, an enemy) are used, and attacks that
+        are aimed at a monster and also hit those around it (apply point 3: Illusion Slash,
+        Dual Shot, Frozen Arrow, Meteor Shower...). Skills aimed at a spot on the ground
+        (apply point 2) are not."""
+        if not self.active or self.kind == "other":
+            return False
+        if self.apply == 3:
+            return self.kind == "damage" and self.target == TARGET_ENEMY
+        return self.apply == 1 and self.target in (TARGET_SELF, TARGET_TEAM, TARGET_ENEMY, TARGET_ANYONE)
 
 
 def _lua_functions(script_dir: Path) -> dict[str, str]:
@@ -120,7 +133,13 @@ def classify(helpful: bool, body: str | None) -> str:
         if adds_state:
             return "buff"
         return "heal" if changes_hp else "other"
-    return "debuff" if adds_state else "damage"
+    # Owner 2026-12-11: every attack skill as often as it is ready. A harmful skill that deals
+    # damage is an attack even when it also adds a state (Lightning Bolt stuns, Frozen Arrow
+    # slows, Primal Rage, Cripple, Conch Ray...); only a skill that adds a state and deals no
+    # damage (Seal of Elder, Shadow Insignia, Taunt) is a once-per-monster debuff.
+    if adds_state and not DEALS_DAMAGE.search(body):
+        return "debuff"
+    return "damage"
 
 
 class SkillTable:
@@ -194,6 +213,8 @@ class _KitState:
     potion_paused_until: dict = field(default_factory=dict)  # item ID -> time
     stall_events: list = field(default_factory=list)  # (time, item ID, tries, pause) for the log
     notes: list = field(default_factory=list)
+    last_cast: tuple | None = None                    # (skill ID, time) of the last cast sent
+    benched: dict = field(default_factory=dict)       # skill ID -> time it may be tried again
 
 
 class LiveFighter:
@@ -227,6 +248,33 @@ class LiveFighter:
 
     def is_healer(self) -> bool:
         return bool(self.my_skills("heal"))
+
+    def bolt(self) -> int | None:
+        """The bolt this character has learned (Spiritual or Lightning Bolt), if any."""
+        known = getattr(self.conn, "skill_levels", lambda: {})()
+        return next((b for b in BOLTS if b in known), None)
+
+    def waits_for_bolt(self, now: float) -> bool:
+        """A bolt caster holds its swing while the bolt cools down, or while it is short of SP
+        and has SP water to drink. If it has nothing to drink (or the bolt is ready but could
+        not be cast, e.g. no way to the target) it falls back to the weapon."""
+        bolt = self.bolt()
+        if bolt is None:
+            return False
+        c, me = self.conn, self.conn.me()
+        cost = getattr(c, "skill_cost", lambda _i: 0)(bolt)
+        sp_pct = 100 * me.sp / me.max_sp if me.max_sp else 100
+        if self.state.benched.get(bolt, -1e18) > now:
+            return False
+        if me.sp >= cost and sp_pct > FOOD_SP_FLOOR:
+            return not c.skill_ready(bolt)
+        st = self.state
+        for item, qty in me.bag_ids.items():
+            r = self.restores.get(item)
+            if (r and qty > 0 and r.refills(me.max_sp) > 0 and now >= st.potion_paused_until.get(item, 0)
+                    and (me.sp > 0 or item in ZERO_SP_FOOD)):
+                return True
+        return False
 
     def heal_stalled(self, now: float) -> bool:
         """True while a restore the character owns is paused because its uses never landed."""
@@ -297,8 +345,28 @@ class LiveFighter:
         return False
 
     # ---- skills ----
+    SKILL_BENCH = 600.0      # a skill the server refuses is left alone this long
+
     def _cast(self, skill: LiveSkill, target_id: int | None) -> bool:
-        return bool(self.conn.cast(skill.id, target_id))
+        clock = getattr(self.conn, "now", None)
+        t = clock() if callable(clock) else 0.0
+        if self.state.benched.get(skill.id, -1e18) > t:
+            return False
+        if self.conn.cast(skill.id, target_id):
+            self.state.last_cast = (skill.id, t)
+            return True
+        return False
+
+    def skill_refused(self, now: float, reason: str) -> bool:
+        """The server refused a skill action. If it was a cast just sent and the reason is the
+        skill itself ("no such skill", "wrong caster"), leave that skill alone for a while and
+        keep the target (True); otherwise False, and the caller treats it as a refused attack."""
+        last = self.state.last_cast
+        if last is None or reason not in ("no such skill", "wrong caster") or now - last[1] > 3.0:
+            return False
+        self.state.benched[last[0]] = now + self.SKILL_BENCH
+        self.state.last_cast = None
+        return True
 
     def act(self, enemy, allies: list, now: float) -> str | None:
         """Use the best skill now; returns what was done, or None for the basic attack."""
@@ -339,8 +407,11 @@ class LiveFighter:
             if sp_pct > reserve and c.skill_ready(skill.id) and self._cast(skill, enemy.id):
                 st.debuffed[(skill.id, enemy.id)] = now
                 return f"{skill.name} on {enemy.name}"
-        # 4. the strongest-reaching damage skill that is ready
+        # 4. the strongest-reaching attack skill that is ready, every time one is ready, down to
+        #    the food floor (owner 2026-12-11: attack skills as much as possible); SP water at
+        #    30% refills it. Heals above still come first.
+        floor = FOOD_SP_FLOOR
         for skill in sorted(self.my_skills("damage"), key=lambda k: -k.reach):
-            if sp_pct > reserve and c.skill_ready(skill.id) and self._cast(skill, enemy.id):
+            if sp_pct > floor and c.skill_ready(skill.id) and self._cast(skill, enemy.id):
                 return f"{skill.name} on {enemy.name}"
         return None
