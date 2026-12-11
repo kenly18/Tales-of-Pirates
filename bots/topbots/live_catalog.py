@@ -31,6 +31,11 @@ SPAWN = re.compile(
 )
 
 
+# An NPC shop: its script function and the item lines in it (NpcSdk.lua Weapon/Defence/Other).
+SHOP_FUNCTION = re.compile(r"^function\s+(\w+)\s*\(\s*\)[ \t]*\r?$(.*?)^end\b", re.S | re.M)
+SHOP_LINE = re.compile(r"^\s*(?:Weapon|Defence|Other)\s*\(\s*(\d+)\s*\)", re.M)
+
+
 @dataclass(frozen=True)
 class LiveNpc:
     id: int
@@ -428,6 +433,22 @@ class LiveWorldCatalog:
             out[name] = (int(best.x), int(best.y))
         self._map_starts = out
         return out
+
+    def shop_stock(self, script: str) -> tuple[int, ...]:
+        """Items an NPC's shop sells: its script function's Weapon(), Defence() and Other()
+        lines in script/MisScript/NpcScript*.lua (read once, then cached)."""
+        stock = getattr(self, "_shop_stock", None)
+        if stock is None:
+            stock = {}
+            folder = self.resource_dir / "script" / "MisScript"
+            for path in sorted(folder.glob("NpcScript*.lua")) if folder.is_dir() else ():
+                text = path.read_text(encoding="cp1252", errors="replace")
+                for match in SHOP_FUNCTION.finditer(text):
+                    ids = tuple(int(i) for i in SHOP_LINE.findall(match.group(2)))
+                    if ids:
+                        stock.setdefault(match.group(1).casefold(), ids)
+            self._shop_stock = stock
+        return stock.get(str(script).casefold(), ())
 
     def npcs_for_map(self, map_name: str) -> tuple[LiveNpc, ...]:
         key = next((name for name in self.npcs_by_map if name.casefold() == map_name.casefold()), None)

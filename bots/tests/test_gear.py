@@ -228,3 +228,87 @@ class Scores(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _Catalog:
+    def __init__(self, stock):
+        self.stock = stock
+
+    def shop_stock(self, script):
+        return self.stock.get(script, ())
+
+    def npcs_for_map(self, _map):
+        return [SimpleNamespace(dialog_script=s, name=s, x=0, y=0) for s in self.stock]
+
+
+def shopper_for(conn, build, stock, gold=1_000_000, keep=()):
+    from topbots.live_shopper import LiveShopper
+    conn._me.gold = gold
+    conn.world_catalog = _Catalog(stock)
+    conn.owner_rules = SimpleNamespace(keep=lambda item: item in keep)
+    p = LiveProgress(conn, ProgressSettings())
+    p.fixed_build = build
+    return LiveShopper(conn, build=lambda: build, progress=lambda: p, log=lambda *_a: None)
+
+
+class BuyingGear(unittest.TestCase):
+    def test_a_better_shop_piece_is_bought_and_a_better_chest_piece_is_not_replaced(self):
+        conn = ServerLikeConn("Champion", worn={2: (7, {})})                     # DEF 6
+        shop = shopper_for(conn, "Champion (tank)", {"bt_npcsale001": (8,)})     # DEF 9
+        self.assertIn(("bt_npcsale001", 8), shop.gear_wants(conn.me()))
+        conn = ServerLikeConn("Champion", worn={2: (7, {36: 20})})               # rolled DEF 20
+        shop = shopper_for(conn, "Champion (tank)", {"bt_npcsale001": (8,)})
+        self.assertEqual(shop.gear_wants(conn.me()), [])
+
+    def test_gear_already_in_the_bag_is_not_bought_again(self):
+        conn = ServerLikeConn("Champion", worn={2: (7, {})}, bag=[(8, {})])
+        shop = shopper_for(conn, "Champion (tank)", {"bt_npcsale001": (8,)})
+        self.assertEqual(shop.gear_wants(conn.me()), [])
+
+    def test_a_champion_buys_a_greatsword_and_a_crusader_a_second_sword(self):
+        conn = ServerLikeConn("Champion", worn={9: (3, {})})
+        shop = shopper_for(conn, "Champion (damage)", {"r_trade01": (1, 2, 4)})
+        self.assertEqual(shop.gear_wants(conn.me()), [("r_trade01", 4)])
+        conn = ServerLikeConn("Crusader", worn={9: (3, {})})
+        shop = shopper_for(conn, "Crusader", {"r_trade01": (1, 2)})
+        self.assertEqual(shop.gear_wants(conn.me()), [("r_trade01", 2)])           # the better spare
+
+    def test_no_gear_is_bought_into_the_vial_money(self):
+        conn = ServerLikeConn("Champion", worn={2: (7, {})})
+        shop = shopper_for(conn, "Champion (tank)", {"bt_npcsale001": (8,)}, gold=15_000)
+        self.assertEqual(shop.gear_wants(conn.me()), [])
+
+
+class SellingOutgrownGear(unittest.TestCase):
+    def test_only_wearable_gear_that_scores_below_what_is_worn_is_sold(self):
+        future = armor(10, "Lv40 Tunic", 40, 30)
+        ITEMS.items[10] = future
+        try:
+            conn = ServerLikeConn("Champion", level=20, worn={2: (8, {}), 9: (4, {})},
+                                  bag=[(7, {}), (10, {}), (1, {})])
+            shop = shopper_for(conn, "Champion (tank)", {})
+            sold = {item for _g, item, _n in shop.outgrown(conn.me())}
+            self.assertEqual(sold, {7})          # not the Lv40 tunic (can't wear yet), not the sword
+        finally:
+            del ITEMS.items[10]
+
+    def test_the_owners_keep_items_and_a_crusaders_second_sword_are_kept(self):
+        conn = ServerLikeConn("Champion", worn={2: (8, {})}, bag=[(7, {})])
+        shop = shopper_for(conn, "Champion (tank)", {}, keep=(7,))
+        self.assertEqual(shop.outgrown(conn.me()), [])
+        conn = ServerLikeConn("Crusader", worn={9: (3, {})}, bag=[(1, {})])
+        shop = shopper_for(conn, "Crusader", {})
+        self.assertEqual(shop.outgrown(conn.me()), [])                          # still to go on
+        conn = ServerLikeConn("Crusader", worn={9: (3, {}), 6: (2, {})}, bag=[(1, {})])
+        shop = shopper_for(conn, "Crusader", {})
+        self.assertEqual([i for _g, i, _n in shop.outgrown(conn.me())], [1])     # a third, worse sword
+
+
+class ReadingRolledStats(unittest.TestCase):
+    def test_instance_attributes_are_read_signed_and_stop_at_id_zero(self):
+        import struct
+        from topbots.adapter_top import _Reader, _read_inst_attrs
+        pairs = [(34, 66), (26, 0xFFFE), (0, 0), (29, 9), (0, 0)]     # STR -2; CON after the end is junk
+        r = _Reader(b"".join(struct.pack(">HH", a, v) for a, v in pairs))
+        self.assertEqual(_read_inst_attrs(r), {34: 66, 26: -2})
+        self.assertEqual(r.pos, 20)                                     # all five pairs consumed

@@ -16,7 +16,16 @@ No cakes (owner 2026-12-11: "no need to have cakes anymore if using the new vial
 water are refused at 0 SP (ItemMedKit), so SP is kept above it: no skill below 10% SP
 (live_kit.FOOD_SP_FLOOR) and SP Holy Water from 30%.
 
-Nothing is sold (pickups are off; the old errand sold surplus potions back).
+Gear (owner 2026-12-11: "it would be good for them to buy those equipment the better, so they get
+stronger"; chest gear "usually has better stats so that needs to be taken into account"): the
+seven Argent gear vendors (Goldie, Granny Nila, Bebe, and Bash, Smithy, Hannah and Moya from
+patch 017) are read from the server scripts. A shop copy's stats are known before buying (the
+range minimums, topbots/gear.py), so the character buys the best piece it can wear now for a
+slot only when that clearly beats what it wears and holds (its chest gear counts with its real
+rolled stats); a Crusader also buys a second sword. At a gear vendor it sells what it has
+outgrown: gear it can wear that scores below what it wears in that slot. Gear it can't wear yet
+(future chest upgrades), other classes' gear and the owner's "keep" items are never sold.
+Nothing else is sold (pickups are off).
 
 LiveFairy then opens the egg (two free slots), puts Mordo Junior in the fairy slot (16), reads
 the pet skill books and feeds a fruit whenever the fairy's growth is full (the server refuses a
@@ -27,10 +36,15 @@ from __future__ import annotations
 
 import math
 
+from . import gear as G
 from .class_guides import SKILL_ORDER
 from .live_kit import HP_VIAL, SP_HOLY_WATER
 
 SENNA, JIMBERRY, MARRIAM, DITTO = "bt_newuser001", "r_talk07", "r_talk09", "r_talk03"
+# Argent gear vendors: Goldie, Granny Nila, Bebe; then patch 017's Bash, Smithy, Hannah, Moya.
+GEAR_VENDORS = ("r_trade01", "bt_npcsale001", "r_talk222",
+                "gl_bash_gear", "gl_smithy_gear", "gl_hannah_gear", "gl_moya_gear")
+GEAR_RESERVE = 20_000       # gold kept back for vials and water when buying gear
 EGG_OF_MORDO, MORDO_JUNIOR, GREAT_AUTO_RATION = 910, 681, 6842
 STANDARD_RECOVER, STANDARD_MEDITATION, STANDARD_MAGIC, STANDARD_BERSERK = 253, 260, 250, 247
 FAIRY_SLOT, FAIRY_TYPE = 16, 59
@@ -72,8 +86,12 @@ def fruit_for(build: str | None) -> int | None:
 class LiveShopper:
     """One character's trips to the Argent vendors; step() is True while it has the character."""
 
-    def __init__(self, conn, *, build=lambda: None, knowledge=None, career=None, log=print, event=None):
+    def __init__(self, conn, *, build=lambda: None, knowledge=None, career=None, log=print, event=None,
+                 progress=lambda: None):
         self.conn, self.build, self.k, self.career = conn, build, knowledge, career
+        self.progress = progress                     # the character's LiveProgress (gear scoring)
+        self.selling = None                          # (grid, item, count before, sent at)
+        self.sold_here = False
         self.log, self.event = log, event
         self.stops: list[tuple[str, list]] = []    # (vendor script, [(item, count)]) still to visit
         self.phase = "idle"
@@ -127,6 +145,136 @@ class LiveShopper:
             top_up(MARRIAM, fruit, FRUITS)
         for book in self.class_books(me, build):
             out.setdefault(JIMBERRY, []).append((book, 1))
+        for vendor, item in self.gear_wants(me):
+            out.setdefault(vendor, []).append((item, 1))
+        return out
+
+    # ---------------- gear ----------------
+    def _gear_context(self):
+        p, c = self.progress(), self.conn
+        items = getattr(c, "items", None)
+        if p is None or items is None or not len(items) or getattr(c, "world_catalog", None) is None:
+            return None
+        rolled = c.worn_attrs() if hasattr(c, "worn_attrs") else {}
+        return p, items, c.equipped(), rolled, p._bag_entries(), p.gear_profile()
+
+    def _main_weapon(self, items, worn):
+        def real(slot):
+            item = worn.get(slot)
+            return items.get(item) if item and item != 9999 else None
+        right, left = real(G.MAIN_HAND), real(G.OFF_HAND)
+        if right is not None and right.kind == "weapon":
+            return right, G.MAIN_HAND
+        if left is not None and left.type == G.BOW:
+            return left, G.OFF_HAND
+        return None, None
+
+    def gear_wants(self, me) -> list[tuple[str, int]]:
+        """(vendor script, item) for the gear upgrades worth buying now."""
+        ctx = self._gear_context()
+        if ctx is None:
+            return []
+        p, items, worn, rolled, entries, profile = ctx
+        c = self.conn
+        budget = int(getattr(me, "gold", 0) or 0) - GEAR_RESERVE
+        if budget <= 0:
+            return []
+        offers: dict[int, str] = {}
+        for script in GEAR_VENDORS:
+            if self._vendor(script) is None:
+                continue
+            for item in c.world_catalog.shop_stock(script):
+                rec = items.get(item)
+                if (rec is None or rec.kind not in ("weapon", "armor") or item in offers
+                        or int(rec.price or 0) > budget or not c.can_wear(item)):
+                    continue
+                offers[item] = script
+        if not offers:
+            return []
+        out: list[tuple[str, int]] = []
+        held = [(i, a) for _g, i, _n, a in entries if items.get(i) is not None and c.can_wear(i)]
+        # Armor: per slot, the best shop piece against the best worn or held piece.
+        for slot in G.ARMOR_SLOTS:
+            have = [p.gear_score(profile, items.get(i), a) for i, a in held
+                    if items.get(i).kind == "armor" and G.main_slot(items.get(i)) == slot]
+            if worn.get(slot) and items.get(worn[slot]) is not None:
+                have.append(p.gear_score(profile, items.get(worn[slot]), rolled.get(slot)))
+            shop = [(p.gear_score(profile, items.get(i), None), i) for i in offers
+                    if items.get(i).kind == "armor" and G.main_slot(items.get(i)) == slot]
+            if shop:
+                score, item = max(shop)
+                if G.better(score, max(have) if have else None):
+                    out.append((offers[item], item))
+        # Weapons: the kind the class's skills need, then the best of that kind.
+        job = str(getattr(me, "job", "") or "")
+        learned = dict(c.skill_levels()) if hasattr(c, "skill_levels") else {}
+        kinds, dual = G.weapon_plan(job, p.build_name(), learned)
+        if not kinds:
+            return out
+        rank = lambda rec: kinds.index(rec.type) if rec.type in kinds else len(kinds)  # noqa: E731
+        main, main_slot = self._main_weapon(items, worn)
+        have = [(rank(items.get(i)), -p.gear_score(profile, items.get(i), a)) for i, a in held
+                if items.get(i).kind == "weapon" and items.get(i).type in kinds]
+        if main is not None:
+            have.append((rank(main), -p.gear_score(profile, main, rolled.get(main_slot))))
+        best_have = min(have) if have else None
+        shop = [(rank(items.get(i)), -p.gear_score(profile, items.get(i), None), i) for i in offers
+                if items.get(i).kind == "weapon" and items.get(i).type in kinds]
+        buying_main = False
+        if shop:
+            r, neg, item = min(shop)
+            if best_have is None or r < best_have[0] or (r == best_have[0] and G.better(-neg, -best_have[1])):
+                out.append((offers[item], item))
+                buying_main = True
+        if dual and not buying_main:
+            swords = [i for i, _a in held if G.can_be_offhand(items.get(i))]
+            left = worn.get(G.OFF_HAND)
+            left_rec = items.get(left) if left and left != 9999 else None
+            has_second = bool(swords) or (left_rec is not None and left_rec.type == G.SWORD)
+            if not has_second and main is not None and main.type == G.SWORD:
+                spare = [(p.gear_score(profile, items.get(i), None), i) for i in offers
+                         if G.can_be_offhand(items.get(i))]
+                if spare:
+                    out.append((offers[max(spare)[1]], max(spare)[1]))
+        return out
+
+    def outgrown(self, me) -> list[tuple[int, int, int]]:
+        """(grid, item, count) of gear this character can wear but has clearly outgrown."""
+        ctx = self._gear_context()
+        if ctx is None:
+            return []
+        p, items, worn, rolled, entries, profile = ctx
+        c = self.conn
+        rules = getattr(c, "owner_rules", None)
+        job = str(getattr(me, "job", "") or "")
+        learned = dict(c.skill_levels()) if hasattr(c, "skill_levels") else {}
+        kinds, dual = G.weapon_plan(job, p.build_name(), learned)
+        main, main_slot = self._main_weapon(items, worn)
+        left = worn.get(G.OFF_HAND)
+        left_rec = items.get(left) if left and left != 9999 else None
+        out = []
+        for grid, item, count, attrs in entries:
+            rec = items.get(item)
+            if (rec is None or rec.kind not in ("weapon", "armor") or not c.can_wear(item)
+                    or (rules is not None and rules.keep(item))):
+                continue
+            score = p.gear_score(profile, rec, attrs)
+            if rec.kind == "armor":
+                slot = G.main_slot(rec)
+                cur = items.get(worn.get(slot, 0)) if worn.get(slot) else None
+                if cur is not None and G.better(p.gear_score(profile, cur, rolled.get(slot)), score):
+                    out.append((grid, item, count))
+                continue
+            if main is None or rec.type != main.type:
+                continue                      # another weapon kind: it may be needed later
+            if not G.better(p.gear_score(profile, main, rolled.get(main_slot)), score):
+                continue
+            if dual and G.can_be_offhand(rec):
+                if left_rec is None or left_rec.type != G.SWORD:
+                    continue                  # the second sword still to put on
+                if not G.better(p.gear_score(profile, left_rec, rolled.get(G.OFF_HAND)), score):
+                    continue
+            out.append((grid, item, count))
         return out
 
     def class_books(self, me, build) -> list[int]:
@@ -187,7 +335,7 @@ class LiveShopper:
         if self.vendor is None:
             return self._finish(now)
         handler = {"approach": self._approach, "menu": self._menu, "trade": self._trade,
-                   "buying": self._check_buy}.get(self.phase)
+                   "buying": self._check_buy, "selling": self._check_sell}.get(self.phase)
         return handler(now) if handler else self._finish(now)
 
     def _vendor(self, script: str):
@@ -212,6 +360,7 @@ class LiveShopper:
         return [(script, items) for script, items, _npc in ordered]
 
     def _next_stop(self, now: float) -> None:
+        self.sold_here = False
         while self.stops:
             script, items = self.stops[0]
             self.vendor = self._vendor(script)
@@ -328,6 +477,17 @@ class LiveShopper:
                 return self._skip_stop(now, "the shop list did not arrive")
             self.next_action_at = now + 0.5
             return True
+        if (not self.sold_here and self.stops and self.stops[0][0] in GEAR_VENDORS
+                and hasattr(c, "sell_to_npc")):
+            for grid, item, count in self.outgrown(me):
+                before = self._count(me, item)
+                if c.sell_to_npc(self.npc_id, grid, count):
+                    self.selling = (grid, item, before, now)
+                    self.phase = "selling"
+                    self.wait_until = now + 5
+                    self.next_action_at = now + 0.6
+                    return True
+            self.sold_here = True
         listed = {i for ids in stock.values() for i in ids}
         items = self.stops[0][1] if self.stops else []
         while items:
@@ -379,6 +539,24 @@ class LiveShopper:
         self.next_action_at = now + 0.4
         return True
 
+    def _check_sell(self, now: float) -> bool:
+        c = self.conn
+        _grid, item, before, _sent = self.selling
+        have = self._count(c.me(), item)
+        if have < before or now >= self.wait_until:
+            if have < before:
+                table = getattr(c, "items", None)
+                name = getattr(table.get(item), "name", str(item)) if table is not None else str(item)
+                self.bought.append(f"sold {name}")
+            else:
+                self.sold_here = True         # refused: don't try the rest here
+            self.selling = None
+            self.phase = "trade"
+            self.next_action_at = now + 0.4
+            return True
+        self.next_action_at = now + 0.4
+        return True
+
     def _finish(self, now: float) -> bool:
         if self.bought:
             self.log(f"{self.conn.me().name}: bought {', '.join(self.bought)}")
@@ -393,6 +571,7 @@ class LiveShopper:
         self.vendor = None
         self.npc_id = None
         self.buying = None
+        self.selling = None
         self.bought = []
 
 

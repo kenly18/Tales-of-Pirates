@@ -205,7 +205,7 @@ class LiveCharacter(PartyMember):
         build_now = lambda: (self.progress.build_name() if getattr(self, "progress", None) is not None  # noqa: E731
                              else None)
         self.shopper = LiveShopper(conn, build=build_now, knowledge=knowledge, career=None, log=log,
-                                   event=self._event)
+                                   event=self._event, progress=lambda: getattr(self, "progress", None))
         self.fairy = LiveFairy(conn, build=build_now, career=None, log=log, event=self._event)
         self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
         self.next_trash = 0.0
