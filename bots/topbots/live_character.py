@@ -698,6 +698,7 @@ class LiveCharacter(PartyMember):
         if not self._trash_settled(now, me):
             return False                              # the last one is not answered yet
         free = me.bag_free()
+        held = dict(getattr(me, "bag_ids", None) or {})   # counts before this deletion
         refused = self.__dict__.setdefault("_trash_refused", {})
         blocked = tuple(item for item, (until, _n) in refused.items() if until > now)
         # Owner 2026-12-11: chest items a bot won't use go as soon as they turn up, not only
@@ -707,7 +708,7 @@ class LiveCharacter(PartyMember):
             ok, name = leftover(blocked=blocked) if blocked else leftover()
             if ok:
                 self.next_trash = now + 2.0
-                self._trash_sent(now, me, name)
+                self._trash_sent(now, held, name)
                 self._event("trashed", item=name, free=free, why="chest leftover")
                 return True
             self.next_leftover = now + 30.0           # none in the bag: look again later
@@ -722,17 +723,16 @@ class LiveCharacter(PartyMember):
         if not ok:
             self.next_trash = now + 30.0              # nothing left that may be trashed
             return False
-        self._trash_sent(now, me, name)
+        self._trash_sent(now, held, name)
         self._event("trashed", item=name, free=free)
         return True
 
-    def _trash_sent(self, now: float, me, name) -> None:
+    def _trash_sent(self, now: float, held: dict, name) -> None:
         sent = getattr(self.conn, "last_delete_sent", None)
         if not sent:
             return
         item = sent[0]
-        before = int((getattr(me, "bag_ids", None) or {}).get(item, 0))
-        self._trash_pending = (item, before, now, name)
+        self._trash_pending = (item, int(held.get(item, 0)), now, name)
 
     def _trash_settled(self, now: float, me) -> bool:
         """Was the last deletion done? Live run 2026-12-11: the server refused to delete the

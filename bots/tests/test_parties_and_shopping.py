@@ -209,6 +209,36 @@ class TheFairy(unittest.TestCase):
             fairy.step(float(t))
         self.assertLessEqual(len(tries), 2)
 
+    def test_refusals_wait_longer_each_time_say_why_and_a_new_level_tries_again(self):
+        # Live run 2026-12-11: five bots asked to wear Mordo Junior every minute for an hour.
+        me = _me(bag_ids={MORDO_JUNIOR: 1})
+        me.level = 9
+        tries, events = [], []
+        conn = SimpleNamespace(me=lambda: me, items=_Items(), equipped=lambda: {}, item_failures=[],
+                               use_item=lambda i: True)
+
+        def equip(item):
+            tries.append(t)
+            conn.item_failures.append((t, None, "level too low"))
+            return True
+        conn.equip_fairy = equip
+        fairy = LiveFairy(conn, build=lambda: "Crusader", career=SimpleNamespace(fairy_skills=[]),
+                          event=lambda kind, **f: events.append((kind, f)))
+        t = 0.0
+        while t < 500:
+            fairy.step(t)
+            t += 1.0
+        self.assertEqual([f["retry_in"] for k, f in events], [60, 120, 240, 480])
+        self.assertEqual({f["reason"] for k, f in events}, {"level too low"})
+        self.assertEqual(tries, [0.0, 66.0, 192.0, 438.0])   # not 500 times
+        me.level = 10                                      # a level up: worth asking again now
+        fairy.step(t)
+        self.assertEqual(len(tries), 4)                   # still waiting out the back-off...
+        fairy.next_at = 0.0
+        fairy.step(t + 1)
+        fairy.step(t + 8)
+        self.assertEqual(events[-1][1]["retry_in"], 60)    # ...but the count started over
+
 
 class FoodAtZeroSp(unittest.TestCase):
     def test_at_zero_sp_only_cakes_are_eaten(self):
