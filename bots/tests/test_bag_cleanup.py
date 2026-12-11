@@ -2,10 +2,10 @@
 items from the chest that they are supposed to delete if they won't use them".
 
 Live run 2026-12-11: bags at 20-23 of 24 with no pickups at all. The newbie chests (ItemEffect.lua
-NewbieChest) had filled them: eight Manuals (text only), a Null Experience Stone (it turns
-experience gain off), four fireworks, ten Tickets to Shaitan and ten to Icicle, a Charmed Berry,
-and Newbie/Novice starter gear. The trash rules protected all of it, so the Researching Chest
-(6 free slots) waited from level 20 to 35 and the later chests' class gear never came.
+NewbieChest) had filled them: Manuals (text only), fireworks, ten Tickets to Shaitan and ten to
+Icicle, a Charmed Berry, and Newbie/Novice starter gear. The trash rules protected all of it, so
+the Researching Chest (6 free slots) waited from level 20 to 35 and the later chests' class gear
+never came. Owner: "yes this is trash, but keep the null exp stone as they will need it later".
 """
 from __future__ import annotations
 
@@ -53,10 +53,17 @@ class WhatGoes(unittest.TestCase):
         self.policy = LiveAppraiser(TABLE)
 
     def test_chest_leftovers_go_and_supplies_stay(self):
-        for item in (444, 445, 446, 9621, 4264, 3351, 4603, 4604):
+        for item in (444, 445, 446, 4264, 3351, 4603, 4604):
             self.assertTrue(self.policy.safe_to_discard(item, HERBALIST), item)
         for item in (4602, 3099, 3848, 104, 439):            # Argent ticket, potions, staff, chest
             self.assertFalse(self.policy.safe_to_discard(item, HERBALIST), item)
+
+    def test_the_null_experience_stone_is_kept_even_in_a_full_bag(self):
+        self.assertFalse(self.policy.safe_to_discard(9621, HERBALIST))
+        self.assertIsNone(self.policy.leftover_candidate({4: (9621, 1)}, HERBALIST, worn_slots=WORN))
+        self.assertIsNone(self.policy.discard_candidate({4: (9621, 1)}, job=HERBALIST))
+        self.policy.owner_rules = SimpleNamespace(item_rule=lambda i: None)
+        self.assertFalse(self.policy.safe_to_discard(9621, HERBALIST))
 
     def test_starter_gear_goes_only_after_the_class(self):
         self.assertTrue(self.policy.safe_to_discard(8, HERBALIST))
@@ -80,7 +87,8 @@ class WhatGoes(unittest.TestCase):
             del bag[c[0]]
         self.assertGreaterEqual(24 - len(bag), 6, gone)        # the Researching Chest needs 6
         self.assertNotIn("Ticket to Argent", gone)
-        self.assertIn("Null Experience Stone", gone)
+        self.assertNotIn("Null Experience Stone", gone)
+        self.assertIn((9621, 1), bag.values())
         self.assertTrue(set(CHEST_LEFTOVERS) and set(STARTER_GEAR))
 
 

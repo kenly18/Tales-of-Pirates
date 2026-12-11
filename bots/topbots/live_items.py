@@ -67,12 +67,15 @@ CHEST_LEFTOVERS: dict[int, str] = {
     444: "a manual (text only)", 445: "a manual (text only)", 446: "a manual (text only)",
     447: "a manual (text only)", 448: "a manual (text only)", 449: "a manual (text only)",
     450: "a manual (text only)", 451: "a manual (text only)",
-    9621: "it turns experience gain off",                         # Null Experience Stone
     4264: "fireworks", 3351: "fireworks", 3352: "fireworks", 3353: "fireworks",
     3845: "double drops, and the bots pick nothing up",           # Charmed Berry
     4603: "the bots travel only by Ticket to Argent",             # Ticket to Shaitan
     4604: "the bots travel only by Ticket to Argent",             # Ticket to Icicle
     3847: "the bots travel only by Ticket to Argent",             # Ticket to Abandon Mine 1
+}
+# Never trashed, whatever the bag (and nothing uses them on its own).
+KEEP_ITEMS: dict[int, str] = {
+    9621: "owner 2026-12-11: they will need it later",            # Null Experience Stone
 }
 # Starter gear (Newbie and Novice pieces): deleted from the bag once the character has its class.
 # A piece still worn stays on until the gear system replaces it.
@@ -264,7 +267,7 @@ class LiveAppraiser:
         item = self.table.get(int(item_id))
         rules = getattr(self, "owner_rules", None)
         rule = rules.item_rule(item_id) if rules is not None else None
-        if item is None or rule == "keep":
+        if item is None or rule == "keep" or int(item_id) in KEEP_ITEMS:
             return False
         if rule == "junk":
             return bool(item.deletable)
