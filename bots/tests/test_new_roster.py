@@ -42,6 +42,7 @@ class AssignedBuilds(unittest.TestCase):
     def test_bodies_must_suit_the_build(self):
         self.assertIsNone(check_build("Champion (tank)", 2))
         self.assertIn("needs body", check_build("Champion (tank)", 4))
+        self.assertIn("needs body", check_build("Champion (damage)", 1))      # owner: never a Lance
         self.assertIn("needs body", check_build("Cleric", 1))
         self.assertIn("unknown build", check_build("Paladin", None))
 
@@ -65,6 +66,51 @@ class AssignedBuilds(unittest.TestCase):
         progress.bold = True
         progress.fixed_build = "Voyager (CON)"
         self.assertEqual(progress.build(), {"con": 1})
+
+
+class NoLanceChampions(unittest.TestCase):
+    """Owner 2026-12-11: "never allow a lance to be a champ". Every greatsword from Lv35 to Lv80
+    in ItemInfo is Carsise-only, and the Champion's main skills need one."""
+    LANCE, CARSISE = 1, 2
+
+    def test_a_lance_swordsman_heads_for_crusader(self):
+        from topbots.class_guides import build_for
+        self.assertEqual(build_for("Swordsman", None, None, True, body=self.LANCE), "Crusader")
+        self.assertEqual(build_for("Swordsman", None, "Champion", False, body=self.LANCE), "Crusader")
+        self.assertEqual(build_for("Swordsman", None, None, True, body=self.CARSISE), "Champion (damage)")
+        self.assertEqual(build_for("Swordsman", None, None, False), "Champion (tank)")   # body unknown
+
+    def test_a_character_already_made_as_a_lance_is_kept_off_the_champion_path(self):
+        from topbots.class_guides import build_for_body
+        self.assertEqual(build_for_body("Champion (tank)", self.LANCE), "Crusader")
+        self.assertEqual(build_for_body("Champion (damage)", self.LANCE), "Crusader")
+        self.assertEqual(build_for_body("Champion (tank)", self.CARSISE), "Champion (tank)")
+        self.assertEqual(build_for_body("Cleric", 3), "Cleric")
+        self.assertIsNone(build_for_body(None, self.LANCE))
+
+    def test_the_progress_guide_uses_the_real_body(self):
+        conn = _Conn(job="Swordsman")
+        conn.body = lambda: self.LANCE
+        progress = LiveProgress(conn)
+        progress.bold = True
+        progress.planned = lambda: ("Swordsman", "Champion")
+        self.assertEqual(progress.build_name(), "Crusader")
+        conn.body = lambda: self.CARSISE
+        self.assertEqual(progress.build_name(), "Champion (damage)")
+
+    def test_a_free_character_never_chooses_champion_as_a_lance(self):
+        import random
+        from topbots.career import Career
+        from topbots.knowledge import Promotion
+        k = SimpleNamespace(promotions={8: Promotion(8, "Champion", 40, 1, (), ()),
+                                        9: Promotion(9, "Crusader", 40, 1, (), ())},
+                            classes_for=lambda body, job: [])
+        careful = SimpleNamespace(aggression=0.0, caution=1.0, patience=1.0, achievement=0.0,
+                                  immersion=0.0, social=0.0, summary=lambda: "careful")
+        for body, expected in ((self.LANCE, 9), (self.CARSISE, 8)):            # Champion fits careful ones
+            c = Career(name="Rin", first_class=1)
+            c.choose(k, careful, body, random.Random(1))
+            self.assertEqual(c.second_class, expected, body)
 
 
 class PartyRules(unittest.TestCase):

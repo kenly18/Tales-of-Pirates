@@ -47,13 +47,13 @@ class WhatToBuy(unittest.TestCase):
     def test_a_new_character_gets_the_whole_list(self):
         me = _me()
         want = self._shopper(me).wanted(me)
-        self.assertEqual(dict(want[SENNA]), {HP_VIAL: 99, SP_HOLY_WATER: 99})
+        self.assertEqual(dict(want[SENNA]), {HP_VIAL: 99, SP_HOLY_WATER: 99, 3094: 20})   # + Amplifiers of Strive
         self.assertNotIn(DITTO, want)                       # owner 2026-12-11: no cakes with vials
         self.assertEqual([i for i, _n in want[MARRIAM]],
                          [EGG_OF_MORDO, STANDARD_RECOVER, STANDARD_MEDITATION, STANDARD_MAGIC, GREAT_AUTO_RATION, 280])
 
     def test_a_stocked_character_with_its_fairy_buys_nothing(self):
-        me = _me(bag_ids={HP_VIAL: 60, SP_HOLY_WATER: 60, GREAT_AUTO_RATION: 10, 276: 10})
+        me = _me(bag_ids={HP_VIAL: 60, SP_HOLY_WATER: 60, GREAT_AUTO_RATION: 10, 276: 10, 3094: 10})
         shopper = self._shopper(me, build="Crusader",
                                 fairy_skills=(STANDARD_RECOVER, STANDARD_MAGIC, STANDARD_BERSERK),
                                 worn={16: MORDO_JUNIOR})
@@ -74,7 +74,7 @@ class WhatToBuy(unittest.TestCase):
         skills = {97: SimpleNamespace(name="Heal"), 99: SimpleNamespace(name="Spiritual Bolt"),
                   500: SimpleNamespace(name="Something Else")}
         k = SimpleNamespace(books=books, skills=skills,
-                            book_usable=lambda item, job, level, known: (item != 3002, "needs level 15"))
+                            book_usable=lambda item, job, level, known, **kw: (item != 3002, "needs level 15"))
         shopper = self._shopper(me)
         shopper.k = k
         self.assertEqual(shopper.class_books(me, "Cleric"), [3001])     # 3002 not yet, 3003 not in the guide
@@ -94,7 +94,7 @@ class _World:
         self.world_catalog = SimpleNamespace(npcs_for_map=lambda m: self.npcs)
         self.map_name = "garner"
         self.items = _Items()
-        self.stock = {21: [HP_VIAL, SP_HOLY_WATER], 10: [EGG_OF_MORDO, STANDARD_RECOVER, STANDARD_MEDITATION,
+        self.stock = {21: [HP_VIAL, SP_HOLY_WATER, 3094], 10: [EGG_OF_MORDO, STANDARD_RECOVER, STANDARD_MEDITATION,
                                                        STANDARD_MAGIC, STANDARD_BERSERK, GREAT_AUTO_RATION, 276, 278, 279, 280],
                       8: [CAKE], 18: []}
 
@@ -150,7 +150,7 @@ class ShoppingTrip(unittest.TestCase):
             t += 0.5
         bought = [c for c in world.calls if c[0] == "buy"]
         self.assertEqual({(npc, item) for _b, npc, item, _n in bought},
-                         {(21, HP_VIAL), (21, SP_HOLY_WATER), (10, EGG_OF_MORDO), (10, STANDARD_RECOVER),
+                         {(21, HP_VIAL), (21, SP_HOLY_WATER), (21, 3094), (10, EGG_OF_MORDO), (10, STANDARD_RECOVER),
                           (10, STANDARD_MEDITATION), (10, STANDARD_MAGIC), (10, GREAT_AUTO_RATION), (10, 280)})
         self.assertEqual(me.bag_ids[HP_VIAL], 99)
         self.assertEqual(events[0][0], "shopping")

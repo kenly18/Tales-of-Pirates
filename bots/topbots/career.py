@@ -27,6 +27,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .class_guides import class_fits_body
 from .knowledge import BODIES, JOBS, NEWBIE_STRIKE, NEWBIE_STRIKE_BOOK
 
 # Second classes by first class, as the promotion quests allow (knowledge.promotions).
@@ -96,9 +97,11 @@ class Career:
             self.class_reason = (f"{profile.summary()}: {JOBS[scored[0]]} suits me best "
                                  f"of {', '.join(JOBS[j] for j in scored)} (open to a {body_name})")
         if self.second_class is None and self.first_class in SECOND:
+            # Owner 2026-12-11: a Lance never becomes a Champion (class_guides.BUILD_PLANS).
             seconds = [j for j in SECOND[self.first_class]
                        if j in knowledge.promotions and (not knowledge.promotions[j].bodies
-                                                         or body in knowledge.promotions[j].bodies)]
+                                                         or body in knowledge.promotions[j].bodies)
+                       and class_fits_body(JOBS.get(j, ""), body)]
             if seconds:
                 self.second_class = max(seconds, key=lambda j: class_fit(profile, j))
 

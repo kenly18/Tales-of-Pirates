@@ -264,6 +264,20 @@ character = "Bram"
         self.assertEqual({r["bot"] for r in self.events("login")}, {"Ayla", "Bram"}, text)
         self.assertFalse((self.data / "manager.json").exists(), "the lease must be released on exit")
 
+    def test_every_party_logs_in_not_only_the_last(self):
+        # Live run 2026-12-11: the party loop reused the world's list of names, so only the
+        # last party of the 50-character world ever logged in.
+        import run_world
+        text = self.world.read_text(encoding="utf-8")
+        text = text.replace('character = "Ayla"', 'character = "Ayla"\nparty = 1\nleader = true')
+        text = text.replace('character = "Bram"', 'character = "Bram"\nparty = 2\nleader = true')
+        self.world.write_text(text, encoding="utf-8")
+        self.argv = self.argv + ["--supervisor", "Owner"]
+        with patch.object(run_world, "HEARTBEAT_EVERY", 0.5):
+            out = self.run_world(5)
+        self.assertIn("World of 2 characters", out)
+        self.assertEqual({r["bot"] for r in self.events("login")}, {"Ayla", "Bram"}, out)
+
     def test_checkout_during_an_owner_session_logs_everyone_off_for_good(self):
         import run_world
         self.argv = self.argv + ["--supervisor", "Owner"]

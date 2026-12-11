@@ -10,10 +10,12 @@ point unspent and wore starter gear forever, which the backlog lists as a tell.
   and spends in small batches.
 * Skill points go to skills the bot has learned, with per-bot favourites. A skill the
   server won't raise (already at its maximum) is dropped after one try.
-* Gear: a bag item the character can wear (ItemInfo body, level and job, as the
-  server's CanEquipItem checks) replaces what is worn in its main slot when its
-  required level is higher. That's a proxy for "better": gear stats are not read yet.
-  Rings, necklaces and cosmetic slots are left alone.
+* Gear (owner 2026-12-11, topbots/gear.py): a bag item the character can wear (ItemInfo body,
+  level and job, as the server's CanEquipItem checks) replaces what is worn when its real
+  stats score clearly higher for this build. Its own rolled stats count, so good chest gear
+  stays on until something beats it. Each class holds the weapon kind its skills need, and
+  Swordsmen heading for Crusader and Crusaders hold a second sword. Rings, necklaces and
+  cosmetic slots are left alone.
 """
 from __future__ import annotations
 
@@ -40,6 +42,7 @@ STATS = tuple(STAT_WIRE_NAME)
 # guide's shares, so stats spent elsewhere earlier drift back as the character levels.
 from .class_guides import (BUILD_PLANS, BUILD_STATS, SECOND_CLASSES, SKILL_ORDER, build_for,  # noqa: E402
                            stat_weights)
+from . import gear as G  # noqa: E402
 # The basic attack for each weapon kind. They take skill points but are not class skills
 # (owner 2026-12-10: "block these"); bots had spent 273 points on them by 2026-12-10.
 WEAPON_ATTACKS = frozenset(n.casefold() for n in (
@@ -49,6 +52,7 @@ STAT_RESET_BOOK = 997          # "Book of Stat Reset" (ItemEffect.lua Book_StatR
 RESPEC_MISPLACED = 6           # points this far outside the build are worth a reset book
 NEWBIE_FAMILIES = ("Swordsman", "Hunter", "Herbalist", "Explorer")
 GEAR_SLOTS = {0, 2, 3, 4, 6, 9}        # head, body, gloves, shoes, left hand, right hand
+G_WEAPON_KINDS = frozenset({1, 2, 3, 4, 7, 9})   # what a newbie holding nothing may pick up
 
 
 @dataclass
@@ -69,7 +73,8 @@ class _ProgressState:
     seen_bag: frozenset = frozenset()
     maxed_skills: set = field(default_factory=set)
     tried_skill: tuple | None = None    # (skill ID, level before, points before, time)
-    tried_gear: set = field(default_factory=set)
+    tried_gear: dict = field(default_factory=dict)   # (what, item, its stats) -> time tried
+    next_gear_look: float = -1e18
     # Live run 2026-12-04: a character that put on a weapon its class has no inborn skill for
     # (the server's m_sDefSkillNo became 0) could not attack at all. Check after each weapon swap.
     weapon_check: tuple | None = None   # (due, previous item ID, new item ID, new name)
@@ -103,13 +108,20 @@ class LiveProgress:
     # ---------------- build ----------------
     def build_name(self) -> str | None:
         """The guide build this character follows now (topbots/class_guides.py)."""
-        job = str(self.conn.me().job or "").strip()
+        job = str(getattr(self.conn.me(), "job", "") or "").strip()
         if self.fixed_build in BUILD_PLANS:
             first, second, _ = BUILD_PLANS[self.fixed_build]
             if job.casefold() in ("", "newbie", first.casefold(), second.casefold()):
                 return self.fixed_build
         first, second = self.planned() or (None, None)
-        return build_for(job, first or self._newbie_family, second, self.bold)
+        return build_for(job, first or self._newbie_family, second, self.bold, body=self._body())
+
+    def _body(self) -> int | None:
+        body = getattr(self.conn, "body", None)
+        try:
+            return (int(body()) or None) if callable(body) else None
+        except (TypeError, ValueError):
+            return None
 
     def build(self) -> dict[str, float]:
         """Where the next stat point goes, by the guide (it can change with level and stats)."""
@@ -292,41 +304,175 @@ class LiveProgress:
         st.next_weapon_try = now + 60.0
         return None
 
+    # ---------------- gear ----------------
+    GEAR_RETRY = 600.0          # a refused equip of one item is not tried again for this long
+    GEAR_LOOK_EVERY = 300.0     # look over the gear this often even when the bag is unchanged
+
+    def _bag_entries(self) -> list[tuple]:
+        """(grid or None, item ID, count, its rolled stats); a connection without grids gives
+        one entry per item ID with no rolled stats."""
+        c = self.conn
+        if hasattr(c, "bag_entries"):
+            return list(c.bag_entries())
+        return [(None, i, n, {}) for i, n in sorted((c.me().bag_ids or {}).items()) if n > 0]
+
+    def gear_profile(self) -> G.GearProfile:
+        me = self.conn.me()
+        build = self.build_name()
+        try:
+            shares = self.build() if build else {}
+        except Exception:
+            shares = {}
+        return G.GearProfile(str(getattr(me, "job", "") or ""), build, shares)
+
+    def gear_score(self, profile, rec, rolled=None) -> float:
+        """Real stats, plus a little for the required level (it only decides between items
+        whose stats the table doesn't give)."""
+        if rec is None:
+            return -1e9
+        return profile.score(G.item_stats(rec, rolled)) + 0.1 * rec.level
+
+    def _tried(self, key, now: float) -> bool:
+        return now - self.state.tried_gear.get(key, -1e18) < self.GEAR_RETRY
+
+    def _put_on(self, grid, item_id: int, now: float, key, offhand: bool = False) -> bool:
+        c = self.conn
+        self.state.tried_gear[key] = now
+        if grid is not None and hasattr(c, "equip_grid"):
+            return bool(c.equip_grid(grid, offhand=offhand))
+        return False if offhand else bool(c.equip(item_id))
+
     def _gear(self, now: float) -> str | None:
         st, c = self.state, self.conn
         items = getattr(c, "items", None)
         if items is None or not len(items):
             return None
-        bag = frozenset(c.me().bag_ids or {})
-        if bag != st.seen_bag:
+        entries = self._bag_entries()
+        bag = frozenset(i for _g, i, _n, _a in entries)
+        if bag != st.seen_bag or now >= st.next_gear_look:
+            # New bag contents, and a look every few minutes anyway (a level-up makes more
+            # gear wearable; a swap may have been interrupted).
             st.seen_bag = bag
-            st.gear_due = now + self.rng.uniform(self.s.gear_delay_min, self.s.gear_delay_max)
+            st.next_gear_look = now + self.GEAR_LOOK_EVERY
+            soon = now + self.rng.uniform(self.s.gear_delay_min, self.s.gear_delay_max)
+            st.gear_due = soon if st.gear_due is None else min(st.gear_due, soon)
         if st.gear_due is None or now < st.gear_due:
             return None
         st.gear_due = None
+        profile = self.gear_profile()
         worn = c.equipped()
-        best = None
-        for item_id in bag:
-            rec = items.get(item_id)
-            if (rec is None or item_id in st.tried_gear or item_id in st.bad_weapons
-                    or rec.kind not in ("weapon", "armor")
-                    or not rec.slots or rec.slots[0] not in GEAR_SLOTS or not c.can_wear(item_id)):
+        rolled = c.worn_attrs() if hasattr(c, "worn_attrs") else {}
+        return (self._armor(now, items, entries, worn, rolled, profile)
+                or self._weapons(now, items, entries, worn, rolled, profile))
+
+    def _armor(self, now, items, entries, worn, rolled, profile) -> str | None:
+        c = self.conn
+        for slot in G.ARMOR_SLOTS:
+            if slot not in GEAR_SLOTS:
                 continue
-            current = items.get(worn.get(rec.slots[0], 0))
-            current_level = current.level if current is not None else -1
-            if rec.kind == "weapon" and current is not None and current.kind == "tool":
-                current_level = -1  # holding a pickaxe: any weapon it can wear is better
-            elif rec.kind == "weapon" and current is not None and current.type != rec.type:
-                continue          # keep to the weapon kind it fights with
-            if rec.level > current_level and (best is None or rec.level > best.level):
-                best = rec
-        if best is None:
+            cur = items.get(worn.get(slot, 0)) if worn.get(slot) else None
+            cur_score = self.gear_score(profile, cur, rolled.get(slot)) if cur is not None else None
+            best = None
+            for grid, item_id, _n, attrs in entries:
+                rec = items.get(item_id)
+                if rec is None or rec.kind != "armor" or G.main_slot(rec) != slot or not c.can_wear(item_id):
+                    continue
+                key = ("wear", item_id, tuple(sorted(attrs.items())))
+                if self._tried(key, now):
+                    continue
+                score = self.gear_score(profile, rec, attrs)
+                if best is None or score > best[0]:
+                    best = (score, grid, item_id, rec, key)
+            if best is not None and G.better(best[0], cur_score):
+                if self._put_on(best[1], best[2], now, best[4]):
+                    return f"put on {best[3].name}"
+        return None
+
+    def _weapons(self, now, items, entries, worn, rolled, profile) -> str | None:
+        st, c = self.state, self.conn
+        me = c.me()
+        learned = dict(c.skill_levels()) if hasattr(c, "skill_levels") else {}
+        kinds, dual = G.weapon_plan(str(getattr(me, "job", "") or ""), self.build_name(), learned)
+
+        def real(slot):
+            item_id = worn.get(slot)
+            return items.get(item_id) if item_id and item_id != 9999 else None
+        right, left = real(G.MAIN_HAND), real(G.OFF_HAND)
+        main = right if right is not None and right.kind == "weapon" else (
+            left if left is not None and left.type == G.BOW else None)
+        if not kinds:
+            kinds = (main.type,) if main is not None else tuple(sorted(G_WEAPON_KINDS))
+
+        def rank(rec):
+            return kinds.index(rec.type) if rec is not None and rec.type in kinds else len(kinds)
+
+        def scored(rec, attrs):
+            return self.gear_score(profile, rec, attrs)
+
+        main_score = scored(main, rolled.get(G.MAIN_HAND if main is right else G.OFF_HAND)) if main else None
+        best = None
+        for grid, item_id, _n, attrs in entries:
+            rec = items.get(item_id)
+            if (rec is None or rec.kind != "weapon" or rec.type not in kinds or item_id in st.bad_weapons
+                    or G.main_slot(rec) is None or not c.can_wear(item_id)):
+                continue
+            key = ("main", item_id, tuple(sorted(attrs.items())))
+            if self._tried(key, now):
+                continue
+            cand = (rank(rec), -scored(rec, attrs), grid, item_id, rec, key, attrs)
+            if best is None or cand[:2] < best[:2]:
+                best = cand
+        # A main-hand sword held in the off hand counts as a candidate when the right is empty.
+        if (main is None and left is not None and left.type == G.SWORD and left.type in kinds
+                and hasattr(c, "unequip")):
+            left_score = scored(left, rolled.get(G.OFF_HAND))
+            if best is None or (rank(left), -left_score) < best[:2]:
+                if c.unequip(G.OFF_HAND):
+                    st.gear_due = now + 2.0
+                    return f"moving {left.name} to my main hand"
+        if best is not None:
+            b_rank, b_neg, grid, item_id, rec, key, attrs = best
+            if main is None or b_rank < rank(main) or (b_rank == rank(main) and G.better(-b_neg, main_score)):
+                # A sword that can also go in the off hand lands there while the right hand is
+                # held and the left is free (Cmd_UseEquipItem takes the first free slot), so
+                # free the right hand first.
+                if (rec.type == G.SWORD and G.OFF_HAND in rec.slots and right is not None
+                        and left is None and worn.get(G.OFF_HAND) is None and hasattr(c, "unequip")
+                        and hasattr(c, "equip_grid")):
+                    if c.unequip(G.MAIN_HAND):
+                        st.gear_due = now + 2.0
+                        return f"taking off {right.name} for {rec.name}"
+                    return None
+                previous = worn.get(G.main_slot(rec))
+                if self._put_on(grid, item_id, now, key):
+                    st.weapon_check = (now + 4.0, previous, item_id, rec.name)
+                    return f"put on {rec.name}"
+                return None
+        if not dual or right is None or right.type != G.SWORD or not hasattr(c, "equip_grid"):
             return None
-        st.tried_gear.add(best.id)                             # one try each; the bag check confirms
-        previous = worn.get(best.slots[0]) if best.slots else None
-        if c.equip(best.id):
-            if best.kind == "weapon":
-                st.weapon_check = (now + 4.0, previous, best.id, best.name)
-            return f"put on {best.name}"
+        # The second sword: the best off-hand sword in the bag, if it beats the one held.
+        off = left if left is not None and left.type == G.SWORD else None
+        off_score = scored(off, rolled.get(G.OFF_HAND)) if off is not None else None
+        best_off = None
+        for grid, item_id, _n, attrs in entries:
+            rec = items.get(item_id)
+            if grid is None or not G.can_be_offhand(rec) or item_id in st.bad_weapons or not c.can_wear(item_id):
+                continue
+            key = ("off", item_id, tuple(sorted(attrs.items())))
+            if self._tried(key, now):
+                continue
+            score = scored(rec, attrs)
+            if best_off is None or score > best_off[0]:
+                best_off = (score, grid, item_id, rec, key)
+        if best_off is not None and (off is None or G.better(best_off[0], off_score)):
+            if self._put_on(best_off[1], best_off[2], now, best_off[4], offhand=True):
+                return f"put {best_off[3].name} in my other hand"
+            return None
+        # Keep the better of the two swords in the main hand (the off hand gives only part).
+        if (off is not None and G.can_be_offhand(right) and hasattr(c, "unequip")
+                and G.better(off_score, scored(right, rolled.get(G.MAIN_HAND)))):
+            if c.unequip(G.MAIN_HAND):
+                st.gear_due = now + 2.0
+                return f"swapping hands: {off.name} is the better sword"
         return None
 

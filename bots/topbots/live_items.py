@@ -58,6 +58,31 @@ KEEP_NAME_WORDS = frozenset({
     "runestone", "rune", "map", "heart", "pass", "license", "badge", "seal", "sealed", "key"})
 
 
+# Owner 2026-12-11: "items from the chest that they are supposed to delete if they won't use
+# them". The newbie chests (ItemEffect.lua NewbieChest, items 436-443) fill a bag with things
+# no bot uses; the safe-to-trash rules protected them (manuals, tickets, consumables), bags sat
+# at 20-23 of 24 and the Researching Chest (6 free slots) waited from level 20 to 35, so the
+# later chests' class gear never came. These are deleted whenever they turn up.
+CHEST_LEFTOVERS: dict[int, str] = {
+    444: "a manual (text only)", 445: "a manual (text only)", 446: "a manual (text only)",
+    447: "a manual (text only)", 448: "a manual (text only)", 449: "a manual (text only)",
+    450: "a manual (text only)", 451: "a manual (text only)",
+    4264: "fireworks", 3351: "fireworks", 3352: "fireworks", 3353: "fireworks",
+    3845: "double drops, and the bots pick nothing up",           # Charmed Berry
+    3844: "an Amplifier of Strive does the same for twice as long",  # Heaven's Berry (owner)
+    4603: "the bots travel only by Ticket to Argent",             # Ticket to Shaitan
+    4604: "the bots travel only by Ticket to Argent",             # Ticket to Icicle
+    3847: "the bots travel only by Ticket to Argent",             # Ticket to Abandon Mine 1
+}
+# Never trashed, whatever the bag (and nothing uses them on its own).
+KEEP_ITEMS: dict[int, str] = {
+    9621: "owner 2026-12-11: they will need it later",            # Null Experience Stone
+}
+# Starter gear (Newbie and Novice pieces): deleted from the bag once the character has its class.
+# A piece still worn stays on until the gear system replaces it.
+STARTER_GEAR = frozenset({8, 9, 289, 465, 641, 4308, 4309, 4310})
+
+
 def sellable_material(item) -> bool:
     """Monster junk a player sells to any shop: a cheap, tradable general material.
 
@@ -75,8 +100,13 @@ def sellable_material(item) -> bool:
 
 COL_TYPE, COL_TRADE, COL_PICK, COL_DELETE, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 19, 20, 22, 24
 # CItemRecord column order (ItemRecord.cpp): price, body types, level, jobs, title, fame,
-# equip slots (szAbleLink). Jobs "-1" means any job.
-COL_BODY, COL_JOBS, COL_SLOTS = 23, 25, 28
+# equip slots (szAbleLink), slots it also takes (szNeedLink). Jobs "-1" means any job.
+COL_BODY, COL_JOBS, COL_SLOTS, COL_NEED = 23, 25, 28, 29
+# Stats (ItemRecord.cpp, the order CItemAttr::Init copies them): columns 31-51 are the
+# percentage bonuses (ITEMATTR_COE_STR = 1 .. COE_COL = 21), 52-73 the flat bonuses as
+# "min,max" (ITEMATTR_VAL_STR = 26 .. VAL_PDEF = 47). An item starts at the minimum
+# (CItemAttr::Init reads [0]); its own rolled values arrive as instance attributes.
+COL_COE_FIRST, COL_COE_LAST, COL_VAL_FIRST, COL_VAL_LAST, COL_LHAND = 31, 51, 52, 73, 74
 
 
 @dataclass(frozen=True)
@@ -93,6 +123,14 @@ class LiveItem:
     jobs: tuple = ()               # job IDs; (-1,) is any job
     slots: tuple = ()              # equipment slots it can go in (enumEQUIP_*)
     deletable: bool = False         # ItemInfo column 19; server permits whole-stack deletion
+    need: tuple = ()               # other slots it occupies (two-handed weapons: 9 and 6)
+    base: tuple = ()               # ((ITEMATTR id, minimum value), ...) for nonzero stats
+    top: tuple = ()                # ((ITEMATTR id, maximum value), ...)
+    lhand: int = 0                 # sLHandValu: 1 when it can be an off-hand weapon
+
+    def base_stats(self) -> dict[int, int]:
+        """The stats every copy starts with (a shop item keeps exactly these)."""
+        return dict(self.base)
 
     def wearable_by(self, job: int, body: int, level: int) -> bool:
         """Mirror of CCharacter::CanEquipItem: body type, then level, then job."""
@@ -141,6 +179,21 @@ def _int(fields: list[str], i: int, default: int = 0) -> int:
         return default
 
 
+def _stat_pairs(fields: list[str], which: int) -> tuple:
+    """((ITEMATTR id, value), ...) from the stat columns; which=0 the minimum, 1 the maximum.
+    A coefficient column holds one number used for both."""
+    out = []
+    for col in range(COL_COE_FIRST, min(COL_VAL_LAST, len(fields) - 1) + 1):
+        parts = _ints(fields, col)
+        if not parts:
+            continue
+        value = parts[min(which, len(parts) - 1)] if col >= COL_VAL_FIRST else parts[0]
+        if value:
+            attr = col - 30 if col <= COL_COE_LAST else col - 26
+            out.append((attr, value))
+    return tuple(out)
+
+
 class ItemTable:
     def __init__(self, items: dict[int, LiveItem] | None = None):
         self.items = items or {}
@@ -164,7 +217,10 @@ class ItemTable:
                 price=_int(fields, COL_PRICE), level=_int(fields, COL_LEVEL),
                 bodies=tuple(b for b in _ints(fields, COL_BODY) if b > 0),
                 jobs=_ints(fields, COL_JOBS), slots=tuple(x for x in _ints(fields, COL_SLOTS) if x >= 0),
-                deletable=_int(fields, COL_DELETE) == 1)
+                deletable=_int(fields, COL_DELETE) == 1,
+                need=tuple(x for x in _ints(fields, COL_NEED) if x >= 0),
+                base=_stat_pairs(fields, 0), top=_stat_pairs(fields, 1),
+                lhand=_int(fields, COL_LHAND))
         return cls(items)
 
     def get(self, item_id: int) -> LiveItem | None:
@@ -205,16 +261,21 @@ class LiveAppraiser:
         """Take the mission-script item references already read for another connection."""
         self._script_item_refs, self._script_refs_known = refs
 
-    def safe_to_discard(self, item_id: int) -> bool:
+    def safe_to_discard(self, item_id: int, job: int | None = None) -> bool:
         """Only delete cheap, explicitly deletable general drops unused by mission scripts,
-        or anything deletable the owner marked as junk (never what the owner said to keep)."""
+        chest leftovers, starter gear once the character has a class (job), or anything
+        deletable the owner marked as junk (never what the owner said to keep)."""
         item = self.table.get(int(item_id))
         rules = getattr(self, "owner_rules", None)
         rule = rules.item_rule(item_id) if rules is not None else None
-        if item is None or rule == "keep":
+        if item is None or rule == "keep" or int(item_id) in KEEP_ITEMS:
             return False
         if rule == "junk":
             return bool(item.deletable)
+        if int(item_id) in CHEST_LEFTOVERS:
+            return bool(item.deletable)
+        if int(item_id) in STARTER_GEAR:
+            return bool(item.deletable) and bool(job)
         # Owner 2026-12-09: junk may simply be trashed, which saves a trip to Ditto. The
         # character's own class-quest item (keep_items) is never trashed.
         if int(item_id) in (getattr(self, "keep_items", None) or {}):
@@ -235,13 +296,28 @@ class LiveAppraiser:
         name = item.name.casefold()
         return not any(term in name for term in protected_terms)
 
-    def discard_candidate(self, bag_slots: dict[int, tuple[int, int]], blocked=()):
+    def leftover_candidate(self, bag_slots: dict[int, tuple[int, int]], job: int | None = None,
+                           worn_slots=None):
+        """A chest leftover or outgrown starter piece in the bag (grid, item, count, name), or
+        None. A starter piece goes only when something is already worn where it would go."""
+        for grid, (item_id, count) in sorted(bag_slots.items()):
+            if count <= 0 or not (item_id in CHEST_LEFTOVERS or item_id in STARTER_GEAR):
+                continue
+            if item_id in STARTER_GEAR and worn_slots is not None:
+                item = self.table.get(item_id)
+                if item is None or not any(slot in worn_slots for slot in item.slots):
+                    continue
+            if self.safe_to_discard(item_id, job):
+                return int(grid), item_id, count, self.table.name(item_id)
+        return None
+
+    def discard_candidate(self, bag_slots: dict[int, tuple[int, int]], blocked=(), job: int | None = None):
         """Return the lowest-value safe stack first, or None."""
         blocked_ids = set(blocked)
         candidates = []
         for grid, (item_id, count) in bag_slots.items():
             item = self.table.get(item_id)
-            if count > 0 and item_id not in blocked_ids and self.safe_to_discard(item_id):
+            if count > 0 and item_id not in blocked_ids and self.safe_to_discard(item_id, job):
                 candidates.append((item.price, -count, int(grid), item_id, count, item.name))
         if not candidates:
             return None

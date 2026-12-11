@@ -32,7 +32,7 @@ from run_party import (LOGIN_SPACING, _reconnect_delay, attempt_reconnect, load_
 from topbots.adapter_top import GATE_PORT, TopConnection, new_character_look
 from topbots.brain import Ollama
 from topbots.career import LEVEL_GOAL
-from topbots.class_guides import check_build
+from topbots.class_guides import build_for_body, check_build
 from topbots.daily_life import PlaySchedule
 from topbots.knowledge import GameKnowledge
 from topbots.live_character import LiveCharacter
@@ -166,6 +166,22 @@ def check_world(cfg: dict, host: str, port: int, resource_dir: str, world_file: 
     return 0 if ok else 1
 
 
+def set_parties(bots_cfg: list[dict]) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """Owner 2026-12-10: set parties. Members in config order with the leader first; a party
+    shares one schedule so its members are online together. Live run 2026-12-11: this loop
+    used to reuse the world's `names` list, which then held only the last party, so only
+    party 10 of the 50-character world was ever logged in."""
+    parties: dict[str, list[str]] = {}
+    for b in bots_cfg:
+        if b.get("party") is not None:
+            parties.setdefault(str(b["party"]), []).append(b["character"])
+    for party, members in parties.items():
+        leaders = [b["character"] for b in bots_cfg if str(b.get("party")) == party and b.get("leader")]
+        parties[party] = leaders[:1] + [n for n in members if n not in leaders[:1]]
+    party_of = {b["character"]: str(b["party"]) for b in bots_cfg if b.get("party") is not None}
+    return parties, party_of
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("world_file", type=Path)
@@ -272,16 +288,7 @@ def main() -> int:
     always_on = bool(sched_cfg.get("always_on", False)) or bool(args.minutes)
     bots_cfg = cfg["bot"]
     names = [b["character"] for b in bots_cfg]
-    # Owner 2026-12-10: set parties. Members in config order with the leader first; a party
-    # shares one schedule so its members are online together.
-    parties: dict[str, list[str]] = {}
-    for b in bots_cfg:
-        if b.get("party") is not None:
-            parties.setdefault(str(b["party"]), []).append(b["character"])
-    for party, names in parties.items():
-        leaders = [b["character"] for b in bots_cfg if str(b.get("party")) == party and b.get("leader")]
-        parties[party] = leaders[:1] + [n for n in names if n not in leaders[:1]]
-    party_of = {b["character"]: str(b["party"]) for b in bots_cfg if b.get("party") is not None}
+    parties, party_of = set_parties(bots_cfg)
     schedules = {b["character"]: PlaySchedule(profile=b.get("schedule", sched_cfg.get("profile", "evening")),
                                               always_on=always_on,
                                               seed=f"party:{party_of[b['character']]}" if b["character"] in party_of
@@ -329,10 +336,19 @@ def main() -> int:
     def bring_online(name: str, conn) -> None:
         ch = chars.get(name)
         if ch is None:
+            build = builds.get(name)
+            body = conn.body() if hasattr(conn, "body") else 0
+            suited = build_for_body(build, body)
+            if suited != build:
+                # Owner 2026-12-11: a Lance is never a Champion. A character the server already
+                # holds with the wrong body keeps its first class and takes a path it can gear.
+                print(f"{name}: {check_build(build, body)}; following {suited} instead. "
+                      f"Change its body or build in the world file.", file=sys.stderr)
+                events.log(name, "build_changed", build=build, body=body, now=suited)
             ch = chars[name] = LiveCharacter(conn, settings=settings, kit=kit, progress=progress,
                                              data_dir=data_dir / "minds", society=society, events=events,
                                              think_every=(think_every, think_every), knowledge=knowledge,
-                                             level_phase=level_phase, build=builds.get(name),
+                                             level_phase=level_phase, build=suited,
                                              party=party_of.get(name),
                                              party_members=parties.get(party_of.get(name), ()))
             boxes[name] = IntentBox(data_dir / "intents", ch, events=events)

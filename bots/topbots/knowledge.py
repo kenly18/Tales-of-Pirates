@@ -174,8 +174,14 @@ class GameKnowledge:
                 return False, f"{s.name} needs {name} Lv {lv}"
         return True, "ok"
 
-    def book_usable(self, item_id: int, job: int, level: int, known: dict) -> tuple[bool, str]:
-        """Would AddPlayerSkill teach this book's skill now?"""
+    def book_usable(self, item_id: int, job: int, level: int, known: dict,
+                    follow_advice: bool = True) -> tuple[bool, str]:
+        """Would AddPlayerSkill teach this book's skill now? With follow_advice, also what the
+        book's description recommends (class and level); without it, only what the server
+        checks. Live run 2026-12-11: the Spiritual Bolt book says "Class: Seal Master Level
+        Requirement: Lv 40", but the server (skillinfo jobs 5, 13, 14 from level 10; variable.lua
+        no level limit for book 3208) teaches it to a Herbalist at 10 and the owner's guide wants
+        it then; following the description left every Herbalist without an attack at level 32."""
         b = self.books.get(item_id)
         if b is None:
             return False, "not a skill book"
@@ -187,7 +193,10 @@ class GameKnowledge:
         if not ok:
             return ok, why
         # What the book itself says: a player reads it and follows it, even where the
-        # server would be laxer (most skills have no level demand in skillinfo).
+        # server would be laxer (most skills have no level demand in skillinfo). Not for the
+        # skills the owner's guide orders (follow_advice=False): the guide wins there.
+        if not follow_advice:
+            return True, "ok"
         if b.advised_class is not None and b.advised_class != job:
             return False, f"{b.name} is a {JOBS.get(b.advised_class)} book"
         if level < b.advised_level:

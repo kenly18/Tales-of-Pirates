@@ -86,7 +86,7 @@ class WholeTripRoutes(unittest.TestCase):
         open_map, walled = _maze(self.root), _maze(self.root, gap=False)
         me = SimpleNamespace(x=START[0], y=START[1])
         monster = SimpleNamespace(x=START[0] + 4000, y=START[1])        # behind the wall
-        fake = SimpleNamespace(terrain=walled)
+        fake = SimpleNamespace(terrain=walled, _attack_reach=lambda skill_id=None: 0)
         self.assertIsNone(TopConnection._approach(fake, me, monster))
         fake.terrain = open_map
         near = SimpleNamespace(x=START[0] + 300, y=START[1])

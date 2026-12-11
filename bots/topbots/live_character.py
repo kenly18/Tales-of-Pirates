@@ -27,11 +27,11 @@ import time
 from .adapter_top import POSE_WAVE
 from .live_party import PartyHuntRoute, PartyMember, _dist
 from .career import LEVEL_GOAL, load_career, save_career
-from .class_guides import BUILD_PLANS
+from .class_guides import BUILD_PLANS, SKILL_ORDER
 from .knowledge import JOB_IDS, JOBS
 from .mind import Decision, Intent, Mate, Mind, Situation, SpotView, load_self, save_self
 from .selfcare import SelfCare
-from .live_shopper import LiveFairy, LiveShopper
+from .live_shopper import LiveBooster, LiveFairy, LiveShopper
 from .live_promoter import LivePromoter
 from .live_items import CLASS_QUEST_ITEMS
 from .live_kit import ZERO_SP_FOOD
@@ -205,10 +205,14 @@ class LiveCharacter(PartyMember):
         build_now = lambda: (self.progress.build_name() if getattr(self, "progress", None) is not None  # noqa: E731
                              else None)
         self.shopper = LiveShopper(conn, build=build_now, knowledge=knowledge, career=None, log=log,
-                                   event=self._event)
+                                   event=self._event, progress=lambda: getattr(self, "progress", None))
+        self.selfcare.guide_skills = lambda: {name.casefold() for name, _target, _from
+                                              in SKILL_ORDER.get(build_now() or "", [])}
         self.fairy = LiveFairy(conn, build=build_now, career=None, log=log, event=self._event)
+        self.booster = LiveBooster(conn, log=log, event=self._event)
         self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
         self.next_trash = 0.0
+        self.next_leftover = 0.0
         # The owner's item rules from the Control Room (owner-rules/items.json, re-read live).
         self.owner_rules = OwnerRules(data_dir)
         conn.owner_rules = self.owner_rules
@@ -297,9 +301,10 @@ class LiveCharacter(PartyMember):
     def replace_connection(self, conn) -> None:
         super().replace_connection(conn)
         # The helpers kept the old, closed connection after a reconnect: hand them the new one.
-        for helper in (self.selfcare, self.promoter, self.shopper, self.fairy):
+        for helper in (self.selfcare, self.promoter, self.shopper, self.fairy, self.booster):
             if helper is not None and hasattr(helper, "conn"):
                 helper.conn = conn
+        self.booster.reset()
         conn.owner_rules = self.owner_rules
         if getattr(conn, "item_policy", None) is not None:
             conn.item_policy.owner_rules = self.owner_rules
@@ -539,6 +544,9 @@ class LiveCharacter(PartyMember):
         if self.fairy.step(now, in_fight=self._in_fight() or retreating):
             self.acting_by = "fairy"
             return
+        if self.booster.step(now, hunting=self._at_hunting_ground() and not self._in_fight() and not retreating):
+            self.acting_by = "booster"
+            return
         if self._travel_to_forsaken_city(now):
             self.acting_by = "forsaken city"
             return
@@ -555,6 +563,14 @@ class LiveCharacter(PartyMember):
                    "town": self._do_town, "explore": self._do_explore,
                    "socialize": self._do_socialize}.get(d.activity, self._do_rest)
         handler(now)
+
+    def _at_hunting_ground(self) -> bool:
+        """Hunting and at the spot (an Amplifier of Strive is not spent walking or in town)."""
+        d = self.decision
+        if d is None or d.activity != "hunt" or d.point is None:
+            return False
+        me = self.conn.me()
+        return math.hypot(me.x - d.point[0], me.y - d.point[1]) <= self.s.hunt_radius
 
     def _watch_for_stall(self, now: float) -> None:
         """Live run 2026-12-10: bots stood beside monsters or at a dead end for up to an hour
@@ -612,6 +628,16 @@ class LiveCharacter(PartyMember):
         if busy or not getattr(me, "bag_known", False) or now < self.next_trash:
             return False
         free = me.bag_free()
+        # Owner 2026-12-11: chest items a bot won't use go as soon as they turn up, not only
+        # when the bag is full, so the next newbie chest always has room.
+        leftover = getattr(self.conn, "discard_one_leftover", None)
+        if callable(leftover) and now >= self.next_leftover:
+            ok, name = leftover()
+            if ok:
+                self.next_trash = now + 2.0
+                self._event("trashed", item=name, free=free, why="chest leftover")
+                return True
+            self.next_leftover = now + 30.0           # none in the bag: look again later
         wanted = max(TRASH_AT_FREE, int(getattr(self.conn, "wanted_free_slots", 0) or 0))
         if free > TRASH_AT_FREE and free >= wanted:
             return False
