@@ -139,3 +139,59 @@ class BoltCastersStopSwinging(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PartyBuffs(unittest.TestCase):
+    """Owner 2026-12-11: Clerics and Seal Masters buff their party and themselves."""
+
+    def _cleric(self, known, sp=300):
+        skills = [LiveSkill(sid, name, frozenset({13}), True, True, 1, target, 800, "fn", "buff")
+                  for sid, name, target in ((100, "Spiritual Fire", 5), (256, "Intense Magic", 5),
+                                            (225, "Harden", 5), (106, "Energy Shield", 1),
+                                            (102, "Tornado Swirl", 5))]
+        conn = _Conn(known, sp=sp, max_sp=400, ready=set(known))
+        conn.me_.job = "Cleric"
+        conn.skill_ready = lambda sid: True
+        return conn, _fighter(conn, skills)
+
+    def _cast_all(self, conn, fighter, allies, enemy=None, t=100.0):
+        for _ in range(20):
+            if not fighter.act(enemy, allies, t):
+                break
+        return [(sid, tid) for sid, tid in conn.casts]
+
+    def test_each_buff_goes_to_whoever_it_helps(self):
+        conn, fighter = self._cleric({100: 5, 256: 5, 225: 3})
+        champ = SimpleNamespace(id=21, name="ChampTank1", job="8", hp=900, max_hp=1000, x=100, y=0)
+        voyager = SimpleNamespace(id=22, name="VoyagerSpr1", job="16", hp=900, max_hp=1000, x=100, y=0)
+        casts = set(self._cast_all(conn, fighter, [champ, voyager]))
+        self.assertIn((100, 21), casts)            # Spiritual Fire on the Champion
+        self.assertNotIn((100, 22), casts)         # not on the Voyager (bolts don't use attack)
+        self.assertIn((256, 22), casts)            # Intense Magic on the Voyager
+        self.assertIn((256, None), casts)          # and on the Cleric herself
+        self.assertNotIn((256, 21), casts)
+        self.assertIn((225, 21), casts)            # Harden on everyone
+        self.assertIn((225, 22), casts)
+
+    def test_energy_shield_is_never_cast(self):
+        conn, fighter = self._cleric({106: 10})
+        monster = SimpleNamespace(id=7, name="Snail", hp=50, max_hp=100, x=300, y=0)
+        self._cast_all(conn, fighter, [], enemy=monster)
+        self.assertNotIn(106, [sid for sid, _t in conn.casts])
+
+    def test_a_buff_is_recast_only_when_it_is_running_out(self):
+        conn, fighter = self._cleric({225: 3})       # Harden: 180 s
+        champ = SimpleNamespace(id=21, name="ChampTank1", job="8", hp=900, max_hp=1000, x=100, y=0)
+        self._cast_all(conn, fighter, [champ], t=100.0)
+        n = len(conn.casts)
+        self._cast_all(conn, fighter, [champ], t=200.0)
+        self.assertEqual(len(conn.casts), n)                       # still on
+        self._cast_all(conn, fighter, [champ], t=100.0 + 0.86 * 180)
+        self.assertGreater(len(conn.casts), n)                     # refreshed before it ends
+
+    def test_short_buffs_wait_for_a_fight(self):
+        conn, fighter = self._cleric({102: 3})       # Tornado Swirl: 42 s
+        champ = SimpleNamespace(id=21, name="ChampTank1", job="8", hp=900, max_hp=1000, x=100, y=0)
+        self.assertEqual(self._cast_all(conn, fighter, [champ]), [])
+        monster = SimpleNamespace(id=7, name="Snail", hp=50, max_hp=100, x=300, y=0)
+        self.assertIn((102, 21), self._cast_all(conn, fighter, [champ], enemy=monster))

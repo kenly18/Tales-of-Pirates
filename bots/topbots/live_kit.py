@@ -45,6 +45,41 @@ FOOD_SP_FLOOR = 10.0
 # (Explorer, Voyager); both reach 800.
 BOLTS = (99, 214)
 
+# Owner 2026-12-11: Clerics and Seal Masters buff their party and themselves. Who each buff
+# helps, from the server's state scripts (skilleffect.lua State_*_Add / the bolt formulas):
+WEAPON_BUFFS = {100, 101, 102}   # Spiritual Fire +attack, Tempest Boost +attack/move speed, Tornado Swirl +crit
+CASTER_BUFFS = {256}             # Intense Magic: raises Spiritual / Lightning Bolt damage (Cuihua_Mofa)
+NEVER_BUFFS = {106}              # Energy Shield: never expires (a recast toggles it) and damage drains SP,
+                                 # and at 0 SP no vial works
+FIGHT_ONLY_BUFFS = {255}         # Crystalline Blessing: lasts 10-28 s, not worth casting before a fight
+CASTER_JOBS = {"Explorer", "Herbalist", "Cleric", "Seal Master", "Voyager"}
+# Seconds each buff lasts at skill level lv (the skills' statetime in skilleffect.lua).
+BUFF_SECONDS = {100: lambda lv: 180 + 18 * lv, 101: lambda lv: 180 + 18 * lv, 102: lambda lv: 33 + 3 * lv,
+                103: lambda lv: 33 + 3 * lv, 225: lambda lv: 180, 255: lambda lv: 8 + 2 * lv,
+                256: lambda lv: 90 + 90 * lv}
+PREBUFF_MIN_SECONDS = 120        # out of a fight, only buffs that last at least this long
+
+
+def _job_name(job) -> str:
+    """Party members carry the job number as text ("13"); the character itself, the name."""
+    from .live_items import JOB_NAMES
+    text = str(job or "").strip()
+    return JOB_NAMES.get(int(text), text) if text.isdigit() else text
+
+
+def buff_fits(skill_id: int, job) -> bool:
+    """Whether a buff helps a character of this job (unknown job: yes)."""
+    if skill_id in NEVER_BUFFS:
+        return False
+    name = _job_name(job)
+    if not name:
+        return True
+    if skill_id in WEAPON_BUFFS:
+        return name not in CASTER_JOBS
+    if skill_id in CASTER_BUFFS:
+        return name in CASTER_JOBS
+    return True
+
 @dataclass(frozen=True)
 class Restore:
     item_id: int
@@ -345,6 +380,32 @@ class LiveFighter:
         return False
 
     # ---- skills ----
+    def _buff_every(self, skill_id: int) -> float:
+        lv = getattr(self.conn, "skill_levels", lambda: {})().get(skill_id, 1) or 1
+        seconds = BUFF_SECONDS.get(skill_id)
+        return 0.85 * seconds(lv) if seconds else self.s.buff_every
+
+    def _buff(self, me, friends, now: float, sp_pct: float, reserve: float, fighting: bool) -> str | None:
+        c, st = self.conn, self.state
+        for skill in self.my_skills("buff"):
+            if skill.id in NEVER_BUFFS:
+                continue
+            every = self._buff_every(skill.id)
+            if not fighting and (skill.id in FIGHT_ONLY_BUFFS or every < 0.85 * PREBUFF_MIN_SECONDS):
+                continue
+            targets = [me] if skill.target == TARGET_SELF else friends
+            for a in targets:
+                if getattr(a, "hp", 1) <= 0 or not buff_fits(skill.id, getattr(a, "job", "")):
+                    continue
+                if now - st.buffed.get((skill.id, a.id), -1e9) < every:
+                    continue
+                if a is not me and math.hypot(a.x - me.x, a.y - me.y) > skill.reach + 50:
+                    continue
+                if sp_pct > reserve and c.skill_ready(skill.id) and self._cast(skill, None if a is me else a.id):
+                    st.buffed[(skill.id, a.id)] = now
+                    return f"buff {a.name} with {skill.name}"
+        return None
+
     SKILL_BENCH = 600.0      # a skill the server refuses is left alone this long
 
     def _cast(self, skill: LiveSkill, target_id: int | None) -> bool:
@@ -386,20 +447,12 @@ class LiveFighter:
                     continue
                 if c.skill_ready(skill.id) and self._cast(skill, None if a is me else a.id):
                     return f"heal {a.name} with {skill.name}"
-        if enemy is None:
-            return None
         reserve = max(self.s.sp_reserve_pct if healer else 0.0, FOOD_SP_FLOOR)
-        # 2. buffs, in a fight, on me or a friend, not too often
-        for skill in self.my_skills("buff"):
-            targets = [me] if skill.target == TARGET_SELF else friends
-            for a in targets:
-                if now - st.buffed.get((skill.id, a.id), -1e9) < self.s.buff_every:
-                    continue
-                if a is not me and math.hypot(a.x - me.x, a.y - me.y) > skill.reach + 50:
-                    continue
-                if sp_pct > reserve and c.skill_ready(skill.id) and self._cast(skill, None if a is me else a.id):
-                    st.buffed[(skill.id, a.id)] = now
-                    return f"buff {a.name} with {skill.name}"
+        # 2. buffs on me and the party, each on whoever it helps, recast just before it runs
+        #    out. Out of a fight only the long ones (a pre-buff before the next pull).
+        done = self._buff(me, friends, now, sp_pct, reserve, fighting=enemy is not None)
+        if done or enemy is None:
+            return done
         # 3. one debuff per enemy
         for skill in self.my_skills("debuff"):
             if (skill.id, enemy.id) in st.debuffed:

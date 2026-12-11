@@ -74,6 +74,22 @@ One PKO guide starts DW at Lv50+: DW1 lists snow-doll enemies around Lv50–57 a
 
 Treat CA as an optional high-risk PvP/reward activity, not a normal leveling camp. A PKO variant describes free-for-all play, solo-entry requirements, five-minute waves, chests and class phantoms, with rewards affected by survivors. Entry conditions, schedule, rewards, and map behavior differ across servers. Bots must not propose entering without explicit owner direction and confirmed Go-Live rules. See [PKO Chaos Argent guide](https://piratekings.online/guide/chaos-argent.3476/).
 
+## Gear shops (owner, 2026-12-11)
+
+The owner named the class-gear vendors; the scripts, positions and stock below were read from the Go-Live server's own NPC lists, `NpcScript01.lua` and `ItemInfo.txt`. Stock levels run Lv1 to Lv55–60 in steps of 5. Positions are server units (x,y).
+
+| Vendor | Map, position | Script | Sells | Items |
+|---|---|---|---|---|
+| Tailor - Granny Nila | Argent (garner), 226781,270475 | `BT_NpcSale001` | Swordsman, Champion and Crusader armor, gloves and boots, Lv10–60 | 39 |
+| Tailor - Bebe | Argent (garner), 226531,270475 | `r_talk222` | Explorer and Voyager armor, gloves and boots, Lv10–55 | 60 |
+| Blacksmith - Goldie | Argent (garner), 219312,270612 | `r_trade01` | Swords for Swordsman, Champion and Crusader, and Explorer/Voyager weapons, Lv1–55 | 78 |
+| Blacksmith - Bash | Lower Icicle Castle (darkblue), 134423,52988 | `r_talk73` | Bows and guns for Hunter and Sharpshooter, Lv1–55 | 28 |
+| Tailor - Hannah | Lower Icicle Castle (darkblue), 134926,53992 | `r_talk83` | Hunter and Sharpshooter armor, gloves and boots, Lv10–55 | 30 |
+
+Herbalist, Cleric and Seal Master gear is not sold by any of these. It is in Shaitan City (magicsea): Tailor - Moya (`r_talk50`, 89463,360213; 84 robes, gloves and boots) and Blacksmith - Smithy (`r_talk53`, 90260,349526; 42 staves). Blacksmith - Wu Xin in Icicle (`b_talk1`) has 6 higher staves.
+
+The bots do not buy gear yet; this table is what a gear shopper will use.
+
 ## Sources and confidence
 
 - **Class/stat foundations:** Pirate King Online [stats](https://piratekings.online/guide/stats.3725/), [class advancement](https://piratekings.online/guide/class-advancement.3468/), and the linked class guides above. Good for broad role descriptions; specific builds remain opinionated.
