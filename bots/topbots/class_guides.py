@@ -6,6 +6,7 @@ stat is already there) and the order in which skill points are spent. A first cl
 second class it is heading for. Where the guide offers a choice the owner picked:
   Champion  - mixed by bot: bold characters take full STR, careful ones the CON tank build
   Seal Master - the battle build (SPR first, the rest CON)
+  Voyager   - mixed by bot: bold characters full SPR, careful ones full CON
 Skills are learned from books bought in shops; a skill that is not learned yet is skipped and
 its points go to the next skill in the order that is (or are kept when none is).
 """
@@ -14,7 +15,6 @@ from __future__ import annotations
 # ---------------------------------------------------------------- stat points
 # Stat names here: str, acc, agi, con, spr (the client's Str, Acc, Agi, Con, Spr).
 
-VOYAGER_SPR_FIRST = 46     # "SPR until 46 base SPR (kills monsters up to 41 quickly), then CON"
 
 
 def stat_weights(build: str, level: int, base: dict[str, int]) -> dict[str, float]:
@@ -33,8 +33,10 @@ def stat_weights(build: str, level: int, base: dict[str, int]) -> dict[str, floa
         return {"spr": 1}                                          # pure SPR
     if build == "Seal Master":
         return {"spr": 4, "con": 1}                                # battle: SPR first, the rest CON
-    if build == "Voyager":
-        return {"spr": 1} if base.get("spr", 5) < VOYAGER_SPR_FIRST else {"con": 1}
+    if build == "Voyager (SPR)":
+        return {"spr": 1}                                          # owner: mixed by bot, full SPR
+    if build == "Voyager (CON)":
+        return {"con": 1}                                          # or full CON
     return {"con": 1}
 
 
@@ -42,7 +44,7 @@ def stat_weights(build: str, level: int, base: dict[str, int]) -> dict[str, floa
 BUILD_STATS = {
     "Champion (damage)": {"str"}, "Champion (tank)": {"con", "str"}, "Crusader": {"agi", "str"},
     "Sharpshooter": {"acc"}, "Cleric": {"spr"}, "Seal Master": {"spr", "con"},
-    "Voyager": {"spr", "con"},
+    "Voyager (SPR)": {"spr"}, "Voyager (CON)": {"con"},
 }
 
 STAT_SUMMARY = {
@@ -52,7 +54,8 @@ STAT_SUMMARY = {
     "Sharpshooter": "full ACC",
     "Cleric": "pure SPR",
     "Seal Master": "SPR first, the rest CON (battle build)",
-    "Voyager": f"SPR until {VOYAGER_SPR_FIRST}, then CON",
+    "Voyager (SPR)": "full SPR",
+    "Voyager (CON)": "full CON",
 }
 
 # ---------------------------------------------------------------- skill points
@@ -96,12 +99,13 @@ SKILL_ORDER: dict[str, list[tuple[str, int, int]]] = {
         ("Divine Grace", 2, 40), ("True Sight", 3, 40), ("Cursed Fire", 4, 40),
         ("Shadow Insignia", 3, 40), ("Seal of Elder", 10, 40), ("Abyss Mire", 10, 40),
     ],
-    "Voyager": [
+    "Voyager (SPR)": [
         ("Diligence", 10, 10), ("Lightning Bolt", 10, 10), ("Current", 1, 10),
         ("Conch Armor", 5, 10),
         ("Conch Ray", 10, 40), ("Tornado", 10, 40),   # Tornado: worth it for Forsaken City
     ],
 }
+SKILL_ORDER["Voyager (CON)"] = SKILL_ORDER["Voyager (SPR)"]
 
 SECOND_CLASSES = {"Swordsman": ("Champion", "Crusader"), "Hunter": ("Sharpshooter",),
                   "Herbalist": ("Cleric", "Seal Master"), "Explorer": ("Voyager",)}
@@ -124,4 +128,6 @@ def build_for(job: str, planned_first: str | None, planned_second: str | None,
         job = planned_second if planned_second in seconds else seconds[0]
     if job == "Champion":
         return "Champion (damage)" if bold else "Champion (tank)"
+    if job == "Voyager":
+        return "Voyager (SPR)" if bold else "Voyager (CON)"
     return job

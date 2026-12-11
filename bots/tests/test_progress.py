@@ -133,8 +133,7 @@ class OwnerGuides(unittest.TestCase):
 
     def test_stat_points_follow_the_guide_for_each_class(self):
         cases = [("Sharpshooter", {}, 30, {"dex"}), ("Cleric", {}, 30, {"sta"}),
-                 ("Crusader", {}, 30, {"agi", "str"}), ("Voyager", {"sta": 20}, 30, {"sta"}),
-                 ("Voyager", {"sta": 46}, 30, {"con"})]
+                 ("Crusader", {}, 30, {"agi", "str"}), ("Seal Master", {}, 30, {"sta", "con"})]
         for job, stats, level, expect in cases:
             c = FakeConn(job=job, level=level, ap=5)
             c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5, **stats}
@@ -150,6 +149,15 @@ class OwnerGuides(unittest.TestCase):
         self.assertEqual(p.plan_points(4), {"con": 4})              # tank: all CON from 40
         c._me.level = 30
         self.assertEqual(p.plan_points(4), {"con": 3, "str": 1})    # 3 CON : 1 STR before 40
+
+    def test_voyagers_are_full_spr_or_full_con_by_personality(self):
+        c = FakeConn(job="Explorer", level=20, ap=5)
+        c._me.stats = {"str": 5, "dex": 5, "agi": 5, "con": 5, "sta": 5}
+        p = LiveProgress(c, fast())
+        p.bold = True
+        self.assertEqual(p.plan_points(5), {"sta": 5})
+        p.bold = False
+        self.assertEqual(p.plan_points(5), {"con": 5})
 
     def test_a_newbie_spends_on_the_class_it_is_heading_for(self):
         c = FakeConn(job="Newbie", job_id=0, level=8, ap=6)

@@ -316,8 +316,9 @@ def stat_build(state: dict) -> tuple[str | None, str]:
     name = state.get("build") or build_for(str(state.get("job") or ""), career.get("class"),
                                            career.get("then"), True)
     if name == "Champion (damage)" and not state.get("build"):
-        name = "Champion"
-        return name, "full STR or the CON tank build, depending on the bot"
+        return "Champion", "full STR or the CON tank build, depending on the bot"
+    if name == "Voyager (SPR)" and not state.get("build"):
+        return "Voyager", "full SPR or full CON, depending on the bot"
     return name, STAT_SUMMARY.get(name or "", "")
 
 
