@@ -47,6 +47,7 @@ from topbots.manager import (HEARTBEAT_EVERY, EventLog, IntentBox, LlamaPlanner,
                              write_supervisor_lease)
 
 SAVE_EVERY = 300
+SAVES_PER_ROUND = 3
 
 
 def load_world(path: Path) -> dict:
@@ -408,6 +409,7 @@ def main() -> int:
     next_beat = time.monotonic() + HEARTBEAT_EVERY
     timing = RunnerTiming()
     round_no = 0
+    to_save: list[str] = []
     errors_logged: dict[str, int] = {}
     try:
         while stop_at is None or time.monotonic() < stop_at:
@@ -560,10 +562,15 @@ def main() -> int:
                     print(f"  runner is slow: a round takes {report['round_p50']:.1f}s "
                           f"(p95 {report['round_p95']:.1f}s); {report['phases_ms']}, "
                           f"{report['packets_per_s']:.0f} packets/s")
-            if now - last_save >= SAVE_EVERY:
+            # Minds are saved a few a round, not all at once (50 files took ~0.4 s on the PC,
+            # every bot waiting meanwhile).
+            if not to_save and now - last_save >= SAVE_EVERY:
                 last_save = now
-                for name in online:
+                to_save = sorted(online)
+            for name in to_save[:SAVES_PER_ROUND]:
+                if name in online:
                     chars[name].save()
+            del to_save[:SAVES_PER_ROUND]
             if online and now - last_report >= 30:
                 last_report = now
                 for name in sorted(online):

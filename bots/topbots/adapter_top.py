@@ -1499,7 +1499,7 @@ class TopConnection:
         self._send(CM_BEGIN_ACTION, payload)
         self._acting = True
         if action in (ACTION_MOVE, ACTION_SKILL):
-            self.orders_sent += 1
+            self.orders_sent = getattr(self, "orders_sent", 0) + 1
 
     def swinging_at(self, target_id: int, within: float = 4.0) -> bool:
         """True while the server keeps reporting my attacks on this target (an attack
