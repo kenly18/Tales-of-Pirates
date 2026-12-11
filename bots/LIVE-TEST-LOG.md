@@ -3,6 +3,41 @@
 Each entry: what happened, the evidence, the cause in the pinned source, and the fix.
 Newest first. (Started 2026-11-29 by Claude.)
 
+## 2026-12-11 16:06–17:17 (PC time) — 50 bots: the runner froze for 10–70 s, levelling stopped (Claude)
+
+- **Seen (runner_timing, bot logs):**
+  - rounds normally 0.07–0.1 s, but many minutes with single rounds of 10–70 s;
+  - every long silence in the bot logs ends with a `no_route` or a route-heavy re-plan, e.g. three
+    20–24 s silences ending in `no_route` to a Vicious Baby Squid spot 210,000 units away;
+  - 1,274 `stalled`, 4,339 `party_plan` (almost all "no way there"), 20 `stuck`;
+  - after 16:30 most of the new characters gained 0–1 level, the Lv33–36 party none.
+- **Causes:**
+  1. Whole-trip routes were searched cell by cell (A* over 50-unit cells of the 8192 x 8192
+     Garner) on the runner's one thread: 1–4 s on a fast machine for trips round the hills west
+     of Argent, about 8x that on the PC beside the game servers. A trip with no way at all
+     (a shore no walk reaches) spent the whole 400,000-step budget first. Every bot waited.
+  2. Bots queued behind the route gate stood still; the 30 s stall check took that for a dead
+     end, struck the spot off for 10 minutes and the party re-voted, which needed new routes
+     for five members: a loop. Runner pauses themselves also counted as "no progress".
+  3. The new characters' Tier 1 Promotion Manual: the server refused every deletion, the bots
+     asked again every 2.5 s (346 times). Fairy steps the server refused were asked every minute.
+- **Fixes (branch `claude/runner-speed`):**
+  - `terrain`: the map's walkable cells as stretches per block row (~141,000 on Garner, built in
+    ~0.5 s once per map), joined into walkable regions. A trip to another region is "no way"
+    at once; routes are searched over stretches: on 368 random spot pairs of Garner 100% found,
+    p50 9 ms, p99 89 ms, max 115 ms (cell search: p50 174 ms, p99 3.8 s, 5% not found).
+  - spots in another region are left out of the bots' choices; the stall check strikes a spot off
+    only when the map shows no way; waiting for a route and runner pauses are not "no progress".
+  - deletions and fairy steps are checked; a refusal waits 1, 2, 4 ... 30 minutes and the
+    server's reason is logged (`trash_refused`, `fairy_refused` with `reason`).
+  - runner_timing now names the slowest bots and tick and counts route searches; state files
+    are written on a thread of their own; minds are saved a few per round; the bot order turns
+    each round.
+- **Still open:** bots that sent move orders every 3 s without moving for 30 s. The `stalled`
+  event now carries `orders` (sent since the last progress) and `server_quiet` (seconds since
+  the server last showed the bot moving or swinging), and refused moves are logged, so the next
+  run shows whether the server answers those orders.
+
 ## 2026-11-30 22:26–22:37 (PC time) — orders mode, one character: **stand-in, not AI-bot** (Claude)
 
 - **Setup:**
