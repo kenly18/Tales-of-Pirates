@@ -96,6 +96,8 @@ The solo check passed. Still verify: (1) when a party member lands the final hit
 - `patches/007-argent-walkability-and-vendor-spacing.patch`: clears the 33 blocked cells left by the furniture and spaces the five vendors, with short callback names.
 - `patches/008-start-all-map-servers.patch` and `start-local.ps1`: enables the four GameServer map groups and starts them with safe local configs.
 - `patches/009-gm-boots-correct-mspd-field.patch`: moves ID 9000's +1500,1500 into the actual MSPD field in server and client ItemInfo.
+- `patches/016-shaitan-langa-percent-crash.patch`: GameServer01 (Shaitan City and jialebi) crashed at every start because Langa's text "100% success" reached the server's log as a printf format; the text now says "100 percent". Keep `%` out of NPC and quest text.
+- `patches/017-argent-gear-vendors.patch`: Argent copies of the Icicle and Shaitan gear sellers (Blacksmith Bash, Blacksmith Smithy, Tailor Hannah, Tailor Moya) with the same stock, shop only; the originals and their quests stay in Icicle and Shaitan.
 - `setup/`: the Visual Studio component configuration, safe config/SQL templates, source-security review, and original executable hash list. It contains no live credentials.
 - `STATUS.md`: current runtime and verification state.
 
