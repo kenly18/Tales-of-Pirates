@@ -136,7 +136,9 @@ ACTION_SKILL_SRC = 3
 ACTION_SKILL_TAR = 4      # someone was hit: carries the target's new HP (CFightAble::NotiSkillTarToEyeshot)
 ACTION_KITBAG = 6        # EActionType in CompCommand.h
 ACTION_ITEM_PICK = 8
+ACTION_ITEM_UNFIX = 10       # EActionType: take a worn item off (Cmd_UnfixItem)
 ACTION_ITEM_USE = 11
+BOTH_HAND_MARK = 9999        # enumEQUIP_BOTH_HAND: the other hand of a two-handed weapon
 ACTION_ITEM_DELETE = 13        # EActionType: delete one item stack from the bag
 ACTION_ITEM_FAILED = 15
 ACTION_LEAN = 16
@@ -488,6 +490,8 @@ def _read_actor_base(r: _Reader) -> dict:
         r.u16()  # hair
         worn: dict[int, int] = {}
         actor["equipment"] = worn                   # enumEQUIP_* slot -> item ID
+        worn_attrs: dict[int, dict[int, int]] = {}
+        actor["equipment_attrs"] = worn_attrs       # slot -> the item's own rolled stats
         for slot in range(34):
             item_id = r.u16()
             r.u32()  # DB ID
@@ -516,9 +520,7 @@ def _read_actor_base(r: _Reader) -> dict:
                 r.u32()  # forge parameter
                 r.u32()  # instance ID
                 if r.u8():
-                    for _ in range(INSTANCE_ATTR_COUNT):
-                        r.u16()
-                        r.u16()
+                    worn_attrs[slot] = _read_inst_attrs(r)
     r.u8()  # PK state
     for _ in range(4):
         if r.u16():
@@ -585,7 +587,22 @@ class LiveMe(Me):
         return self.used_slots
 
 
-def _read_kitbag(r: _Reader, table: ItemTable) -> tuple[int, int | None, dict[int, tuple[int, int]]]:
+def _read_inst_attrs(r: _Reader) -> dict[int, int]:
+    """An item's own stats (SItemGrid::sInstAttr): five (ITEMATTR id, value) pairs, id 0 ends.
+    Values are signed shorts: a chest roll can give a negative stat."""
+    out: dict[int, int] = {}
+    ended = False
+    for _ in range(INSTANCE_ATTR_COUNT):
+        attr, value = r.u16(), r.u16()
+        if attr == 0:
+            ended = True
+        if not ended:
+            out[attr] = value - 0x10000 if value >= 0x8000 else value
+    return out
+
+
+def _read_kitbag(r: _Reader, table: ItemTable, attrs_out: dict | None = None
+                 ) -> tuple[int, int | None, dict[int, tuple[int, int]]]:
     """Read one kitbag packet (ReadChaKitbagPacket / CCharacter::WriteKitbag).
 
     Returns (sync type, capacity or None, {grid: (item ID, count)}); an item ID of 0
@@ -616,9 +633,9 @@ def _read_kitbag(r: _Reader, table: ItemTable) -> tuple[int, int | None, dict[in
         if boat:
             r.u32()                             # the ship's world ID
         r.u32(); r.u32()                        # forge parameter, instance ID
-        if r.u8():
-            for _ in range(INSTANCE_ATTR_COUNT):
-                r.u16(); r.u16()
+        attrs = _read_inst_attrs(r) if r.u8() else {}
+        if attrs_out is not None:
+            attrs_out[grid] = attrs
         grids[grid] = (item_id, count)
     raise ProtocolError("kitbag packet has no end marker")
 
@@ -706,6 +723,9 @@ class TopConnection:
         self._acting = False
         self._my_last_swing: tuple[float, int | None] = (-1e9, None)
         self._bag: dict[int, tuple[int, int]] = {}   # grid -> (item ID, count)
+        self._bag_attrs: dict[int, dict[int, int]] = {}   # grid -> the item's own rolled stats
+        self._worn_attrs: dict[int, dict[int, int]] = {}  # slot -> the worn item's rolled stats
+        self._pending_unequip = None                      # (item ID, slot, count before, time)
         self._bag_capacity = 0
         self._bag_known = False
         self.bag_events: list[tuple[float, int, int]] = []   # (time, item ID, +/- count)
@@ -979,7 +999,9 @@ class TopConnection:
         self._self_actor = actor
         self._facing = int(actor.get("angle", 0)) % 360
         self._equipped = dict(actor.get("equipment", {}))
+        self._worn_attrs = {k: dict(v) for k, v in actor.get("equipment_attrs", {}).items()}
         self._pending_equip = None
+        self._pending_unequip = None
         if len(self.items):
             try:
                 self._apply_kitbag(r, announce=False)
@@ -1343,14 +1365,18 @@ class TopConnection:
         for item_id, count in self._bag.values():
             if item_id:
                 before[item_id] = before.get(item_id, 0) + count
-        sync, capacity, grids = _read_kitbag(r, self.items)
+        attrs: dict[int, dict[int, int]] = {}
+        sync, capacity, grids = _read_kitbag(r, self.items, attrs)
         if capacity is not None:
             self._bag, self._bag_capacity = {}, capacity
+            self._bag_attrs = {}
         for grid, entry in grids.items():
             if entry[0]:
                 self._bag[grid] = entry
+                self._bag_attrs[grid] = attrs.get(grid, {})
             else:
                 self._bag.pop(grid, None)
+                self._bag_attrs.pop(grid, None)
         self._bag_known = True
         if announce:
             after: dict[int, int] = {}
@@ -1876,18 +1902,57 @@ class TopConnection:
     def equipped(self) -> dict[int, int]:
         """Worn items (slot -> item ID): from the login look packet, then updated when an
         equip request is confirmed by the item leaving the bag (look-change packets are
-        not parsed: their unchanged-slot encoding doesn't match the client reader)."""
+        not parsed: their unchanged-slot encoding doesn't match the client reader).
+        A two-handed weapon's other hand holds the server's marker 9999 (enumEQUIP_BOTH_HAND)."""
         self.poll()
         pending = self._pending_equip
         if pending is not None:
-            item_id, slot, before, sent = pending
+            item_id, slot, before, sent = pending[:4]
+            attrs = pending[4] if len(pending) > 4 else {}
             now_count = sum(n for i, n in self._bag.values() if i == item_id)
             if now_count < before:
+                rec = self.items.get(item_id) if len(self.items) else None
+                # Cmd_UseEquipItem takes off whatever held the slot, and a two-handed item
+                # also frees its other hand; a two-handed item in the way is taken off too.
+                for other, held in list(self._equipped.items()):
+                    held_rec = self.items.get(held) if len(self.items) else None
+                    two_handed = held == BOTH_HAND_MARK or (held_rec is not None and slot in held_rec.need)
+                    if other in ((rec.need if rec is not None else ()) or ()) or (
+                            two_handed and other in (6, 9) and slot in (6, 9)):
+                        self._equipped.pop(other, None)
+                        self._worn_attrs.pop(other, None)
                 self._equipped[slot] = item_id
+                self._worn_attrs[slot] = dict(attrs)
+                if rec is not None:
+                    for other in rec.need:
+                        if other != slot:
+                            self._equipped[other] = BOTH_HAND_MARK
                 self._pending_equip = None
             elif self.now() - sent > 5:
                 self._pending_equip = None        # refused (wrong job, state...): nothing changed
+        un = self._pending_unequip
+        if un is not None:
+            item_id, slot, before, sent = un
+            if sum(n for i, n in self._bag.values() if i == item_id) > before:
+                self._equipped.pop(slot, None)
+                self._worn_attrs.pop(slot, None)
+                for other, held in list(self._equipped.items()):
+                    if held == BOTH_HAND_MARK and other in (6, 9):
+                        self._equipped.pop(other, None)
+                self._pending_unequip = None
+            elif self.now() - sent > 5:
+                self._pending_unequip = None
         return dict(self._equipped)
+
+    def worn_attrs(self) -> dict[int, dict[int, int]]:
+        """The rolled stats of each worn item (slot -> {ITEMATTR id: value})."""
+        self.equipped()
+        return {k: dict(v) for k, v in self._worn_attrs.items()}
+
+    def bag_entries(self) -> list[tuple[int, int, int, dict[int, int]]]:
+        """(grid, item ID, count, its rolled stats) for every bag slot in use."""
+        self.poll()
+        return [(g, i, n, dict(self._bag_attrs.get(g, {}))) for g, (i, n) in sorted(self._bag.items()) if i]
 
     def can_wear(self, item_id: int) -> bool:
         item = self.items.get(item_id) if len(self.items) else None
@@ -1909,11 +1974,53 @@ class TopConnection:
         target = next((i for i in held if self.can_wear(i)), None)
         if target is None:
             return False
-        rec = self.items.get(target)
-        before = sum(n for i, n in self._bag.values() if i == target)
-        if not self.use_item(target):             # enumACTION_ITEM_USE equips gear (Cmd_UseEquipItem)
+        grid = next(g for g, (i, n) in sorted(self._bag.items()) if i == target and n > 0)
+        return self.equip_grid(grid)
+
+    def equip_grid(self, grid: int, offhand: bool = False) -> bool:
+        """Equip the item in one bag slot. The server puts it in the first free slot it can
+        go in, or its first slot when all are taken (Cmd_UseEquipItem). offhand sends grid
+        -2, which puts a sword in the left hand (slot 6) even when the right is free."""
+        self.poll()
+        held = self._bag.get(grid)
+        if held is None or held[0] == 0 or held[1] <= 0 or not self.can_wear(held[0]):
             return False
-        self._pending_equip = (target, rec.slots[0] if rec.slots else -1, before, self.now())
+        item_id = held[0]
+        rec = self.items.get(item_id)
+        slots = tuple(x for x in (rec.slots if rec else ()) if x >= 0)
+        if offhand and (rec is None or rec.type != 1 or 6 not in slots):
+            return False
+        before = sum(n for i, n in self._bag.values() if i == item_id)
+        me = self.me()
+        target = -2 if offhand else -1
+        payload = (_u32(me.id) + _u32(self._action_id) + bytes((ACTION_ITEM_USE,))
+                   + _u16(grid) + struct.pack(">h", target))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)   # enumACTION_ITEM_USE equips gear (Cmd_UseEquipItem)
+        worn = self._equipped
+        if offhand:
+            slot = 6
+        else:
+            slot = next((x for x in slots if not worn.get(x)), slots[0] if slots else -1)
+        self._pending_equip = (item_id, slot, before, self.now(), dict(self._bag_attrs.get(grid, {})))
+        return True
+
+    def unequip(self, slot: int) -> bool:
+        """Take a worn item off into the bag (enumACTION_ITEM_UNFIX: slot, grid -1 = any).
+        The server refuses when the bag is full."""
+        self.poll()
+        held = self._equipped.get(slot)
+        if not held or held == BOTH_HAND_MARK or not 0 <= slot <= 0xFF:
+            return False
+        if self._bag_capacity and len([1 for i, _n in self._bag.values() if i]) >= self._bag_capacity:
+            return False
+        before = sum(n for i, n in self._bag.values() if i == held)
+        me = self.me()
+        payload = (_u32(me.id) + _u32(self._action_id) + bytes((ACTION_ITEM_UNFIX, slot))
+                   + struct.pack(">h", -1))
+        self._action_id += 1
+        self._send(CM_BEGIN_ACTION, payload)
+        self._pending_unequip = (held, slot, before, self.now())
         return True
 
     FAIRY_SLOT = 16                     # GetEquipItemP(role, 16) in ItemEffect.lua

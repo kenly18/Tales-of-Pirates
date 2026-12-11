@@ -75,8 +75,13 @@ def sellable_material(item) -> bool:
 
 COL_TYPE, COL_TRADE, COL_PICK, COL_DELETE, COL_STACK, COL_PRICE, COL_LEVEL = 10, 16, 17, 19, 20, 22, 24
 # CItemRecord column order (ItemRecord.cpp): price, body types, level, jobs, title, fame,
-# equip slots (szAbleLink). Jobs "-1" means any job.
-COL_BODY, COL_JOBS, COL_SLOTS = 23, 25, 28
+# equip slots (szAbleLink), slots it also takes (szNeedLink). Jobs "-1" means any job.
+COL_BODY, COL_JOBS, COL_SLOTS, COL_NEED = 23, 25, 28, 29
+# Stats (ItemRecord.cpp, the order CItemAttr::Init copies them): columns 31-51 are the
+# percentage bonuses (ITEMATTR_COE_STR = 1 .. COE_COL = 21), 52-73 the flat bonuses as
+# "min,max" (ITEMATTR_VAL_STR = 26 .. VAL_PDEF = 47). An item starts at the minimum
+# (CItemAttr::Init reads [0]); its own rolled values arrive as instance attributes.
+COL_COE_FIRST, COL_COE_LAST, COL_VAL_FIRST, COL_VAL_LAST, COL_LHAND = 31, 51, 52, 73, 74
 
 
 @dataclass(frozen=True)
@@ -93,6 +98,14 @@ class LiveItem:
     jobs: tuple = ()               # job IDs; (-1,) is any job
     slots: tuple = ()              # equipment slots it can go in (enumEQUIP_*)
     deletable: bool = False         # ItemInfo column 19; server permits whole-stack deletion
+    need: tuple = ()               # other slots it occupies (two-handed weapons: 9 and 6)
+    base: tuple = ()               # ((ITEMATTR id, minimum value), ...) for nonzero stats
+    top: tuple = ()                # ((ITEMATTR id, maximum value), ...)
+    lhand: int = 0                 # sLHandValu: 1 when it can be an off-hand weapon
+
+    def base_stats(self) -> dict[int, int]:
+        """The stats every copy starts with (a shop item keeps exactly these)."""
+        return dict(self.base)
 
     def wearable_by(self, job: int, body: int, level: int) -> bool:
         """Mirror of CCharacter::CanEquipItem: body type, then level, then job."""
@@ -141,6 +154,21 @@ def _int(fields: list[str], i: int, default: int = 0) -> int:
         return default
 
 
+def _stat_pairs(fields: list[str], which: int) -> tuple:
+    """((ITEMATTR id, value), ...) from the stat columns; which=0 the minimum, 1 the maximum.
+    A coefficient column holds one number used for both."""
+    out = []
+    for col in range(COL_COE_FIRST, min(COL_VAL_LAST, len(fields) - 1) + 1):
+        parts = _ints(fields, col)
+        if not parts:
+            continue
+        value = parts[min(which, len(parts) - 1)] if col >= COL_VAL_FIRST else parts[0]
+        if value:
+            attr = col - 30 if col <= COL_COE_LAST else col - 26
+            out.append((attr, value))
+    return tuple(out)
+
+
 class ItemTable:
     def __init__(self, items: dict[int, LiveItem] | None = None):
         self.items = items or {}
@@ -164,7 +192,10 @@ class ItemTable:
                 price=_int(fields, COL_PRICE), level=_int(fields, COL_LEVEL),
                 bodies=tuple(b for b in _ints(fields, COL_BODY) if b > 0),
                 jobs=_ints(fields, COL_JOBS), slots=tuple(x for x in _ints(fields, COL_SLOTS) if x >= 0),
-                deletable=_int(fields, COL_DELETE) == 1)
+                deletable=_int(fields, COL_DELETE) == 1,
+                need=tuple(x for x in _ints(fields, COL_NEED) if x >= 0),
+                base=_stat_pairs(fields, 0), top=_stat_pairs(fields, 1),
+                lhand=_int(fields, COL_LHAND))
         return cls(items)
 
     def get(self, item_id: int) -> LiveItem | None:
