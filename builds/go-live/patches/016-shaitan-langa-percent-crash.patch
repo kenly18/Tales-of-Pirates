@@ -1,0 +1,13 @@
+diff --git a/server/GameServer/resource/script/MisScript/NpcScript01.lua b/server/GameServer/resource/script/MisScript/NpcScript01.lua
+index 1b77f87..a9bccfa 100644
+--- a/server/GameServer/resource/script/MisScript/NpcScript01.lua
++++ b/server/GameServer/resource/script/MisScript/NpcScript01.lua
+@@ -8855,7 +8855,7 @@ function e_talk01 ()
+ 	Talk( 8, "Pet Assistant - Langa: To conceive a Fairy of Agility requires: Two Lv20 and above normal pet fairies, 1 Demonic Fruit of Aberrant, 10 Shark Fin, 10 Swamp Wood and some gold.")
+ 	Talk( 9, "Pet Assistant - Langa: To conceive a Fairy of Luck requires:  Two Lv20 and above normal pet fairies, 1 Demonic Fruit of Acidity, 10 Tasty Squid Meat, 10 Skeleton of Sorrow Warrior and some gold")
+ 	Talk( 10, "Pet Assistant - Langa: To conceive a Fairy of Evil requires: Two Lv20 and above normal pet fairies, 1 Demonic Fruit of Mystery, 10 Sparkling Arabic Pearl Fragments, 10 Mud Slice and some gold")
+-	Talk( 11, "Pet Assistant - Langa: Requirements to conceive Mordo Junior, A Mordo fairy who marry another Mordo will give birth to a Mordo Junior at 100% success rate and it has nothing to do with Demonic Fruit. The probability of giving birth to a Mordo Junior when a Mordo and other fairies marry will depend on their level.")
++	Talk( 11, "Pet Assistant - Langa: Requirements to conceive Mordo Junior, A Mordo fairy who marry another Mordo will give birth to a Mordo Junior at 100 percent success rate and it has nothing to do with Demonic Fruit. The probability of giving birth to a Mordo Junior when a Mordo and other fairies marry will depend on their level.")
+ 
+ 	AddNpcMission (5019)
+ 	AddNpcMission (5032)
