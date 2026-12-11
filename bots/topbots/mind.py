@@ -767,9 +767,10 @@ class Mind:
         Live run 2026-12-05: bots turned and walked away at 25-35% HP with cakes in the bag and
         no Old Ticket, kept being hit from behind and died about ten seconds later.
         """
-        # Owner 2026-12-05: with cakes they must not run, they must keep eating. The only time
-        # food cannot help is when there is none, or SP is 0 (ItemMedKit refuses all food then).
-        return sit.potions <= 0 or sit.sp_pct <= 0
+        # Owner 2026-12-11: "I don't think there should be some type of emergency retreat, if
+        # they die it's cause they aren't using the constitution vials". No running at low HP:
+        # drink and fight (live_kit drinks at potion_hp_pct; the shopper keeps vials stocked).
+        return False
 
     def recovery_low(self, sit: Situation) -> float:
         """The lower of HP and SP, where SP counts only when it is nearly empty."""

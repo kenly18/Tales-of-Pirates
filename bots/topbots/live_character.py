@@ -34,7 +34,7 @@ from .selfcare import SelfCare
 from .live_shopper import LiveFairy, LiveShopper
 from .live_promoter import LivePromoter
 from .live_items import CLASS_QUEST_ITEMS
-from .live_kit import SP_HOLY_WATER, ZERO_SP_FOOD
+from .live_kit import ZERO_SP_FOOD
 from .owner_rules import OwnerRules
 
 CAREER_EVERY = 30.0       # seconds between career check-ups
@@ -64,8 +64,6 @@ _PLAN_GATE = [0.0]        # long searches share the runner: the next one waits a
 PARTY_SPREAD = 1200       # a set party's members take monsters within this of the leader
 REGROUP_SLACK = 500       # farther than spread + this from the leader: walk back first
 LEADER_SIGHT = 8000       # beyond this the leader is "elsewhere": follow the party's spot instead
-EMERGENCY_HP = 62.0       # the emergency ticket is decided between 50% (the server's floor) and this
-EMERGENCY_WINDOW = 8.0    # two drinks this close together that did not stop the fall: leave
 QUIET_RADIUS = 1100       # nothing to hunt within this of me = quiet
 FORSAKEN_CITY_MIN_LEVEL = 30
 FORSAKEN_CITY_MAX_LEVEL = 45
@@ -251,7 +249,6 @@ class LiveCharacter(PartyMember):
         self._progress_mark: tuple | None = None
         self._progress_at = now
         self._refusal_logged: dict[str, float] = {}
-        self._sp_for_ticket_at = -1e9
         self.last_tick_at = now
         self.retreat_move_at = -1e9
         self.town_trip_at = -1e9
@@ -526,9 +523,6 @@ class LiveCharacter(PartyMember):
         if self.party_members:
             self._keep_party_together(now)
         self._check_career(now)
-        if self._emergency_ticket(now):
-            self.acting_by = "emergency ticket"
-            return
         if self._self_care(now):
             self.acting_by = "self-care"
             return
@@ -561,41 +555,6 @@ class LiveCharacter(PartyMember):
                    "town": self._do_town, "explore": self._do_explore,
                    "socialize": self._do_socialize}.get(d.activity, self._do_rest)
         handler(now)
-
-    def _emergency_ticket(self, now: float) -> bool:
-        """Owner 2026-12-10: "there should be an emergency ticket thinking". The server refuses a
-        ticket below half HP (ItemEffect.lua Ticket()), so it has to be decided above it: with
-        monsters on me and HP under EMERGENCY_HP, leave when there is no food that works, or when
-        two drinks in EMERGENCY_WINDOW seconds did not stop the fall."""
-        me = self.conn.me()
-        if me.dead or now - self.town_trip_at < 60:
-            return False
-        hp = me.hp_pct()
-        if not 50 <= hp < EMERGENCY_HP or not self._threats(me):
-            return False
-        drank = [t for t in getattr(getattr(self.fighter, "state", None), "drank", []) if now - t <= EMERGENCY_WINDOW]
-        food = self._potions(me)
-        if food > 0 and len(drank) < 2:
-            return False
-        if me.max_sp and me.sp < 0.5 * me.max_sp:
-            # The ticket needs half SP too: a sip of SP Holy Water first (refused only at 0 SP).
-            if me.sp > 0 and (me.bag_ids or {}).get(SP_HOLY_WATER, 0) and now >= self._sp_for_ticket_at:
-                self._sp_for_ticket_at = now + 1.2
-                if self.conn.use_item(SP_HOLY_WATER):
-                    return True
-            return False
-        self.town_trip_at = now
-        if not self.conn.go_to_town():
-            self._event("emergency_ticket_failed", hp=round(hp), food=food, drinks=len(drank))
-            return False
-        self.emergency_return_attempts = 1
-        self.emergency_return_until = now + EMERGENCY_RETURN_RETRY
-        self.emergency_return_position = (me.x, me.y)
-        self.emergency_return_map = str(self.conn.map_name).casefold()
-        self.state.target = None
-        self._event("emergency_ticket", hp=round(hp), food=food, drinks=len(drank))
-        self._line(now, "too many, porting out", "nope, leaving", "brb", every=60)
-        return True
 
     def _watch_for_stall(self, now: float) -> None:
         """Live run 2026-12-10: bots stood beside monsters or at a dead end for up to an hour
