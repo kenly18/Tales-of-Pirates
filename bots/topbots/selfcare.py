@@ -24,6 +24,14 @@ from dataclasses import dataclass
 
 CHECK_AFTER = 6.0          # seconds to see the result of a use
 MAX_TRIES = 2
+# Owner 2026-12-11: "some herbalist are still doing melee and not using bolt ... same for
+# explorers" (Cleric03). A class change gives one skill point and each level one more, and a
+# book costs a point. Books were read in item order, so Vigor or Diligence (from the promotion
+# chest), Heal, Current and Conch Armor came first and the bolt book waited in the bag for up to
+# an hour while the caster fought with its staff or dagger. The bolt (and what it needs first:
+# Lightning Bolt needs Diligence Lv 1) now comes first, and the point is kept for it.
+BOLT_SKILLS = (99, 214)    # Spiritual Bolt, Lightning Bolt (live_kit.BOLTS)
+BOLT_HOLD_MAX = 1800.0     # longest a point waits for a bolt book that isn't in the bag yet
 
 
 @dataclass
@@ -43,6 +51,7 @@ class SelfCare:
         # Skill names (casefolded) the owner's guide orders for this character's build; their
         # books are read by the server's rules, not the description's advice (knowledge.py).
         self.guide_skills = lambda: set()
+        self.guide_order = lambda: []           # the same names in the guide's order
         self.rng = rng or random.Random()
         self.event = event or (lambda kind, **f: None)
         self.pending: _Try | None = None
@@ -51,6 +60,7 @@ class SelfCare:
         self.gave_up: dict[int, str] = {}
         self.waiting: dict[int, str] = {}       # item -> why it can't be used yet
         self.done: list[str] = []               # what it has done, newest last
+        self.bolt_hold_since: float | None = None   # since when a point is kept for the bolt
 
     # ------------------------------------------------------------------
     def choose_item(self, item: int, now: float, busy: bool = False) -> str | None:
@@ -78,6 +88,9 @@ class SelfCare:
             ok, _ = self.k.book_usable(item, job, level, known, follow_advice=not self._in_guide(book))
             if not ok or not self._has_skill_point():
                 return None
+            first = self._bolt_first(job, level, known, now)
+            if first and book.skill_id not in first:
+                return None                         # the point is kept for the bolt
             return self._use("book", item, book.name, bag[item], book.skill_id, now)
         return None
 
@@ -131,11 +144,16 @@ class SelfCare:
         # stayed full. Ask the Ditto errand to sell junk until there is room.
         self._want_room(room)
         wanted = 0
-        for item in sorted(bag):
-            if item in self.gave_up or bag[item] <= 0 or item not in self.k.books:
-                continue
+        first = self._bolt_first(job, level, known, now)
+        books = [item for item in bag
+                 if item not in self.gave_up and bag[item] > 0 and item in self.k.books]
+        for item in sorted(books, key=lambda i: (self._book_rank(self.k.books[i], first), i)):
             book = self.k.books[item]
             ok, why = self.k.book_usable(item, job, level, known, follow_advice=not self._in_guide(book))
+            if ok and first and book.skill_id not in first:
+                bolt = self.k.skills.get(min(first & set(BOLT_SKILLS)))
+                self.waiting[item] = f"keeping the skill point for {getattr(bolt, 'name', 'the bolt')}"
+                continue
             if ok and not self._has_skill_point():
                 # A book costs one skill point (skillinfo "Skill Points Consumption" = 1). Live run
                 # 2026-12-04: 13 characters read books with no points left and were refused each
@@ -148,8 +166,56 @@ class SelfCare:
                 return self._use("book", item, book.name, bag[item], book.skill_id, now)
             if not why.startswith("already know"):
                 self.waiting[item] = why
-        self._reserve(wanted)
+        # Keep a point for a bolt book still to be bought, so no Vigor or Diligence level takes it.
+        self._reserve(max(wanted, 1) if first else wanted)
         return None
+
+    def _guide_names(self) -> set:
+        try:
+            return set(self.guide_skills() or set())
+        except Exception:
+            return set()
+
+    def _bolt_first(self, job, level: int, known: dict, now: float) -> set:
+        """The skills to learn before anything else: the guide's bolt this character can learn
+        now but doesn't know, and the skills it needs first. Empty when there is none, or after
+        BOLT_HOLD_MAX of waiting (a book that can't be had doesn't hold every point forever)."""
+        skills = getattr(self.k, "skills", None) or {}
+        guide = self._guide_names()
+        if any(known.get(b, 0) > 0 for b in BOLT_SKILLS):
+            self.bolt_hold_since = None
+            return set()
+        for sid in BOLT_SKILLS:
+            s = skills.get(sid)
+            if s is None or str(s.name).casefold() not in guide:
+                continue
+            if not s.job_allows(job, 1) or s.level_demand > level:
+                continue
+            if self.bolt_hold_since is None:
+                self.bolt_hold_since = now
+            if now - self.bolt_hold_since > BOLT_HOLD_MAX:
+                return set()
+            out = {sid}
+            for pre, _lv in s.prereqs:
+                if pre < 0:
+                    break
+                if known.get(pre, 0) <= 0:
+                    out.add(pre)
+            return out
+        return set()
+
+    def _book_rank(self, book, first: set) -> int:
+        """Bolt first, then the owner's guide order, then any other book."""
+        if book.skill_id in first:
+            return 0 if book.skill_id not in BOLT_SKILLS else 1   # Diligence before Lightning Bolt
+        skill = self.k.skills.get(book.skill_id)
+        name = str(getattr(skill, "name", "")).casefold()
+        order = getattr(self, "guide_order", None)
+        try:
+            names = list(order()) if callable(order) else []
+        except Exception:
+            names = []
+        return 2 + names.index(name) if name in names else 1000
 
     def _want_room(self, slots: int) -> None:
         try:

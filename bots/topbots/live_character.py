@@ -212,6 +212,8 @@ class LiveCharacter(PartyMember):
                                    event=self._event, progress=lambda: getattr(self, "progress", None))
         self.selfcare.guide_skills = lambda: {name.casefold() for name, _target, _from
                                               in SKILL_ORDER.get(build_now() or "", [])}
+        self.selfcare.guide_order = lambda: [name.casefold() for name, _target, _from
+                                             in SKILL_ORDER.get(build_now() or "", [])]
         self.fairy = LiveFairy(conn, build=build_now, career=None, log=log, event=self._event)
         self.booster = LiveBooster(conn, log=log, event=self._event)
         self.promoter = LivePromoter(conn, lambda: self.career, log=log, event=self._event)
@@ -679,6 +681,12 @@ class LiveCharacter(PartyMember):
         if now - self._refusal_logged.get(reason, -1e9) >= 60:
             self._refusal_logged[reason] = now
             self._event("attack_refused", reason=reason)
+
+    def _skill_benched(self, now: float, reason: str) -> None:
+        """Owner 2026-12-11: a bolt left alone for 10 minutes was silent; now it is in the log."""
+        benched = getattr(getattr(self, "fighter", None), "state", None)
+        skills = sorted(getattr(benched, "benched", {}) or {})
+        self._event("skill_benched", reason=reason, skills=skills)
 
     def _move_refused(self, now: float, reason: str) -> None:
         key = "move: " + reason

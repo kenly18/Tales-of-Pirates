@@ -1371,10 +1371,7 @@ class TopConnection:
         elif command == MC_FAILEDACTION:
             if r.u32() == getattr(self._me, "id", None):
                 action, reason = r.u8(), r.u8()
-                self.action_failures.append((self.now(), action, ACTION_FAILURES.get(reason, f"reason {reason}")))
-                del self.action_failures[:-50]
-                if reason == 1:
-                    self._acting = True        # something is still running: end it before the next
+                self._on_failed_action(action, reason)
         elif command == PC_TEAM_INVITE:
             name = r.string()
             inviter = r.u32()
@@ -1507,6 +1504,22 @@ class TopConnection:
         self.poll()
         when, target = self._my_last_swing
         return target == target_id and self.now() - when <= within
+
+    def _on_failed_action(self, action: int, reason: int) -> None:
+        self.action_failures.append((self.now(), action, ACTION_FAILURES.get(reason, f"reason {reason}")))
+        del self.action_failures[:-50]
+        if reason != 1:
+            return
+        self._acting = True        # something is still running: end it before the next
+        # The end order sent with a cast stops a swing or a walk only at the end of its step
+        # (CAction::End -> DesireFightEnd), so the cast lands while the old action runs and is
+        # refused. It never went out: try it again in a moment, not after its whole cooldown
+        # (owner 2026-12-11: casters standing about between bolts).
+        sid, sent = getattr(self, "_last_cast", (None, -1e9))
+        if action == ACTION_SKILL and sid is not None and self.now() - sent <= 3.0:
+            self._skill_ready_at[sid] = self.now() + 0.6
+            self._last_cast = (None, -1e9)
+            self.casts_refused_busy = getattr(self, "casts_refused_busy", 0) + 1
 
     def stop_action(self) -> None:
         """End the current move or attack (CMD_CM_ENDACTION, no payload)."""
@@ -1651,6 +1664,7 @@ class TopConnection:
         self._begin_action(ACTION_SKILL, bytes((2, 0)) + _sequence(points) + _u32(sid) + _u32(tid) + _u32(handle))
         resume = self._skill_info[sid]["resume"] / 1000
         self._skill_ready_at[sid] = self.now() + max(1.0, resume)
+        self._last_cast = (sid, self.now())
         return True
 
     def team_status(self) -> dict[int, dict]:
