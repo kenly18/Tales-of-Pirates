@@ -131,6 +131,8 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 013 | `013-per-character-item-use-throttle.patch` | deployed | ChatGPT | Scope the 200 ms `Cmd_UseExpendItem` cooldown to each player. Installed from build SHA `F423C1291940FFE2C9035427EBA879F953C5EB53765C0596DF4C0BF0D0092336`; the live bots still report rejected book/chest uses, so this did not yet resolve learning. |
 | 014 | `014-newbie-chest-capacity.patch` | deployed | ChatGPT | Require five free bag slots before opening Newbie Chest 436; deployed to runtime. No successful chest open has yet verified the change. |
 | 015 | `015-jimberry-all-skill-books.patch` | live-tested | ChatGPT | Add the 40 skill books missing from Grocery - Jimberry's shop so Argent has a single seller for all 72 books. Live bots opened his trade and received Vigor; listed prices are unchanged. |
+| 016 | `016-shaitan-langa-percent-crash.patch` | applies | Claude | Replace the percent sign in Langa's Shaitan NPC text that crashes GameServer01. |
+| 017 | `017-argent-gear-vendors.patch` | applies | Claude | Add Argent copies of the Icicle and Shaitan gear sellers. |
 | 018 | `018-bot-starting-200-skill-points.patch` | draft | ChatGPT | New botNN characters begin with 200 unspent TP after first-login initialization; only bot accounts are affected. |
 
 ## Handoff log
