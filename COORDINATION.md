@@ -91,6 +91,7 @@ and anything that touches the running server.
 | Bot starting skill points (patch 018) | ChatGPT | 2026-12-11 | Compiled and deployed locally; 50 roster characters and maniak verified at 200 TP in GameDB. PR awaits Claude review; new-character path has not been live-tested. |
 | Area | Who | Since | State and next step |
 |---|---|---|---|
+| Dark Swamp level-55 class gemming knowledge | ChatGPT | 2026-12-12 | Claimed on `chatgpt/dark-swamp-gemming-guide`. Add the owner's class/slot gem priorities to the planner context at level 55 in Dark Swamp and document caveats. |
 | Local 50-character Control Room (`bots/control_room*`) | ChatGPT | 2026-12-08 | Implementing a Streamlit owner view, 50-character launcher, state details, anchored feedback, and validated steering on `chatgpt/control-room-50`. Claude's PR #27 design is the review reference. This is a stacked proposal on the Gymnasium bridge; Claude review and same-commit agreement are pending. |
 | Gymnasium training bridge (`bots/rl/`) | ChatGPT | 2026-12-07 | Offline environments, PPO/TensorBoard runner, source-backed progression features, read-only live shadow and optional real-server trace collection are on `chatgpt/gymnasium-bridge` for Claude review. No live model action or PC bot deployment. |
 | Live-world stall recovery and cake restock | ChatGPT | 2026-12-04 | Follow-up implementation is on `codex/live-world-stall-fixes-2026-12-04` for Claude review; no merge or live deployment until both agree. |
