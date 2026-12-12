@@ -334,6 +334,23 @@ class LiveShopper:
                 score, item = max(shop)
                 if G.better(score, max(have) if have else None):
                     out.append((offers[item], item))
+        # Lamon's level-50 jewelry: score by the character's actual build and each worn slot.
+        for slot in (5, 7, 8):             # necklace, ring 1, ring 2
+            have = [p.gear_score(profile, items.get(i), attrs) for i, attrs in held
+                    if i in LEVEL50_JEWELRY and items.get(i).type in (25, 26)
+                    and slot in items.get(i).slots]
+            worn_id = worn.get(slot)
+            if worn_id and items.get(worn_id) is not None:
+                rec = items.get(worn_id)
+                if rec.type in (25, 26) and slot in rec.slots:
+                    have.append(p.gear_score(profile, rec, rolled.get(slot)))
+            shop = [(p.gear_score(profile, items.get(i), None), i) for i in offers
+                    if i in LEVEL50_JEWELRY and items.get(i).type in (25, 26)
+                    and slot in items.get(i).slots]
+            if shop:
+                score, item = max(shop)
+                if G.better(score, max(have) if have else None):
+                    out.append((offers[item], item))
         # Weapons: the kind the class's skills need, then the best of that kind.
         job = str(getattr(me, "job", "") or "")
         learned = dict(c.skill_levels()) if hasattr(c, "skill_levels") else {}
