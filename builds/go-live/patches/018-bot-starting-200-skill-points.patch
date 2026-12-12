@@ -1,0 +1,33 @@
+diff --git a/sources/Server/GameServer/src/CharacterCmd.cpp b/sources/Server/GameServer/src/CharacterCmd.cpp
+--- a/sources/Server/GameServer/src/CharacterCmd.cpp
++++ b/sources/Server/GameServer/src/CharacterCmd.cpp
+@@ -49,7 +49,27 @@ bool CCharacter::Cmd_EnterMap(cChar* l_map, Long lMapCopyNO, uLong l_x, uLong l_y, Char chLogin)
+ 	{
+ 		bool	bNewCha = true;
+ 		if (m_CChaAttr.GetAttr(ATTR_LV) == 0)
+-			NewChaInit();
++        {
++            NewChaInit();
++            // Only botNN accounts receive the testing skill-point balance.
++            // Do this after NewChaInit, which resets a new character's attributes.
++            const char* accountName = pCPlayer->GetActName();
++            if (accountName && _strnicmp(accountName, "bot", 3) == 0)
++            {
++                const char* digits = accountName + 3;
++                bool botAccount = *digits != '\0';
++                for (; *digits; ++digits)
++                {
++                    if (*digits < '0' || *digits > '9')
++                    {
++                        botAccount = false;
++                        break;
++                    }
++                }
++                if (botAccount)
++                    setAttr(ATTR_TP, 200);
++            }
++        }
+ 		else
+ 		{
+ 			bNewCha = false;
+
