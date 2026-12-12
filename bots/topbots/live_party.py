@@ -883,6 +883,7 @@ class PartyMember:
             elif (action == ACTION_SKILL and getattr(self, "fighter", None) is not None
                   and self.fighter.skill_refused(now, reason)):
                 self.log(f"{c.me().name}: a skill was refused ({reason}); leaving it for a while")
+                self._skill_benched(now, reason)
             elif action == ACTION_SKILL and st.target is not None and reason in _ATTACK_GIVE_UP:
                 # Live run 2026-12-10: refused attacks were never read, so a bot sent the same
                 # doomed attack every 3 s for half an hour. Leave that monster for a while.
@@ -951,6 +952,9 @@ class PartyMember:
 
     def _move_refused(self, now: float, reason: str) -> None:
         """Hook for a move the server refused (LiveCharacter logs it)."""
+
+    def _skill_benched(self, now: float, reason: str) -> None:
+        """Hook for a skill the server refused and the kit left alone (LiveCharacter logs it)."""
 
     def _attack(self, target, now: float) -> None:
         st = self.state

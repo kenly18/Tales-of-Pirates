@@ -381,3 +381,17 @@ This was a supervised route-choice proof of concept, not evidence that an unatte
 - The running GateServer is the rebuilt one (SHA-256 `04C3DF95…`), which never reads
   `MaxIpLogin`. Its per-packet DoS check (`DDoSProtection = 1`: more than 40 non-action
   commands in 2 s, or over 1 KB/s) is still worth keeping in mind for chatty bots.
+
+## 2026-12-12: casters meleeing instead of bolting (owner: Cleric03, explorers)
+
+- Cause: books were read in item-number order with one skill point per level. Herbalists read
+  Vigor (promotion chest) and Heal before Spiritual Bolt; explorers read Diligence, Current and
+  Conch Armor before Lightning Bolt, and leftover points went into Vigor/Diligence levels. Cleric03
+  bought the bolt book at 01:10 UTC and learned it only at level 12 (about 02:15); until then it
+  hit with its staff. VoyagerCon02 and VoyagerSpr03 still had no Lightning Bolt.
+- Not the cause: Lightning Bolt needs no Thunder Coral on this server (conch column -1,
+  g_IsUseSkill); Spiritual Bolt's staff rule is met (Blessed Staff, Fine Stave are type 9).
+- Fix: the guide's bolt and its prerequisite (Diligence Lv 1) are read before any other book; a
+  point is kept for a bolt book still to be bought (at most 30 min); the character AI can't
+  spend it either. A cast refused as "still busy" is retried in 0.6 s instead of after its
+  cooldown; a benched skill is logged (skill_benched).
