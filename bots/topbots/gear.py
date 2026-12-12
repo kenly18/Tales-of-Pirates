@@ -32,6 +32,7 @@ HREC, SREC, MSPD, PDEF = 43, 44, 45, 47
 SWORD, GREATSWORD, BOW, GUN, DAGGER, STAFF = 1, 2, 3, 4, 7, 9
 MAIN_HAND, OFF_HAND = 9, 6
 ARMOR_SLOTS = (2, 3, 4, 0)          # body, gloves, shoes, head
+ACCESSORY_SLOTS = (5, 7, 8)         # necklace, ring 1, ring 2
 FIREGUN_MASTERY = 78
 DUAL_SWORD_MASTERY = 109
 

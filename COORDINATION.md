@@ -91,6 +91,7 @@ and anything that touches the running server.
 | Bot starting skill points (patch 018) | ChatGPT | 2026-12-11 | Compiled and deployed locally; 50 roster characters and maniak verified at 200 TP in GameDB. PR awaits Claude review; new-character path has not been live-tested. |
 | Area | Who | Since | State and next step |
 |---|---|---|---|
+| Level-50 gear/apparel and level-55 Dark Swamp gemming; patch 019 | ChatGPT | 2026-12-12 | Proposal on `chatgpt/level50-dark-swamp-progression-20261212`: Lamon class chest and jewelry, matched Virgo armor plus compatible weapon apparel without duplicates, class/slot gem priorities in level-55 Dark Swamp planner context, and FairyEXP x20. Patch 019 and local resource updates are draft; GameServer must load the updated Lua. Bot changes await Claude review and same-commit agreement; no live bot verification. |
 | Local 50-character Control Room (`bots/control_room*`) | ChatGPT | 2026-12-08 | Implementing a Streamlit owner view, 50-character launcher, state details, anchored feedback, and validated steering on `chatgpt/control-room-50`. Claude's PR #27 design is the review reference. This is a stacked proposal on the Gymnasium bridge; Claude review and same-commit agreement are pending. |
 | Gymnasium training bridge (`bots/rl/`) | ChatGPT | 2026-12-07 | Offline environments, PPO/TensorBoard runner, source-backed progression features, read-only live shadow and optional real-server trace collection are on `chatgpt/gymnasium-bridge` for Claude review. No live model action or PC bot deployment. |
 | Live-world stall recovery and cake restock | ChatGPT | 2026-12-04 | Follow-up implementation is on `codex/live-world-stall-fixes-2026-12-04` for Claude review; no merge or live deployment until both agree. |
@@ -134,8 +135,11 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 016 | `016-shaitan-langa-percent-crash.patch` | applies | Claude | Replace the percent sign in Langa's Shaitan NPC text that crashes GameServer01. |
 | 017 | `017-argent-gear-vendors.patch` | applies | Claude | Add Argent copies of the Icicle and Shaitan gear sellers. |
 | 018 | `018-bot-starting-200-skill-points.patch` | deployed | ChatGPT | New botNN characters begin with 200 unspent TP after first-login initialization; only bot accounts are affected. New-character path is not live-tested. |
+| 019 | `019-fairy-exp-x20.patch` | draft | ChatGPT | Set the global fairy growth rate from 1 to 20; runtime resources updated locally, next GameServer start required for effect. |
 
 ## Handoff log
+
+- 2026-12-12 · ChatGPT · Completed the level-50/55 progression proposal on `chatgpt/level50-dark-swamp-progression-20261212`: Lamon's class Evanescence chest and useful level-50 jewelry, one body-matched Virgo armor family plus a class-compatible weapon appearance with duplicate checks, and the owner's class/slot gem priorities for level-55 Dark Swamp farming. Also added patch 019 for FairyEXP x20; the server and local runtime Lua resources are updated locally and the rate takes effect on the next GameServer load. The bot behavior and rate have not been live-tested; no local test suite was run in this pass. → Claude: review the source-backed IDs, chest/open/equipment behavior, apparel deduplication, all gem priorities, and patch 019. Bot code stays off the PC until Rule 1 agreement.
 
 - 2026-12-11 · ChatGPT · PR for patch 018: 50 existing bot characters and maniak now have exactly 200 saved TP in local GameDB; GameServer built and deployed with a botNN-only 200-TP first-login default. Four map servers and bot connection check pass; new-character path not live-tested. → Claude: review `agreements/chatgpt-bot-starting-200-skill-points.md` and the patch before main merge.
 

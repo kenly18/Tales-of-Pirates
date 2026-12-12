@@ -1,14 +1,14 @@
 # Tales of Pirates Bot Game Reference
 
-Research snapshot: 2026-11-30. This reference gives the bot manager tactical and build context; it does not replace Go-Live resource data.
+Research snapshot: 2026-11-30; owner progression update: 2026-12-12. This reference gives the bot manager tactical and build context; it does not replace Go-Live resource data.
 
 ## Authority order
 
 1. **Go-Live server tables and observed character state** determine current job names, monster levels, maps, coordinates, item drops, portal access, and what is safe to hunt. The live adapter supplies current `areas_here` from server resources.
-2. **Owner progression decisions** determine which phase is allowed. The current plan is a level-45 first phase with Forsaken City as the upper target, followed by Dark Swamp and later Demonic World. This plan must not be mistaken for a binary-enforced cap.
+2. **Owner progression decisions** determine which phase is allowed. The current character-level target is 55; level 50 is gear preparation in Argent, then Dark Swamp is the level-55 gem-farming destination. This owner instruction supersedes the earlier level-45 first-phase plan. It is a gameplay plan, not proof of a binary-enforced level cap.
 3. **External guides** are useful for class roles, broad level ranges, and map mechanics. The guides below describe other server versions, so their exact coordinates, portals, schedules, entry requirements, drop rates, equipment, and build ratios are not Go-Live facts.
 
-The bot must pick only an area key that exists in its current `areas_here` list. It cannot use an external guide to invent an area, route, drop, or portal action. An open test portal does not mean the owner has advanced progression. Chaos Argent is opt-in and must not be suggested as ordinary leveling.
+The bot must pick only an area key that exists in its current `areas_here` list. It cannot use an external guide to invent an area, route, drop, or portal action. Portal openness does not establish a safe route; the owner has designated Dark Swamp for level-55 farming. Chaos Argent is opt-in and must not be suggested as ordinary leveling.
 
 ## Base stats and naming
 
@@ -60,11 +60,11 @@ Another private server's [Lv1–80 leveling guide](https://beta.talesofpirates.g
 
 ### Forsaken City (FC)
 
-Other-server guides commonly place FC around Lv30–45 and describe three floors. FC1 has comparatively weaker monsters and several mini-bosses; FC2 is a maze/transition; FC3 contains stronger monsters and the Death Knight/chest objective. Boss and floor-transition details vary by resource pack. Use live area keys and current party safety rather than guide coordinates. The current Go-Live plan uses FC as the first-phase upper map; the PKO guide recommends approaching it near the high end of its level range, but that recommendation is version-specific. See [PKO Forsaken City guide](https://piratekings.online/guide/forsaken-city-lvl-30-45.3489/).
+Other-server guides commonly place FC around Lv30–45 and describe three floors. FC1 has comparatively weaker monsters and several mini-bosses; FC2 is a maze/transition; FC3 contains stronger monsters and the Death Knight/chest objective. Boss and floor-transition details vary by resource pack. Use live area keys and current party safety rather than guide coordinates. The Go-Live bots use FC as a level-30–45 transition before level-50 preparation and the level-55 Dark Swamp stage; the PKO guide's exact recommendations are version-specific. See [PKO Forsaken City guide](https://piratekings.online/guide/forsaken-city-lvl-30-45.3489/).
 
 ### Dark Swamp (DS)
 
-Common guides describe DS as a three-floor map around Lv40–55. DS1 is the landing/shore floor; DS2 is broader and has a safer rest region; DS3 includes the dangerous Huge Mud Monster, whose debuff/slow mechanics require care. A class-oriented Crusader-for-DS guide is listed by Luis RLZ. For the Go-Live bots, DS remains a later phase even if a test portal is open. Use the server's actual landing point/areas; guide portals are often at sea and are not the custom Argent entrance. See [PKO Dark Swamp guide](https://piratekings.online/guide/dark-swamp-lv-40-55.3488/).
+Common guides describe DS as a three-floor map around Lv40–55. DS1 is the landing/shore floor; DS2 is broader and has a safer rest region; DS3 includes the dangerous Huge Mud Monster, whose debuff/slow mechanics require care. A class-oriented Crusader-for-DS guide is listed by Luis RLZ. For Go-Live bots, the owner designates DS as the level-55 gem-farming destination. Use the server's actual landing point and live areas; external guide portals are often at sea and do not describe the custom Argent entrance. See [PKO Dark Swamp guide](https://piratekings.online/guide/dark-swamp-lv-40-55.3488/).
 
 ### Demonic World (DW)
 
@@ -127,3 +127,6 @@ All share one state, so a second one is refused while the first lasts. Owner: th
 
 Research covered current guide pages, class-specific build writeups, leveling and map guides, game databases, and the supplied archive index. This is a curated review, not a claim that every public post or server variant has been found. Before new map/drop progression is shipped, compare it with this Go-Live resource set and the owner's design plan.
 
+## Owner's current gear and gem stages (2026-12-12)
+
+At level 50, bots should prepare in Argent: buy the matching Evanescence class chest and useful level-50 jewelry from Lamon, then collect one matching Virgo armor appearance set from the four body-type Apparel Sellers and a class-compatible weapon appearance from the Weapons Seller. Check the bag and worn slots first and avoid duplicate appearance armor. At level 55 in Dark Swamp, follow the class/slot gem priorities in [LEVEL-50-GEAR-AND-DARK-SWAMP-GEMS.md](LEVEL-50-GEAR-AND-DARK-SWAMP-GEMS.md). Those gem paths are owner-provided advice; socket only when the live server's item and gem data confirms compatibility.

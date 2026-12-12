@@ -12,6 +12,7 @@ A short map of bot operations, code, test coverage, and current live evidence. S
 - [AGENCY-PLAN.md](AGENCY-PLAN.md) — per-character local AI, one-second mind, Society, supervisor, and current deployment gap.
 - [ENHANCEMENTS.md](ENHANCEMENTS.md) — researched backlog; claim work by ID in the coordination register.
 - [knowledge/GAME-REFERENCE.md](knowledge/GAME-REFERENCE.md) — cited class, map, leveling, and progression notes sent to each character's planner.
+- [knowledge/LEVEL-50-GEAR-AND-DARK-SWAMP-GEMS.md](knowledge/LEVEL-50-GEAR-AND-DARK-SWAMP-GEMS.md) — owner-directed level-50 Lamon gear and matching apparel, then class-specific gem priorities for level-55 Dark Swamp.
 - [rl/README.md](rl/README.md) — optional offline Gymnasium/PettingZoo training and read-only live policy comparison; trained actions are not live bot actions.
 
 ## Operate the managed world

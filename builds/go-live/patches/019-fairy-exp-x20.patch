@@ -1,0 +1,6 @@
+diff --git a/server/GameServer/resource/script/calculate/variable.lua b/server/GameServer/resource/script/calculate/variable.lua
+--- a/server/GameServer/resource/script/calculate/variable.lua
++++ b/server/GameServer/resource/script/calculate/variable.lua
+@@ -34,1 +34,1 @@
+-Server.Rates.Global.FairyEXP = 1							-- Rate at which a player's fairy grows.
++Server.Rates.Global.FairyEXP = 20							-- Rate at which a player's fairy grows.
