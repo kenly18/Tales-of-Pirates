@@ -52,7 +52,7 @@ MAX_SKILL_LEVEL = 10           # class skills top out at 10 (skillinfo.txt job c
 STAT_RESET_BOOK = 997          # "Book of Stat Reset" (ItemEffect.lua Book_StatReset): all points back
 RESPEC_MISPLACED = 6           # points this far outside the build are worth a reset book
 NEWBIE_FAMILIES = ("Swordsman", "Hunter", "Herbalist", "Explorer")
-GEAR_SLOTS = {0, 2, 3, 4, 6, 9}        # head, body, gloves, shoes, left hand, right hand
+GEAR_SLOTS = {0, 2, 3, 4, 5, 6, 7, 8, 9}  # head, body, gloves, shoes, necklace, hands and rings
 G_WEAPON_KINDS = frozenset({1, 2, 3, 4, 7, 9})   # what a newbie holding nothing may pick up
 
 
@@ -329,7 +329,7 @@ class LiveProgress:
         for item_id in sorted(bag, key=lambda i: getattr(items.get(i), "level", 0)):
             rec = items.get(item_id)
             if (rec is None or rec.kind != "weapon" or item_id in st.bad_weapons or item_id in worn
-                    or not c.can_wear(item_id)):
+                    or not c.can_wear(item_id) or G.is_apparel(rec)):
                 continue
             st.next_weapon_try = now + 8.0
             current = next(iter(i for i in worn if getattr(items.get(i), "kind", "") == "weapon"), None)
@@ -391,12 +391,14 @@ class LiveProgress:
         armed = any(rec is not None and rec.kind == "weapon" for rec in (held(G.MAIN_HAND), held(G.OFF_HAND)))
         for _grid, item_id, _n, _attrs in self._bag_entries():
             rec = items.get(item_id)
-            if rec is None or item_id in self.state.bad_weapons or not c.can_wear(item_id):
+            if rec is None or item_id in self.state.bad_weapons or not c.can_wear(item_id) or G.is_apparel(rec):
                 continue
             if rec.kind == "weapon" and not armed:
                 return True
-            if rec.kind == "armor" and G.main_slot(rec) in GEAR_SLOTS and not worn.get(G.main_slot(rec)):
-                return True
+            if rec.kind == "armor":
+                slots = rec.slots if rec.type in (25, 26) else (G.main_slot(rec),)
+                if any(slot in GEAR_SLOTS and not worn.get(slot) for slot in slots):
+                    return True
         return False
 
     def _gear(self, now: float) -> str | None:
@@ -424,7 +426,7 @@ class LiveProgress:
 
     def _armor(self, now, items, entries, worn, rolled, profile) -> str | None:
         c = self.conn
-        for slot in G.ARMOR_SLOTS:
+        for slot in (*G.ARMOR_SLOTS, *G.ACCESSORY_SLOTS):
             if slot not in GEAR_SLOTS:
                 continue
             cur = items.get(worn.get(slot, 0)) if worn.get(slot) else None
@@ -432,7 +434,10 @@ class LiveProgress:
             best = None
             for grid, item_id, _n, attrs in entries:
                 rec = items.get(item_id)
-                if rec is None or rec.kind != "armor" or G.main_slot(rec) != slot or not c.can_wear(item_id):
+                fits_slot = (slot in rec.slots if rec is not None and rec.type in (25, 26)
+                             else G.main_slot(rec) == slot if rec is not None else False)
+                if (rec is None or rec.kind != "armor" or not fits_slot or not c.can_wear(item_id)
+                        or G.is_apparel(rec)):
                     continue
                 key = ("wear", item_id, tuple(sorted(attrs.items())))
                 if self._tried(key, now):
@@ -471,7 +476,7 @@ class LiveProgress:
         for grid, item_id, _n, attrs in entries:
             rec = items.get(item_id)
             if (rec is None or rec.kind != "weapon" or rec.type not in kinds or item_id in st.bad_weapons
-                    or G.main_slot(rec) is None or not c.can_wear(item_id)):
+                    or G.main_slot(rec) is None or not c.can_wear(item_id) or G.is_apparel(rec)):
                 continue
             key = ("main", item_id, tuple(sorted(attrs.items())))
             if self._tried(key, now):

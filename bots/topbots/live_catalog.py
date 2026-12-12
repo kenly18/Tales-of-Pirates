@@ -32,8 +32,14 @@ SPAWN = re.compile(
 
 
 # An NPC shop: its script function and the item lines in it (NpcSdk.lua Weapon/Defence/Other).
-SHOP_FUNCTION = re.compile(r"^function\s+(\w+)\s*\(\s*\)[ \t]*\r?$(.*?)^end\b", re.S | re.M)
+SHOP_FUNCTION = re.compile(r"^(?:local\s+)?function\s+(\w+)\s*\(\s*\)[ \t]*\r?$(.*?)^end\b", re.S | re.M)
 SHOP_LINE = re.compile(r"^\s*(?:Weapon|Defence|Other)\s*\(\s*(\d+)\s*\)", re.M)
+# The Go-Live apparel sellers (NpcScript08.lua) keep their stock in a table and list it in a loop:
+#   lance_equip = { 5427, ... },   for _, id in ipairs(go_live_vendor_stock.lance_equip) do Defence(id) end
+# and the NPC's own function only calls the one that does: function gl_lance_shop() go_live_lance_apparel() end
+SHOP_TABLE = re.compile(r"(\w+)\s*=\s*\{([\d,\s]+)\}")
+SHOP_LOOP = re.compile(r"ipairs\(\s*\w+\.(\w+)\s*\)\s*do\s+(?:Weapon|Defence|Other)\s*\(\s*id\s*\)")
+SHOP_DELEGATE = re.compile(r"^function\s+(\w+)\s*\(\s*\)\s*(\w+)\s*\(\s*\)\s*end\b", re.M)
 
 
 @dataclass(frozen=True)
@@ -441,12 +447,22 @@ class LiveWorldCatalog:
         if stock is None:
             stock = {}
             folder = self.resource_dir / "script" / "MisScript"
+            delegates = []
             for path in sorted(folder.glob("NpcScript*.lua")) if folder.is_dir() else ():
                 text = path.read_text(encoding="cp1252", errors="replace")
+                tables = {m.group(1): tuple(int(i) for i in re.findall(r"\d+", m.group(2)))
+                          for m in SHOP_TABLE.finditer(text)}
                 for match in SHOP_FUNCTION.finditer(text):
-                    ids = tuple(int(i) for i in SHOP_LINE.findall(match.group(2)))
+                    body = match.group(2)
+                    ids = [int(i) for i in SHOP_LINE.findall(body)]
+                    for key in SHOP_LOOP.findall(body):
+                        ids.extend(tables.get(key, ()))
                     if ids:
-                        stock.setdefault(match.group(1).casefold(), ids)
+                        stock.setdefault(match.group(1).casefold(), tuple(ids))
+                delegates.extend(SHOP_DELEGATE.findall(text))
+            for name, target in delegates:
+                if target.casefold() in stock:
+                    stock.setdefault(name.casefold(), stock[target.casefold()])
             self._shop_stock = stock
         return stock.get(str(script).casefold(), ())
 

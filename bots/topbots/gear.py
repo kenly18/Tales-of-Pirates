@@ -32,6 +32,8 @@ HREC, SREC, MSPD, PDEF = 43, 44, 45, 47
 SWORD, GREATSWORD, BOW, GUN, DAGGER, STAFF = 1, 2, 3, 4, 7, 9
 MAIN_HAND, OFF_HAND = 9, 6
 ARMOR_SLOTS = (2, 3, 4, 0)          # body, gloves, shoes, head
+ACCESSORY_SLOTS = (5, 7, 8)         # necklace, ring 1, ring 2
+APPAREL_FIRST_SLOT = 19             # appearance slots (ItemInfo: Virgo Helm 19 ... weapon looks 26-32)
 FIREGUN_MASTERY = 78
 DUAL_SWORD_MASTERY = 109
 
@@ -124,6 +126,14 @@ def offhand_share(learned: dict) -> float:
 
 def can_be_offhand(rec) -> bool:
     return rec is not None and rec.type == SWORD and OFF_HAND in rec.slots and rec.lhand == 1
+
+
+def is_apparel(rec) -> bool:
+    """An appearance item: it only goes in the look slots (19 and up), never a fighting slot.
+    Same item types as real gear (a Virgo Robe is type 22, a gun look type 4) but no stats, so
+    it must never be worn as gear, sold as outgrown gear or picked as a weapon."""
+    slots = [s for s in (getattr(rec, "slots", ()) or ()) if s >= 0]
+    return bool(slots) and min(slots) >= APPAREL_FIRST_SLOT
 
 
 def main_slot(rec) -> int | None:
