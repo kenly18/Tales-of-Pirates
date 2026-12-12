@@ -1,6 +1,13 @@
 diff --git a/server/GameServer/resource/script/calculate/variable.lua b/server/GameServer/resource/script/calculate/variable.lua
+index 5f50b23..8e764be 100644
 --- a/server/GameServer/resource/script/calculate/variable.lua
 +++ b/server/GameServer/resource/script/calculate/variable.lua
-@@ -34,1 +34,1 @@
+@@ -31,7 +31,7 @@ Server.Rates.Global.EXP = 1									-- Rate at which a lone player grows.
+ Server.Rates.Global.TeamEXP = 1								-- Rate at which an entire player team grows.
+ Server.Rates.Global.DROP = 1								-- Rate at which items are dropped.
+ Server.Rates.Global.ShipEXP = 1								-- Rate at which a player's boat gains experience.
 -Server.Rates.Global.FairyEXP = 1							-- Rate at which a player's fairy grows.
 +Server.Rates.Global.FairyEXP = 20							-- Rate at which a player's fairy grows.
+ Server.Rates.Global.MissionGold = 1							-- The rate that the player receives gold from missions.
+ Server.Rates.Global.Resource = 1							-- Rate of gathering resources.
+ -------------------------------------------------------------------------------------------------------------------------

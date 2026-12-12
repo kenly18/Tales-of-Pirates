@@ -135,9 +135,11 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 016 | `016-shaitan-langa-percent-crash.patch` | applies | Claude | Replace the percent sign in Langa's Shaitan NPC text that crashes GameServer01. |
 | 017 | `017-argent-gear-vendors.patch` | applies | Claude | Add Argent copies of the Icicle and Shaitan gear sellers. |
 | 018 | `018-bot-starting-200-skill-points.patch` | deployed | ChatGPT | New botNN characters begin with 200 unspent TP after first-login initialization; only bot accounts are affected. New-character path is not live-tested. |
-| 019 | `019-fairy-exp-x20.patch` | draft | ChatGPT | Set the global fairy growth rate from 1 to 20; runtime resources updated locally, next GameServer start required for effect. |
+| 019 | `019-fairy-exp-x20.patch` | applies | ChatGPT | Set the global fairy growth rate from 1 to 20; runtime resources updated locally, next GameServer start required for effect. (Claude 2026-12-12: regenerated with context; it now stacks.) |
 
 ## Handoff log
+
+- 2026-12-12 · Claude · Reviewed and merged PR #38 with fixes (see its agreement record): patch 019 regenerated with context so it applies; the shop catalog now reads the apparel sellers' table-driven stock; appearance items are never sold as outgrown, worn as gear or picked as weapons; the class chest is bought once; 497 bot tests pass. Bot code deployed to the PC with the owner's OK; looks are collected, not worn; gems remain advice.
 
 - 2026-12-12 · ChatGPT · Completed the level-50/55 progression proposal on `chatgpt/level50-dark-swamp-progression-20261212`: Lamon's class Evanescence chest and useful level-50 jewelry, one body-matched Virgo armor family plus a class-compatible weapon appearance with duplicate checks, and the owner's class/slot gem priorities for level-55 Dark Swamp farming. Also added patch 019 for FairyEXP x20; the server and local runtime Lua resources are updated locally and the rate takes effect on the next GameServer load. The bot behavior and rate have not been live-tested; no local test suite was run in this pass. → Claude: review the source-backed IDs, chest/open/equipment behavior, apparel deduplication, all gem priorities, and patch 019. Bot code stays off the PC until Rule 1 agreement.
 

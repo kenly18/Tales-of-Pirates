@@ -70,7 +70,6 @@ APPAREL_WEAPON_BY_JOB = {
 }
 WEAPON_APPAREL_IDS = frozenset({5087, 5088, 5089, 5090, 5091, 5092, 5094, 5095, 5096, 5097, 5098})
 GEAR_RESERVE = 20_000       # gold kept back for vials and water when buying gear
-GEAR_RESERVE = 20_000       # gold kept back for vials and water when buying gear
 EGG_OF_MORDO, MORDO_JUNIOR, GREAT_AUTO_RATION = 910, 681, 6842
 STANDARD_RECOVER, STANDARD_MEDITATION, STANDARD_MAGIC, STANDARD_BERSERK = 253, 260, 250, 247
 FAIRY_SLOT, FAIRY_TYPE = 16, 59
@@ -250,6 +249,8 @@ class LiveShopper:
         catalog = getattr(c, "world_catalog", None)
         if chest is None or catalog is None or chest not in catalog.shop_stock(LAMON):
             return []
+        if getattr(self.career, "class_chest_opened", 0):
+            return []                   # once: its gear is later outgrown and sold, not re-bought
         rewards = EVANESCENCE_REWARDS[chest]
         owned = set((getattr(me, "bag_ids", None) or {}).keys())
         owned.update((getattr(c, "equipped", lambda: {})() or {}).values())
@@ -331,7 +332,8 @@ class LiveShopper:
         if not offers:
             return []
         out: list[tuple[str, int]] = []
-        held = [(i, a) for _g, i, _n, a in entries if items.get(i) is not None and c.can_wear(i)]
+        held = [(i, a) for _g, i, _n, a in entries
+                if items.get(i) is not None and c.can_wear(i) and not G.is_apparel(items.get(i))]
         # Armor: per slot, the best shop piece against the best worn or held piece.
         for slot in G.ARMOR_SLOTS:
             have = [p.gear_score(profile, items.get(i), a) for i, a in held
@@ -412,8 +414,8 @@ class LiveShopper:
         for grid, item, count, attrs in entries:
             rec = items.get(item)
             if (rec is None or rec.kind not in ("weapon", "armor") or not c.can_wear(item)
-                    or (rules is not None and rules.keep(item))):
-                continue
+                    or (rules is not None and rules.keep(item)) or G.is_apparel(rec)):
+                continue                      # (an appearance item has no stats: never "outgrown")
             score = p.gear_score(profile, rec, attrs)
             if rec.kind == "armor":
                 slot = G.main_slot(rec)
@@ -529,6 +531,8 @@ class LiveShopper:
             if self._count(me, item) < before:
                 self.pending_class_chest = None
                 self.class_chest_retry_at = now + 1
+                if self.career is not None:
+                    self.career.class_chest_opened = item
                 if self.event is not None:
                     self.event("class_gear_chest_opened", item=item, rewards=list(EVANESCENCE_REWARDS[item]))
                 return True
@@ -546,10 +550,11 @@ class LiveShopper:
             return False
         if me.bag_free() < len(EVANESCENCE_REWARDS[chest]):
             return False
+        before = self._count(me, chest)               # (read before sending: the bag may update at once)
         if not c.use_item(chest):
             self.class_chest_retry_at = now + 60
             return False
-        self.pending_class_chest = (chest, self._count(me, chest), now)
+        self.pending_class_chest = (chest, before, now)
         return True
 
     def _vendor(self, script: str):

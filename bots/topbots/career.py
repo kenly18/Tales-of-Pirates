@@ -85,6 +85,7 @@ class Career:
     levels: dict = field(default_factory=dict)        # level -> wall time first seen
     struggles: list = field(default_factory=list)     # {"kind", "detail", "since", "last"}
     fairy_skills: list = field(default_factory=list)  # pet skill books the fairy has read (live_shopper)
+    class_chest_opened: int = 0                       # Lamon's level-50 class chest, once (live_shopper)
 
     # ------------------------------------------------------------ choosing
     def choose(self, knowledge, profile, body: int, rng: random.Random) -> None:

@@ -99,7 +99,9 @@ class ProgressTests(unittest.TestCase):
         p = LiveProgress(c, fast())
         for t in range(0, 10):
             p.act(t, busy=False)
-        self.assertEqual([e for e in c.sent if e[0] == "equip"], [("equip", 2)])
+        # 2026-12-12 (PR #38): rings and necklaces are worn too, so the ring goes on an empty ring
+        # slot; the staff (another class) is still left alone.
+        self.assertEqual(sorted(e for e in c.sent if e[0] == "equip"), [("equip", 2), ("equip", 4)])
 
     def test_gear_above_the_characters_level_is_not_tried(self):
         c = FakeConn(level=15)

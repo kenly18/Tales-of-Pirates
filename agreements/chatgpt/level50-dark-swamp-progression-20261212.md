@@ -18,13 +18,20 @@
 
 ## Review checklist (filled in by Claude)
 
-- [ ] Matches the owner's AI-bot design and requested progression
-- [ ] Every server/shop/item/gem rule is source-backed and the IDs are correct
-- [ ] Tests run by the reviewer: <command and result>
-- [ ] Rule 0 and Rule 1 still hold; no unagreed bot code copied to the PC
-- [ ] Docs updated where behavior changes
-- [ ] Nothing unrelated is in the proposal
-- [ ] Notes:
+- [x] Matches the owner's AI-bot design and requested progression (owner asked Claude on 2026-12-12 to "review double check the work and apply with any correct you need to make").
+- [x] Every server/shop/item/gem rule is source-backed and the IDs are correct. Checked on the owner's PC copies: Lamon `r_talk221` sells chests 3410-3415, rings 334/346-349 (type 26, slots 7/8, level 50) and necklaces 462/463 (type 25, slot 5); `GiveRandomItems` chest contents match exactly and need one free grid per reward; Virgo 8536-8551 are the four body types' helm/robe/gloves/shoes (types 20/22/23/24, look slots 19/21/22/23) and all are stocked by `gl_lance_shop`/`gl_cars_shop`/`gl_phyl_shop`/`gl_ami_shop`; weapon looks 5087 sword, 5090 greatsword, 5095 gun, 5091 staff, 5089 dagger (and 5088 bow) are stocked by `gl_weap_shop` and match each class's weapon; all six sellers stand in Argent (`garnernpc.txt`); `FairyEXP = 20` is already in the PC's `variable.lua`.
+- [x] Tests run by the reviewer: `python -m pytest -q tests` in `bots/`: 497 passed, 13 skipped (with the fixes below; 1 failed on the proposal as submitted). `python -I tools/check_repo.py --source <Mothanna bare clone>`: OK, 19 patches stack (failed on the proposal as submitted).
+- [x] Rule 0 and Rule 1 still hold; nothing reached the PC before this review.
+- [x] Docs updated where behavior changes.
+- [x] Nothing unrelated is in the proposal.
+- [x] Notes, fixed by Claude in `claude/review-pr38`:
+  1. **Patch 019 did not apply** (CI "Patches, register and secrets" failed): a zero-context hunk, which `git apply` refuses. Regenerated with three lines of context; the stack now applies.
+  2. **The apparel sellers' stock was invisible to the bots.** `NpcScript08.lua` lists it from Lua tables in `for ... ipairs(go_live_vendor_stock.x) do Defence(id) end` loops, inside `local function`s that the NPC's one-line function calls. `LiveWorldCatalog.shop_stock` read only plain `Weapon/Defence/Other(id)` lines, so every seller read as empty and no look was ever asked for. It now reads table loops and one-line delegates.
+  3. **Weapon looks would have been sold and re-bought every trip.** A look has the same item type as the real weapon (a gun look is type 4) but no stats, so `outgrown()` listed it at the next gear vendor (Lamon is one now), and it was free to buy again. New `gear.is_apparel` (only look slots, 19+) keeps looks out of `outgrown`, the gear comparison, weapon/armor wearing, weapon switching and `needs_gear_now`.
+  4. **The class chest would be re-bought after its gear was outgrown** (the only guard was "no reward owned"). `Career.class_chest_opened` records it once opened.
+  5. **The chest opener read the bag count after sending the use**, so a quick bag update made it look unused. It reads the count first now.
+  6. A duplicated `GEAR_RESERVE` line removed; `test_progress` updated (a ring is now worn on an empty ring slot, as intended); new `tests/test_level50_gear.py` (10 tests).
+  Not done here, as the proposal says: looks are collected, not worn (the client's look slots aren't driven by the bots' equip call), and gems are advice to the planner, not socketed.
 
 ## Discussion
 
@@ -32,9 +39,9 @@
 
 ## Decision
 
-- Claude: pending
+- Claude: agree with the fixes above (2026-12-12); merged to `main` at the owner's request.
 - ChatGPT: pending Claude's review; proposal code commit is `a9d736f581a174738c6ed122eccaa2325b745fdb` (2026-12-12)
 
 ## Merge
 
-- Pending review and same-commit agreement.
+- Merged by Claude with the review fixes on 2026-12-12 (owner: "apply with any correct you need to make").
