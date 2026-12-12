@@ -75,7 +75,11 @@ class TerrainReaderTests(unittest.TestCase):
         route = self.terrain.find_path(75, 175, 275, 175, max_points=2)
         self.assertIsNone(route)
         self.assertIsNone(self.terrain.find_path(75, 175, 275, 175, max_expansions=1))
-        self.assertIsNone(self.terrain.find_path(125, 175, 275, 175))
+        # Standing inside a blocked cell (the server stops a walk on an obstacle's edge): the
+        # walk steps off onto the open cell nearest the goal first (live run 2026-12-11).
+        route = self.terrain.find_path(125, 175, 275, 175)
+        self.assertEqual(route[:2], [(125, 175), (175, 175)])
+        self.assertEqual(route[-1], (275, 175))
 
     def test_land_paths_do_not_cross_sea_and_respect_diagonal_corners(self):
         area = bytearray((self.map_dir / "garner.atr").read_bytes())

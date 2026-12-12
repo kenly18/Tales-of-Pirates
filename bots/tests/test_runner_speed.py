@@ -122,6 +122,39 @@ class LighterStateFiles(unittest.TestCase):
         self.assertEqual([a["key"] for a in merged["areas"]["garner"]], ["garner:piglet:1"])
         self.assertEqual([b["bot"] for b in merged["online"]], ["Ayla"])
 
+    def test_in_the_background_the_runner_only_hands_over_the_snapshot(self):
+        # Live run 2026-12-11: ~300 ms of every 5 s went to writing 51 files on the runner.
+        d = Path(tempfile.mkdtemp())
+        ch = SimpleNamespace(name="Ayla", areas=lambda: [])
+        w = StateWriter(d / "state", every=0, background=True)
+        import topbots.manager as manager
+        real_state, real_write = manager.character_state, manager._write_text
+        writes = []
+
+        def slow_write(path, text):
+            time.sleep(0.2)                              # a slow disk
+            writes.append(path.name)
+            real_write(path, text)
+        manager.character_state = lambda ch, now: {"bot": ch.name, "level": int(now), "job": "Newbie",
+                                                   "map": "garner", "hp_pct": 100, "party": [], "decision": None}
+        manager._write_text = slow_write
+        try:
+            w.write(0.5, [ch], None)                     # a new map: areas.json is written at once
+            started = time.perf_counter()
+            for now in (1.0, 2.0, 3.0):
+                w.write(now, [ch], None)
+            self.assertLess(time.perf_counter() - started, 0.15)   # the runner did not wait
+            deadline = time.time() + 5
+            while time.time() < deadline:
+                state = d / "state" / "Ayla.json"
+                if state.exists() and json.loads(state.read_text(encoding="utf-8"))["level"] == 3:
+                    break
+                time.sleep(0.05)
+        finally:
+            manager.character_state, manager._write_text = real_state, real_write
+        self.assertEqual(json.loads((d / "state" / "Ayla.json").read_text(encoding="utf-8"))["level"], 3)
+        self.assertLess(writes.count("Ayla.json"), 3)                 # a waiting snapshot gave way
+
     def test_the_control_room_adds_up_shard_files(self):
         d = Path(tempfile.mkdtemp())
         (d / "state").mkdir()

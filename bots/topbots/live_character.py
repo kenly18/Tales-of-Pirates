@@ -43,6 +43,9 @@ EMERGENCY_RETURN_MAX_ATTEMPTS = 2
 
 AREA_JOIN = 2500          # spawn points of one monster this close together form one area
 TRASH_AT_FREE = 2         # free bag slots at or below this: trash a junk stack
+TRASH_CONFIRM = 4.0       # a deletion with no change in the bag after this long was refused
+TRASH_RETRY_FIRST = 60.0  # an item the server refused to delete is left alone this long, doubling
+TRASH_RETRY_MAX = 1800.0
 # Ground this far under my (or my weakest mate's) level is not considered: 8 below, the server
 # already divides a kill's XP by 2.6 (exp_and_level.lua; see mind.xp_divisor).
 SPOT_LEVELS_BELOW = 8
@@ -56,6 +59,7 @@ ROUTE_LOOKAHEAD = 12      # turning points sent in one move order
 ROUTE_REACHED = 350       # a turning point this close counts as passed
 ROUTE_RESEND = 700        # this close to the end of what was sent: send the next stretch now
 STALL_AFTER = 30.0        # hunting with no move, XP or HP change this long: something is wrong
+RUNNER_PAUSE = 2.0        # this long between two of my ticks: the runner was held up, not me
 FIGHT_WHILE_BLOCKED = 6.0  # a walk not getting closer this long: fight what is here meanwhile
 _PLAN_GATE = [0.0]        # long searches share the runner: the next one waits as long as the last took
 # The server shares a kill's XP only with members within 4,000 units of the killer
@@ -478,13 +482,25 @@ class LiveCharacter(PartyMember):
         areas = self.areas()
         key = (str(self.conn.map_name), low, high, frozenset(named), id(areas))
         cache = getattr(self, "_window_cache", None)
+        region_of = getattr(self.conn, "region", None)
         if cache is None or cache[0] != key:
             window = [a for a in areas if low <= a["level"] <= high or a["key"] in named]
             grid: dict[tuple[int, int], list[int]] = {}
             for index, a in enumerate(window):
                 grid.setdefault((int(a["x"] // CROWD_RADIUS), int(a["y"] // CROWD_RADIUS)), []).append(index)
-            cache = self._window_cache = (key, window, grid)
-        _key, window, grid = cache
+            # Which walkable region each area is in (live run 2026-12-11: a party voted for
+            # Vicious Baby Squids on a shore no walk reaches, 210,000 units off, and every
+            # member's search for a way there froze all 50 bots for about 20 s).
+            regions = ([region_of(a["x"], a["y"]) for a in window] if callable(region_of)
+                       else [None] * len(window))
+            cache = self._window_cache = (key, window, grid, regions)
+        _key, window, grid, regions = cache
+        mine = region_of(me.x, me.y) if callable(region_of) else None
+        if mine is not None:
+            keep = [i for i, r in enumerate(regions)
+                    if r is None or r == mine or window[i]["key"] in named]
+        else:
+            keep = range(len(window))
         crowd = [0] * len(window)
         for o in others:
             cx, cy = int(o.x // CROWD_RADIUS), int(o.y // CROWD_RADIUS)
@@ -498,10 +514,11 @@ class LiveCharacter(PartyMember):
         return [SpotView(a["key"], a["monster"], a["level"], a["x"], a["y"],
                          math.hypot(mx - a["x"], my - a["y"]), crowd[index],
                          spawns=int(a.get("spawns", 1) or 1))
-                for index, a in enumerate(window)]
+                for index, a in ((i, window[i]) for i in keep)]
 
     # ---------------- one tick ----------------
     def tick(self) -> None:
+        self._after_runner_pause(self.conn.now())
         me = self.conn.me()
         if me.dead and not self.dead_noted:
             self.dead_noted = True
@@ -580,8 +597,10 @@ class LiveCharacter(PartyMember):
         me = self.conn.me()
         mark = (int(me.x // 80), int(me.y // 80), me.xp, me.level, me.hp, me.dead)
         d = self.decision
+        orders = int(getattr(self.conn, "orders_sent", 0) or 0)
         if mark != self._progress_mark or d is None or me.dead or d.activity not in ("hunt", "explore", "retreat"):
             self._progress_mark, self._progress_at = mark, now
+            self._progress_orders = orders
             return
         if now - self._progress_at < STALL_AFTER:
             return
@@ -589,11 +608,17 @@ class LiveCharacter(PartyMember):
         st = self.state
         target = next((e for e in self._nearby(self.s.hunt_radius * 2) if e.id == st.target), None)
         spot_gap = (int(math.hypot(me.x - d.point[0], me.y - d.point[1])) if d.point is not None else None)
+        # What the server made of my orders meanwhile: moves and attacks sent since the last
+        # progress, and how long since it last showed me moving or swinging.
+        shown_at = getattr(self.conn, "last_self_action_at", None)
+        quiet = int(now - shown_at) if isinstance(shown_at, (int, float)) and shown_at <= now else None
         self._event("stalled", activity=d.activity, spot=d.spot, by=self.acting_by, seconds=int(STALL_AFTER),
                     target=getattr(target, "name", None),
                     target_distance=int(_dist(me, target)) if target is not None else None,
                     spot_distance=spot_gap, route=bool(self.route), bag_free=me.bag_free()
-                    if getattr(me, "bag_known", False) else None)
+                    if getattr(me, "bag_known", False) else None,
+                    orders=orders - int(getattr(self, "_progress_orders", orders) or 0), server_quiet=quiet)
+        self._progress_orders = orders
         if st.target is not None:
             st.gone[st.target] = now
             st.target = None
@@ -603,7 +628,11 @@ class LiveCharacter(PartyMember):
                 stop()                              # end whatever the server thinks I'm doing
             except Exception:
                 pass
-        if d.spot and spot_gap is not None and spot_gap > ARRIVED and d.activity != "retreat":
+        if (d.spot and spot_gap is not None and spot_gap > ARRIVED and d.activity != "retreat"
+                and self._walk_leads_to(d.point) is not True):
+            # Struck off only when the map does not show a way there. Live run 2026-12-11:
+            # 1,274 stalls struck off spots the map joins to where the bot stood, and each one
+            # sent the whole party to another spot (4,339 plan changes in 50 minutes).
             self.mind.unreachable[d.spot] = now + UNREACHABLE_FOR / 3
             if self.society is not None and hasattr(self.society, "spot_unreachable"):
                 self.society.spot_unreachable(self, d.spot, now)
@@ -613,10 +642,49 @@ class LiveCharacter(PartyMember):
         st.last_travel_order = -1e9
         self.next_think = now
 
+    def _after_runner_pause(self, now: float) -> None:
+        """The runner ticks every character in turn; when it was held up (a long route search,
+        a slow disk), nobody could act meanwhile. That time doesn't count against me: the
+        progress and give-up clocks and the errands' deadlines move on by it.
+        (Live run 2026-12-11: after 20-70 s pauses, bots were judged stuck all at once, and
+        shops and promotions were given up as "could not reach" / "no menu arrived".)"""
+        last = getattr(self, "_last_tick_at", None)
+        self._last_tick_at = now
+        if last is None or now - last <= RUNNER_PAUSE:
+            return
+        lost = now - last - 0.2                  # a round normally takes a fifth of a second
+        if isinstance(getattr(self, "_progress_at", None), (int, float)):
+            self._progress_at += lost
+        trip = getattr(self, "trip", None)
+        if trip is not None and trip[2] > 0:
+            trip[2] += lost
+        if getattr(self, "area_quiet_since", None) is not None:
+            self.area_quiet_since += lost
+        for helper in (getattr(self, "shopper", None), getattr(self, "promoter", None)):
+            due = getattr(helper, "wait_until", None)
+            if isinstance(due, (int, float)) and due > last:
+                helper.wait_until = due + lost
+
+    def _walk_leads_to(self, point) -> bool | None:
+        """True or False from the map's walkable regions; None when it can't tell."""
+        reachable = getattr(self.conn, "reachable", None)
+        if point is None or not callable(reachable):
+            return None
+        try:
+            return reachable(point[0], point[1])
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return None
+
     def _attack_refused(self, now: float, reason: str) -> None:
         if now - self._refusal_logged.get(reason, -1e9) >= 60:
             self._refusal_logged[reason] = now
             self._event("attack_refused", reason=reason)
+
+    def _move_refused(self, now: float, reason: str) -> None:
+        key = "move: " + reason
+        if now - self._refusal_logged.get(key, -1e9) >= 60:
+            self._refusal_logged[key] = now
+            self._event("move_refused", reason=reason)
 
     def _trash_junk(self, now: float, busy: bool) -> bool:
         """Bag nearly full (or a chest waiting for room): drop one junk stack on the spot.
@@ -627,14 +695,20 @@ class LiveCharacter(PartyMember):
         me = self.conn.me()
         if busy or not getattr(me, "bag_known", False) or now < self.next_trash:
             return False
+        if not self._trash_settled(now, me):
+            return False                              # the last one is not answered yet
         free = me.bag_free()
+        held = dict(getattr(me, "bag_ids", None) or {})   # counts before this deletion
+        refused = self.__dict__.setdefault("_trash_refused", {})
+        blocked = tuple(item for item, (until, _n) in refused.items() if until > now)
         # Owner 2026-12-11: chest items a bot won't use go as soon as they turn up, not only
         # when the bag is full, so the next newbie chest always has room.
         leftover = getattr(self.conn, "discard_one_leftover", None)
         if callable(leftover) and now >= self.next_leftover:
-            ok, name = leftover()
+            ok, name = leftover(blocked=blocked) if blocked else leftover()
             if ok:
                 self.next_trash = now + 2.0
+                self._trash_sent(now, held, name)
                 self._event("trashed", item=name, free=free, why="chest leftover")
                 return True
             self.next_leftover = now + 30.0           # none in the bag: look again later
@@ -645,11 +719,46 @@ class LiveCharacter(PartyMember):
         if not callable(discard):
             return False
         self.next_trash = now + 2.0
-        ok, name = discard()
+        ok, name = discard(blocked=blocked) if blocked else discard()
         if not ok:
             self.next_trash = now + 30.0              # nothing left that may be trashed
             return False
+        self._trash_sent(now, held, name)
         self._event("trashed", item=name, free=free)
+        return True
+
+    def _trash_sent(self, now: float, held: dict, name) -> None:
+        sent = getattr(self.conn, "last_delete_sent", None)
+        if not sent:
+            return
+        item = sent[0]
+        self._trash_pending = (item, int(held.get(item, 0)), now, name)
+
+    def _trash_settled(self, now: float, me) -> bool:
+        """Was the last deletion done? Live run 2026-12-11: the server refused to delete the
+        new characters' Tier 1 Promotion Manual, and they asked again every 2.5 s (346 times).
+        Now a refused item (the server's answer, or no change in the bag) is left alone for a
+        minute, then 2, 4 ... up to 30, and the reason is written down once each time."""
+        pending = getattr(self, "_trash_pending", None)
+        if pending is None:
+            return True
+        item, before, at, name = pending
+        have = int((getattr(me, "bag_ids", None) or {}).get(item, 0))
+        failures = getattr(self.conn, "delete_failures", None) or []
+        reason = next((r for t, i, r in reversed(failures) if i == item and t >= at - 0.5), None)
+        if reason is None and have < before:
+            self._trash_pending = None
+            self.__dict__.setdefault("_trash_refused", {}).pop(item, None)
+            return True
+        if reason is None and now - at < TRASH_CONFIRM:
+            return False
+        refused = self.__dict__.setdefault("_trash_refused", {})
+        times = refused.get(item, (0.0, 0))[1] + 1
+        wait = min(TRASH_RETRY_MAX, TRASH_RETRY_FIRST * 2 ** (times - 1))
+        refused[item] = (now + wait, times)
+        self._trash_pending = None
+        self._event("trash_refused", item=name, reason=reason or "no change in the bag",
+                    retry_in=int(wait), times=times)
         return True
 
     def _cancel_forsaken_route(self, stop_action: bool = True) -> None:
@@ -946,6 +1055,12 @@ class LiveCharacter(PartyMember):
             self.trip = [key, left, now]
         elif left < self.trip[1] - 150:
             self.trip[1], self.trip[2] = left, now
+        if route == "wait":
+            # Standing while another bot's route is searched is not being stuck (live run
+            # 2026-12-11: bots that waited their turn were judged stuck after 25-30 s, their
+            # spot was struck off and the whole party walked off elsewhere).
+            self.trip[2] = now
+            self._progress_at = now
         if dist <= ARRIVED and now - self.trip[2] > 8:
             # Close enough and not getting closer (the exact point may be rock or water):
             # that's arrived, not stuck (live run: "stuck" 533 units from a spot).

@@ -40,12 +40,14 @@ from topbots.live_kit import KitSettings
 from topbots.live_party import PartySettings
 from topbots.live_progress import ProgressSettings
 from topbots.live_society import Society
+from topbots.terrain import take_search_stats
 from topbots.manager import (HEARTBEAT_EVERY, EventLog, IntentBox, LlamaPlanner, ManagerLease, RunnerTiming,
                              StateWriter,
                              beat_supervisor_lease, read_lease, release_supervisor_lease,
                              write_supervisor_lease)
 
 SAVE_EVERY = 300
+SAVES_PER_ROUND = 3
 
 
 def load_world(path: Path) -> dict:
@@ -221,7 +223,7 @@ def main() -> int:
         knowledge = None
         print(f"Game knowledge not loaded ({exc}); characters won't read books or follow a career")
     events = EventLog(data_dir / "logs")
-    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 3)))
+    states = StateWriter(data_dir / "state", every=float(world.get("state_every", 3)), background=True)
     society_every = float(world.get("society_every_seconds", 1))
     if society_every <= 0:
         raise SystemExit("world.society_every_seconds must be positive")
@@ -406,6 +408,8 @@ def main() -> int:
     held = write_supervisor_lease(lease_path, supervisor, "until the world is stopped") if supervisor else None
     next_beat = time.monotonic() + HEARTBEAT_EVERY
     timing = RunnerTiming()
+    round_no = 0
+    to_save: list[str] = []
     errors_logged: dict[str, int] = {}
     try:
         while stop_at is None or time.monotonic() < stop_at:
@@ -479,7 +483,15 @@ def main() -> int:
                 return 1
 
             round_started = time.perf_counter()
-            for name in sorted(online):
+            # Each round starts one character further on: whoever comes first gets the round's
+            # turn at a long route search (live_character._PLAN_GATE), and with a fixed order
+            # the bots late in the alphabet waited for it the longest (live run 2026-12-11).
+            order = sorted(online)
+            if order:
+                turn = round_no % len(order)
+                order = order[turn:] + order[:turn]
+            round_no += 1
+            for name in order:
                 ch = chars[name]
                 try:
                     started = time.perf_counter()
@@ -497,7 +509,9 @@ def main() -> int:
                     ticked = time.perf_counter()
                     timing.add("intents_ai", ticked - started)
                     ch.tick()
-                    timing.add("tick", time.perf_counter() - ticked)
+                    took = time.perf_counter() - ticked
+                    timing.add("tick", took)
+                    timing.add_bot(name, took, str(getattr(ch, "acting_by", "") or ""))
                     timing.count_packets(ch.conn)
                     if trace is not None:
                         traced = time.perf_counter()
@@ -542,15 +556,21 @@ def main() -> int:
             timing.add("state_files", time.perf_counter() - started)
             report = timing.round_done(now, time.perf_counter() - round_started, len(online))
             if report is not None:
+                report["routes"] = take_search_stats()
                 events.log("world", "runner_timing", **report)
                 if report["round_p50"] > 1.0:
                     print(f"  runner is slow: a round takes {report['round_p50']:.1f}s "
                           f"(p95 {report['round_p95']:.1f}s); {report['phases_ms']}, "
                           f"{report['packets_per_s']:.0f} packets/s")
-            if now - last_save >= SAVE_EVERY:
+            # Minds are saved a few a round, not all at once (50 files took ~0.4 s on the PC,
+            # every bot waiting meanwhile).
+            if not to_save and now - last_save >= SAVE_EVERY:
                 last_save = now
-                for name in online:
+                to_save = sorted(online)
+            for name in to_save[:SAVES_PER_ROUND]:
+                if name in online:
                     chars[name].save()
+            del to_save[:SAVES_PER_ROUND]
             if online and now - last_report >= 30:
                 last_report = now
                 for name in sorted(online):

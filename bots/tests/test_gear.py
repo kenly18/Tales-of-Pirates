@@ -332,3 +332,33 @@ class ReadingRolledStats(unittest.TestCase):
         r = _Reader(b"".join(struct.pack(">HH", a, v) for a, v in pairs))
         self.assertEqual(_read_inst_attrs(r), {34: 66, 26: -2})
         self.assertEqual(r.pos, 20)                                     # all five pairs consumed
+
+
+class ArmFirst(unittest.TestCase):
+    """Owner 2026-12-11: new characters went to fight the minute they spawned, the Newbie Knife
+    still in the bag, and died. Putting on a weapon or armor where nothing is worn comes first,
+    within a couple of seconds, even in a fight."""
+
+    def _items(self):
+        knife = LiveItem(30, "Newbie Knife", 1, level=1, bodies=(), jobs=(-1,), slots=(9,), base=((34, 5), (35, 7)))
+        vest = LiveItem(31, "Newbie Vest", 22, level=1, bodies=(), jobs=(-1,), slots=(2,), base=((36, 1),))
+        ITEMS.items.update({30: knife, 31: vest})
+
+    def tearDown(self):
+        for i in (30, 31):
+            ITEMS.items.pop(i, None)
+
+    def test_a_fresh_newbie_arms_itself_in_a_fight(self):
+        self._items()
+        conn = ServerLikeConn("Newbie", bag=[(30, {}), (31, {})], level=1)
+        p = LiveProgress(conn, ProgressSettings(), rng=random.Random(1))
+        for t in range(8):
+            p.act(float(t), busy=True)
+        self.assertEqual(names(conn), {9: "Newbie Knife", 2: "Newbie Vest"})
+
+    def test_nothing_urgent_once_armed(self):
+        self._items()
+        conn = ServerLikeConn("Newbie", worn={9: (30, {}), 2: (31, {})}, level=1)
+        p = LiveProgress(conn, ProgressSettings(), rng=random.Random(1))
+        self.assertFalse(p.needs_gear_now())
+        self.assertIsNone(p.act(0.0, busy=True))
