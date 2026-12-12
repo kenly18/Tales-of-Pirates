@@ -395,8 +395,10 @@ class LiveProgress:
                 continue
             if rec.kind == "weapon" and not armed:
                 return True
-            if rec.kind == "armor" and G.main_slot(rec) in GEAR_SLOTS and not worn.get(G.main_slot(rec)):
-                return True
+            if rec.kind == "armor":
+                slots = rec.slots if rec.type in (25, 26) else (G.main_slot(rec),)
+                if any(slot in GEAR_SLOTS and not worn.get(slot) for slot in slots):
+                    return True
         return False
 
     def _gear(self, now: float) -> str | None:
