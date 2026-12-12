@@ -69,12 +69,14 @@ class Regions(unittest.TestCase):
                 self.assertEqual(t._cell_run(x, y) >= 0, t._path_cell_walkable(x, y), (x, y))
 
     def test_water_splits_the_map_and_a_bridge_joins_it(self):
-        split = _map(self.root, "split", water_columns=(32, 33))
+        sea = tuple(range(29, 36))                       # block columns 58-71
+        split = _map(self.root, "split", water_columns=sea)
         west, east = _world((10, 50)), _world((100, 50))
         self.assertTrue(split.same_region(*west, *_world((10, 120))))
         self.assertFalse(split.same_region(*west, *east))
-        self.assertIsNone(split.same_region(*west, *_world((65, 50))))      # in the water
-        bridged = _map(self.root, "bridged", water_columns=(32, 33), bridge_rows=(20,))
+        self.assertIsNone(split.same_region(*west, *_world((65, 50))))      # far out in the water
+        self.assertTrue(split.same_region(*west, *_world((59, 50))))       # a step off the shore
+        bridged = _map(self.root, "bridged", water_columns=sea, bridge_rows=(20,))
         self.assertTrue(bridged.same_region(*west, *east))
 
     def test_cells_touching_only_at_a_corner_are_not_joined(self):
@@ -134,15 +136,52 @@ class FastRoutes(unittest.TestCase):
         while checked < 150:
             a = (rng.uniform(0, SIZE * 50), rng.uniform(0, SIZE * 50))
             b = (rng.uniform(0, SIZE * 50), rng.uniform(0, SIZE * 50))
-            if t.same_region(*a, *b) is not True:
+            if not t.walkable(*b) or t.same_region(*a, *b) is not True:
                 continue
             route = t.long_route(*a, *b)
             self.assertIsNotNone(route, (a, b))
             self.assertEqual(route[0], (int(a[0]), int(a[1])))
             self.assertEqual(route[-1], (int(b[0]), int(b[1])))
-            for p, q in zip(route, route[1:]):
+            legs = list(zip(route, route[1:]))
+            if not t.walkable(*a):
+                legs = legs[1:]                          # the step off a blocked cell's edge
+            for p, q in legs:
                 self.assertTrue(t._segment_walkable(p, q), f"{a} -> {b}: {p} -> {q}")
             checked += 1
+
+
+class EdgeOfABlockedCell(unittest.TestCase):
+    """Live run 2026-12-11: 5 of 50 bots stood exactly on the edge of a blocked cell (where the
+    server stops a walk into an obstacle) and every route from there failed: 2,559 times."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        rock = {(x, y) for x in range(40, 60) for y in range(60, 80)}
+        self.t = _map(Path(self.tmp.name), "rocky", rock)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_walk_starts_by_stepping_off_onto_open_ground(self):
+        edge = (45 * 50 + 20, 60 * 50)                 # on the line, inside the rock's top row
+        self.assertFalse(self.t.walkable(*edge))
+        goal = (45 * 50 + 25, 100 * 50 + 25)             # straight below, past the rock
+        for route in (self.t.long_route(*edge, *goal),
+                      self.t.find_path(*edge, *goal, max_expansions=5000)):
+            self.assertIsNotNone(route)
+            self.assertEqual(route[0], edge)
+            self.assertEqual(route[1], (45 * 50 + 25, 59 * 50 + 25))   # the open cell just above
+            self.assertEqual(route[-1], goal)
+            for a, b in zip(route[1:], route[2:]):
+                self.assertTrue(self.t._segment_walkable(a, b), f"{a} -> {b}")
+        self.assertTrue(self.t.same_region(*edge, *goal))
+
+    def test_deep_in_rock_there_is_still_no_way(self):
+        inside = (50 * 50 + 25, 70 * 50 + 25)            # ten cells from any open ground
+        self.assertIsNone(self.t.open_point_near(*inside))
+        self.assertIsNone(self.t.long_route(*inside, 100, 100))
+        self.assertIsNone(self.t.find_path(*inside, 100, 100))
+        self.assertIsNone(self.t.same_region(*inside, 100, 100))
 
 
 class _SpotConn:

@@ -1700,8 +1700,10 @@ class TopConnection:
             reach = self._attack_reach()
         if reach and math.hypot(there[0] - here[0], there[1] - here[1]) <= reach:
             return struct.pack("<ii", *here) * 2
-        if self.terrain is None or not self.terrain.walkable(*here):
+        if self.terrain is None or (not self.terrain.walkable(*here)
+                                    and self.terrain.open_point_near(*here) is None):
             return struct.pack("<ii", *here) + struct.pack("<ii", *there)
+        # (Standing on the edge of a blocked cell, the walk below steps off it first.)
         goal = there
         if not self.terrain.walkable(*there):
             # On rock or a rail: walk to the nearest ground it can be hit from (ground I can

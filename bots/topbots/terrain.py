@@ -63,6 +63,11 @@ LONG_ROUTE_BUDGET = 400_000    # stretches a whole-trip search may look at (more
 LONG_ROUTE_WEIGHT = 1.5
 LONG_ROUTE_LEG = 64            # cells a route's straight leg may cover (keeps the checks cheap)
 STRAIGHTEN_AHEAD = 6           # a route's later turning points tried for a straight walk
+# A walk the server stops at an obstacle ends on the very edge of the blocked cell (live run
+# 2026-12-11: 5 of 50 bots stood on such an edge for hours, x or y a whole multiple of 50 or one
+# short of it, and every route from there failed at once: 2,559 "no route" in 80 minutes). A start
+# this many cells or fewer from open ground is walked off onto it first.
+EDGE_CELLS = 4
 
 _NEIGHBORS = (
     (-1, -1, math.sqrt(2)), (0, -1, 1.0), (1, -1, math.sqrt(2)),
@@ -214,11 +219,47 @@ class TerrainMap:
 
     def same_region(self, ax: float, ay: float, bx: float, by: float) -> bool | None:
         """True when a walk joins the two points, False when none does, None when either
-        point is not on walkable ground (then nobody can tell from the map alone)."""
-        a, b = self.region(ax, ay), self.region(bx, by)
+        point is not on walkable ground (then nobody can tell from the map alone). A point on
+        the edge of a blocked cell counts as the open ground it steps onto (EDGE_CELLS)."""
+        a, b = self.region_near(ax, ay), self.region_near(bx, by)
         if a is None or b is None:
             return None
         return a == b
+
+    def region_near(self, x: float, y: float) -> int | None:
+        """region(x, y), or for a point just inside a blocked cell the region of the open
+        ground next to it."""
+        found = self.region(x, y)
+        if found is None:
+            near = self.open_point_near(x, y)
+            if near is not None:
+                found = self.region(*near)
+        return found
+
+    def open_point_near(self, x: float, y: float, cells: int = EDGE_CELLS,
+                        toward: tuple[float, float] | None = None) -> tuple[int, int] | None:
+        """The centre of the nearest walkable cell at most ``cells`` cells away (ring by ring;
+        the nearest by straight distance within the first ring that has one, and of those
+        the one nearest ``toward``), or None."""
+        bx, by = int(x // BLOCK_UNIT_WIDTH), int(y // BLOCK_UNIT_HEIGHT)
+        if self._path_cell_walkable(bx, by):
+            return (bx * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2,
+                    by * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2)
+        for ring in range(1, cells + 1):
+            best = None
+            for dx in range(-ring, ring + 1):
+                for dy in ((-ring, ring) if abs(dx) != ring else range(-ring, ring + 1)):
+                    if not self._path_cell_walkable(bx + dx, by + dy):
+                        continue
+                    cx = (bx + dx) * BLOCK_UNIT_WIDTH + BLOCK_UNIT_WIDTH // 2
+                    cy = (by + dy) * BLOCK_UNIT_HEIGHT + BLOCK_UNIT_HEIGHT // 2
+                    gap = (round((cx - x) ** 2 + (cy - y) ** 2),
+                           (cx - toward[0]) ** 2 + (cy - toward[1]) ** 2 if toward else 0)
+                    if best is None or gap < best[0]:
+                        best = (gap, cx, cy)
+            if best is not None:
+                return best[1], best[2]
+        return None
 
     def _line_walkable(self, start: tuple[int, int], end: tuple[int, int]) -> bool:
         """Supercover traversal: reject blocked cells, including diagonal corner cuts."""
@@ -334,8 +375,15 @@ class TerrainMap:
         """
         if max_points < 2 or max_expansions < 1:
             raise ValueError("path limits must allow at least two points and one expansion")
-        if not self.walkable(start_x, start_y) or not self.walkable(end_x, end_y):
+        if not self.walkable(end_x, end_y):
             return None
+        if not self.walkable(start_x, start_y):
+            near = (self.open_point_near(start_x, start_y, toward=(end_x, end_y))
+                    if max_points > 2 else None)
+            if near is None:
+                return None
+            rest = self.find_path(near[0], near[1], end_x, end_y, max_points - 1, max_expansions, partial)
+            return None if rest is None else [(int(start_x), int(start_y))] + rest
         # Another region (an island, the far shore of a lake): no search gets there, and a failed
         # one spends its whole budget first. A partial walk still goes as near as it can.
         if not partial and self.same_region(start_x, start_y, end_x, end_y) is False:
@@ -472,8 +520,14 @@ class TerrainMap:
         as find_path), so a character can be sent along up to 31 of them in one move order.
         Answers are kept per (start area, goal cell): party members walking from the same
         place to the same spot share one search."""
-        if not self.walkable(start_x, start_y) or not self.walkable(end_x, end_y):
+        if not self.walkable(end_x, end_y):
             return None
+        if not self.walkable(start_x, start_y):
+            near = self.open_point_near(start_x, start_y, toward=(end_x, end_y))
+            if near is None:
+                return None
+            rest = self.long_route(near[0], near[1], end_x, end_y, max_expansions)
+            return None if rest is None else [(int(start_x), int(start_y))] + rest
         start = (int(start_x // BLOCK_UNIT_WIDTH), int(start_y // BLOCK_UNIT_HEIGHT))
         goal = (int(end_x // BLOCK_UNIT_WIDTH), int(end_y // BLOCK_UNIT_HEIGHT))
         here, there = (int(start_x), int(start_y)), (int(end_x), int(end_y))
