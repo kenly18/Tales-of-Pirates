@@ -65,7 +65,7 @@ LONG_ROUTE_LEG = 64            # cells a route's straight leg may cover (keeps t
 STRAIGHTEN_AHEAD = 6           # a route's later turning points tried for a straight walk
 # A walk the server stops at an obstacle ends on the very edge of the blocked cell (live run
 # 2026-12-11: 5 of 50 bots stood on such an edge for hours, x or y a whole multiple of 50 or one
-# short of it, and every route from there failed at once: 2,559 "no route" in 80 minutes). A start
+# short of it, and every route from there failed at once: 2,758 "no route" in 80 minutes). A start
 # this many cells or fewer from open ground is walked off onto it first.
 EDGE_CELLS = 4
 

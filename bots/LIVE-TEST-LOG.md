@@ -23,7 +23,7 @@ Newest first. (Started 2026-11-29 by Claude.)
      asked again every 2.5 s (346 times). Fairy steps the server refused were asked every minute.
   4. (Found at 01:20 UTC, same run.) 5 of 50 bots stood exactly on the edge of a blocked cell,
      where the server stops a walk into an obstacle (x or y a whole multiple of 50). Every route
-     from a blocked start cell was refused at once: 2,559 of the 2,920 `no_route` between
+     from a blocked start cell was refused at once: 2,758 of the 2,920 `no_route` between
      00:00 and 01:20 UTC came from those 5 bots, and the healer of the Lv33-36 party was one of
      them (the party gained no level in four hours).
 - **Fixes (branch `claude/runner-speed`):**

@@ -152,7 +152,7 @@ class FastRoutes(unittest.TestCase):
 
 class EdgeOfABlockedCell(unittest.TestCase):
     """Live run 2026-12-11: 5 of 50 bots stood exactly on the edge of a blocked cell (where the
-    server stops a walk into an obstacle) and every route from there failed: 2,559 times."""
+    server stops a walk into an obstacle) and every route from there failed: 2,758 times in 80 minutes."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
