@@ -135,6 +135,7 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 016 | `016-shaitan-langa-percent-crash.patch` | applies | Claude | Replace the percent sign in Langa's Shaitan NPC text that crashes GameServer01. |
 | 017 | `017-argent-gear-vendors.patch` | applies | Claude | Add Argent copies of the Icicle and Shaitan gear sellers. |
 | 018 | `018-bot-starting-200-skill-points.patch` | deployed | ChatGPT | New botNN characters begin with 200 unspent TP after first-login initialization; only bot accounts are affected. New-character path is not live-tested. |
+| 019 | `019-fairy-exp-x20.patch` | draft | ChatGPT | Set the global fairy growth rate from 1 to 20; runtime resources updated locally, next GameServer start required for effect. |
 
 ## Handoff log
 
