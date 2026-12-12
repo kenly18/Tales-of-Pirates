@@ -22,6 +22,52 @@ CLASS_GUIDANCE = {
 }
 
 
+
+# Owner-requested level-50 preparation before level-55 Dark Swamp farming.
+LEVEL_50_PREPARATION = {
+    "when": "At level 50, before traveling to Dark Swamp",
+    "lamon": {
+        "npc": "Lamon (the shop dialogue calls him Lamon)",
+        "purpose": "Buy the matching Evanescence class chest and the best missing level-50 ring/necklace pieces.",
+        "price_gold": 1,
+        "class_chest_ids": {
+            "Crusader": 3410, "Champion": 3411, "Sharpshooter": 3412,
+            "Cleric": 3413, "Seal Master": 3414, "Voyager": 3415,
+        },
+        "chest_contents": {
+            "Crusader": [1930, 1937, 1941, 3800, 3800],
+            "Champion": [1933, 4287, 4284, 3803],
+            "Sharpshooter": [1945, 1949, 1953, 3807],
+            "Cleric": [1960, 1967, 1974, 3814],
+            "Seal Master": [1957, 1964, 1971, 3811],
+            "Voyager": [1978, 1982, 1986, 3818],
+        },
+        "ring_ids": [334, 346, 347, 348, 349],
+        "necklace_ids": [462, 463],
+        "inventory_rule": (
+            "Check the bag and worn slots first. Buy only the class chest if its reward set is not "
+            "already owned; open it only with enough free slots. Use the item table and gear score "
+            "to choose accessories that fit the character and improve its current gear."
+        ),
+    },
+    "appearance": {
+        "npc": "Use the matching body-type Apparel Seller and the single Weapons Seller in Argent.",
+        "uniform_armor_family": "Virgo",
+        "rule": (
+            "Choose the matching body-specific Virgo hat/helm, robe, gloves and shoes so all four "
+            "body types wear the same set family. Buy only missing pieces, check inventory and worn "
+            "slots, and do not accumulate duplicate appearance armor. At the Weapons Seller choose "
+            "one weapon-apparel style compatible with the current class and weapon type."
+        ),
+        "weapon_apparel_ids": {
+            "Crusader": 5087, "Champion": 5090, "Sharpshooter": 5095,
+            "Cleric": 5091, "Seal Master": 5091, "Voyager": 5089,
+        },
+        "cost_gold": 0,
+    },
+}
+
+
 # Owner-provided equipment priorities for level-55 Dark Swamp gem farming.
 # These are build priorities, not verified claims that every server item accepts each gem.
 DARK_SWAMP_GEMMING = {
@@ -220,10 +266,12 @@ def planning_guide_context(job: object, map_name: object, level: object) -> dict
         "current_map_tactics": _map_note(map_name),
     }
     try:
-        at_gemming_stage = int(level) >= 55 and _is_dark_swamp(map_name)
+        current_level = int(level)
     except (TypeError, ValueError):
-        at_gemming_stage = False
-    if at_gemming_stage:
+        current_level = 0
+    if current_level >= 50:
+        focus["level_50_equipment_preparation"] = LEVEL_50_PREPARATION
+    if current_level >= 55 and _is_dark_swamp(map_name):
         focus["dark_swamp_gemming"] = dark_swamp_gemming_plan(match or job_name)
     return GLOBAL_GAME_GUIDANCE | {"current_character_focus": focus}
 
