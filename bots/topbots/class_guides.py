@@ -87,19 +87,21 @@ SKILL_ORDER: dict[str, list[tuple[str, int, int]]] = {
         ("Firegun Mastery", 10, 40), ("Cripple", 10, 40), ("Enfeeble", 5, 40),
         ("Headshot", 1, 40), ("Windwalk", 10, 40), ("Magma Bullet", 1, 40),
     ],
+    # Owner 2026-12-11: "bolt and lightning bolt are the priority skills".
     "Cleric": [
-        ("Heal", 1, 10), ("Spiritual Bolt", 10, 10), ("Vigor", 8, 10),
+        ("Spiritual Bolt", 10, 10), ("Heal", 1, 10), ("Vigor", 8, 10),
         ("Divine Grace", 2, 40), ("True Sight", 2, 40), ("Energy Shield", 10, 40),
         ("Tornado Swirl", 3, 40),
     ],
     "Seal Master": [
-        ("Heal", 1, 10), ("Spiritual Bolt", 5, 10), ("Vigor", 8, 10), ("Spiritual Bolt", 10, 10),
+        ("Spiritual Bolt", 10, 10), ("Heal", 1, 10), ("Vigor", 8, 10),
         # then save 12 points for 40
         ("Divine Grace", 2, 40), ("True Sight", 3, 40), ("Cursed Fire", 4, 40),
         ("Shadow Insignia", 3, 40), ("Seal of Elder", 10, 40), ("Abyss Mire", 10, 40),
     ],
     "Voyager (SPR)": [
-        ("Diligence", 10, 10), ("Lightning Bolt", 10, 10), ("Current", 1, 10),
+        ("Diligence", 1, 10),                         # Lightning Bolt needs Diligence Lv 1
+        ("Lightning Bolt", 10, 10), ("Diligence", 10, 10), ("Current", 1, 10),
         ("Conch Armor", 5, 10),
         ("Conch Ray", 10, 40), ("Tornado", 10, 40),   # Tornado: worth it for Forsaken City
     ],

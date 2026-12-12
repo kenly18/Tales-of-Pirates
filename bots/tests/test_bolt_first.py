@@ -139,6 +139,23 @@ class TheBoltComesFirst(unittest.TestCase):
         self.assertIsNotNone(care.choose_item(SPIRITUAL_BOLT_BOOK, 1.0))
 
 
+class TheGuideRaisesTheBoltFirst(unittest.TestCase):
+    """Owner 2026-12-11: "bolt and lightning bolt are the priority skills"."""
+
+    def _first_points(self, build):
+        return [n for n, target, _f in SKILL_ORDER[build] if target > 1][:1]
+
+    def test_herbalist_points_go_to_spiritual_bolt_first(self):
+        for build in ("Cleric", "Seal Master"):
+            self.assertEqual(self._first_points(build), ["Spiritual Bolt"], build)
+
+    def test_explorer_points_go_to_lightning_bolt_after_one_diligence(self):
+        for build in ("Voyager (SPR)", "Voyager (CON)"):
+            order = SKILL_ORDER[build]
+            self.assertEqual(order[0], ("Diligence", 1, 10))
+            self.assertEqual(self._first_points(build), ["Lightning Bolt"], build)
+
+
 class ACastRefusedAsStillBusyIsTriedAgainSoon(unittest.TestCase):
     """CAction::End stops a swing or a walk only at the end of its step, so a cast sent right
     after the end order is refused (enumFACTION_EXISTACT). It never went out."""
