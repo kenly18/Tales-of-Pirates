@@ -42,8 +42,34 @@ from .live_kit import HP_VIAL, SP_HOLY_WATER
 
 SENNA, JIMBERRY, MARRIAM, DITTO = "bt_newuser001", "r_talk07", "r_talk09", "r_talk03"
 # Argent gear vendors: Goldie, Granny Nila, Bebe; then patch 017's Bash, Smithy, Hannah, Moya.
+LAMON = "r_talk221"
 GEAR_VENDORS = ("r_trade01", "bt_npcsale001", "r_talk222",
-                "gl_bash_gear", "gl_smithy_gear", "gl_hannah_gear", "gl_moya_gear")
+                "gl_bash_gear", "gl_smithy_gear", "gl_hannah_gear", "gl_moya_gear", LAMON)
+APPAREL_VENDOR_BY_BODY = {
+    1: "gl_lance_shop", 2: "gl_cars_shop", 3: "gl_phyl_shop", 4: "gl_ami_shop",
+}
+WEAPONS_APPAREL_VENDOR = "gl_weap_shop"
+EVANESCENCE_CHEST = {
+    "Crusader": 3410, "Champion": 3411, "Sharpshooter": 3412,
+    "Cleric": 3413, "Seal Master": 3414, "Voyager": 3415,
+}
+EVANESCENCE_REWARDS = {
+    3410: (1930, 1937, 1941, 3800, 3800), 3411: (1933, 4287, 4284, 3803),
+    3412: (1945, 1949, 1953, 3807), 3413: (1960, 1967, 1974, 3814),
+    3414: (1957, 1964, 1971, 3811), 3415: (1978, 1982, 1986, 3818),
+}
+LEVEL50_JEWELRY = frozenset({334, 346, 347, 348, 349, 462, 463})
+VIRGO_APPAREL_BY_BODY = {
+    1: (8536, 8537, 8538, 8539), 2: (8540, 8541, 8542, 8543),
+    3: (8544, 8545, 8546, 8547), 4: (8548, 8549, 8550, 8551),
+}
+APPAREL_WEAPON_BY_JOB = {
+    "Swordsman": 5087, "Crusader": 5087, "Hunter": 5088,
+    "Champion": 5090, "Sharpshooter": 5095, "Herbalist": 5091,
+    "Cleric": 5091, "Seal Master": 5091, "Explorer": 5089, "Voyager": 5089,
+}
+WEAPON_APPAREL_IDS = frozenset({5087, 5088, 5089, 5090, 5091, 5092, 5094, 5095, 5096, 5097, 5098})
+GEAR_RESERVE = 20_000       # gold kept back for vials and water when buying gear
 GEAR_RESERVE = 20_000       # gold kept back for vials and water when buying gear
 EGG_OF_MORDO, MORDO_JUNIOR, GREAT_AUTO_RATION = 910, 681, 6842
 STANDARD_RECOVER, STANDARD_MEDITATION, STANDARD_MAGIC, STANDARD_BERSERK = 253, 260, 250, 247
@@ -128,6 +154,8 @@ class LiveShopper:
         self.move_attempts = 0
         self.vendor_distance = math.inf
         self.bought: list[str] = []
+        self.pending_class_chest = None     # (chest item, count before, sent at)
+        self.class_chest_retry_at = 0.0
 
     # ---------------- what to buy ----------------
     def _count(self, me, item: int) -> int:
@@ -169,6 +197,10 @@ class LiveShopper:
             top_up(MARRIAM, fruit, FRUITS)
         for book in self.class_books(me, build):
             out.setdefault(JIMBERRY, []).append((book, 1))
+        for vendor, item in self.level50_wants(me):
+            out.setdefault(vendor, []).append((item, 1))
+        for vendor, item in self.appearance_wants(me):
+            out.setdefault(vendor, []).append((item, 1))
         for vendor, item in self.gear_wants(me):
             out.setdefault(vendor, []).append((item, 1))
         return out
@@ -192,6 +224,79 @@ class LiveShopper:
         if left is not None and left.type == G.BOW:
             return left, G.OFF_HAND
         return None, None
+
+    @staticmethod
+    def _job_key(job) -> str | None:
+        value = " ".join(str(job or "").casefold().replace("_", " ").split())
+        return next((name for name in EVANESCENCE_CHEST if value == name.casefold()), None)
+
+    def level50_wants(self, me) -> list[tuple[str, int]]:
+        """Lamon's level-50 class chest, once, with enough space for every reward."""
+        if int(getattr(me, "level", 0) or 0) < 50:
+            return []
+        c = self.conn
+        job = self._job_key(getattr(me, "job", ""))
+        chest = EVANESCENCE_CHEST.get(job)
+        catalog = getattr(c, "world_catalog", None)
+        if chest is None or catalog is None or chest not in catalog.shop_stock(LAMON):
+            return []
+        rewards = EVANESCENCE_REWARDS[chest]
+        owned = set((getattr(me, "bag_ids", None) or {}).keys())
+        owned.update((getattr(c, "equipped", lambda: {})() or {}).values())
+        if chest in owned or any(item in owned for item in rewards):
+            return []
+        # The script checks for one open bag grid per reward; leave one more to receive the chest.
+        if int(getattr(me, "bag_free", lambda: 0)()) < len(rewards) + 1:
+            return []
+        return [(LAMON, chest)]
+
+    def appearance_wants(self, me) -> list[tuple[str, int]]:
+        """Buy one shared Virgo armor look and one class-compatible weapon look, without dupes."""
+        if int(getattr(me, "level", 0) or 0) < 50:
+            return []
+        c = self.conn
+        catalog = getattr(c, "world_catalog", None)
+        items = getattr(c, "items", None)
+        if catalog is None or items is None:
+            return []
+        body = int(getattr(c, "body", lambda: 0)() or 0)
+        seller = APPAREL_VENDOR_BY_BODY.get(body)
+        set_ids = VIRGO_APPAREL_BY_BODY.get(body)
+        if seller is None or set_ids is None:
+            return []
+        owned = set((getattr(me, "bag_ids", None) or {}).keys())
+        owned.update((getattr(c, "equipped", lambda: {})() or {}).values())
+        all_armor_looks = set()
+        for script in APPAREL_VENDOR_BY_BODY.values():
+            all_armor_looks.update(catalog.shop_stock(script))
+        owned_look_by_type = {}
+        for item_id in owned & all_armor_looks:
+            rec = items.get(item_id)
+            if rec is not None and rec.type in (20, 22, 23, 24):
+                owned_look_by_type.setdefault(rec.type, set()).add(item_id)
+        # ItemInfo types: head 20, armor 22, gloves 23, shoes 24.
+        selected_types = (20, 22, 23, 24)
+        out = []
+        for item_id, item_type in zip(set_ids, selected_types):
+            if item_id in owned:
+                continue
+            already = owned_look_by_type.get(item_type, set())
+            if already and not all("virgo" in items.get(i).name.casefold() for i in already):
+                continue
+            if item_id in catalog.shop_stock(seller) and c.can_wear(item_id):
+                out.append((seller, item_id))
+        job = self._job_key(getattr(me, "job", ""))
+        weapon_look = APPAREL_WEAPON_BY_JOB.get(job)
+        weapon_stock = set(catalog.shop_stock(WEAPONS_APPAREL_VENDOR))
+        if weapon_look is not None and weapon_look in weapon_stock and weapon_look not in owned:
+            weapon_type = items.get(weapon_look).type if items.get(weapon_look) else None
+            owned_same_type = any(
+                i in WEAPON_APPAREL_IDS and items.get(i) is not None
+                and items.get(i).type == weapon_type for i in owned
+            )
+            if not owned_same_type and c.can_wear(weapon_look):
+                out.append((WEAPONS_APPAREL_VENDOR, weapon_look))
+        return out
 
     def gear_wants(self, me) -> list[tuple[str, int]]:
         """(vendor script, item) for the gear upgrades worth buying now."""
@@ -351,6 +456,8 @@ class LiveShopper:
         if getattr(me, "dead", False) or not getattr(me, "bag_known", True):
             return False
         if self.phase == "idle":
+            if self._open_level50_chest(now, me):
+                return True
             if now < self.failed_until:
                 return False
             wanted = self.wanted(me)
@@ -373,6 +480,39 @@ class LiveShopper:
         handler = {"approach": self._approach, "menu": self._menu, "trade": self._trade,
                    "buying": self._check_buy, "selling": self._check_sell}.get(self.phase)
         return handler(now) if handler else self._finish(now)
+
+    def _open_level50_chest(self, now: float, me) -> bool:
+        """Open the purchased class chest in Argent only, after verifying free space."""
+        c = self.conn
+        if int(getattr(me, "level", 0) or 0) < 50:
+            return False
+        if self.pending_class_chest is not None:
+            item, before, sent = self.pending_class_chest
+            if self._count(me, item) < before:
+                self.pending_class_chest = None
+                self.class_chest_retry_at = now + 1
+                if self.event is not None:
+                    self.event("class_gear_chest_opened", item=item, rewards=list(EVANESCENCE_REWARDS[item]))
+                return True
+            if now - sent < 5:
+                return True
+            self.pending_class_chest = None
+            self.class_chest_retry_at = now + 300
+            if self.event is not None:
+                self.event("class_gear_chest_refused", item=item)
+            return False
+        if now < self.class_chest_retry_at:
+            return False
+        chest = EVANESCENCE_CHEST.get(self._job_key(getattr(me, "job", "")))
+        if chest is None or self._count(me, chest) <= 0:
+            return False
+        if me.bag_free() < len(EVANESCENCE_REWARDS[chest]):
+            return False
+        if not c.use_item(chest):
+            self.class_chest_retry_at = now + 60
+            return False
+        self.pending_class_chest = (chest, self._count(me, chest), now)
+        return True
 
     def _vendor(self, script: str):
         catalog = getattr(self.conn, "world_catalog", None)
