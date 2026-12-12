@@ -199,4 +199,4 @@ class OwnerGuides(unittest.TestCase):
         for t in range(0, 40):
             p.act(t, busy=False)
         tried = {sid for kind, sid in c.sent if kind == "skill"}
-        self.assertEqual(tried, set())                              # Heal 1 is the guide's target: done
+        self.assertEqual(tried, {97})                               # Heal (the guide's Heal 3), never a weapon

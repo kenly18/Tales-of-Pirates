@@ -77,7 +77,9 @@ class WhatToBuy(unittest.TestCase):
                             book_usable=lambda item, job, level, known, **kw: (item != 3002, "needs level 15"))
         shopper = self._shopper(me)
         shopper.k = k
-        self.assertEqual(shopper.class_books(me, "Cleric"), [3001])     # 3002 not yet, 3003 not in the guide
+        # 3002 not yet; 3003 is outside the guide, bought after the guide's books (owner
+        # 2026-12-11: 200 skill points, max every class skill).
+        self.assertEqual(shopper.class_books(me, "Cleric"), [3001, 3003])
 
 
 class _World:

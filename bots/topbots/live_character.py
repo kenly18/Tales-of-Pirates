@@ -78,6 +78,7 @@ FORSAKEN_CITY_ENTRY_SEARCH_RADIUS = 100_000
 FORSAKEN_CITY_ENTRY_RADIUS = 100
 
 
+STEALTH_TRIP = 3000         # a walk at least this long is worth Stealth (owner: travel or escape)
 HUNT_LEASH = 5000          # beyond this from my spot, go back before taking more monsters
 QUIET_BEFORE_WANDER = 5.0    # seconds with nothing to fight before looking around (was 20: bots stood still)
 ELITE_ATTACK_FACTOR = 1.35   # hits this much harder than its level peers...
@@ -1051,6 +1052,10 @@ class LiveCharacter(PartyMember):
         """Walk toward a point; True while still on the way."""
         me, st = self.conn.me(), self.state
         dist = math.hypot(me.x - point[0], me.y - point[1])
+        if dist > STEALTH_TRIP and getattr(self, "fighter", None) is not None and not self._in_fight():
+            done = self.fighter.conceal(now)          # Crusader: Stealth for a long walk
+            if done:
+                self.log(f"{me.name}: {done} for the walk")
         if dist <= ARRIVED * 0.6:
             st.travel_position = None
             self.trip = None
@@ -1310,6 +1315,10 @@ class LiveCharacter(PartyMember):
             return
         if now - self.retreat_move_at < 2.0:
             return
+        if self.fighter is not None:
+            done = self.fighter.conceal(now)          # Crusader: Stealth to get away
+            if done:
+                self.log(f"{me.name}: {done} to get away")
         tx = sum(e.x for e in threats) / len(threats)
         ty = sum(e.y for e in threats) / len(threats)
         mates = [m for m in self.mates() if m.hp > 0]

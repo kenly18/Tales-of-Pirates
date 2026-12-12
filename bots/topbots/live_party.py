@@ -28,7 +28,8 @@ from dataclasses import dataclass, field
 
 from .adapter_top import ACTION_MOVE, ACTION_SKILL, POSE_CRY, POSE_DARE, POSE_JUMP, POSE_WAVE
 from .live_items import LiveAppraiser
-from .live_kit import KitSettings, LiveFighter
+from .live_kit import (SHADOW_SLASH, SLOW_STATES, STUN_STATES, KitSettings, LiveFighter, _job_name,
+                       is_boss)
 from .live_progress import LiveProgress, ProgressSettings
 
 # A hurt character that is not healing and not moving for this long is stuck (live run
@@ -66,6 +67,11 @@ class PartySettings:
     move_every: float = 2.0           # seconds between follow moves (GateServer counts commands)
     attack_every: float = 3.0         # seconds between attack requests on the same target
     revive_after: float = 8.0
+    # Owner 2026-12-11: Clerics revive fallen party members. A fallen bot with a living
+    # Herbalist, Cleric or Seal Master mate close by waits this long before going to town, and
+    # says yes to a Revival after this short pause (the server waits for the answer).
+    wait_for_revival: float = 75.0
+    revival_accept_delay: float = 1.5
     loot: bool = True
     loot_radius: float = 1200         # how far a bot walks for a drop
     loot_window: float = 120          # drops of monsters fought in the last two minutes
@@ -234,6 +240,10 @@ class _State:
     last_attack: float = -1e9
     target: int | None = None
     died_at: float | None = None
+    revival_accepted_at: float | None = None          # said yes to a mate's Revival
+    backing_off: bool = False                          # Crusader: stepping back to be healed
+    kited: set = field(default_factory=set)            # Sharpshooter: monsters already stepped back from
+    last_step: float = -1e9                            # last footwork move
     fought: dict = field(default_factory=dict)       # monster ID -> last time we or the party hit it
     loot_tries: dict = field(default_factory=dict)   # ground item ID -> requests sent
     loot_skip: set = field(default_factory=set)      # ground items the server refused for good
@@ -289,6 +299,11 @@ _MOVE_REFUSAL_BACKOFF = (2.0, 4.0, 8.0, 16.0, 30.0)
 _ATTACK_GIVE_UP = {"bad path", "can't move", "no such skill", "wrong caster", "actions forbidden now"}
 
 
+REVIVER_JOBS = {"Herbalist", "Cleric", "Seal Master"}
+CRUSADER_BACK_OFF_PCT, CRUSADER_BACK_IN_PCT = 40.0, 70.0
+BOSS_STANDOFF = 550          # out of a boss's melee reach while waiting for the next stun
+
+
 def _dist(a, b) -> float:
     return math.hypot(a.x - b.x, a.y - b.y)
 
@@ -317,6 +332,12 @@ class PartyMember:
                         if skills is not None and len(skills) and restores is not None else None)
         self._progress_settings = progress
         self.progress = self._make_progress(conn)
+        self._wire_fighter()
+
+    def _wire_fighter(self) -> None:
+        if self.fighter is not None:
+            self.fighter.build = lambda: (self.progress.build_name()
+                                          if getattr(self, "progress", None) is not None else None)
 
     def _make_progress(self, conn):
         """D2/D3: spend points and wear better gear, on connections that support it."""
@@ -335,6 +356,7 @@ class PartyMember:
         self.fighter = (LiveFighter(conn, skills, restores, self.kit)
                         if skills is not None and len(skills) and restores is not None else None)
         self.progress = self._make_progress(conn)
+        self._wire_fighter()
 
     @property
     def is_leader(self) -> bool:
@@ -556,27 +578,10 @@ class PartyMember:
         if not st.greeted and not me.dead:
             self.greet(now)
         if me.dead:
-            if st.died_at is None:
-                st.died_at = now
-                st.death_times = [t for t in st.death_times if now - t <= self.s.tilt_window] + [now]
-                st.cautious_until = now + self.s.caution_after_death
-                if st.last_target_type:
-                    st.grudge_type = st.last_target_type
-                    st.grudge_level = st.last_target_level
-                self.log(f"{me.name}: died; reviving in town in {self.s.revive_after:.0f}s")
-            elif self._timer_due(now, st.died_at, self.s.revive_after, "revive"):
-                c.revive()
-                st.died_at = None
-                st.timer_intervals.pop("revive", None)
-                if len(st.death_times) >= self.s.tilt_deaths:
-                    # B4: annoyed, but back to it: revived in town, it heals up and goes back to
-                    # what it was doing (the mind still holds its decision).
-                    st.death_times.clear()
-                    self._emote(POSE_CRY, now)
-                    self._say("ugh", "this map hates me", "rip again", "not again")
-                    self.log(f"{me.name}: died {self.s.tilt_deaths} times; healing up and going back")
+            self._death_step(me, now)
             return
         st.died_at = None
+        st.revival_accepted_at = None
         self._read_item_news(now)
         if self._daily_routine(now):
             return
@@ -591,6 +596,45 @@ class PartyMember:
                 self.state.busy_until = now + 1.0
                 return
         self._act(now)
+
+    def _death_step(self, me, now: float) -> None:
+        """Dead: wait for a mate's Revival when a Herbalist, Cleric or Seal Master is close, say
+        yes to one, otherwise revive in town after a short while."""
+        c, st = self.conn, self.state
+        if st.died_at is None:
+            st.died_at = now
+            st.death_times = [t for t in st.death_times if now - t <= self.s.tilt_window] + [now]
+            st.cautious_until = now + self.s.caution_after_death
+            if st.last_target_type:
+                st.grudge_type = st.last_target_type
+                st.grudge_level = st.last_target_level
+            if self._reviver_near(me):
+                self.log(f"{me.name}: died; waiting up to {self.s.wait_for_revival:.0f}s for a Revival")
+            else:
+                self.log(f"{me.name}: died; reviving in town in {self.s.revive_after:.0f}s")
+        offer = getattr(c, "relive_offer", None)
+        if offer is not None and c.now() - offer[0] >= self.s.revival_accept_delay:
+            c.accept_revival()                        # a mate's Revival: get up right here
+            st.revival_accepted_at = now
+            self.log(f"{me.name}: accepted a Revival")
+            return
+        if st.revival_accepted_at is not None and now - st.revival_accepted_at < 20.0:
+            return                                    # being revived: don't pick the town
+        wait = self.s.revive_after
+        if self._reviver_near(me):
+            wait = max(wait, self.s.wait_for_revival)  # a Cleric may revive me where I fell
+        if self._timer_due(now, st.died_at, wait, "revive"):
+            c.revive()
+            st.died_at = None
+            st.revival_accepted_at = None
+            st.timer_intervals.pop("revive", None)
+            if len(st.death_times) >= self.s.tilt_deaths:
+                # B4: annoyed, but back to it: revived in town, it heals up and goes back to
+                # what it was doing (the mind still holds its decision).
+                st.death_times.clear()
+                self._emote(POSE_CRY, now)
+                self._say("ugh", "this map hates me", "rip again", "not again")
+                self.log(f"{me.name}: died {self.s.tilt_deaths} times; healing up and going back")
 
     def _act(self, now: float) -> None:
         """The part of a tick that decides what to do; LiveCharacter replaces it."""
@@ -956,12 +1000,109 @@ class PartyMember:
     def _skill_benched(self, now: float, reason: str) -> None:
         """Hook for a skill the server refused and the kit left alone (LiveCharacter logs it)."""
 
+    def _reviver_near(self, me) -> bool:
+        for a in self.conn.party_members():
+            if a.hp > 0 and _job_name(getattr(a, "job", "")) in REVIVER_JOBS \
+                    and math.hypot(a.x - me.x, a.y - me.y) <= 2000:
+                return True
+        return False
+
+    # ---- footwork (owner 2026-12-11: "maybe find a mix") ----
+    def _step_away(self, target, to_dist: float, now: float) -> None:
+        """Walk to a point to_dist from the target, on my side of it."""
+        st, c, me = self.state, self.conn, self.conn.me()
+        if now - st.last_step < 1.2:
+            return
+        dx, dy = me.x - target.x, me.y - target.y
+        norm = math.hypot(dx, dy) or 1.0
+        self._step_to(target.x + to_dist * dx / norm, target.y + to_dist * dy / norm, now)
+
+    def _step_to(self, gx: float, gy: float, now: float) -> None:
+        st, c, me = self.state, self.conn, self.conn.me()
+        if now - st.last_step < 1.2:
+            return
+        walkable = getattr(c, "walkable", None)
+        if walkable is not None and not walkable(gx, gy):
+            for angle in (0.5, -0.5, 1.0, -1.0):
+                rx = me.x + (gx - me.x) * math.cos(angle) - (gy - me.y) * math.sin(angle)
+                ry = me.y + (gx - me.x) * math.sin(angle) + (gy - me.y) * math.cos(angle)
+                if walkable(rx, ry):
+                    gx, gy = rx, ry
+                    break
+        st.last_step = now
+        c.move_to(gx, gy)
+
+    def _footwork(self, target, now: float) -> bool:
+        """True when this tick goes on moving instead of hitting."""
+        f = self.fighter
+        if f is None:
+            return False
+        build = str(f.build() or "").casefold()
+        if "crusader" in build:
+            return self._crusader_footwork(target, now)
+        if "sharpshooter" in build:
+            return self._sharpshooter_footwork(target, now)
+        return False
+
+    def _crusader_footwork(self, target, now: float) -> bool:
+        """Stands and slashes. Under 40% HP, unless the monster is stunned, steps back to the
+        party's healer and comes back once healed (70%). On a boss: stun (Shadow Slash), hit
+        while it lasts, back off when it ends and come in again when Shadow Slash is ready."""
+        st, f, me = self.state, self.fighter, self.conn.me()
+        stunned = bool((f._states(target.id) or frozenset()) & STUN_STATES)
+        healer = None
+        for a in self.conn.party_members():
+            if a.hp > 0 and _job_name(getattr(a, "job", "")) in REVIVER_JOBS:
+                if healer is None or _dist(me, a) < _dist(me, healer):
+                    healer = a
+        if st.backing_off:
+            if me.hp_pct() >= CRUSADER_BACK_IN_PCT or healer is None:
+                st.backing_off = False
+            else:
+                if _dist(me, healer) > 200:
+                    self._step_to(healer.x, healer.y, now)
+                return True
+        if me.hp_pct() < CRUSADER_BACK_OFF_PCT and not stunned and healer is not None:
+            st.backing_off = True
+            self.log(f"{me.name}: low on HP, stepping back to {healer.name}")
+            self._step_to(healer.x, healer.y, now)
+            return True
+        if is_boss(target) and f.knows(SHADOW_SLASH) and not stunned:
+            if f._ready(SHADOW_SLASH) is not None:
+                return False                       # go in: the kit opens with Shadow Slash
+            if _dist(me, target) < BOSS_STANDOFF:
+                self._step_away(target, BOSS_STANDOFF + 150, now)
+            return True                            # stun over: wait out of reach for the next one
+        return False
+
+    def _sharpshooter_footwork(self, target, now: float) -> bool:
+        """Stands and shoots. A slowed monster (Cripple, Frozen Arrow) that reaches it gets one
+        step back to gun range; a boss is kept at full range."""
+        st, f, me = self.state, self.fighter, self.conn.me()
+        d = _dist(me, target)
+        if is_boss(target):
+            if d < BOSS_STANDOFF:
+                self._step_away(target, BOSS_STANDOFF + 200, now)
+                return True
+            return False
+        slowed = bool((f._states(target.id) or frozenset()) & SLOW_STATES)
+        if d <= 300 and slowed and target.id not in st.kited:
+            st.kited.add(target.id)
+            if len(st.kited) > 200:
+                st.kited.clear()
+            self._step_away(target, 700, now)
+            return True
+        return False
+
     def _attack(self, target, now: float) -> None:
         st = self.state
         st.fought[target.id] = now
         st.last_fight_at = now
         st.last_target_type, st.last_target_level = target.name, target.level
         st.seen_monster_types.add(target.name.casefold())
+        footwork = getattr(self, "_footwork", None)    # (some tests drive _attack on a stand-in)
+        if footwork is not None and footwork(target, now):
+            return
         if self.fighter is not None:
             done = self.fighter.act(target, self._noticed_allies(now), now)
             if done:
