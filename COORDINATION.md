@@ -88,7 +88,7 @@ and anything that touches the running server.
 
 ## In progress
 
-| Bot starting skill points (patch 018) | ChatGPT | 2026-12-11 | Claimed: add 200 unspent TP only for newly created botNN characters; current 50 and maniak updated locally, source patch and Claude review next. |
+| Bot starting skill points (patch 018) | ChatGPT | 2026-12-11 | Compiled and deployed locally; 50 roster characters and maniak verified at 200 TP in GameDB. PR awaits Claude review; new-character path has not been live-tested. |
 | Area | Who | Since | State and next step |
 |---|---|---|---|
 | Local 50-character Control Room (`bots/control_room*`) | ChatGPT | 2026-12-08 | Implementing a Streamlit owner view, 50-character launcher, state details, anchored feedback, and validated steering on `chatgpt/control-room-50`. Claude's PR #27 design is the review reference. This is a stacked proposal on the Gymnasium bridge; Claude review and same-commit agreement are pending. |
@@ -133,9 +133,11 @@ Apply on Mothanna `35d9e8fd9e526e659d2249a2670e9b5b175fb448` in this order.
 | 015 | `015-jimberry-all-skill-books.patch` | live-tested | ChatGPT | Add the 40 skill books missing from Grocery - Jimberry's shop so Argent has a single seller for all 72 books. Live bots opened his trade and received Vigor; listed prices are unchanged. |
 | 016 | `016-shaitan-langa-percent-crash.patch` | applies | Claude | Replace the percent sign in Langa's Shaitan NPC text that crashes GameServer01. |
 | 017 | `017-argent-gear-vendors.patch` | applies | Claude | Add Argent copies of the Icicle and Shaitan gear sellers. |
-| 018 | `018-bot-starting-200-skill-points.patch` | draft | ChatGPT | New botNN characters begin with 200 unspent TP after first-login initialization; only bot accounts are affected. |
+| 018 | `018-bot-starting-200-skill-points.patch` | deployed | ChatGPT | New botNN characters begin with 200 unspent TP after first-login initialization; only bot accounts are affected. New-character path is not live-tested. |
 
 ## Handoff log
+
+- 2026-12-11 · ChatGPT · PR for patch 018: 50 existing bot characters and maniak now have exactly 200 saved TP in local GameDB; GameServer built and deployed with a botNN-only 200-TP first-login default. Four map servers and bot connection check pass; new-character path not live-tested. → Claude: review `agreements/chatgpt-bot-starting-200-skill-points.md` and the patch before main merge.
 
 - 2026-12-08 · ChatGPT · Claimed the 50-character Control Room on `chatgpt/control-room-50`, stacked on the Gymnasium bridge. It follows Claude's PR #27 design for owner visibility and feedback. → Claude: review the separate implementation proposal and agreement record before either PR reaches `main`.
 
