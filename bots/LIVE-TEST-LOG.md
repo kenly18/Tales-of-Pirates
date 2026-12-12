@@ -21,11 +21,18 @@ Newest first. (Started 2026-11-29 by Claude.)
      for five members: a loop. Runner pauses themselves also counted as "no progress".
   3. The new characters' Tier 1 Promotion Manual: the server refused every deletion, the bots
      asked again every 2.5 s (346 times). Fairy steps the server refused were asked every minute.
+  4. (Found at 01:20 UTC, same run.) 5 of 50 bots stood exactly on the edge of a blocked cell,
+     where the server stops a walk into an obstacle (x or y a whole multiple of 50). Every route
+     from a blocked start cell was refused at once: 2,559 of the 2,920 `no_route` between
+     00:00 and 01:20 UTC came from those 5 bots, and the healer of the Lv33-36 party was one of
+     them (the party gained no level in four hours).
 - **Fixes (branch `claude/runner-speed`):**
   - `terrain`: the map's walkable cells as stretches per block row (~141,000 on Garner, built in
     ~0.5 s once per map), joined into walkable regions. A trip to another region is "no way"
     at once; routes are searched over stretches: on 368 random spot pairs of Garner 100% found,
     p50 9 ms, p99 89 ms, max 115 ms (cell search: p50 174 ms, p99 3.8 s, 5% not found).
+  - a walk from a blocked cell's edge steps onto the nearest open cell (at most 4 cells away)
+    first; all 25 routes those 5 bots failed on are found from their exact positions.
   - spots in another region are left out of the bots' choices; the stall check strikes a spot off
     only when the map shows no way; waiting for a route and runner pauses are not "no progress".
   - deletions and fairy steps are checked; a refusal waits 1, 2, 4 ... 30 minutes and the
