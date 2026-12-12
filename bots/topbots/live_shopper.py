@@ -84,6 +84,13 @@ RATIONS = (3, 20)
 # Ditto in Garner; Skill_Fh_Begin) per cast.
 REVIVAL_CLOVER, REVIVAL_SKILL = 3143, 124
 REBIRTH_SKILLS = frozenset({453, 454, 455, 456, 457, 458})   # only after a rebirth
+# Owner 2026-12-12: "the pet seller also now sells Standard possesion, can you have them all learn
+# it, it give extra EXp, stat of what the pet has, and drop rate" ... "will use every time it runs
+# out while hunting" ... "possesion is a player skill not fairy". Standard Fairy Possession (608,
+# 5,000 g, Marriam) is read by the character (AddFairyBody: Fairy body, skill 280, level 2). The
+# skill (Skill_JLFT_*) costs 20 SP and some fairy stamina (refused under 100), cools down 180 s and
+# lasts 190 - 10 x level s as state 174 (Mordo Jr: the fairy's STR, CON, AGI, ACC and SPR).
+FAIRY_POSSESSION, FAIRY_BODY, POSSESSION_LEVEL, POSSESSION_STATE = 608, 280, 2, 174
 CLOVERS = (3, 10)
 FRUITS = (3, 20)
 MIN_GOLD = 1_000           # not worth a trip with less
@@ -164,6 +171,9 @@ class LiveShopper:
         top_up(MARRIAM, GREAT_AUTO_RATION, RATIONS)
         if getattr(self.conn, "skill_levels", lambda: {})().get(REVIVAL_SKILL, 0) > 0:
             top_up(DITTO, REVIVAL_CLOVER, CLOVERS)
+        if (getattr(self.conn, "skill_levels", lambda: {})().get(FAIRY_BODY, 0) < POSSESSION_LEVEL
+                and self._count(me, FAIRY_POSSESSION) == 0 and self._sells(MARRIAM, FAIRY_POSSESSION)):
+            out.setdefault(MARRIAM, []).append((FAIRY_POSSESSION, 1))
         fruit = fruit_for(build)
         if fruit is not None:
             top_up(MARRIAM, fruit, FRUITS)
@@ -300,6 +310,17 @@ class LiveShopper:
                     continue
             out.append((grid, item, count))
         return out
+
+    def _sells(self, vendor: str, item: int) -> bool:
+        """The vendor's shop script lists the item (a new item is only asked for where it is
+        known to be sold, or every trip would be another for nothing)."""
+        stock = getattr(getattr(self.conn, "world_catalog", None), "shop_stock", None)
+        if not callable(stock):
+            return False
+        try:
+            return item in stock(vendor)
+        except Exception:
+            return False
 
     def class_books(self, me, build) -> list[int]:
         """Jimberry's books this character can read now and doesn't know: the guide's skills
@@ -620,6 +641,7 @@ class LiveBooster:
         self.pending = None              # (item, count before, sent at)
         self.next_at = 0.0
         self.map_name = None
+        self.possess_at = 0.0            # next look at Fairy body (the possession skill)
 
     def _count(self, me, item: int) -> int:
         return int((getattr(me, "bag_ids", None) or {}).get(item, 0))
@@ -634,7 +656,37 @@ class LiveBooster:
 
     def reset(self) -> None:
         """After a relog the effect may be gone: try again (the server refuses a second one)."""
-        self.pending, self.next_at = None, 0.0
+        self.pending, self.next_at, self.possess_at = None, 0.0, 0.0
+
+    def _possess(self, me, now: float) -> bool:
+        """Fairy body again whenever its effect has run out, with a fairy worn."""
+        c = self.conn
+        level = getattr(c, "skill_levels", lambda: {})().get(FAIRY_BODY, 0)
+        if level <= 0 or now < self.possess_at or not callable(getattr(c, "cast", None)):
+            return False
+        worn = c.equipped() if callable(getattr(c, "equipped", None)) else {}
+        if not worn.get(FAIRY_SLOT):
+            return False
+        states = None
+        if callable(getattr(c, "states", None)):
+            try:
+                states = frozenset(c.states(me.id))
+            except Exception:
+                states = None
+        if states is not None and POSSESSION_STATE in states:
+            self.possess_at = now + 10.0                 # still on: look again soon
+            return False
+        if not c.skill_ready(FAIRY_BODY):
+            return False
+        if not c.cast(FAIRY_BODY, None):
+            self.possess_at = now + 30.0
+            return False
+        lasts = max(10.0, 190.0 - 10.0 * level)
+        # With my states in view the end shows itself; without, wait out its time.
+        self.possess_at = now + (10.0 if states is not None else lasts + 2.0)
+        self.log(f"{getattr(me, 'name', '')}: Fairy Possession")
+        self.event("possession", level=level, seconds=int(lasts))
+        return True
 
     def step(self, now: float, *, hunting: bool) -> bool:
         c = self.conn
@@ -655,6 +707,8 @@ class LiveBooster:
                 self.pending = None
                 self.next_at = now + 300                # refused: one is still running
             return False
+        if hunting and self._possess(me, now):
+            return True
         if not hunting or now < self.next_at:
             return False
         item = self._choice(me)
@@ -729,6 +783,9 @@ class LiveFairy:
             if self._count(me, EGG_OF_MORDO) and me.bag_free() >= 2:
                 return self._use("egg", EGG_OF_MORDO, now, lambda: c.use_item(EGG_OF_MORDO))
             return False
+        if (self._count(me, FAIRY_POSSESSION)
+                and getattr(c, "skill_levels", lambda: {})().get(FAIRY_BODY, 0) < POSSESSION_LEVEL):
+            return self._use("possession", FAIRY_POSSESSION, now, lambda: c.use_item(FAIRY_POSSESSION))
         learned = set(getattr(self.career, "fairy_skills", []) or [])
         for book in pet_skills_for(self.build()):
             if book not in learned and self._count(me, book):
@@ -761,7 +818,8 @@ class LiveFairy:
 
     def _done(self, kind: str, item: int) -> None:
         name = {"egg": "opened the Egg of Mordo Junior", "equip": "put on Mordo Junior",
-                "skill": f"taught the fairy {item}", "fruit": "fed the fairy a Great fruit"}[kind]
+                "skill": f"taught the fairy {item}", "fruit": "fed the fairy a Great fruit",
+                "possession": "learned Fairy Possession (Standard)"}[kind]
         if kind == "skill" and self.career is not None:
             skills = list(getattr(self.career, "fairy_skills", []) or [])
             if item not in skills:

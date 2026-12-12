@@ -50,7 +50,7 @@ NEWBIE_STRIKE = 475
 # helps, from the server's state scripts (skilleffect.lua State_*_Add / the bolt formulas):
 WEAPON_BUFFS = {100, 101, 102}   # Spiritual Fire +attack, Tempest Boost +attack/move speed, Tornado Swirl +crit
 CASTER_BUFFS = {256}             # Intense Magic: raises Spiritual / Lightning Bolt damage (Cuihua_Mofa)
-NEVER_BUFFS = {106, 123}         # Energy Shield: never expires (a recast toggles it) and damage drains SP,
+NEVER_BUFFS = {106, 123, 280}    # Fairy body (280) runs from LiveBooster while hunting. Energy Shield: never expires (a recast toggles it) and damage drains SP,
                                  # and at 0 SP no vial works; it has its own rule (LiveFighter._shield).
                                  # Stealth: only for travel and escape (owner 2026-12-11), never a fight buff.
 FIGHT_ONLY_BUFFS = {255}         # Crystalline Blessing: lasts 10-28 s, not worth casting before a fight
