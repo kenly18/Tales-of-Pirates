@@ -73,6 +73,9 @@ MC_SYNATTR = 509
 MC_SYNSKILLBAG = 510
 MC_TEAM = 519
 MC_FAILEDACTION = 520
+MC_SYNASKILLSTATE = 511   # CFightAble::SynSkillStateToEyeshot: a character's states (Numb, Cripple...)
+MC_QUERY_RELIVE = 535     # CCharacter::SetRelive: "X wishes to revive you. Accept?"
+RELIVE_ORIGIN = 2         # enumEPLAYER_RELIVE_ORIGIN: get up where I fell (a Revival)
 MC_PING = 515
 MC_SYSINFO = 517          # CCharacter::SystemNotice: the server's own text ("Target item is locked.", ...)
 MC_ENTERMAP = 516
@@ -558,16 +561,19 @@ def _read_skill_bag(r: _Reader, details: dict | None = None) -> tuple[int, tuple
     return default_skill, tuple(skills)
 
 
-def _read_skill_state(r: _Reader) -> None:
+def _read_skill_state(r: _Reader) -> frozenset:
+    """CFightAble::WriteSkillState: the state IDs a character has now (skilleffect.lua STATE_*)."""
     r.u32()  # server clock
     count = r.u8()
     if count > 128:
         raise ProtocolError(f"implausible skill-state count: {count}")
+    out = set()
     for _ in range(count):
-        r.u8()
-        r.u8()
-        r.u32()
-        r.u32()
+        out.add(r.u8())
+        r.u8()       # level
+        r.u32()      # duration
+        r.u32()      # start
+    return frozenset(out)
 
 
 def _read_attrs(r: _Reader) -> dict[int, int]:
@@ -713,6 +719,8 @@ class TopConnection:
         self._send_counter = 0
         self._action_id = 1
         self._entities: dict[int, Entity] = {}
+        self._states: dict[int, frozenset] = {}     # character -> state IDs (Numb, Cripple, ...)
+        self.relive_offer: tuple[float, int] | None = None   # (when, from) a Revival was offered
         self._handles: dict[int, int] = {}
         self._actors: dict[int, dict] = {}
         self._chat: list[tuple[float, str, str, str]] = []
@@ -1020,9 +1028,10 @@ class TopConnection:
         r.u32()  # IMPs
         actor = _read_actor_base(r)
         self._default_skill, self._skills = _read_skill_bag(r, self._skill_info)
-        _read_skill_state(r)
+        my_states = _read_skill_state(r)
         self._attrs = _read_attrs(r)
         self._self_actor = actor
+        self._states[actor["id"]] = my_states
         self._facing = int(actor.get("angle", 0)) % 360
         self._equipped = dict(actor.get("equipment", {}))
         self._worn_attrs = {k: dict(v) for k, v in actor.get("equipment_attrs", {}).items()}
@@ -1089,7 +1098,7 @@ class TopConnection:
             r.u16()
             r.u16()
         attrs = _read_attrs(r)
-        _read_skill_state(r)
+        self._states[actor["id"]] = _read_skill_state(r)
         return actor, npc_type, attrs
 
     def _make_entity(self, actor: dict, attrs: dict[int, int], *, npc_type: int = 0) -> Entity:
@@ -1234,6 +1243,15 @@ class TopConnection:
             self._entities.pop(actor_id, None)
             self._actors.pop(actor_id, None)
             self._handles.pop(actor_id, None)
+            self._states.pop(actor_id, None)
+        elif command == MC_SYNASKILLSTATE:
+            actor_id = r.u32()
+            self._states[actor_id] = _read_skill_state(r)
+        elif command == MC_QUERY_RELIVE:
+            source = r.u32()
+            r.string()
+            if r.u8() == RELIVE_ORIGIN:
+                self.relive_offer = (self.now(), source)
         elif command == MC_ITEMBEGINSEE:
             world_id, handle, item_id = r.u32(), r.u32(), r.u32()
             x, y = r.i32(), r.i32()
@@ -1317,7 +1335,7 @@ class TopConnection:
                 self._update_attrs(actor_id, _read_attrs(r))
                 try:
                     if r.u8():
-                        _read_skill_state(r)
+                        self._states[actor_id] = _read_skill_state(r)
                     if r.u8():                      # the attacker's own changes (SP spent, ...)
                         r.u16()
                         self._update_attrs(source_id, _read_attrs(r))
@@ -1965,6 +1983,16 @@ class TopConnection:
 
     def revive(self) -> None:
         self._send(CM_DIE_RETURN, b"\x01")  # enumEPLAYER_RELIVE_CITY
+
+    def accept_revival(self) -> None:
+        """Yes to a party member's Revival: get up where I fell (CharacterPrl CMD_CM_DIE_RETURN)."""
+        self.relive_offer = None
+        self._send(CM_DIE_RETURN, bytes((RELIVE_ORIGIN,)))
+
+    def states(self, entity_id: int) -> frozenset:
+        """The state IDs a character has now (mine included); empty when none are known."""
+        self.poll()
+        return self._states.get(entity_id, frozenset())
 
     def pick_up(self, item_id: int) -> bool:
         """Ask to pick up a visible ground item; False if it is out of reach."""

@@ -48,6 +48,7 @@ from . import gear as G  # noqa: E402
 WEAPON_ATTACKS = frozenset(n.casefold() for n in (
     "Bare Hand", "Sword", "Greatsword", "Gold Pouch", "Dual Weapon", "Dagger", "Bow", "Firegun",
     "Blade", "Boxing Gloves", "Short Staff", "Hammer"))
+MAX_SKILL_LEVEL = 10           # class skills top out at 10 (skillinfo.txt job column)
 STAT_RESET_BOOK = 997          # "Book of Stat Reset" (ItemEffect.lua Book_StatReset): all points back
 RESPEC_MISPLACED = 6           # points this far outside the build are worth a reset book
 NEWBIE_FAMILIES = ("Swordsman", "Hunter", "Herbalist", "Explorer")
@@ -253,7 +254,7 @@ class LiveProgress:
     def next_skill(self, levels: dict[int, int]) -> tuple[int | None, str]:
         """The next skill point by the owner's guide: the first skill in the class order that is
         learned and below its target, at the character's level. Skills not learned yet (books)
-        are skipped; weapon attacks and anything outside the guide never get points."""
+        are skipped; weapon attacks never get points. After the guide, the other class skills."""
         st, c = self.state, self.conn
         table = getattr(c, "skills", None)
         if table is None:
@@ -272,7 +273,28 @@ class LiveProgress:
                 continue                            # not learned yet: needs its book
             if levels[sid] < target:
                 return sid, name
-        return None, ""
+        return self._max_the_rest(levels, table)
+
+    def _max_the_rest(self, levels: dict[int, int], table) -> tuple[int | None, str]:
+        """Owner 2026-12-11 (200 skill points each): "let them all get maxed out". Past the
+        guide, every learned class skill goes up to 10: attacks first, then heals, buffs,
+        debuffs and the rest, lowest level first. Weapon attacks, life skills, Sit and other
+        any-class skills (and Newbie Strike) are left alone; a skill the server won't raise
+        any more is left alone too."""
+        st = self.state
+        rank = {"damage": 0, "heal": 1, "buff": 2, "debuff": 3}
+        best = None
+        for sid, lv in levels.items():
+            rec = table.get(sid)
+            if rec is None or lv <= 0 or lv >= MAX_SKILL_LEVEL or sid in st.maxed_skills:
+                continue
+            jobs = getattr(rec, "jobs", frozenset()) or frozenset()
+            if not jobs or -1 in jobs or 0 in jobs or str(rec.name).casefold() in WEAPON_ATTACKS:
+                continue
+            key = (rank.get(getattr(rec, "kind", ""), 4), lv, sid)
+            if best is None or key < best[0]:
+                best = (key, sid, str(rec.name))
+        return (best[1], best[2]) if best is not None else (None, "")
 
     def _weapon_guard(self, now: float) -> str | None:
         """Never keep a weapon the character cannot attack with (no basic-attack skill)."""

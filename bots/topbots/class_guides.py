@@ -1,5 +1,6 @@
-"""The owner's class guides (2026-12-10, "Forsaken City class guides"): stat points and skill
-points for each class up to the level 35-45 Forsaken City range.
+"""The owner's class guides: stat points from the 2026-12-10 "Forsaken City class guides"; skill
+points from the 2026-12-11 level 55 plan ("Dark Swamp level 55 class guides"), with every
+character given 200 skill points, so the skill lists are the order skills are maxed in.
 
 Each build says where the next stat point goes (it can change with level or with how much of a
 stat is already there) and the order in which skill points are spent. A first class follows the
@@ -8,7 +9,8 @@ second class it is heading for. Where the guide offers a choice the owner picked
   Seal Master - the battle build (SPR first, the rest CON)
   Voyager   - mixed by bot: bold characters full SPR, careful ones full CON
 Skills are learned from books bought in shops; a skill that is not learned yet is skipped and
-its points go to the next skill in the order that is (or are kept when none is).
+its points go to the next skill in the order that is. Past the list, every other learned class
+skill is raised to 10 (live_progress.next_skill).
 """
 from __future__ import annotations
 
@@ -61,49 +63,54 @@ STAT_SUMMARY = {
 # (skill name, level to reach, from character level). Order matters: points go to the first
 # entry not done yet whose skill is learned. Names as in skillinfo.txt.
 SKILL_ORDER: dict[str, list[tuple[str, int, int]]] = {
-    "Champion (damage)": [
-        ("Concentration", 2, 10), ("Sword Mastery", 10, 10), ("Break Armor", 3, 10),
-        ("Tiger Roar", 5, 10),
-        ("Greatsword Mastery", 10, 40), ("Strengthen", 10, 40),
+    # Owner 2026-12-11: the level 55 plan (the Dark Swamp class guides) replaces the level 45 one,
+    # every character gets 200 skill points, and "bolt and lightning bolt are the priority
+    # skills". These lists are the order skills are maxed in; after them every other class skill
+    # the character has learned is raised too (live_progress.next_skill), and every class book
+    # Jimberry sells is bought (live_shopper.class_books).
+    "Champion (damage)": [                           # the guide's level 55 CON slasher
+        ("Concentration", 2, 10), ("Sword Mastery", 3, 10), ("Illusion Slash", 10, 10),
+        ("Berserk", 7, 10), ("Break Armor", 4, 10), ("Tiger Roar", 5, 10),
+        ("Greatsword Mastery", 3, 40),
+        ("Blood Bull", 10, 40),                       # needs a Tattoo to learn
+        ("Berserk", 10, 40), ("Greatsword Mastery", 10, 40),
     ],
     "Champion (tank)": [
         ("Concentration", 2, 10), ("Sword Mastery", 3, 10), ("Break Armor", 4, 10),
-        ("Tiger Roar", 5, 10), ("Taunt", 1, 24),
-        ("Greatsword Mastery", 5, 40), ("Strengthen", 3, 40),
-        ("Blood Bull", 10, 41),                       # needs an Unsealed lv45 Tattoo to learn
-        ("Greatsword Mastery", 10, 46), ("Primal Rage", 1, 46),
-        ("Primal Rage", 10, 56), ("Illusion Slash", 10, 56),
-        ("Berserk", 10, 70), ("Sword Mastery", 10, 70),
+        ("Tiger Roar", 5, 10), ("Taunt", 1, 10),
+        ("Greatsword Mastery", 10, 40), ("Strengthen", 3, 40),
+        ("Blood Bull", 10, 40),                       # needs a Tattoo to learn
+        ("Primal Rage", 10, 40), ("Taunt", 10, 40),
     ],
     "Crusader": [
-        ("Concentration", 2, 10), ("Sword Mastery", 3, 10), ("Illusion Slash", 4, 10),
-        ("Berserk", 5, 10), ("Illusion Slash", 10, 10),
-        # 30-39: save every point (Taunt and Will of Steel are a waste)
-        ("Dual Sword Mastery", 2, 40), ("Blood Frenzy", 5, 40), ("Deftness", 3, 40),
-        ("Stealth", 1, 40), ("Shadow Slash", 5, 40),
+        ("Concentration", 2, 10), ("Sword Mastery", 3, 10), ("Illusion Slash", 10, 10),
+        ("Berserk", 5, 10),
+        ("Dual Sword Mastery", 2, 40), ("Blood Frenzy", 5, 40),
+        ("Shadow Slash", 10, 40),                     # the stun: maxed first after 40
+        ("Deftness", 3, 40), ("Stealth", 3, 40), ("Blood Frenzy", 8, 40),
     ],
     "Sharpshooter": [
         ("Range Mastery", 10, 10), ("Dual Shot", 2, 10), ("Frozen Arrow", 5, 10),
         ("Firegun Mastery", 10, 40), ("Cripple", 10, 40), ("Enfeeble", 5, 40),
-        ("Headshot", 1, 40), ("Windwalk", 10, 40), ("Magma Bullet", 1, 40),
+        ("Headshot", 1, 40), ("Windwalk", 3, 40), ("Enfeeble", 10, 40), ("Headshot", 10, 40),
     ],
-    # Owner 2026-12-11: "bolt and lightning bolt are the priority skills".
     "Cleric": [
-        ("Spiritual Bolt", 10, 10), ("Heal", 1, 10), ("Vigor", 8, 10),
-        ("Divine Grace", 2, 40), ("True Sight", 2, 40), ("Energy Shield", 10, 40),
-        ("Tornado Swirl", 3, 40),
+        ("Spiritual Bolt", 10, 10), ("Heal", 3, 10), ("Vigor", 8, 10),
+        ("Harden", 3, 10), ("Recover", 4, 10), ("Revival", 1, 10),   # Revival: "a must in Ds"
+        ("Divine Grace", 2, 40), ("True Sight", 2, 40), ("Tornado Swirl", 3, 40),
+        ("Energy Shield", 10, 40),
     ],
     "Seal Master": [
         ("Spiritual Bolt", 10, 10), ("Heal", 1, 10), ("Vigor", 8, 10),
-        # then save 12 points for 40
         ("Divine Grace", 2, 40), ("True Sight", 3, 40), ("Cursed Fire", 4, 40),
-        ("Shadow Insignia", 3, 40), ("Seal of Elder", 10, 40), ("Abyss Mire", 10, 40),
+        ("Shadow Insignia", 3, 40), ("Seal of Elder", 10, 40), ("Shadow Insignia", 7, 40),
+        ("Abyss Mire", 1, 40),
     ],
     "Voyager (SPR)": [
         ("Diligence", 1, 10),                         # Lightning Bolt needs Diligence Lv 1
-        ("Lightning Bolt", 10, 10), ("Diligence", 10, 10), ("Current", 1, 10),
-        ("Conch Armor", 5, 10),
-        ("Conch Ray", 10, 40), ("Tornado", 10, 40),   # Tornado: worth it for Forsaken City
+        ("Lightning Bolt", 10, 10), ("Diligence", 10, 10), ("Current", 2, 10),
+        ("Conch Armor", 5, 10), ("Tornado", 5, 10),
+        ("Conch Ray", 10, 40), ("Lightning Curtain", 4, 40),
     ],
 }
 SKILL_ORDER["Voyager (CON)"] = SKILL_ORDER["Voyager (SPR)"]

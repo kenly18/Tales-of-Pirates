@@ -395,3 +395,22 @@ This was a supervised route-choice proof of concept, not evidence that an unatte
   point is kept for a bolt book still to be bought (at most 30 min); the character AI can't
   spend it either. A cast refused as "still busy" is retried in 0.6 s instead of after its
   cooldown; a benched skill is logged (skill_benched).
+
+## 2026-12-12: the level 55 plan (owner, Dark Swamp class guides; 200 skill points each)
+
+- Skill order: the level 55 lists as priorities, bolts first (Diligence 1 then Lightning Bolt for
+  Voyagers), Cleric Heal 3 -> Harden 3 -> Recover 4 -> Revival 1 early, Champion builds on the CON
+  slasher / tank lists. After the list every learned class skill is raised to 10, and every class
+  book Jimberry sells is bought (guide books first).
+- Revival: Clerics, Seal Masters and Herbalists with Revival cast it on a fallen mate (one Revival
+  Clover per cast, Skill_Fh_Begin; 3-10 kept from Ditto). A fallen bot with a healer mate within
+  2000 waits up to 75 s instead of 8 s, and says yes to the Revival prompt (CMD_MC_QUERY_RELIVE ->
+  CMD_CM_DIE_RETURN 2).
+- Recover on anyone with a state Rem_State_Unnormal clears (silence, Cripple, Numb, poison...).
+  The adapter now keeps every character's states (CMD_MC_SYNASKILLSTATE, begin-see, hits).
+- Energy Shield on in a fight from 50% SP, off under 25%; left alone if my states don't show it.
+- Taunt (Champion tank): a monster hitting a mate, never a boss (22,000+ HP or a named boss).
+- Stealth (Crusader): only on a walk over 3000 or a retreat, never a fight buff.
+- Footwork: Crusader under 40% HP (monster not stunned) steps back to the healer, back in at 70%;
+  on a boss: Shadow Slash, hit while stunned, stand off when it ends. Sharpshooter: one step back
+  to 700 from a slowed monster in melee; bosses kept beyond 550.

@@ -80,6 +80,11 @@ VIALS = (20, 99)
 AMPLIFIERS = (2, 20)       # 20 is ten hours of hunting
 SP_WATER_CASTER, SP_WATER_FIGHTER = (20, 99), (10, 40)
 RATIONS = (3, 20)
+# Owner 2026-12-11: Clerics revive fallen party members. Revival takes one Revival Clover (3,000 g,
+# Ditto in Garner; Skill_Fh_Begin) per cast.
+REVIVAL_CLOVER, REVIVAL_SKILL = 3143, 124
+REBIRTH_SKILLS = frozenset({453, 454, 455, 456, 457, 458})   # only after a rebirth
+CLOVERS = (3, 10)
 FRUITS = (3, 20)
 MIN_GOLD = 1_000           # not worth a trip with less
 TRIP_EVERY = 300.0          # at most one ordinary trip in this long (vials nearly out: any time)
@@ -157,6 +162,8 @@ class LiveShopper:
             if book not in learned and self._count(me, book) == 0:
                 out.setdefault(MARRIAM, []).append((book, 1))
         top_up(MARRIAM, GREAT_AUTO_RATION, RATIONS)
+        if getattr(self.conn, "skill_levels", lambda: {})().get(REVIVAL_SKILL, 0) > 0:
+            top_up(DITTO, REVIVAL_CLOVER, CLOVERS)
         fruit = fruit_for(build)
         if fruit is not None:
             top_up(MARRIAM, fruit, FRUITS)
@@ -295,22 +302,34 @@ class LiveShopper:
         return out
 
     def class_books(self, me, build) -> list[int]:
-        """Jimberry's books for the guide's skills this character can read now and doesn't know."""
+        """Jimberry's books this character can read now and doesn't know: the guide's skills
+        first (in the guide's order), then every other class skill (owner 2026-12-11, 200
+        skill points: max them all), those as their book's text advises."""
         k = self.k
         if k is None or not build:
             return []
         known = getattr(self.conn, "skill_levels", lambda: {})()
         job = getattr(self.conn, "job_id", lambda: 0)()
         level = int(getattr(me, "level", 1) or 1)
-        names = {name.casefold() for name, _target, _from in SKILL_ORDER.get(build, [])}
+        order = [name.casefold() for name, _target, _from in SKILL_ORDER.get(build, [])]
+        catalog = getattr(self.conn, "world_catalog", None)
+        sold = set(catalog.shop_stock(JIMBERRY)) if catalog is not None else None
+
+        def rank(entry):
+            item, book = entry
+            name = str(getattr(k.skills.get(book.skill_id), "name", "")).casefold()
+            return (order.index(name) if name in order else len(order), item)
         out = []
-        for item, book in sorted(k.books.items()):
+        for item, book in sorted(k.books.items(), key=rank):
             skill = k.skills.get(book.skill_id)
-            if skill is None or skill.name.casefold() not in names or known.get(book.skill_id, 0) > 0:
+            if skill is None or known.get(book.skill_id, 0) > 0 or book.skill_id in REBIRTH_SKILLS:
                 continue
+            if sold is not None and sold and item not in sold:
+                continue                                  # not on Jimberry's shelf
             if self._count(me, item) > 0 or book.skill_id in {k.books[i].skill_id for i in out}:
                 continue
-            ok, why = k.book_usable(item, job, level, known, follow_advice=False)   # the guide's skill
+            in_guide = skill.name.casefold() in order
+            ok, why = k.book_usable(item, job, level, known, follow_advice=not in_guide)
             if ok:
                 out.append(item)
         return out

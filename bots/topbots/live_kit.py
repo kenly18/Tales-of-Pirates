@@ -50,8 +50,9 @@ NEWBIE_STRIKE = 475
 # helps, from the server's state scripts (skilleffect.lua State_*_Add / the bolt formulas):
 WEAPON_BUFFS = {100, 101, 102}   # Spiritual Fire +attack, Tempest Boost +attack/move speed, Tornado Swirl +crit
 CASTER_BUFFS = {256}             # Intense Magic: raises Spiritual / Lightning Bolt damage (Cuihua_Mofa)
-NEVER_BUFFS = {106}              # Energy Shield: never expires (a recast toggles it) and damage drains SP,
-                                 # and at 0 SP no vial works
+NEVER_BUFFS = {106, 123}         # Energy Shield: never expires (a recast toggles it) and damage drains SP,
+                                 # and at 0 SP no vial works; it has its own rule (LiveFighter._shield).
+                                 # Stealth: only for travel and escape (owner 2026-12-11), never a fight buff.
 FIGHT_ONLY_BUFFS = {255}         # Crystalline Blessing: lasts 10-28 s, not worth casting before a fight
 CASTER_JOBS = {"Explorer", "Herbalist", "Cleric", "Seal Master", "Voyager"}
 # Seconds each buff lasts at skill level lv (the skills' statetime in skilleffect.lua).
@@ -59,6 +60,37 @@ BUFF_SECONDS = {100: lambda lv: 180 + 18 * lv, 101: lambda lv: 180 + 18 * lv, 10
                 103: lambda lv: 33 + 3 * lv, 225: lambda lv: 180, 255: lambda lv: 8 + 2 * lv,
                 256: lambda lv: 90 + 90 * lv}
 PREBUFF_MIN_SECONDS = 120        # out of a fight, only buffs that last at least this long
+
+# Owner 2026-12-11 (level 55 plan): "Clerics cast Revival on dead party members ... Recover on
+# anyone silenced or slowed", "Energy Shield on during fights, dropped when SP gets low", "Tanks
+# use Taunt when a monster hits someone else ... but not in boss fights", "Stealth only for travel
+# or escape". IDs, items and states from skillinfo.txt, skilleffect.lua and variable.lua.
+REVIVAL, RECOVER, ENERGY_SHIELD, TAUNT, STEALTH, SHADOW_SLASH = 124, 98, 106, 242, 123, 86
+REVIVAL_CLOVER = 3143            # Skill_Fh_Begin: Revival needs one (ITEM_RELIFE) and uses it up
+REVIVE_AGAIN = 30.0              # the same fallen mate is offered Revival again after this long
+SHIELD_STATE = 83                # STATE_MFD, Magical Shield (Skill_Xlpz_End, no end time)
+SHIELD_ON_SP, SHIELD_OFF_SP = 50.0, 25.0
+CONCEAL_STATE = 43               # STATE_YS, Conceal (Stealth)
+# Rem_State_Unnormal (what Recover takes off), less Counterguard and Blood Fury: Cursed Fire,
+# Poisoned, Abyss Mire, Skill Forbidden (silence), Cripple, Numb, Attack forbidden, Enfeeble,
+# Frozen Arrow, Lair, Earthquake, Death Shriek, Corpse Poison, Fascinate, Black Dragon Terror and
+# Roar, Crab Binding.
+CURABLE_STATES = frozenset({3, 4, 7, 26, 39, 46, 65, 68, 81, 94, 95, 98, 114, 115, 116, 117, 118, 125})
+STUN_STATES = frozenset({45, 46})          # Blackout (Shadow Slash), Numb (Lightning Bolt)
+SLOW_STATES = frozenset({39, 81})          # Cripple, Frozen Arrow
+# Bosses: every boss the owner named has 25,000+ HP (CharacterInfo.txt: Master Swamp Bog 25,000,
+# Master Swamp Watcher 40,000, Swamp Champion 50,000, Death Knight 400,000, Huge Mud Monster
+# 600,000); ordinary monsters to level 60 stay under 18,500 (Swamp Warden 17,200).
+BOSS_HP = 22000
+BOSS_NAMES = frozenset({"master swamp bog", "swamp champion", "master swamp watcher",
+                        "huge mud monster", "death knight"})
+
+
+def is_boss(enemy) -> bool:
+    if enemy is None:
+        return False
+    return (str(getattr(enemy, "name", "")).casefold() in BOSS_NAMES
+            or int(getattr(enemy, "max_hp", 0) or 0) >= BOSS_HP)
 
 
 def _job_name(job) -> str:
@@ -252,6 +284,13 @@ class _KitState:
     last_cast: tuple | None = None                    # (skill ID, time) of the last cast sent
     benched: dict = field(default_factory=dict)       # skill ID -> time it may be tried again
     hands: tuple | None = None                        # (main hand, off hand) last seen
+    revived: dict = field(default_factory=dict)       # fallen mate ID -> when Revival was sent
+    cured: dict = field(default_factory=dict)         # character ID -> when Recover was sent
+    shield_at: float = -1e9                           # when Energy Shield was last switched
+    shield_cast: tuple | None = None                  # (switched on?, when) not yet seen in my states
+    shield_blind_until: float = -1e9                  # my states don't show it: leave it alone
+    taunted: dict = field(default_factory=dict)       # monster ID -> when Taunt was sent
+    concealed_at: float = -1e9                        # when Stealth was last cast
 
 
 class LiveFighter:
@@ -266,6 +305,7 @@ class LiveFighter:
         self.s = settings or KitSettings()
         self.state = _KitState()
         self._triggers: dict[str, float] = {}     # "hp"/"sp" -> this episode's trigger %
+        self.build = lambda: None                 # the guide build (set by the party member)
 
     def _trigger(self, kind: str, base: float) -> float:
         if kind not in self._triggers:
@@ -285,6 +325,123 @@ class LiveFighter:
 
     def is_healer(self) -> bool:
         return bool(self.my_skills("heal"))
+
+    def knows(self, skill_id: int) -> bool:
+        return getattr(self.conn, "skill_levels", lambda: {})().get(skill_id, 0) > 0
+
+    def _states(self, entity_id) -> frozenset | None:
+        """A character's states, or None when this connection can't tell."""
+        states = getattr(self.conn, "states", None)
+        if not callable(states):
+            return None
+        try:
+            return frozenset(states(entity_id))
+        except Exception:
+            return None
+
+    def _ready(self, skill_id: int) -> LiveSkill | None:
+        skill = self.skills.get(skill_id) if self.skills is not None else None
+        if skill is None or not self.knows(skill_id) or not self.conn.skill_ready(skill_id):
+            return None
+        return skill
+
+    # ---- the level 55 plan's special skills ----
+    def _revive(self, me, fallen: list, now: float) -> str | None:
+        """Revival on a fallen party member; it takes a Revival Clover from my bag."""
+        st = self.state
+        if not fallen or me.bag_ids.get(REVIVAL_CLOVER, 0) <= 0:
+            return None
+        skill = self._ready(REVIVAL)
+        if skill is None:
+            return None
+        for a in sorted(fallen, key=lambda a: math.hypot(a.x - me.x, a.y - me.y)):
+            if now - st.revived.get(a.id, -1e9) < REVIVE_AGAIN:
+                continue
+            if self._cast(skill, a.id):
+                st.revived[a.id] = now
+                return f"Revival on {a.name}"
+        return None
+
+    def _cure(self, me, friends: list, now: float) -> str | None:
+        """Recover on whoever is silenced, slowed, numbed, poisoned... (me included)."""
+        st = self.state
+        skill = self._ready(RECOVER)
+        if skill is None:
+            return None
+        for a in friends:
+            states = self._states(a.id)
+            if not states or not (states & CURABLE_STATES):
+                continue
+            if now - st.cured.get(a.id, -1e9) < 3.0:
+                continue
+            if a is not me and math.hypot(a.x - me.x, a.y - me.y) > skill.reach + 50:
+                continue
+            if self._cast(skill, None if a is me else a.id):
+                st.cured[a.id] = now
+                return f"Recover on {a.name}"
+        return None
+
+    def _shield(self, me, enemy, sp_pct: float, now: float) -> str | None:
+        """Energy Shield: switched on in a fight, switched off when SP runs low (damage drains
+        SP while it is on, and at 0 SP no vial works). A cast switches it either way."""
+        st = self.state
+        if not self.knows(ENERGY_SHIELD) or now - st.shield_at < 3.0:
+            return None
+        states = self._states(me.id)
+        if states is None or now < st.shield_blind_until:
+            return None                    # can't see whether it is on: leave it alone
+        on = SHIELD_STATE in states
+        if st.shield_cast is not None:
+            wanted, at = st.shield_cast
+            if on == wanted:
+                st.shield_cast = None
+            elif now - at < 8.0:
+                return None                # wait for the server to show the switch
+            else:
+                # The switch never showed in my states: toggling blind would flip it on and off
+                # every few seconds. Leave it as it is for a while.
+                st.shield_cast = None
+                st.shield_blind_until = now + 600.0
+                return None
+        want = (on and sp_pct > SHIELD_OFF_SP) or (not on and enemy is not None and sp_pct >= SHIELD_ON_SP)
+        if want == on:
+            return None
+        skill = self._ready(ENERGY_SHIELD)
+        if skill is not None and self._cast(skill, None):
+            st.shield_at = now
+            st.shield_cast = (want, now)
+            return "Energy Shield on" if want else "Energy Shield off (SP low)"
+        return None
+
+    def _taunt(self, me, enemy, friends: list, now: float) -> str | None:
+        """A tank pulls a monster that is hitting a party member onto itself; not on bosses."""
+        st = self.state
+        if enemy is None or is_boss(enemy) or "tank" not in str(self.build() or "").casefold():
+            return None
+        mates = {a.id for a in friends if a is not me}
+        if getattr(enemy, "target_id", None) not in mates:
+            return None
+        if now - st.taunted.get(enemy.id, -1e9) < 8.0:
+            return None
+        skill = self._ready(TAUNT)
+        if skill is not None and self._cast(skill, enemy.id):
+            st.taunted[enemy.id] = now
+            return f"Taunt on {enemy.name}"
+        return None
+
+    def conceal(self, now: float) -> str | None:
+        """Stealth for a long walk or a getaway (owner: only for travel or escape)."""
+        st, me = self.state, self.conn.me()
+        states = self._states(me.id)
+        if now - st.concealed_at < (10.0 if states is not None else 25.0):
+            return None
+        if states is not None and CONCEAL_STATE in states:
+            return None
+        skill = self._ready(STEALTH)
+        if skill is not None and self._cast(skill, None):
+            st.concealed_at = now
+            return "Stealth"
+        return None
 
     def bolt(self) -> int | None:
         """The bolt this character has learned (Spiritual or Lightning Bolt), if any."""
@@ -464,6 +621,7 @@ class LiveFighter:
         if me.max_sp and sp_pct <= FOOD_SP_FLOOR:
             return None        # keep the SP that lets food work; the basic attack costs none
         friends = [me] + [a for a in allies if a.hp > 0]
+        fallen = [a for a in allies if a.hp <= 0 and a.max_hp]
         # 1. heal the most hurt friend in reach
         hurt = [a for a in friends if a.max_hp and 100 * a.hp / a.max_hp < self.s.heal_pct]
         for skill in sorted(self.my_skills("heal"), key=lambda k: -k.reach):
@@ -474,13 +632,29 @@ class LiveFighter:
                     continue
                 if c.skill_ready(skill.id) and self._cast(skill, None if a is me else a.id):
                     return f"heal {a.name} with {skill.name}"
+        # 1b. a fallen mate back on their feet, then whoever is silenced or slowed
+        done = self._revive(me, fallen, now) or self._cure(me, friends, now)
+        if done:
+            return done
         reserve = max(self.s.sp_reserve_pct if healer else 0.0, FOOD_SP_FLOOR)
+        done = self._shield(me, enemy, sp_pct, now)
+        if done:
+            return done
         # 2. buffs on me and the party, each on whoever it helps, recast just before it runs
         #    out. Out of a fight only the long ones (a pre-buff before the next pull).
         done = self._buff(me, friends, now, sp_pct, reserve, fighting=enemy is not None)
         if done or enemy is None:
             return done
-        # 3. one debuff per enemy
+        # 3. Taunt a monster off a mate (tanks), then one debuff per enemy
+        done = self._taunt(me, enemy, friends, now)
+        if done:
+            return done
+        if is_boss(enemy) and "crusader" in str(self.build() or "").casefold():
+            # Owner: on bosses a Crusader stuns first (Shadow Slash), hits while it lasts.
+            skill = self._ready(SHADOW_SLASH)
+            if skill is not None and not (self._states(enemy.id) or frozenset()) & STUN_STATES \
+                    and sp_pct > FOOD_SP_FLOOR and self._cast(skill, enemy.id):
+                return f"{skill.name} on {enemy.name}"
         for skill in self.my_skills("debuff"):
             if (skill.id, enemy.id) in st.debuffed:
                 continue
